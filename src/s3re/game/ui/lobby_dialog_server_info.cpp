@@ -53,19 +53,19 @@ namespace s3re::game {
 void Hooked_DebugLog(const char*, ...);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);  // framework/string_members.cpp
+lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent);
+std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -121,7 +121,7 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
 }
 
 void InsertLine(watcom::VectorBase* lines, std::uint32_t index, const String* line) {
-    watcom::StringVector_InsertAt(lines, nullptr,
+    watcom::StringVector_InsertAt(lines,
                                     static_cast<std::int32_t>(index), line);
 }
 
@@ -143,7 +143,7 @@ void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
         Destroy(&gap);
     }
     for (std::int32_t i = 0; static_cast<Dword>(i) < lines.length; ++i) {
-        const Dword index = WCValOrderedVector_String_IndexCheck(&lines, nullptr, i);
+        const Dword index = WCValOrderedVector_String_IndexCheck(&lines, i);
         self->message_view.AppendLine(static_cast<const String*>(lines.data) + index, 1);
     }
     self->message_view.ScrollTo(0);
@@ -166,7 +166,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }
     self->download->Start(framework::AppThread());
-    AssignTwoDwordsAndString_4499e0(&shown, nullptr, &a.banner);
+    AssignTwoDwordsAndString_4499e0(&shown, &a.banner);
 }
 
 }  // namespace
@@ -176,7 +176,7 @@ S3RE_FUNCTION(0x00448d20, CLobbyDialog_ShowServerInfo);
 // Purpose: Shows what the lobby server sent about itself: its six numbers
 // (probably players and games), the message of the day, and starts the
 // download of a new banner picture.
-std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
+std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, ServerInfoArgs args) {
     SetCells(self, args);
     if ((args.received & 0xff) == 0) {
         self->message_view.Clear();
@@ -188,11 +188,11 @@ std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoA
         ShowMessageOfTheDay(self, args);
     }
     if (args.banner.id != 0 &&
-        (Lobby_CImageDescription_Equal(&args.banner, nullptr, &self->banner_image) &
+        (Lobby_CImageDescription_Equal(&args.banner, &self->banner_image) &
          0xff) == 0) {
         StartBannerDownload(self, args);
     }
-    watcom::StringVectorDestructor_409d50(&args.lines, nullptr);
+    watcom::StringVectorDestructor_409d50(&args.lines);
     Destroy(&args.banner.name);
     return 0;
 }

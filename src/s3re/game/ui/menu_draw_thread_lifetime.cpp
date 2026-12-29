@@ -61,8 +61,8 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
-SLink* WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
+SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -71,14 +71,14 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 // framework/win32_classes.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_timer.cpp
-game::framework::CTimer* Win32_CTimer_Construct(game::framework::CTimer* self, void*,
+game::framework::CTimer* Win32_CTimer_Construct(game::framework::CTimer* self,
                                                 std::uint32_t resolution);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
@@ -87,8 +87,8 @@ namespace {
 
 using menus::CDrawThread;
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
@@ -102,8 +102,7 @@ constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (sta
 // is destroyed again when the timer can't be made.
 menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw,
                                 MenuSharedData* sharedData, std::uint32_t startInSetup, std::uint32_t firstState)
-    : ui::CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kScreenVbPtr, kMenusCDrawThread)),
-      event_queue(eventQueue),
+    : event_queue(eventQueue),
       direct_draw(directDraw),
       shared(sharedData),
       graphics(nullptr),
@@ -120,7 +119,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
     wait_inactive = 1;
     timer = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     if (timer != nullptr) {
-        timer = Win32_CTimer_Construct(timer, nullptr, 0);
+        timer = Win32_CTimer_Construct(timer, 0);
     }
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
@@ -148,7 +147,7 @@ S3RE_DESTROY_PART(CDrawThread, MenusDrawThread_DestroyPart);
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
-s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
+s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     return MenusDrawThread_ConstructPart(self, eventQueue, a2, a3, startInSetup, menuState, mostDerived);

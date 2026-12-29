@@ -92,7 +92,7 @@ void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t lin
 
 }  // namespace
 
-MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient,
+MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, s3re::game::lobby::LobbyClient* lobbyClient,
                                           s3re::game::CLobbyManager* lobbyManager);
 
 S3RE_FUNCTION(0x00466dd0, CMenuSharedData_Construct);
@@ -100,7 +100,7 @@ S3RE_FUNCTION(0x00466dd0, CMenuSharedData_Construct);
 // Purpose: builds the data the menus share with the menu net thread: empty
 // lists and strings, the two thread events, and (when the game was started
 // from the lobby) the logon to the lobby game.
-MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void*, s3re::game::lobby::LobbyClient* lobbyClient,
+MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, s3re::game::lobby::LobbyClient* lobbyClient,
                                           s3re::game::CLobbyManager* lobbyManager) {
     self->net_to_event = nullptr;
     self->net_from_event = nullptr;

@@ -56,20 +56,20 @@ namespace s3re::game {
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self);
+std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);
 // net/net_help_types.cpp
-std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
+std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
+framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
                                                          std::uint32_t size);
-std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
-msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
+msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, msvc6::String* result);
+std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
+std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 // net/net_player_setup_chat.cpp
 // ui/game_player_setup_net_data.cpp
-void DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
+void DirkPlayer_ReadNetPlayerData(DirkPlayer* self);
 // ui/game_settings_local_player.cpp
 
 namespace {
@@ -79,14 +79,14 @@ using msvc6::String;
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
-using Member0 = std::uint32_t (*)(void* self, void* edx);
-using Member1 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(void* self);
+using Member1 = std::uint32_t (*)(void* self, std::uint32_t a);
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
 void AssignText(String* to, String* local) {
     S3RE_TRY {
-        msvc6::String_AssignSubstr(to, nullptr, local, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(to, local, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         // The original's unwind action: runs while the exception unwinds,
         // after the inner frames (e.g. a failed check's strings).
@@ -100,19 +100,19 @@ void AssignText(String* to, String* local) {
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     S3RE_TRY {
         setup->flag54 =
-            static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message, nullptr));
+            static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
         setup->value58 = message->DwordAt4();
         setup->party70 = message->DwordAt12();
-        setup->request74 = CLMPlayerdata_Value4(message, nullptr);
+        setup->request74 = CLMPlayerdata_Value4(message);
         setup->race6c = message->DwordAt8();
-        setup->version = CLMPlayerdata_Value5(message, nullptr);
-        setup->clan = CLMPlayerdata_ClanPack(message, nullptr);
+        setup->version = CLMPlayerdata_Value5(message);
+        setup->clan = CLMPlayerdata_ClanPack(message);
         String local{};
-        AssignText(&setup->textBC, CLMPlayerdata_Text(message, nullptr, &local));
+        AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
         local.Split();
-        msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&local, nullptr, 1);
+        msvc6::String_Erase(&local, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&local, 1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -128,7 +128,7 @@ void ReadInto(DirkPlayer* setup) {
         return;
     }
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    CLMPlayerdata_ConstructFromData(message.get(), nullptr, data, size);
+    CLMPlayerdata_ConstructFromData(message.get(), data, size);
     CopyFields(setup, message.get());
     message->Destroy();
 }
@@ -137,7 +137,7 @@ void ReadInto(DirkPlayer* setup) {
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-void DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
+void DirkPlayer_ReadNetPlayerData(DirkPlayer* self) {
     auto* const setup = self;
     if (setup->net_player == nullptr) {
         return;
@@ -155,7 +155,7 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
+void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other) {
     auto* const setup = self;
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
@@ -169,7 +169,7 @@ void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
     setup->ping_count = 0;
     setup->ping_next = 0;
     setup->flag54 = other->flag54;
-    msvc6::WString_AssignSubstr(&setup->wtext28, nullptr, &other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
+    msvc6::WString_AssignSubstr(&setup->wtext28, &other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
     setup->race6c = other->race6c;
     setup->value58 = other->value58;
     setup->party70 = other->party70;
@@ -181,7 +181,7 @@ void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
         return;
     }
     const auto* const name = setup->net_player->GetName();
-    msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&setup->text18, name, 0, msvc6::detail::Npos());
     setup->ReadNetPlayerData();
 }
 

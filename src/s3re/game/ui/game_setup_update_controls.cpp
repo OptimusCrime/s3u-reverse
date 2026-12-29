@@ -64,10 +64,10 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/deleting_destructors.cpp
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags);
 // msvc6/string.cpp
-String* String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+String* String_AssignChars(String* self, const char* s, std::uint32_t n);
+String* String_FromText(String* self, const char* s, const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -75,11 +75,11 @@ namespace s3re::watcom {
 struct SkipListIterBase;
 // watcom/vectors_*.cpp
 // watcom/list_iterators.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -90,17 +90,17 @@ void NoOp();
 // graphics/graphics_helpers.cpp
 // ui/menu_dialog_members.cpp
 // ui/string_dict_iter_value.cpp
-msvc6::String* StringDictIter_Value(const watcom::SkipListIterBase* self, void*, msvc6::String* result);
+msvc6::String* StringDictIter_Value(const watcom::SkipListIterBase* self, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-void CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items);
+void CDropdown_SetItems(CDropdown* self, watcom::VectorBase* items);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -160,12 +160,12 @@ static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 61);
 void UndoSlot(Frame& f, const FrameUnwind& entry) {
     switch (entry.slot) {
         case kItems:
-            watcom::StringVectorDestructor_409d50(f.items->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(f.items->Plain());
             break;
         case kBareItems:  // only its empty base is left
-            watcom::WCSkipNonTempBase_Destroy(f.items.get(), nullptr);
+            watcom::WCSkipNonTempBase_Destroy(f.items.get());
             break;
-        case kIter: watcom::WCIterExcept_Destroy(watcom::IteratorOf<int, String>(&f.iter), nullptr); break;
+        case kIter: watcom::WCIterExcept_Destroy(watcom::IteratorOf<int, String>(&f.iter)); break;
         case kT1c: Undo(f.t1c, entry.undo); break;
         case kT2c: Undo(f.t2c, entry.undo); break;
         case kT3c: Undo(f.t3c, entry.undo); break;
@@ -182,7 +182,7 @@ void UnwindFrame(Frame& f, int state) {
 
 void EmptyTidy(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 const char* Text(CGameSetupDialog* self, std::uint32_t id) {
@@ -205,18 +205,18 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
         const std::uint8_t allocator = 0;
         first->FromText(text, &allocator);
         state = s + 1;
-        msvc6::String_FromSubstr(second, nullptr, first, 0, kAll, &allocator);
+        msvc6::String_FromSubstr(second, first, 0, kAll, &allocator);
         state = s + 2;
-        msvc6::String_AssignSubstr(&f.t1c, nullptr, second, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(second, nullptr, 1);
-        msvc6::String_Tidy(first, nullptr, 1);
+        msvc6::String_AssignSubstr(&f.t1c, second, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(second, 1);
+        msvc6::String_Tidy(first, 1);
     }
     state = s + 3;
     watcom::StringVectorOf(f.items.get())->Append(&f.t1c);
     state = s + 4;
     f.t1c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t1c, nullptr, 1);
+    msvc6::String_Tidy(&f.t1c, 1);
 }
 
 // 0x488e65: the list of the team setup's variants.
@@ -228,14 +228,14 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
             return;
         }
         // 0x488f55: the party setups' names.
-        while (watcom::SkipListIter_Increment(&f.iter, nullptr) != 0) {
-            const auto* const name = StringDictIter_Value(&f.iter, nullptr, &f.t2c);
+        while (watcom::SkipListIter_Increment(&f.iter) != 0) {
+            const auto* const name = StringDictIter_Value(&f.iter, &f.t2c);
             state = 7;
             watcom::StringVectorOf(f.items.get())->Append(name);
             state = 8;
             f.t2c.Erase(0, msvc6::detail::Npos());
             state = 1;
-            msvc6::String_Tidy(&f.t2c, nullptr, 1);
+            msvc6::String_Tidy(&f.t2c, 1);
         }
     } else if (setup == 1) {
         int s = 9;
@@ -259,7 +259,7 @@ std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
 // The address of an entry, after the index check (read later: the original
 // reads column 2's entries only after all its index checks).
 const std::uint32_t* EntryAddress(PtrVector& v, std::int32_t index) {
-    const std::uint32_t i = watcom::PtrVector_Index(&v, nullptr, index);
+    const std::uint32_t i = watcom::PtrVector_Index(&v, index);
     return v.Words() + i;
 }
 
@@ -291,7 +291,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
 // place; the callee owns it).
 void SetStatic(ui::CStaticText& label, const String& text) {
-    CStaticText_SetText(&label, nullptr, text);
+    CStaticText_SetText(&label, text);
 }
 
 void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
@@ -307,11 +307,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
                      static_cast<std::uint32_t>(std::strlen(text)));
             state = 55;
             EmptyTidy(&f.t1c);
-            msvc6::String_AssignSubstr(&f.t1c, nullptr, &f.t2c, 0, kAll);
+            msvc6::String_AssignSubstr(&f.t1c, &f.t2c, 0, kAll);
             state = 56;
-            msvc6::String_AssignSubstr(f.argument, nullptr, &f.t1c, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&f.t1c, nullptr, 1);
-            msvc6::String_Tidy(&f.t2c, nullptr, 1);
+            msvc6::String_AssignSubstr(f.argument, &f.t1c, 0, msvc6::detail::Npos());
+            msvc6::String_Tidy(&f.t1c, 1);
+            msvc6::String_Tidy(&f.t2c, 1);
         }
     } else {
         state = 57;
@@ -321,11 +321,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
                      static_cast<std::uint32_t>(std::strlen(text)));
             state = 58;
             const std::uint8_t allocator = 0;
-            msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t2c, 0, kAll, &allocator);
+            msvc6::String_FromSubstr(&f.t3c, &f.t2c, 0, kAll, &allocator);
             state = 59;
-            msvc6::String_AssignSubstr(f.argument, nullptr, &f.t3c, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&f.t3c, nullptr, 1);
-            msvc6::String_Tidy(&f.t2c, nullptr, 1);
+            msvc6::String_AssignSubstr(f.argument, &f.t3c, 0, msvc6::detail::Npos());
+            msvc6::String_Tidy(&f.t3c, 1);
+            msvc6::String_Tidy(&f.t2c, 1);
         }
     }
     state = 1;
@@ -338,7 +338,7 @@ void SetChecked(CButton& box, bool checked) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void* edx);
+std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self);
 
 S3RE_FUNCTION(0x00488dc0, CGameSetupDialog_UpdateControls);
 
@@ -346,7 +346,7 @@ S3RE_FUNCTION(0x00488dc0, CGameSetupDialog_UpdateControls);
 // team setup and its variants, the team count and team sizes, the per-team
 // table, the texts and the check boxes; controls the map or the host fixed
 // are disabled.
-std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void*) {
+std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
@@ -396,7 +396,7 @@ std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void*) {
         // 0x489e7f: the texts.
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
-        msvc6::String_AssignSubstr(f.argument, nullptr, &self->map_name, 0, kAll);
+        msvc6::String_AssignSubstr(f.argument, &self->map_name, 0, kAll);
         SetStatic(self->map_folder_text, *f.argument);
         SetTitle(self, f, state);
 

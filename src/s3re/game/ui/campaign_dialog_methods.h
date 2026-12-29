@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::CCampaignDialog* CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
-void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void* edx);
-std::uint32_t CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, void* edx, std::uintptr_t sender);
+s3re::game::CCampaignDialog* CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
+void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self);
+std::uint32_t CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, std::uintptr_t sender);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline s3re::game::CCampaignDialog* CCampaignDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
-    return CCampaignDialog_Construct(this, nullptr, graphicsData, drawThread, mission, mostDerived);
+    return CCampaignDialog_Construct(this, graphicsData, drawThread, mission, mostDerived);
 }
 __forceinline void CCampaignDialog::Destroy() {
-    return CCampaignDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return CCampaignDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CCampaignDialog::OnStartMission(std::uintptr_t sender) {
-    return CCampaignDialog_OnStartMission(this, nullptr, sender);
+    return CCampaignDialog_OnStartMission(this, sender);
 }
 
 }  // namespace s3re::game

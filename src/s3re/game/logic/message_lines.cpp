@@ -104,7 +104,7 @@ void DestroyText(const WString& s) {
 
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
 // texts) in the next line of the message area.
-void CLogicThread_ShowMessage(CLogicThread* self, void*, WString text, std::int32_t kind) {
+void CLogicThread_ShowMessage(CLogicThread* self, WString text, std::int32_t kind) {
     self->PushUiFeedback(kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
     Assign(TextOf(line), &text, 0, g_wstringNpos);
@@ -126,7 +126,7 @@ void CLogicThread_ShowMessage(CLogicThread* self, void*, WString text, std::int3
 // Purpose: Handles a control key typed into the chat input: Backspace
 // removes the last character (not the prompt), Enter is left to the
 // caller (it sends the message).
-std::uint32_t CLogicThread_ChatInputKey(CLogicThread* self, void*, std::uint32_t key) {
+std::uint32_t CLogicThread_ChatInputKey(CLogicThread* self, std::uint32_t key) {
     if (key == kKeyEnter) {
         return 0;
     }
@@ -147,7 +147,7 @@ constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (
 
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
-std::uint32_t CLogicThread_ChatInputChar(CLogicThread* self, void*, std::uint32_t character) {
+std::uint32_t CLogicThread_ChatInputChar(CLogicThread* self, std::uint32_t character) {
     const auto hasKind = &msvc6::HostCrt_Iswctype;
     if (hasKind(character, kPrintable) == 0 || hasKind(character, kControl) != 0) {
         return 0;
@@ -169,7 +169,7 @@ std::uint32_t CLogicThread_ChatInputChar(CLogicThread* self, void*, std::uint32_
 
 // Purpose: Copies a message line (text, time left, kind, redraw flag), e.g.
 // into the draw data.
-MessageLine* MessageLine_Assign(MessageLine* self, void*, const MessageLine* x) {
+MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x) {
     Assign(TextOf(*self), &x->text, 0, g_wstringNpos);
     self->lifetime = x->lifetime;
     self->kind = x->kind;

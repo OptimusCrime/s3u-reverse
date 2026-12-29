@@ -61,13 +61,13 @@ namespace s3re::game {
 // net/net_small.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_counts.cpp
-std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self, void*);
+std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t TeamVector_Index(TeamVector* self, void*, std::int32_t index);
+std::int32_t TeamVector_Index(TeamVector* self, std::int32_t index);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
+void CTeam_Destroy(CTeam* self);
 // ui/game_team_slots.cpp
 
 namespace {
@@ -91,7 +91,7 @@ bool TeamTest(CTeam* team, std::int32_t a, std::int32_t b, std::int32_t c, std::
 }
 
 CTeam* CheckedTeam(TeamVector* teams, std::int32_t index) {
-    const std::int32_t checked = TeamVector_Index(teams, nullptr, index);
+    const std::int32_t checked = TeamVector_Index(teams, index);
     return teams->Elements() + checked;
 }
 
@@ -116,7 +116,7 @@ constexpr std::uint32_t kOther = 0x100;
 
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
-std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self, void*) {
+std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self) {
     TeamVector* teams = self->teams.get();
     if (teams->length == 2) {
         bool pairs = true;
@@ -170,7 +170,7 @@ std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self, void*) {
 // Purpose: Changes the type of one player slot (human, computer, open...)
 // from the game launch dialog, telling the network code when the local
 // player leaves its slot.
-void GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
+void GameSettings_SetPlayerType(GameSettings* self, std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&self->lock);
     const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
@@ -190,7 +190,7 @@ void GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, s
 
 // Purpose: How many human players (the local one included) the game being
 // set up has.
-std::uint32_t GameSettings_HumanPlayerCount(GameSettings* self, void*) {
+std::uint32_t GameSettings_HumanPlayerCount(GameSettings* self) {
     GameLock lock(&self->lock);
     std::uint32_t count = 0;
     for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
@@ -203,7 +203,7 @@ std::uint32_t GameSettings_HumanPlayerCount(GameSettings* self, void*) {
 }
 
 // Purpose: How many computer players the game being set up has.
-std::uint32_t GameSettings_ComputerPlayerCount(GameSettings* self, void*) {
+std::uint32_t GameSettings_ComputerPlayerCount(GameSettings* self) {
     GameLock lock(&self->lock);
     std::uint32_t count = 0;
     for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
@@ -216,7 +216,7 @@ std::uint32_t GameSettings_ComputerPlayerCount(GameSettings* self, void*) {
 
 // Purpose: Gives one team of the game being set up (the game launch
 // dialog's player rows).
-CTeam* GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
+CTeam* GameSettings_TeamAt(GameSettings* self, std::int32_t index) {
     GameLock lock(&self->lock);
     return InlinedVectorAt(self->teams.get(), index, &CTeam_CopyConstruct,
                            &CTeam_Destroy);

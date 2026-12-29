@@ -53,7 +53,7 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
 namespace s3re::game {
 
 // Our replacements called here.
-void CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunk(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -96,14 +96,14 @@ const char* GameText(std::uint32_t id) {
 // assign(copy, 0, npos), _Tidy(true)), or "" when the text is null.
 void AssignText(String* target, const char* text) {
     if (text == nullptr) {
-        msvc6::String_AssignChars(target, nullptr, texts::kEmpty.c_str(), 0);
+        msvc6::String_AssignChars(target, texts::kEmpty.c_str(), 0);
         return;
     }
     const std::uint8_t allocator = 0;
     String copy;
-    msvc6::String_FromText(&copy, nullptr, text, &allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
+    msvc6::String_FromText(&copy, text, &allocator);
+    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
 }
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
@@ -118,8 +118,8 @@ void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
     MakeEmpty(&forLength, allocator);
     AssignThroughConstructors(&forLength, buffer, &allocator);
     String cut;
-    msvc6::String_FromSubstr(&cut, nullptr, &text, 0, forLength.len - kSecondsCharacters, &allocator);
-    msvc6::String_AssignSubstr(date, nullptr, &cut, 0, msvc6::detail::Npos());
+    msvc6::String_FromSubstr(&cut, &text, 0, forLength.len - kSecondsCharacters, &allocator);
+    msvc6::String_AssignSubstr(date, &cut, 0, msvc6::detail::Npos());
     CallEraseAndFree(&cut);
     CallEraseAndFree(&forLength);
     CallEraseAndFree(&text);
@@ -153,12 +153,12 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
             break;
         }
     }
-    msvc6::String_AssignTextOrEmpty(label, nullptr, buffer);  // (72 and above: still the date text)
+    msvc6::String_AssignTextOrEmpty(label, buffer);  // (72 and above: still the date text)
 }
 
 }  // namespace
 
-std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* self, void* edx, std::int32_t slot,
+std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* self, std::int32_t slot,
                                             std::uint32_t unused, String* label, String* race,
                                             String* date);
 
@@ -166,7 +166,7 @@ S3RE_FUNCTION(0x0050b670, CLogicThread_ReadSaveSlotInfo);
 
 // Purpose: Reads what the save/load menu shows for one savegame slot: the
 // map or mission, the race and the date, and whether the slot can be loaded.
-std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*/, std::int32_t slot,
+std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, std::int32_t slot,
                                             std::uint32_t /*unused*/, String* label, String* race,
                                             String* date) {
     const std::uint8_t allocator = 0;
@@ -176,7 +176,7 @@ std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*
         String withPrefix;
         msvc6::String_ConcatChars(&withPrefix, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
         MakeEmpty(&folder, allocator);
-        msvc6::String_AssignSubstr(&folder, nullptr, &withPrefix, 0, 0xffffffffu);
+        msvc6::String_AssignSubstr(&folder, &withPrefix, 0, 0xffffffffu);
         CallEraseAndFree(&withPrefix);
     }
     msvc6::ObjectBytes<CMapFile> file;  // built and destroyed explicitly, as the original
@@ -191,9 +191,9 @@ std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
         MakeEmpty(&text, allocator);
-        msvc6::String_AssignChars(&text, nullptr, buffer, msvc6::detail::Length(buffer));
-        msvc6::String_AssignSubstr(&name, nullptr, &text, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&text, nullptr, 1);
+        msvc6::String_AssignChars(&text, buffer, msvc6::detail::Length(buffer));
+        msvc6::String_AssignSubstr(&name, &text, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&text, 1);
     }
     {
         String path;
@@ -223,7 +223,7 @@ std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*
     file->Close();
     CallEraseAndFree(&name);
     file->Destruct();
-    msvc6::String_Destroy(&folder, nullptr);
+    msvc6::String_Destroy(&folder);
     return valid;
 }
 

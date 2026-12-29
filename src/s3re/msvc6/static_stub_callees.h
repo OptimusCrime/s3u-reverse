@@ -39,57 +39,57 @@ struct CStructuredException;
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-String* String_FromChars(String* self, void*, const char* s, std::uint32_t n);  // msvc6/string.cpp 0x401a10
-void String_Destroy(String* self, void*);                                       // msvc6/string.cpp 0x401b60
+String* String_FromChars(String* self, const char* s, std::uint32_t n);  // msvc6/string.cpp 0x401a10
+void String_Destroy(String* self);                                       // msvc6/string.cpp 0x401b60
 std::int32_t AtexitReg_61e6ca();                                    // msvc6/crt_support.cpp
 std::int32_t AtexitReg_61e6d6();                                    // msvc6/crt_support.cpp
-game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void*);  // msvc6/eh_vector_elements.cpp 0x5469a0
-std::uint32_t AiPairVector_Construct(EmptyVector* self, void*);         // 0x58f910
-std::uint32_t AiPairVector_Destroy(EmptyVector* self, void*);           // 0x596540
-void PlayerInfo_Destroy(game::PlayerInfo* self, void*);          // msvc6/static_stub_others.cpp 0x5469c0
+game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self);  // msvc6/eh_vector_elements.cpp 0x5469a0
+std::uint32_t AiPairVector_Construct(EmptyVector* self);         // 0x58f910
+std::uint32_t AiPairVector_Destroy(EmptyVector* self);           // 0x596540
+void PlayerInfo_Destroy(game::PlayerInfo* self);          // msvc6/static_stub_others.cpp 0x5469c0
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
-void Host_IostreamInit_Dtor(void*, void*);  // msvc6/host_crt_iostream.cpp 0x61cb23
+void Host_IostreamInit_Dtor(void*);  // msvc6/host_crt_iostream.cpp 0x61cb23
 void Host_InitCout();                          // 0x61ca14
 void Host_InitCoutIostreamInit();              // 0x61ca85
 void Host_InitCerr();                          // 0x61d626
 void Host_InitCerrIostreamInit();              // 0x61d697
-void Host_Ios_Dtor(Ios* self, void*);       // 0x61cb9e
+void Host_Ios_Dtor(Ios* self);       // 0x61cb9e
 struct OstreamWithassign;
 template <typename Stream>
 struct IosPlaceOf;
-void Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self, void*);  // 0x61c88b
+void Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self);  // 0x61c88b
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
-VectorBase* VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity,
+VectorBase* VectorConstructor_427d60(VectorBase* self, std::uint32_t capacity,
                                      std::uint32_t grow);  // watcom/vectors_framework.cpp
-SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a,
+SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t a,
                                             std::uint32_t b);  // watcom/skiplist_base.cpp
-std::uint32_t VectorDestructor_427de0(VectorBase* self, void*);           // watcom/vectors_framework.cpp
-std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);       // watcom/skiplist_dicts.cpp
+std::uint32_t VectorDestructor_427de0(VectorBase* self);           // watcom/vectors_framework.cpp
+std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self);       // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 void Hooked_DebugLog(const char* format, ...);  // debug_log.cpp 0x428720 (a bare `ret` in S3.EXE)
-void GameSettings_Destruct(GameSettings* self, void*);        // ui/game_settings_lifetime.cpp 0x40cf10
-GameSettings* GameSettings_Construct(GameSettings* self, void*);  // 0x431780
-GameConfig* GameConfig_Construct(GameConfig* self, void*);    // framework/game_config_members.cpp 0x40d170
-void GameConfig_Destruct(GameConfig* self, void*);            // 0x40d470
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp 0x523540
-ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self, void*);         // ai/ai_census.cpp 0x55b6b0
-void AI_InitBattleSpellSlots(ai::AiCommandSender* self, void*);  // ai/ai_battle_spells.cpp 0x590870
-ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self, void*);  // ai/ai_army_groups.cpp 0x591c10
-ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self, void*);  // 0x593f40
-ai::WrappedPos* AI_WrappedPos_Construct(ai::WrappedPos* self, void*);  // ai/ai_wrapped_pos.cpp 0x597070
-void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void*);            // framework/win32_cdaudio.cpp 0x6154c0
-void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);      // 0x615500
-std::uint32_t GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp 0x4318a0
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // framework/win32_throwers.cpp 0x60e490
-std::uint32_t Win32_CThread_Execute(framework::CThread* self, void*);       // framework/win32_thread_execute.cpp 0x60e2d0
+void GameSettings_Destruct(GameSettings* self);        // ui/game_settings_lifetime.cpp 0x40cf10
+GameSettings* GameSettings_Construct(GameSettings* self);  // 0x431780
+GameConfig* GameConfig_Construct(GameConfig* self);    // framework/game_config_members.cpp 0x40d170
+void GameConfig_Destruct(GameConfig* self);            // 0x40d470
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/draw_data.cpp 0x523540
+ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);         // ai/ai_census.cpp 0x55b6b0
+void AI_InitBattleSpellSlots(ai::AiCommandSender* self);  // ai/ai_battle_spells.cpp 0x590870
+ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);  // ai/ai_army_groups.cpp 0x591c10
+ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // 0x593f40
+ai::WrappedPos* AI_WrappedPos_Construct(ai::WrappedPos* self);  // ai/ai_wrapped_pos.cpp 0x597070
+void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self);            // framework/win32_cdaudio.cpp 0x6154c0
+void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);      // 0x615500
+std::uint32_t GameSettings_IsHost(GameSettings* self);  // ui/game_settings_load.cpp 0x4318a0
+void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);  // framework/win32_throwers.cpp 0x60e490
+std::uint32_t Win32_CThread_Execute(framework::CThread* self);       // framework/win32_thread_execute.cpp 0x60e2d0
 namespace credits {
 struct TextStyle;
-void* Credits_FontCache_Destroy(TextStyle** self, void*);  // ui/credits_layout.cpp 0x5a1a60
+void* Credits_FontCache_Destroy(TextStyle** self);  // ui/credits_layout.cpp 0x5a1a60
 }  // namespace credits
 }  // namespace s3re::game

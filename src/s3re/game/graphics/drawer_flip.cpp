@@ -78,7 +78,7 @@ void WaitForVerticalBlank(CDrawer* self) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return DirectX_CFlipSurface_Flip(self->primary_surface, nullptr, 0);
+        return DirectX_CFlipSurface_Flip(self->primary_surface, 0);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {
@@ -93,14 +93,14 @@ void LogFlipCrash() {
 
 }  // namespace
 
-std::uint32_t CDrawer_DoFlip(CDrawer* self, void* edx);
+std::uint32_t CDrawer_DoFlip(CDrawer* self);
 
 S3RE_FUNCTION(0x0042cd70, CDrawer_DoFlip);
 
 // Purpose: puts the finished frame on the screen: flips the primary surface,
 // or copies the drawn picture with the blit function chosen for the pixel
 // format (optionally after waiting for the vertical blank).
-std::uint32_t CDrawer_DoFlip(CDrawer* self, void* /*edx*/) {
+std::uint32_t CDrawer_DoFlip(CDrawer* self) {
     std::uint32_t result = 0;
     msvc6::CatchAllCleanUpRethrow([&] { result = Flip(self); }, [] { LogFlipCrash(); });
     return result;

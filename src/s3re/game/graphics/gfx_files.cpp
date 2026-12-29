@@ -48,15 +48,15 @@ constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
 }  // namespace
 
-void CGraphicsData_Close(gfx::CGraphicsData* self, void* edx);
-std::uint32_t IsPathOnRemovableDrive(void* self, void* edx, const msvc6::String* path,
+void CGraphicsData_Close(gfx::CGraphicsData* self);
+std::uint32_t IsPathOnRemovableDrive(void* self, const msvc6::String* path,
                                      std::uint32_t otherwise);
 
 S3RE_FUNCTION(0x005fa690, CGraphicsData_Close);
 
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
-void CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
+void CGraphicsData_Close(gfx::CGraphicsData* self) {
     CGraphicsData* const gfx = self;
     if (gfx->views[0] != nullptr) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
@@ -85,7 +85,7 @@ S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 // Purpose: whether the graphics folder is on a removable drive or CD (the
 // "detach" option then copies the mapped files into memory, so the CD can
 // be taken out).
-std::uint32_t IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
+std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
                                      std::uint32_t otherwise) {
     const char* const text = path->ptr;
     const char* const empty = &g_stringNullBuffer[0];

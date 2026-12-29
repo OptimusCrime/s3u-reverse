@@ -35,8 +35,8 @@
 
 namespace s3re::watcom {
 // watcom/slist_destructors.cpp
-std::uint32_t SListDestructor_427ea0(IsvSList* self, void*);
-std::uint32_t SListDestructor_427f10(IsvSList* self, void*);
+std::uint32_t SListDestructor_427ea0(IsvSList* self);
+std::uint32_t SListDestructor_427f10(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -46,8 +46,8 @@ namespace {
 constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
 
 // The stacks' destructors: ~WCStack<CScreenElement*>, ~WCStack<bool>.
-void DestroyElementStack(watcom::IsvSList* stack) { watcom::SListDestructor_427ea0(stack, nullptr); }
-void DestroyBoolStack(watcom::IsvSList* stack) { watcom::SListDestructor_427f10(stack, nullptr); }
+void DestroyElementStack(watcom::IsvSList* stack) { watcom::SListDestructor_427ea0(stack); }
+void DestroyBoolStack(watcom::IsvSList* stack) { watcom::SListDestructor_427f10(stack); }
 
 // One of the group's stacks, then the parts after it; destroyed again when
 // one of those throws (EH states 2..4).
@@ -64,7 +64,7 @@ void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::I
 // Builds a group: no children yet, room for ten, placed at `place`. Each
 // part is destroyed again when a later one throws (EH states 1..4).
 ui::CScreenGroup::CScreenGroup(const PixelRect* place)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreenGroup), place) {
+    : CScreenElement(place) {
     only_inside = 1;
     ::new (children.get()) ui::ChildVector();
     focus = nullptr;
@@ -91,11 +91,9 @@ S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const PixelRec
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.
-s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, void*, const PixelRect* rect,
+s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(group, mostDerived, KeptWords::kAll, [&] {
-        return CScreenGroup_ConstructPart(group, rect, mostDerived);
-    });
+    return CScreenGroup_ConstructPart(group, rect, mostDerived);
 }
 
 S3RE_FUNCTION(0x00416c70, CScreenGroup_Construct);

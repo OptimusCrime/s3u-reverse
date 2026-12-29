@@ -91,7 +91,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -106,28 +106,28 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/game_config.cpp
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self, void*);
+std::uint32_t GameConfig_HasAmazons(const GameConfig* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);
 // ui/game_settings_local_player.cpp
-void GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
+void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
                                  std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                  std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::uint32_t CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
-std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-std::uint32_t TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
-std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+std::uint32_t CTeam_AddPlayerId(CTeam* self, std::int32_t id);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
+std::uint32_t TeamVector_InsertAt(TeamVector* self, std::int32_t index, const CTeam* value);
+std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
+void CTeam_Destroy(CTeam* self);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -250,18 +250,18 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     TeamVector* const teams = self->teams.get();
     while (party >= teams->length) {
         CTeam team;
-        CTeam_ConstructId(&team, nullptr, teams->length);
+        CTeam_ConstructId(&team, teams->length);
         std::int32_t position = 0;
         if (teams->length != 0) {
             teams->Find(&team, watcom::FindMode::AfterLast, &position);
         }
-        TeamVector_InsertAt(teams, nullptr, position, &team);
-        CTeam_Destroy(&team, nullptr);
+        TeamVector_InsertAt(teams, position, &team);
+        CTeam_Destroy(&team);
     }
     std::uint32_t id = netId;
     watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    CTeam_AddPlayerId(teams->Elements() + teamIndex, nullptr, static_cast<std::int32_t>(slot));
+    CTeam_AddPlayerId(teams->Elements() + teamIndex, static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
@@ -270,7 +270,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     }
     PlayerSetupVector* const players = self->player_setups.get();
     DirkPlayer* setup = SetupAt(players, slot);
-    DirkPlayer_SetHook(setup, nullptr, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
+    DirkPlayer_SetHook(setup, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
     SetupAt(players, slot)->LogSlot();
 }
 
@@ -280,7 +280,7 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
         DirkPlayer setup;
         setup.Construct();
         PlayerVector_InsertAt(
-            self->player_setups.get(), nullptr,
+            self->player_setups.get(),
             static_cast<std::int32_t>(self->player_setups->length), &setup);
         setup.Destruct();
     }
@@ -297,9 +297,9 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    TeamVector_Resize(self->teams.get(), nullptr, 0);
+    TeamVector_Resize(self->teams.get(), 0);
     self->teams->length = 0;
-    PlayerVector_Resize(self->player_setups.get(), nullptr, 0);
+    PlayerVector_Resize(self->player_setups.get(), 0);
     self->player_setups->length = 0;
     self->net_ids->Plain()->Resize(0);
     self->net_ids->length = 0;
@@ -341,12 +341,12 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
 
 }  // namespace
 
-std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, void* edx, const msvc6::String* path,
+std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
                                         std::uint32_t multiplayer);
 // GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self, void* edx);
-std::uint32_t GameSettings_IsHost(GameSettings* self, void* edx);
-std::uint32_t GameSettings_IsMultiplayer(GameSettings* self, void* edx);
+std::uint32_t GameConfig_HasAmazons(const GameConfig* self);
+std::uint32_t GameSettings_IsHost(GameSettings* self);
+std::uint32_t GameSettings_IsMultiplayer(GameSettings* self);
 
 S3RE_FUNCTION(0x00432b00, GameSettings_LoadSaveGame);
 S3RE_FUNCTION(0x004318a0, GameSettings_IsHost);
@@ -355,7 +355,7 @@ S3RE_FUNCTION(0x004318d0, GameSettings_IsMultiplayer);
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),
 // so that the game can then be started from it.
-std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
+std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
                                         std::uint32_t multiplayer) {
     self->is_savegame = 1;
     void* block = msvc6::GameOperatorNew(kMapFileSize);
@@ -388,14 +388,14 @@ std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::
 
 // Purpose: Whether this computer hosts the game being set up (savegames
 // loaded here are always hosted).
-std::uint32_t GameSettings_IsHost(GameSettings* self, void*) {
+std::uint32_t GameSettings_IsHost(GameSettings* self) {
     GameLock lock(&self->lock);
     return self->is_host;
 }
 
 // Purpose: Whether the game being set up is a multiplayer game (single
 // player allows F12 fast-forward and names the local player "you").
-std::uint32_t GameSettings_IsMultiplayer(GameSettings* self, void*) {
+std::uint32_t GameSettings_IsMultiplayer(GameSettings* self) {
     GameLock lock(&self->lock);
     return self->multiplayer;
 }

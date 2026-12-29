@@ -49,7 +49,7 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct SocketAddress;
@@ -60,18 +60,18 @@ void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self,
                                          std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+std::uint32_t SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
                                            const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
-std::uint32_t SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self,
                                              std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self,
                                             std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(
-    s3re::game::lobby::SocketAddress* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
+    s3re::game::lobby::SocketAddress* self, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -115,7 +115,7 @@ framework::CLobbyServer* ServerAt(lobby::LobbyServerVector* servers, std::uint32
             watcom::ErrorHook(servers);
             watcom::ErrorHook(servers);
             if (servers->capacity == 0) {
-                if (watcom::LobbyPairVector_BareResize(servers->Plain(), nullptr, 1) == 0) {
+                if (watcom::LobbyPairVector_BareResize(servers->Plain(), 1) == 0) {
                     return servers->Elements();
                 }
                 if (servers->length > 1) {
@@ -137,9 +137,9 @@ void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServe
     Cleanups c;
     Guarded(c, [&] {
         lobby::SocketAddress* const made = local->ConstructFromText(
-            static_cast<const s3re::msvc6::String*>(ReturnThis(server, nullptr)));
+            static_cast<const s3re::msvc6::String*>(ReturnThis(server)));
         c.Push(&DestroyStringMember14_411980, local);
-        watcom::SocketAddressVector_InsertAt(addresses->Plain(), nullptr,
+        watcom::SocketAddressVector_InsertAt(addresses->Plain(),
                                              addresses->length, made);
         c.Pop();
         c.Push(&msvc6::String_TidyFree, &local->host);
@@ -161,7 +161,7 @@ static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
-std::uint32_t LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
+std::uint32_t LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, const String* server,
                                                      std::uint32_t a, std::uint32_t b) {
     return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
 }
@@ -188,12 +188,12 @@ std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, co
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
         client->serverName.AssignSubstr(server, 0, Npos());
-        watcom::SocketAddressVector_BareResize(addresses->Plain(), nullptr, 0);
+        watcom::SocketAddressVector_BareResize(addresses->Plain(), 0);
         addresses->length = 0;
         lobby::LobbyServerVector* const servers = &client->servers;
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
-                watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), nullptr, i);
+                watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), i);
             const String* const name = (*servers)[at].GetSecond();
             if (SameText(*name, *server)) {
                 AppendAddress(addresses, ServerAt(servers, i), frame->local.get());

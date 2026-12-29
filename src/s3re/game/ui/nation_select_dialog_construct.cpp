@@ -152,9 +152,7 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* /*unused*/,
                                          std::uint32_t page)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCNationSelectDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCNationSelectDialog))),
-      CDialog(kScreen, gfx::GfxDword{}),
+    : CDialog(kScreen, gfx::GfxDword{}),
       mode(page),
       race_picture0(Scaled(81, 24, 118, 118), 0),
       race_picture1(Scaled(35, 24, 71, 91), 0),
@@ -200,12 +198,10 @@ S3RE_CONSTRUCT_PART(CNationSelectDialog, CNationSelectDialog_ConstructPart, gfx:
 // Purpose: Builds the race selection screen (and, by `mode`, two related
 // pages of the same dialog): its buttons, picture buttons and texts, and
 // picks the background and the children shown for the page.
-s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(CNationSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(CNationSelectDialog* dialog, gfx::CGraphicsData* graphicsData,
                                                         menus::CDrawThread* unused, std::uint32_t mode,
                                                         std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CNationSelectDialog_ConstructPart(dialog, graphicsData, unused, mode, mostDerived);
-    });
+    return CNationSelectDialog_ConstructPart(dialog, graphicsData, unused, mode, mostDerived);
 }
 
 S3RE_FUNCTION(0x00476f10, CNationSelectDialog_Construct);

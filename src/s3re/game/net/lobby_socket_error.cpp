@@ -71,7 +71,7 @@ char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msv
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-std::int32_t String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
+std::int32_t String_CompareChars(const String* self, std::uint32_t pos, std::uint32_t n0,
                                  const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
@@ -90,14 +90,14 @@ using lobby::SocketAddress;
 
 }  // namespace
 
-lobby::CSocketError* Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* edx, const String* message, std::int32_t code,
+lobby::CSocketError* Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, const String* message, std::int32_t code,
                                               std::uint32_t mostDerived);
-void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* edx);
-lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void* edx, std::uint32_t flags);
-String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void* edx, String* result);
+void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self);
+lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags);
+String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code);
-void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
+void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self);
 
 // The constructors under their second names, with the most-derived flag
 //.
@@ -115,23 +115,23 @@ S3RE_FUNCTION(0x005ed710, Lobby_CSocketAddress_Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError* Lobby_CSocketError_Construct(lobby::CSocketError* self, [[maybe_unused]] void* edx, const String* message, std::int32_t code, std::uint32_t mostDerived) {
+lobby::CSocketError* Lobby_CSocketError_Construct(lobby::CSocketError* self, const String* message, std::int32_t code, std::uint32_t mostDerived) {
     return Lobby_CSocketError_ConstructPart(self, message, code, mostDerived);
 }
 
 lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSocketError)), CRunTimeError(text), code(code_) {
+    : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Lobby_CSocketError_Describe);
 }
 
 // Purpose: Destructor of the lobby's WinSock exception.
-void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* /*edx*/) {
+void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self) {
     self->CSocketError::~CSocketError();
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.
-lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void* /*edx*/, std::uint32_t flags) {
-    Lobby_CSocketError_Destroy(self, nullptr);
+lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags) {
+    Lobby_CSocketError_Destroy(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -140,7 +140,7 @@ lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lob
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String* Lobby_CSocketError_Describe(lobby::CSocketError* self, void* /*edx*/, String* result) {
+String* Lobby_CSocketError_Describe(lobby::CSocketError* self, String* result) {
     return self->CSocketError::Describe(result);
 }
 
@@ -158,7 +158,7 @@ String* lobby::CSocketError::Describe(String* result) {
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
     for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
         framework::CallEraseAndFree(s);
     }
@@ -182,12 +182,12 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLine, number);
-    msvc6::String_AssignSubstr(&message, nullptr, &whole, 0, g_stringNpos.get());
+    msvc6::String_AssignSubstr(&message, &whole, 0, g_stringNpos.get());
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
         framework::CallEraseAndFree(s);
     }
     void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
-    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), nullptr, &message, code, 1) : nullptr;
+    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), &message, code, 1) : nullptr;
     msvc6::ThrowObject(&thrown, throw_info::kCSocketError);
     S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }
@@ -195,10 +195,10 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
 // Purpose: Resolves the host name of a lobby network address (a name given
 // instead of an IP address) with gethostbyname, once, before the address is
 // used; throws the WinSock exception when the name is unknown.
-void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /*edx*/) {
+void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self) {
     auto* address = self;
     const char* const empty = texts::kEmpty.c_str();
-    if (msvc6::String_CompareChars(&address->host, nullptr, 0, address->host.len, empty,
+    if (msvc6::String_CompareChars(&address->host, 0, address->host.len, empty,
                                    static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
         return;  // equal to "" (inlined compare): nothing to resolve
     }
@@ -210,7 +210,7 @@ void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /*edx*/) {
                                texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));
-    msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());
+    msvc6::String_AssignTextOrEmpty(&address->host, texts::kEmpty.c_str());
 }
 
 }  // namespace s3re::game

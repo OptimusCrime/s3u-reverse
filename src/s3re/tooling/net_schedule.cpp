@@ -46,9 +46,9 @@
 
 namespace s3re::game {
 
-std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
+std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);
-std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
 
 }  // namespace s3re::game
 
@@ -77,12 +77,12 @@ bool g_localRequest = false;
 std::uint32_t g_localIssueStep = 0;
 int g_logged = 0;
 
-std::uint32_t RunLogicRequest(NetThread* self, void* edx, const std::uint8_t* message) {
-    return game::CNetThread_OnLogicRequest(self, edx, message);
+std::uint32_t RunLogicRequest(NetThread* self, const std::uint8_t* message) {
+    return game::CNetThread_OnLogicRequest(self, message);
 }
 
-std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player) {
-    return game::CNetThread_OnNetRequest(self, edx, message, player);
+std::uint32_t RunNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
+    return game::CNetThread_OnNetRequest(self, message, player);
 }
 
 // The request of the vector's last CRequestType gets the issuing step.
@@ -109,9 +109,9 @@ std::uint32_t Extend(std::uint16_t low, std::uint32_t reference) {
 
 }  // namespace
 
-std::uint32_t OnLogicRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message) {
+std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* message) {
     if (Delay() <= 0) {
-        return RunLogicRequest(self, edx, message);
+        return RunLogicRequest(self, message);
     }
     const std::uint32_t issue = self->player_steps[self->local_index];
     const watcom::VectorBase* const outgoing = self->outgoing.Plain();
@@ -120,7 +120,7 @@ std::uint32_t OnLogicRequestWithTooling(NetThread* self, void* edx, const std::u
     const std::uint32_t queuedBefore = queued->length;
     g_localRequest = true;
     g_localIssueStep = issue;
-    const std::uint32_t result = RunLogicRequest(self, edx, message);
+    const std::uint32_t result = RunLogicRequest(self, message);
     g_localRequest = false;
     if (outgoing->length > outgoingBefore) {
         StampLast(outgoing, issue);
@@ -130,23 +130,23 @@ std::uint32_t OnLogicRequestWithTooling(NetThread* self, void* edx, const std::u
     return result;
 }
 
-std::uint32_t OnNetRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message,
+std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player) {
     const int delay = Delay();
     if (delay <= 0 || self->ttp_refused != 0) {
-        return RunNetRequest(self, edx, message, player);
+        return RunNetRequest(self, message, player);
     }
     std::uint16_t low = 0;
     std::memcpy(&low, message + kIssueStepOffset, 2);
     const std::uint32_t issue = g_localRequest ? g_localIssueStep : Extend(low, self->last_step);
     const std::int32_t target = static_cast<std::int32_t>(issue) + delay;
-    using MinStepFn = std::int32_t (*)(NetThread*, void*);
-    const std::int32_t minStep = reinterpret_cast<MinStepFn>(kMinActivePlayerStep)(self, nullptr);
+    using MinStepFn = std::int32_t (*)(NetThread*);
+    const std::int32_t minStep = reinterpret_cast<MinStepFn>(kMinActivePlayerStep)(self);
     const std::int32_t ping = self->ping_steps22c;
     if (minStep == -1 || target < minStep + ping) {
         S3RE_LOG("net-schedule: missed: player %u, issued at %u, target %d, min step %d + ping %d (last %u)", player,
                  issue, target, minStep, ping, self->last_step);
-        return RunNetRequest(self, edx, message, player);
+        return RunNetRequest(self, message, player);
     }
     if (g_logged < kLoggedSchedules) {
         ++g_logged;
@@ -154,7 +154,7 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, void* edx, const std::uin
                  target, minStep, ping, self->last_step);
     }
     self->ping_steps22c = target - minStep;
-    const std::uint32_t result = RunNetRequest(self, edx, message, player);
+    const std::uint32_t result = RunNetRequest(self, message, player);
     self->ping_steps22c = ping;
     return result;
 }

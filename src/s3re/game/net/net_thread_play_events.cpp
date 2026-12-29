@@ -51,7 +51,7 @@
 // The functions called here.
 namespace s3re::game {
 void NoOp();  // 0x59f200
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
                                        const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 }  // namespace s3re::game
 
@@ -144,14 +144,14 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
 
 }  // namespace
 
-void CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
+void CNetThread_PlayEventsFromFile(net::NetThread* self);
 
 S3RE_FUNCTION(0x0046b080, CNetThread_PlayEventsFromFile);
 
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
-void CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
+void CNetThread_PlayEventsFromFile(net::NetThread* self) {
     if (self->playing == 0) {
         return;
     }
@@ -172,7 +172,7 @@ void CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
         InsertSorted(self->pending, NewPendingPacket(self, packet));
         S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-            self, nullptr, packet);
+            self, packet);
         self->step_changed = 1;
         const std::uint32_t limit = self->MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {

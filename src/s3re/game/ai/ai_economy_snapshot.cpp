@@ -60,7 +60,7 @@ std::uint16_t NodeCount(B type) {
 
 }  // namespace
 
-std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* edx);
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent);
 std::uint32_t AI_AreaPopulation(const std::uint16_t* area);
 
 S3RE_FUNCTION(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot);
@@ -74,7 +74,7 @@ std::uint32_t AI_AreaPopulation(const std::uint16_t* area) {
 
 // Purpose: Before the economy agent decides what to build, it notes the
 // area's population, carriers, goods in stock and buildings per type.
-std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*edx*/) {
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
     const std::uint8_t carrier = kCarrierType;
     agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&carrier, &agent->area));
     const AiAgentData& census = g_aiCensus;

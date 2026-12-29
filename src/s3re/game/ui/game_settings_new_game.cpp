@@ -102,7 +102,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -111,22 +111,22 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
-void GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
+void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
                                  std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                  std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-CTeam* CTeam_Assign(CTeam* self, void*, const CTeam* from);
-CTeam* CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
-std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+CTeam* CTeam_Assign(CTeam* self, const CTeam* from);
+CTeam* CTeam_CopyConstruct(CTeam* self, const CTeam* from);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
+std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
+void CTeam_Destroy(CTeam* self);
 
 namespace {
 
@@ -254,8 +254,8 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    DirkPlayer_SetHook(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    PlayerVector_InsertAt(self->player_setups.get(), nullptr,
+    DirkPlayer_SetHook(&setup, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
+    PlayerVector_InsertAt(self->player_setups.get(),
                           static_cast<std::int32_t>(self->player_setups->length), &setup);
     team->AddPlayerId(self->player_setups->length - 1);
     setup.Destruct();
@@ -282,7 +282,7 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
             return;
         }
         const std::uint32_t capacity = teams->capacity + teams->grow;
-        if (TeamVector_Resize(teams, nullptr, capacity) == 0) {
+        if (TeamVector_Resize(teams, capacity) == 0) {
             return;
         }
         if (teams->length > capacity) {
@@ -292,16 +292,16 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
     const auto length = static_cast<std::int32_t>(teams->length);
     if (index == length) {
         if (CTeam* const slot = TeamAt(teams, index); slot != 0) {
-            CTeam_CopyConstruct(slot, nullptr, team);
+            CTeam_CopyConstruct(slot, team);
         }
     } else {
         if (CTeam* const slot = TeamAt(teams, length); slot != 0) {
-            CTeam_CopyConstruct(slot, nullptr, TeamAt(teams, length - 1));
+            CTeam_CopyConstruct(slot, TeamAt(teams, length - 1));
         }
         for (std::int32_t i = length - 2; i >= index; --i) {
-            CTeam_Assign(TeamAt(teams, i + 1), nullptr, TeamAt(teams, i));
+            CTeam_Assign(TeamAt(teams, i + 1), TeamAt(teams, i));
         }
-        CTeam_Assign(TeamAt(teams, index), nullptr, team);
+        CTeam_Assign(TeamAt(teams, index), team);
     }
     ++teams->length;
     ++teams->filled;
@@ -333,7 +333,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // the options, and one player setup per player of each party (human or
 // computer, start position from the map or a random free one), grouped into
 // teams.
-void GameSettings_NewGame(GameSettings* self, void*, std::uint32_t multiplayer, std::uint32_t option2a,
+void GameSettings_NewGame(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a,
                           std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
                           CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
                           std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
@@ -364,13 +364,13 @@ void GameSettings_NewGame(GameSettings* self, void*, std::uint32_t multiplayer, 
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         const auto party = static_cast<std::int32_t>(p);
         CTeam team;
-        CTeam_ConstructId(&team, nullptr, p);
+        CTeam_ConstructId(&team, p);
         std::int32_t search = 0;
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
             AddPlayer(s, &team, party, i, search);
         }
         InsertTeam(self, &team);
-        CTeam_Destroy(&team, nullptr);
+        CTeam_Destroy(&team);
     }
 
     self->map_file->ReleaseChunk(kChunkStartPositions, 0);

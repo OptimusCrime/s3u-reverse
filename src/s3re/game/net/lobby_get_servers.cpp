@@ -46,29 +46,28 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void*);  // 0x5e1b10
+void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self);  // 0x5e1b10
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct ServerData;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0
+std::uint32_t ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self);  // 0x5dd9c0
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // game/logic/draw_data.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // game/logic/draw_data.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_lobby.cpp
-std::uint32_t ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                         const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
 void* ServerDataVector_Assign(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_lobby.cpp
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -127,7 +126,7 @@ struct GetServersArgs {
 VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
                            const GetServersArgs* args);
 
-VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message, void*,
+VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message,
                                                 VectorBase* result) {
     return RunInFrame(&GetServersBody, message, GetServersArgs{result});
 }
@@ -148,7 +147,7 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
                  &resultConstructed);
         pair.name.Default(&frame->nameAllocator);
         c.Push(&msvc6::String_Destroy, &pair.name);
-        String_EmptyHighByteAllocator(&pair.address, nullptr);
+        String_EmptyHighByteAllocator(&pair.address);
         c.Retarget(&DestroyStringMembers10And00_5e1b10);
         ::new (&list) ServerDataVector();
         c.Push(&watcom::ElementVectorDestructor_5dd9c0, list.Plain());
@@ -165,12 +164,12 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
                 }
                 ReadText(c, &pair.address, MessageText(message, offset), &frame->addressTempAllocator);
                 offset += pair.address.len + 1;
-                watcom::ServerDataVector_InsertAt(list.Plain(), nullptr, list.length, &pair);
+                watcom::ServerDataVector_InsertAt(list.Plain(), list.length, &pair);
             } while (static_cast<std::int32_t>(offset) < size);
         }
         ::new (result) ServerDataVector(0, 0);
         c.Push(&watcom::ElementVectorDestructor_5df7a0, result->Plain());
-        watcom::ServerDataVector_Assign(result->Plain(), nullptr, list.Plain());
+        watcom::ServerDataVector_Assign(result->Plain(), list.Plain());
         c.Pop();
         resultConstructed = 1;
         c.Pop();

@@ -154,24 +154,24 @@ char* Number(std::uint32_t value, char* digits) {
 
 }  // namespace
 
-s3re::game::framework::CHResult* Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CHResult* Win32_CHResult_Construct(s3re::game::framework::CHResult* self, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
-String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
+String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, String* result);
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const String* location);
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const String* location);
-s3re::game::framework::CTimeout* Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::framework::CTimeout* Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, const String* msg, std::uint32_t mostDerived);
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
-s3re::game::framework::CMMException* Win32_CMMException_Construct(s3re::game::framework::CMMException* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CMMException* Win32_CMMException_Construct(s3re::game::framework::CMMException* self, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
-String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, void* edx, String* result);
+String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, String* result);
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-s3re::game::framework::CMCIException* Win32_CMCIException_Construct(s3re::game::framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code,
+s3re::game::framework::CMCIException* Win32_CMCIException_Construct(s3re::game::framework::CMCIException* self, const String* msg, std::uint32_t code,
                                                std::uint32_t mostDerived);
-String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void* edx, String* result);
+String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, String* result);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
+void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);
 
 // ---------------------------------------------------------------------------
 // CHResult
@@ -193,16 +193,16 @@ S3RE_FUNCTION(0x00613220, Win32_CHResult_Construct);
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-framework::CHResult* Win32_CHResult_Construct(framework::CHResult* self, void* edx, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) {
+framework::CHResult* Win32_CHResult_Construct(framework::CHResult* self, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) {
     Win32_CHResult_ConstructPart(self, msg, code, location, mostDerived);
     self->location.allocator = static_cast<std::uint8_t>(mostDerived);
     return self;
 }
 
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCHResult)), CRunTimeError(text), code(code_) {
+    : CRunTimeError(text), code(code_) {
     framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
-    msvc6::String_AssignSubstr(&location, nullptr, place, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(&location, place, 0, 0xFFFFFFFFu);
     framework::DropDescription(this, &Win32_CHResult_Describe);
 }
 
@@ -214,11 +214,11 @@ void TrimmedByConstructors(String* described, const char* text, std::uint32_t tr
     const std::uint8_t allocator = 0;
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, nullptr, text, &allocator);
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, trimmed, &allocator);
-    msvc6::String_AssignSubstr(described, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_FromText(&fromText, text, &allocator);
+    msvc6::String_FromSubstr(&copy, &fromText, 0, trimmed, &allocator);
+    msvc6::String_AssignSubstr(described, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 // The same in the other branch (0x6136ce..0x613765): _Tidy + assign(text, n).
@@ -226,12 +226,12 @@ void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed)
     const std::uint8_t allocator = 0;
     String chars;
     framework::MakeEmpty(&chars, allocator);
-    msvc6::String_AssignChars(&chars, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_AssignChars(&chars, text, msvc6::detail::Length(text));
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &chars, 0, trimmed, &allocator);
-    msvc6::String_AssignSubstr(described, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&chars, nullptr, 1);
+    msvc6::String_FromSubstr(&copy, &chars, 0, trimmed, &allocator);
+    msvc6::String_AssignSubstr(described, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&chars, 1);
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
@@ -245,7 +245,7 @@ S3RE_FUNCTION(0x006134d0, Win32_CHResult_Describe);
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
-String* Win32_CHResult_Describe(framework::CHResult* self, void* /*edx*/, String* result) {
+String* Win32_CHResult_Describe(framework::CHResult* self, String* result) {
     return self->CHResult::Describe(result);
 }
 
@@ -277,7 +277,7 @@ String* framework::CHResult::Describe(String* result) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
         sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
-        msvc6::String_Split(&described, nullptr);
+        msvc6::String_Split(&described);
         framework::EraseAndFree(&described);
         FreeSystemMemory(systemText);
     }
@@ -299,7 +299,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kHResultBytes,
         [&](void* block) {
-            return Win32_CHResult_Construct(static_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
+            return Win32_CHResult_Construct(static_cast<s3re::game::framework::CHResult*>(block), &message, hr,
                                                               location, 1);
         },
         throw_info::kCHResultPointer);
@@ -333,12 +333,12 @@ S3RE_FUNCTION(0x00615120, Win32_CTimeout_Construct);
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-framework::CTimeout* Win32_CTimeout_Construct(framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+framework::CTimeout* Win32_CTimeout_Construct(framework::CTimeout* self, const String* msg, std::uint32_t mostDerived) {
     return Win32_CTimeout_ConstructPart(self, msg, mostDerived);
 }
 
 framework::CTimeout::CTimeout(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCTimeout)), CRunTimeError(text) {
+    : CRunTimeError(text) {
 }
 
 S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
@@ -350,7 +350,7 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
+            return Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), &message, 1);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -363,12 +363,12 @@ S3RE_FUNCTION(0x00613a40, Win32_CMMException_Construct);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
-framework::CMMException* Win32_CMMException_Construct(framework::CMMException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
+framework::CMMException* Win32_CMMException_Construct(framework::CMMException* self, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
     return Win32_CMMException_ConstructPart(self, msg, code, mostDerived);
 }
 
 framework::CMMException::CMMException(const String* text, std::uint32_t code_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMMException)), CRunTimeError(text), code(code_) {
+    : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMMException_Describe);
 }
 
@@ -376,7 +376,7 @@ S3RE_FUNCTION(0x00613cd0, Win32_CMMException_Describe);
 
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
-String* Win32_CMMException_Describe(framework::CMMException* self, void* /*edx*/, String* result) {
+String* Win32_CMMException_Describe(framework::CMMException* self, String* result) {
     return self->CMMException::Describe(result);
 }
 
@@ -393,7 +393,7 @@ String* framework::CMMException::Describe(String* result) {
     msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
     for (String* s : destroyed) {
         framework::CallEraseAndFree(s);
@@ -410,7 +410,7 @@ void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return Win32_CMMException_Construct(static_cast<framework::CMMException*>(block), nullptr, &message, code,
+            return Win32_CMMException_Construct(static_cast<framework::CMMException*>(block), &message, code,
                                                                1);
         },
         throw_info::kCMMExceptionPointer);
@@ -420,12 +420,12 @@ S3RE_FUNCTION(0x00613fc0, Win32_CMCIException_Construct);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
-framework::CMCIException* Win32_CMCIException_Construct(framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
+framework::CMCIException* Win32_CMCIException_Construct(framework::CMCIException* self, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
     return Win32_CMCIException_ConstructPart(self, msg, code, mostDerived);
 }
 
 framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMCIException)), CRunTimeError(text), code(code_) {
+    : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMCIException_Describe);
 }
 
@@ -433,7 +433,7 @@ S3RE_FUNCTION(0x00614250, Win32_CMCIException_Describe);
 
 // Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
 // at <where>".
-String* Win32_CMCIException_Describe(framework::CMCIException* self, void* /*edx*/, String* result) {
+String* Win32_CMCIException_Describe(framework::CMCIException* self, String* result) {
     return self->CMCIException::Describe(result);
 }
 
@@ -458,11 +458,11 @@ String* framework::CMCIException::Describe(String* result) {
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
     msvc6::String_ConcatString(&whole, &withClose, &message);
-    msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
     framework::CallEraseAndFree(&whole);
     String* const destroyed[] = {&withClose, &withText, &withOpen, &withNumber, &head, &open, &closeAt};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s, nullptr);
+        msvc6::String_Destroy(s);
     }
     return result;
 }
@@ -480,12 +480,12 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     char digits[16];
     const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
-    msvc6::String_Default(&lineNumber, nullptr, &allocator);
+    msvc6::String_Default(&lineNumber, &allocator);
     if (number != nullptr) {
         framework::AssignThroughConstructors(&lineNumber, number, &allocator);
     }
     framework::ConstructFromText(&lineText, texts::kCommaLine.c_str(), &allocator);
-    msvc6::String_Default(&fileName, nullptr, &allocator);
+    msvc6::String_Default(&fileName, &allocator);
     if (file != nullptr) {
         framework::AssignThroughConstructors(&fileName, file, &allocator);
     }
@@ -495,16 +495,16 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     msvc6::String_ConcatString(&withFile, &withFileText, &fileName);
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
     msvc6::String_ConcatString(&whole, &withLineText, &lineNumber);
-    msvc6::String_AssignSubstr(&message, nullptr, &whole, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&message, &whole, 0, msvc6::detail::Npos());
     String* const destroyed[] = {&whole,     &withLineText, &withFile,   &withFileText,
                                  &fileText, &fileName,     &lineText, &lineNumber};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s, nullptr);
+        msvc6::String_Destroy(s);
     }
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return Win32_CMCIException_Construct(static_cast<framework::CMCIException*>(block), nullptr, &message, code,
+            return Win32_CMCIException_Construct(static_cast<framework::CMCIException*>(block), &message, code,
                                                                 1);
         },
         throw_info::kCMCIExceptionPointer);
@@ -522,7 +522,7 @@ framework::CException::~CException() noexcept(false) {
 S3RE_FUNCTION(0x0060e490, Win32_CStructuredException_Destroy);
 
 // Purpose: destructor of the structured (Windows) exception (frees its message).
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* /*edx*/) {
+void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self) {
     self->CStructuredException::~CStructuredException();
 }
 

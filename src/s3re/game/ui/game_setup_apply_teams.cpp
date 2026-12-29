@@ -55,16 +55,16 @@ std::uint32_t Crt_OperatorDelete(void* block);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+std::uint32_t PtrVector_Index(PtrVector* self, std::int32_t index);
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_party_setup.cpp
-std::uint32_t CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
+std::uint32_t CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, std::uint32_t subIndex,
                                       watcom::VectorBase* parties, watcom::VectorBase* computers,
                                       std::uint8_t* hasComputer);
 
@@ -218,14 +218,14 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 
 }  // namespace
 
-void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self);
 
 S3RE_FUNCTION(0x0048a150, CGameSetupDialog_ApplyTeamSetup);
 
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the
 // dialog shows and the game starts with.
-void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self) {
     bool fromMap = false;
     const bool clearC4 = SetUpTeams(self, fromMap);
     if (!fromMap) {
@@ -245,11 +245,11 @@ void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;
     }
-    const std::uint32_t firstIndex = watcom::PtrVector_Index(b, nullptr, 0);  // may reallocate b->data
+    const std::uint32_t firstIndex = watcom::PtrVector_Index(b, 0);  // may reallocate b->data
     b->Words()[firstIndex] = first;
     for (std::uint32_t i = 1; i < b->length; ++i) {
-        const std::uint32_t ia = watcom::PtrVector_Index(a, nullptr, static_cast<std::int32_t>(i));
-        const std::uint32_t ib = watcom::PtrVector_Index(b, nullptr, static_cast<std::int32_t>(i));
+        const std::uint32_t ia = watcom::PtrVector_Index(a, static_cast<std::int32_t>(i));
+        const std::uint32_t ib = watcom::PtrVector_Index(b, static_cast<std::int32_t>(i));
         b->Words()[ib] = a->Words()[ia];
     }
 }

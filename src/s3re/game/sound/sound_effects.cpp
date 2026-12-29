@@ -70,7 +70,7 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
                                  const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
@@ -83,7 +83,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
+std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);          // framework/framework_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 
@@ -152,8 +152,8 @@ std::uint32_t KeyAt(watcom::IntVector* keys, std::uint32_t i) {
 
 }  // namespace
 
-framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
-void CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
+framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant);
+void CSoundData_PurgeEffects(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant,
                              std::uint32_t keep);
 
 S3RE_FUNCTION(0x005ff700, CSoundData_PurgeEffects);
@@ -161,7 +161,7 @@ S3RE_FUNCTION(0x005ff700, CSoundData_PurgeEffects);
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
 // their DirectSound buffers.
-void CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
+void CSoundData_PurgeEffects(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant,
                              std::uint32_t keep) {
     CSoundData* const sound = self;
     const std::uint32_t now = Milliseconds();
@@ -242,7 +242,7 @@ S3RE_FUNCTION(0x005ff4f0, CSoundData_GetEffect);
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     CSoundEffect* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }

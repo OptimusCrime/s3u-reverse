@@ -36,24 +36,24 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);  // 0x450ae0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct GroupRecord;
 }  // namespace s3re::game::lobby
 
 namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self,
                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);  // game/net/lobby_socket_address.cpp
-s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void*, std::uint32_t id, std::uint32_t unk28,
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);  // game/net/lobby_socket_address.cpp
+s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, std::uint32_t id, std::uint32_t unk28,
                                                           const s3re::msvc6::String* name, const s3re::msvc6::String* text,
                                                           std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry,
                                                           const void* data,
                                                           std::uint32_t size);  // game/net/lobby_group.cpp
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);         // game/net/lobby_group.cpp
+void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);         // game/net/lobby_group.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_handlers {
@@ -97,7 +97,7 @@ inline lobby::GroupVector* GroupsOf(LobbySession* session) {
 // The address of group `index` after the vector's index check (0x44d600).
 inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
     lobby::GroupVector* const groups = GroupsOf(session);
-    const std::uint32_t at = watcom::LobbyGroupVector_FixIndex(groups, nullptr, index);
+    const std::uint32_t at = watcom::LobbyGroupVector_FixIndex(groups, index);
     return &(*groups)[at];
 }
 
@@ -124,7 +124,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
-    const std::uint32_t id = readId(message, nullptr);
+    const std::uint32_t id = readId(message);
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(&LobbyClient_CGroup_Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);

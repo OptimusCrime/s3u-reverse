@@ -200,9 +200,7 @@ void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<msvc6::S
 
 CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    std::uint32_t showSavedTab)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMapSelectDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMapSelectDialog))),
-      CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
       owner(drawThread),
       graphics(graphicsData),
       tab_random(Place{TabPlace(0)}, 0x90033, 1, kTabStyle),
@@ -269,12 +267,10 @@ S3RE_CONSTRUCT_PART(CMapSelectDialog, CMapSelectDialog_ConstructPart, gfx::CGrap
 // tabs (random, single, multi, user, saved), the map list, the random-map
 // settings (size, two options, seed) and the saved-game info, with OK and
 // Cancel; fills the list for the first tab.
-CMapSelectDialog* CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphics,
+CMapSelectDialog* CMapSelectDialog_Construct(CMapSelectDialog* dialog, gfx::CGraphicsData* graphics,
                                              menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                              std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMapSelectDialog_ConstructPart(dialog, graphics, owner, showSavedTab, mostDerived);
-    });
+    return CMapSelectDialog_ConstructPart(dialog, graphics, owner, showSavedTab, mostDerived);
 }
 
 S3RE_FUNCTION(0x0047fea0, CMapSelectDialog_Construct);

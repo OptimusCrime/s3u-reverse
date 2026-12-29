@@ -48,7 +48,7 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct SocketAddress;
@@ -58,7 +58,7 @@ namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
 s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
-    s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    s3re::game::lobby::Player* self, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
@@ -119,29 +119,29 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
         c.Push(&msvc6::String_Destroy, &empty);
-        h.readAddress(message, nullptr, address.get());
+        h.readAddress(message, address.get());
         c.Push(&DestroyStringMember14_411980, address.get());
-        textARead = h.readTextA(message, nullptr, &textA);
+        textARead = h.readTextA(message, &textA);
         c.Pop();  // the address now belongs to the call
         c.Push(&msvc6::String_Destroy, &textA);
         textBRead = &empty;
     } else {
         if (h.shape == Shape::Message38) {
-            last = h.readLast(message, nullptr);
+            last = h.readLast(message);
         }
-        h.readAddress(message, nullptr, address.get());
+        h.readAddress(message, address.get());
         c.Push(&DestroyStringMember14_411980, address.get());
-        textBRead = h.readTextB(message, nullptr, &textB);
+        textBRead = h.readTextB(message, &textB);
         c.Push(&msvc6::String_Destroy, &textB);
-        textARead = h.readTextA(message, nullptr, &textA);
+        textARead = h.readTextA(message, &textA);
         c.PopTo(base);
         c.Push(&msvc6::String_Destroy, &textA);
         c.Push(&msvc6::String_Destroy, &textB);
-        count = h.readCount(message, nullptr);
+        count = h.readCount(message);
     }
-    const std::uint32_t id = h.readPlayerId(message, nullptr);
+    const std::uint32_t id = h.readPlayerId(message);
     lobby::Player* const made = LobbyClient_CPlayer_ConstructFull(
-        player.get(), nullptr, id, count, textARead, textBRead, address, last);
+        player.get(), id, count, textARead, textBRead, address, last);
     c.Push(&LobbyClient_CPlayer_Destroy, player.get());
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
@@ -184,11 +184,11 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
 
 }  // namespace
 
-void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
 S3RE_FUNCTION(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup);
@@ -197,7 +197,7 @@ S3RE_FUNCTION(0x005d6520, LobbyClient_CLobbySession_OnMessage38);
 
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.
-void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, AddPlayerReaders());
 }
@@ -205,13 +205,13 @@ void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageH
 // Purpose: probably the lobby server's full player record for a group
 // (message 37: a player with two texts and a count) added to the session's
 // copy of the group.
-void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, Message37Readers());
 }
 
 // Purpose: as message 37 with one more count (message 38).
-void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, Message38Readers());
 }

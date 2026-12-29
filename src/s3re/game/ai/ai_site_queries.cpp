@@ -105,10 +105,10 @@ std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint3
 std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                     std::uint32_t distance, std::uint32_t player);
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiAreaNode* data);
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiAreaNode* data);
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self, void* edx);
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self);
 
 S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
 S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
@@ -217,7 +217,7 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
 // Purpose: Whether a computer player's node has its basic economy (a
 // sawmill, woodcutters, a small tower and the race's stone and forestry
 // buildings), stored in the node.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void* /*edx*/, AiAreaNode* data) {
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiAreaNode* data) {
     const auto& counts = data->value.building_counts;
     // The race is compared as a word (0x5720d0).
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
@@ -293,7 +293,7 @@ std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
 
 // Purpose: Resets the computer players' shared army state (at game start
 // and when the AI state is loaded).
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self) {
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
         self->spell_steps[p] = 0;

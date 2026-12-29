@@ -64,30 +64,30 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::msvc6 {
-void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // 0x411520
+void OfstreamCompleteDestructor(old_ios::Ofstream* self);  // 0x411520
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void*,
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self,
                                           void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 Ofstream* Host_Ofstream_Ctor(
-    Ofstream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+    Ofstream* self, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-void Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self, void*);  // game/net/lobby_session_lifetime.cpp
+void Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self);  // game/net/lobby_session_lifetime.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-void* Win32_CCriticalSection_Construct(framework::CCriticalSection* self, void*);  // game/framework/win32_synchronize.cpp
-lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p, void* edx,
+void* Win32_CCriticalSection_Construct(framework::CCriticalSection* self);  // game/framework/win32_synchronize.cpp
+lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p,
                                                               lobby::CLMMessageHandler* a,
                                                               lobby::SocketAddress* b,
                                                               std::uint32_t c);  // game/net/protocol_lifetime.cpp
-lobby::CHelperThread* LobbyClient_CHelperThread_Construct(lobby::CHelperThread* thread, void*,
+lobby::CHelperThread* LobbyClient_CHelperThread_Construct(lobby::CHelperThread* thread,
                                                                     lobby_protocol::LobbyProtocol* protocol,
                                                                     lobby::LobbySession* session,
                                                                     framework::CCriticalSection* lock,
@@ -96,16 +96,16 @@ lobby::CHelperThread* LobbyClient_CHelperThread_Construct(lobby::CHelperThread* 
 namespace s3re::watcom {
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
 // string_vector.cpp, slist_destructors.cpp).
-std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
-std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44c580(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*);
-std::uint32_t VectorDestructor_457a10(VectorBase* self, void*);
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*);
+std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self);
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
+std::uint32_t VectorDestructor_44caa0(VectorBase* self);
+std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44c580(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);
+std::uint32_t VectorDestructor_457a10(VectorBase* self);
+std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -132,7 +132,7 @@ constexpr std::size_t kStringAllocatorAt = 0x1f;  // [ebp-11h]: the frame byte t
 
 constexpr std::uint32_t kValue80Initial = 0x66;
 constexpr std::uint32_t kValue118Initial = 2;
-using VectorDestroyFn = std::uint32_t (*)(VectorBase* self, void* edx);
+using VectorDestroyFn = std::uint32_t (*)(VectorBase* self);
 
 // A vector member: constructed, its destructor for the unwinding.
 template <typename Vector>
@@ -147,7 +147,7 @@ void ConstructStatusQueue(Cleanups& c, lobby::StatusMessageQueue* queue) {
     c.Push(&watcom::SListDestructor_5ddaf0, static_cast<watcom::IsvSList*>(queue));
 }
 
-std::uint32_t FreeBlock(void* block, void*) {
+std::uint32_t FreeBlock(void* block) {
     return msvc6::GameOperatorDelete(block);
 }
 
@@ -158,12 +158,12 @@ void ThrowOutOfMemory(const char* what, std::int32_t line) {
 // new + constructor, the block freed if the constructor throws; null
 // without a block.
 template <class R, class T, class... Params, class... Args>
-R* NewObject(Cleanups& c, std::uint32_t bytes, R*(* construct)(T*, void*, Params...), Args... args) {
+R* NewObject(Cleanups& c, std::uint32_t bytes, R*(* construct)(T*, Params...), Args... args) {
     void* const block = msvc6::GameOperatorNew(bytes);
     c.Push(&FreeBlock, block);
     R* made = nullptr;
     if (block != nullptr) {
-        made = construct(static_cast<T*>(block), nullptr, args...);
+        made = construct(static_cast<T*>(block), args...);
     }
     c.Pop();
     return made;
@@ -232,7 +232,7 @@ struct SessionConstructArgs {};
 
 LobbySession* SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
-LobbySession* LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
+LobbySession* LobbyClient_CLobbySession_Construct(LobbySession* self) {
     return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
 }
 
@@ -287,7 +287,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         c.Push(&msvc6::String_Destroy, &text);
         ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
         session->chatLogEnabled = 0;
-        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get(), nullptr,
+        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get(),
                                            kOfstreamArg);
         c.Push(&msvc6::OfstreamCompleteDestructor, session->chatLog.get());
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
@@ -317,7 +317,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         }
         session->helperThread->CMessagedThread::Start(framework::AppThread());
     };
-    msvc6::DestroyingBaseOnFault([&] { Guarded(c, buildMembers); }, [this] { this->CUDPSession::~CUDPSession(); });
+    Guarded(c, buildMembers);
 }
 
 }  // namespace s3re::game

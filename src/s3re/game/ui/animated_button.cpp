@@ -42,7 +42,7 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 // Shows the first sequence's last frame.
 ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c, std::uint32_t d)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
+    : CButton(*place, isToggle) {
     state = 0;
     frame = 0;
     sequences[0] = a;
@@ -63,7 +63,7 @@ S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const Pi
 
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* button, const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
     return CAnimatedButton_ConstructPart(button, rect, toggle, a, b, c, d, mostDerived);

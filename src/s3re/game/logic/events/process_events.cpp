@@ -33,7 +33,7 @@
 #include <cstring>
 
 namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -59,7 +59,7 @@ bool NextEvent(Run& run) {
         return true;
     }
     for (std::uint32_t& dword : run.frame->event.dwords) {
-        dword = *MessageQueue_Pop(thread->ui_events, nullptr);
+        dword = *MessageQueue_Pop(thread->ui_events);
     }
     return true;
 }
@@ -138,7 +138,7 @@ void Feedback(Run& run, std::uint32_t value) {
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
-        run.thread->toNet, nullptr, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
+        run.thread->toNet, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
 }
 
 void RefreshUi(Run& run) {
@@ -180,7 +180,7 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 // Purpose: handles the player's input for this step: keys, clicks on the
 // panel and the map, mouse moves and the chat input; changes the UI state
 // and sends the resulting commands to the network.
-void CLogicThread_ProcessEvents(CLogicThread* self, void*) {
+void CLogicThread_ProcessEvents(CLogicThread* self) {
     events::FrameLocals frame;
     std::memset(&frame, 0, sizeof(frame));
     events::Run_(self, frame);

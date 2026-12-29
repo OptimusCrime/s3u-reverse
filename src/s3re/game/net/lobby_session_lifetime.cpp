@@ -48,42 +48,42 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // msvc6/deleting_destructors.cpp
+void OfstreamCompleteDestructor(old_ios::Ofstream* self);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 std::uint32_t Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
+    s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
-void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
+void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self,
                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
 // string_vector.cpp, slist_destructors.cpp).
-std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
-std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44c580(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*);
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*);
-std::uint32_t VectorDestructor_457a10(VectorBase* self, void*);
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*);
+std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self);
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
+std::uint32_t VectorDestructor_44caa0(VectorBase* self);
+std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44c580(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self);
+std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);
+std::uint32_t VectorDestructor_457a10(VectorBase* self);
+std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
 }  // namespace s3re::watcom
 namespace s3re::msvc6::old_ios {
-void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*);    // msvc6/host_crt_iostream.cpp
-void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt_iostream.cpp
+void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self);    // msvc6/host_crt_iostream.cpp
+void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
 using lobby::LobbySession;
 
-void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
-void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
+void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self);
+void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self);
 
 namespace {
 
@@ -128,50 +128,49 @@ void Unwind(LobbySession* session, std::int32_t state) {
     }
     switch (state) {
         case 15:
-            watcom::ElementVectorDestructor_44cbe0(&session->chatBacklog, nullptr);
+            watcom::ElementVectorDestructor_44cbe0(&session->chatBacklog);
             [[fallthrough]];
         case 14:
-            msvc6::OfstreamCompleteDestructor(session->chatLog.get(), nullptr);
+            msvc6::OfstreamCompleteDestructor(session->chatLog.get());
             [[fallthrough]];
         case 13:
-            watcom::StringVectorDestructor_409d50(session->textArguments->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(session->textArguments->Plain());
             [[fallthrough]];
         case 12:
             session->text.Destroy();
             [[fallthrough]];
         case 11:
-            watcom::SListDestructor_5ddaf0(session->statusList.get(), nullptr);
+            watcom::SListDestructor_5ddaf0(session->statusList.get());
             [[fallthrough]];
         case 10:
-            watcom::VectorDestructor_457a10(&session->ignoredPlayers, nullptr);
+            watcom::VectorDestructor_457a10(&session->ignoredPlayers);
             [[fallthrough]];
         case 9:
-            watcom::ElementVectorDestructor_44cbe0(&session->chatMessages, nullptr);
+            watcom::ElementVectorDestructor_44cbe0(&session->chatMessages);
             [[fallthrough]];
         case 8:
-            watcom::ElementVectorDestructor_44cb20(&session->privateChats, nullptr);
+            watcom::ElementVectorDestructor_44cb20(&session->privateChats);
             [[fallthrough]];
         case 7:
-            watcom::ElementVectorDestructor_44c580(&session->groups, nullptr);
+            watcom::ElementVectorDestructor_44c580(&session->groups);
             [[fallthrough]];
         case 6:
-            watcom::ElementVectorDestructor_5dd8a0(session->serverAddresses->Plain(), nullptr);
+            watcom::ElementVectorDestructor_5dd8a0(session->serverAddresses->Plain());
             [[fallthrough]];
         case 5:
-            watcom::ElementVectorDestructor_5dd9c0(session->serverData->Plain(), nullptr);
+            watcom::ElementVectorDestructor_5dd9c0(session->serverData->Plain());
             [[fallthrough]];
         case 4:
-            watcom::VectorDestructor_44caa0(session->patchIds->Plain(), nullptr);
+            watcom::VectorDestructor_44caa0(session->patchIds->Plain());
             [[fallthrough]];
         case 3:
-            watcom::StringVectorDestructor_409d50(session->patchVersions->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(session->patchVersions->Plain());
             [[fallthrough]];
         case 2:
-            watcom::StringVectorDestructor_44c980(session->patchFiles->Plain(), nullptr);
+            watcom::StringVectorDestructor_44c980(session->patchFiles->Plain());
             [[fallthrough]];
         case 1:
-            watcom::ElementVectorDestructor_5dd8a0(session->indexServerAddresses->Plain(),
-                                                   nullptr);
+            watcom::ElementVectorDestructor_5dd8a0(session->indexServerAddresses->Plain());
             break;
         default:
             break;
@@ -190,7 +189,7 @@ void DestroyMember(volatile std::int32_t* state, std::int32_t left, Object* memb
 void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     session->StopHelperThread();
     watcom::LobbyGroupVector_BareResize(
-        &session->groups, nullptr, 0);
+        &session->groups, 0);
     session->groups.length = 0;
     if (session->connection != nullptr) {
         framework::DestructorOf(session->connection).DeletingDestructor(kDeleteFlag);
@@ -247,7 +246,7 @@ S3RE_FUNCTION(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread);
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
-void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
+void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self) {
     LobbySession* const session = self;
     if (session->helperThread != nullptr) {
         framework::CException* error = nullptr;
@@ -269,13 +268,12 @@ S3RE_FUNCTION(0x005c4d30, LobbyClient_CLobbySession_Destroy);
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-void LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
+void LobbyClient_CLobbySession_Destroy(LobbySession* session) {
     session->LobbySession::~LobbySession();
 }
 
 lobby::LobbySession::~LobbySession() noexcept(false) {
-    msvc6::DestroyingBaseOnFault([this] { DestroySessionMembers(this); },
-                                 [this] { this->CUDPSession::~CUDPSession(); });
+    DestroySessionMembers(this);
 }
 
 }  // namespace s3re::game

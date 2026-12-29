@@ -61,8 +61,8 @@ void DestroyBuilding(std::uint32_t building) {
 
 }  // namespace
 
-void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self, void* edx);
-void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self);
+void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self);
 
 S3RE_FUNCTION(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence);
 S3RE_FUNCTION(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers);
@@ -70,7 +70,7 @@ S3RE_FUNCTION(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers);
 // Purpose: Tears down one of a computer player's residences when there are
 // many more beds than settlers (the larger the surplus, the larger the
 // house).
-void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/, void* /*edx*/) {
+void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/) {
     const CGameData* world = g_aiWorld;
     const layout::Player& player = world->players[g_aiPlayerNumber];
     const auto spare = static_cast<std::int32_t>(player.population_limit - player.population);
@@ -118,7 +118,7 @@ void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/, void* /*ed
 
 // Purpose: Lets a computer player promote its soldiers now and then (up to
 // three times a game), once it has barracks and a small temple.
-void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self) {
     ComputerPlayer* computer = g_aiPlayer;
     const std::uint32_t interval = g_aiPlayerSetup.get()->promotion_interval * kStepsPerInterval;
     if (static_cast<std::int32_t>(computer->steps) <= static_cast<std::int32_t>(interval) ||

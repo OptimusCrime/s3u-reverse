@@ -70,9 +70,9 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -125,15 +125,15 @@ CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDia
 // result = the edit control's text (a local copy, assigned, destroyed).
 void CopyEditText(ui::CEditControl& edit, String* result) {
     String text;
-    msvc6::String_AssignSubstr(result, nullptr, edit.GetText(&text), 0, g_stringNpos.get());
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_AssignSubstr(result, edit.GetText(&text), 0, g_stringNpos.get());
+    msvc6::String_Destroy(&text);
 }
 
 }  // namespace
 
 // Purpose: Ends the lobby log-on status dialog: disconnects from the lobby,
 // passes the result on as a command and shows the closing text.
-std::uint32_t CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
+std::uint32_t CLogonStatusDialog_Close(CLogonStatusDialog* self, std::uint32_t command) {
     self->state = -1;
     self->shared->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
@@ -145,16 +145,16 @@ std::uint32_t CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uin
     argument.allocator = 0;  // uninitialized stack in the original; never read
     msvc6::detail::Clear(&argument);
     if (text != nullptr) {
-        msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
+        msvc6::String_AssignChars(&argument, text, msvc6::detail::Length(text));
     }
-    CStaticText_SetText(&self->status_text, nullptr,
+    CStaticText_SetText(&self->status_text,
                         argument);
     return 0;  // EAX unused
 }
 
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
-void CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
+void CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self) {
     auto* const block = static_cast<CDownloadDialog*>(
         msvc6::Crt_OperatorNew(logon_status::kDownloadDialogBytes));
     CDownloadDialog* const dialog = block != nullptr ? ConstructDownloadDialog(block, self) : nullptr;
@@ -173,7 +173,7 @@ void CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
 
 // Purpose: Reads the player name and password typed into the dialog that
 // creates a lobby player account.
-std::uint32_t CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
+std::uint32_t CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, String* name, String* password) {
     CopyEditText(self->name_edit, name);
     // (The original inlines this assign; the same steps.)
     CopyEditText(self->password_edit, password);
@@ -182,17 +182,17 @@ std::uint32_t CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, Str
 
 // Purpose: Forgets the serial number stored in the game's configuration
 // (probably after the lobby server rejected it).
-void Lobby_ClearSerial(CLogonStatusDialog*, void*) {
+void Lobby_ClearSerial(CLogonStatusDialog*) {
     String serial;
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     g_config->SetSerial(&serial);
-    msvc6::String_Destroy(&serial, nullptr);
+    msvc6::String_Destroy(&serial);
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
 // group: its name, description and password.
-std::uint32_t CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* name, String* description, String* password) {
+std::uint32_t CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, String* name, String* description, String* password) {
     CopyEditText(self->name_edit, name);
     CopyEditText(self->description_edit, description);
     CopyEditText(self->password_edit, password);

@@ -116,7 +116,7 @@ void Unwind(Frame& frame, int state) {
         frame.result.TidyFree();
         break;
     case 3:
-        msvc6::String_Destroy(&frame.result, nullptr);
+        msvc6::String_Destroy(&frame.result);
         break;
     default:
         break;
@@ -125,7 +125,7 @@ void Unwind(Frame& frame, int state) {
 
 }  // namespace
 
-void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
+void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map);
 
 S3RE_FUNCTION(0x00481ae0, CMapSelectDialog_SetCurrentMap);
@@ -133,12 +133,12 @@ S3RE_FUNCTION(0x00481ae0, CMapSelectDialog_SetCurrentMap);
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
+void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     self->unk263c = 1;
     self->map_type = MapType(directory);
-    msvc6::String_AssignSubstr(&self->directory, nullptr, directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&self->map_name, nullptr, name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->directory, directory, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->map_name, name, 0, msvc6::detail::Npos());
     self->map2654 = map;
     const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(
         map->GetChunk(kChunkId, 0));
@@ -156,23 +156,23 @@ void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String*
     volatile int state = -1;
     S3RE_TRY {
         frame.result.allocator = allocator;
-        msvc6::String_Tidy(&frame.result, nullptr, 0);
+        msvc6::String_Tidy(&frame.result, 0);
         state = 0;
         frame.text.allocator = allocator;
-        msvc6::String_Tidy(&frame.text, nullptr, 0);
-        msvc6::String_AssignChars(&frame.text, nullptr, number, msvc6::detail::Length(number));
+        msvc6::String_Tidy(&frame.text, 0);
+        msvc6::String_AssignChars(&frame.text, number, msvc6::detail::Length(number));
         frame.copy.allocator = allocator;
         state = 1;
-        msvc6::String_Tidy(&frame.copy, nullptr, 0);
-        msvc6::String_AssignSubstr(&frame.copy, nullptr, &frame.text, 0, kAll);
+        msvc6::String_Tidy(&frame.copy, 0);
+        msvc6::String_AssignSubstr(&frame.copy, &frame.text, 0, kAll);
         state = 2;
-        msvc6::String_AssignSubstr(&frame.result, nullptr, &frame.copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.copy, nullptr, 1);
-        msvc6::String_Tidy(&frame.text, nullptr, 1);
+        msvc6::String_AssignSubstr(&frame.result, &frame.copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&frame.copy, 1);
+        msvc6::String_Tidy(&frame.text, 1);
         state = 3;
         self->seed_edit.SetText(&frame.result);
         state = 4;
-        msvc6::String_Destroy(&frame.result, nullptr);  // the inlined erase() and _Tidy(true)
+        msvc6::String_Destroy(&frame.result);  // the inlined erase() and _Tidy(true)
         state = -1;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

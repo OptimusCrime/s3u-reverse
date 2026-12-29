@@ -36,7 +36,7 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -51,7 +51,7 @@ struct ChatVector {  // WCValOrderedVector<CChatMessage>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member0 = std::uint32_t (*)(std::uint32_t self);
 
 ChatMessage* Entries(const watcom::VectorBase& v) {
     return static_cast<ChatMessage*>(v.data);
@@ -63,26 +63,26 @@ void EmptyHook(watcom::VectorBase& v) {
 
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(ChatMessage* to, std::uint8_t allocator, const ChatMessage* from) {
-    msvc6::ConstructKeepingVtableWordOnThrow(to, [&] { ::new (to) ChatMessage(*from, allocator); });
+    ::new (to) ChatMessage(*from, allocator);
 }
 
 void Assign(ChatMessage* to, const ChatMessage* from) {
     to->unk04 = from->unk04;
     to->unk08 = from->unk08;
-    msvc6::String_AssignSubstr(&to->text, nullptr, &from->text, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&to->text, &from->text, 0, msvc6::detail::Npos());
     to->unk1c = from->unk1c;
 }
 
 }  // namespace
 
-std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
                                          const ChatMessage* value);
 
 S3RE_FUNCTION(0x00458ad0, ChatMessageVector_InsertAt);
 
 // Purpose: Inserts a copy of a lobby chat message into a vector of them
 // (the lobby's chat lines), growing it when full.
-std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
                                          const ChatMessage* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         EmptyHook(*self);
@@ -99,7 +99,7 @@ std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void*, std::i
         const std::uint32_t capacity = self->capacity + self->grow;
         if (watcom::LobbyChatMessageVector_BareResize(
                 self,
-                nullptr, capacity) == 0) {
+                capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

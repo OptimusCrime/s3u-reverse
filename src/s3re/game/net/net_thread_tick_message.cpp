@@ -38,11 +38,11 @@
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 // The values of the dictionary of execute types (watcom/dictionary_values.h).
@@ -73,7 +73,7 @@ using net::TickMessage;
 
 void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
-        queue, nullptr, data, static_cast<int>(dwords), static_cast<int>(flag));
+        queue, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 
 using net::ExecuteTypes;
@@ -91,13 +91,13 @@ net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {
 
 }  // namespace
 
-void CNetThread_OnLogicCurrentStep(net::NetThread* self, void* edx, const TickMessage* message);
+void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* message);
 
 S3RE_FUNCTION(0x0046c170, CNetThread_OnLogicCurrentStep);
 
 // Purpose: Probably the net thread's handling of a "tick" message: passes
 // the commands stored for the next tick on to the logic and acknowledges.
-void CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const TickMessage* message) {
+void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* message) {
     TickMessage ack{4, 0, 4, 1, 0};
     TickMessage done{2, 0, 8, 1, 0};
     const std::uint32_t tick = message->value;
@@ -126,7 +126,7 @@ void CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const TickMessag
             for (std::uint32_t k = 0; k < v->length; ++k) {
                 net::CExecuteType* const object = v->At(k);
                 if (object != nullptr) {
-                    CExecuteType_Destroy(object, nullptr);
+                    CExecuteType_Destroy(object);
                     msvc6::GameOperatorDelete(object);
                 }
             }

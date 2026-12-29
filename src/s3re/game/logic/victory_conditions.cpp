@@ -69,14 +69,14 @@ using MilitaryCounts = std::int32_t[256];
 // A player named by the victory conditions: a colour outside campaigns.
 std::int32_t ConditionPlayer(CGameData* world, std::int32_t slot) {
     if (g_campaignMission == 0) {
-        return CGameData_PlayerOfColour(world, nullptr, static_cast<std::uint32_t>(slot));
+        return CGameData_PlayerOfColour(world, static_cast<std::uint32_t>(slot));
     }
     return slot;
 }
 
 // Step 1: a marked player still has military buildings.
 bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    CLogicThread_CountMilitaryBuildings(self, military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
@@ -126,7 +126,7 @@ bool PlaceNotHeld(CGameData* world) {
 
 // Step 4: the protected players. Returns the new result.
 std::int32_t CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, std::int32_t result) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    CLogicThread_CountMilitaryBuildings(self, military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
@@ -182,7 +182,7 @@ bool GoodsCollected(CGameData* world) {
 // The end: the local player must still have military buildings; with no
 // condition on, the game is won when only the local team has some left.
 std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::int32_t result, bool anyCondition) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    CLogicThread_CountMilitaryBuildings(self, military);
     CGameData* world = self->world;
     const std::int32_t local = world->local_player;
     if (military[local] == 0) {
@@ -208,7 +208,7 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 // Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
 // protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
 // only the local player's team has military buildings left, and lost when the local player has none.
-std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self, void*) {
+std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self) {
     MilitaryCounts military;
     std::int32_t result = kWon;
     bool anyCondition = false;

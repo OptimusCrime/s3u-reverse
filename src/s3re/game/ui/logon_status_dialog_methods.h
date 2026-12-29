@@ -10,39 +10,39 @@
 
 namespace s3re::game {
 
-void CLogonStatusDialog_OnCancel(s3re::game::CLogonStatusDialog* self, void* edx, std::uintptr_t arg2);
+void CLogonStatusDialog_OnCancel(s3re::game::CLogonStatusDialog* self, std::uintptr_t arg1);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-std::uint32_t CLogonStatusDialog_Close(s3re::game::CLogonStatusDialog* self, void* edx, std::uint32_t command);
-s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(s3re::game::CLogonStatusDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
-void CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self, void* edx);
-std::uint32_t CLogonStatusDialog_OnPoll(s3re::game::CLogonStatusDialog* self, void* edx, std::uintptr_t unused);
-void CLogonStatusDialog_RunDownloadDialog(s3re::game::CLogonStatusDialog* self, void* edx);
+std::uint32_t CLogonStatusDialog_Close(s3re::game::CLogonStatusDialog* self, std::uint32_t command);
+s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(s3re::game::CLogonStatusDialog* self, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
+void CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self);
+std::uint32_t CLogonStatusDialog_OnPoll(s3re::game::CLogonStatusDialog* self, std::uintptr_t unused);
+void CLogonStatusDialog_RunDownloadDialog(s3re::game::CLogonStatusDialog* self);
 
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
 __forceinline std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
-    return s3re::game::ui::CLogonStatusDialog_Close(this, nullptr, command);
+    return s3re::game::ui::CLogonStatusDialog_Close(this, command);
 }
 __forceinline s3re::game::CLogonStatusDialog* CLogonStatusDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
-    return s3re::game::ui::CLogonStatusDialog_Construct(this, nullptr, graphics, drawThread, sharedData, name, password, newPlayer, remember, mostDerived);
+    return s3re::game::ui::CLogonStatusDialog_Construct(this, graphics, drawThread, sharedData, name, password, newPlayer, remember, mostDerived);
 }
 __forceinline void CLogonStatusDialog::Destroy() {
-    return s3re::game::ui::CLogonStatusDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::ui::CLogonStatusDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
-__forceinline void CLogonStatusDialog::OnCancel(std::uintptr_t arg2) {
-    return CLogonStatusDialog_OnCancel(this, nullptr, arg2);
+__forceinline void CLogonStatusDialog::OnCancel(std::uintptr_t arg1) {
+    return CLogonStatusDialog_OnCancel(this, arg1);
 }
 __forceinline std::uint32_t CLogonStatusDialog::OnPoll(std::uintptr_t unused) {
-    return s3re::game::ui::CLogonStatusDialog_OnPoll(this, nullptr, unused);
+    return s3re::game::ui::CLogonStatusDialog_OnPoll(this, unused);
 }
 __forceinline void CLogonStatusDialog::RunDownloadDialog() {
-    return s3re::game::ui::CLogonStatusDialog_RunDownloadDialog(this, nullptr);
+    return s3re::game::ui::CLogonStatusDialog_RunDownloadDialog(this);
 }
 
 }  // namespace s3re::game

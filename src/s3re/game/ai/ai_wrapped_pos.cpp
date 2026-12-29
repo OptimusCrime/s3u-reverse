@@ -104,17 +104,17 @@ std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size) {
 
 }  // namespace
 
-WrappedPos* AI_WrappedPos_Construct(WrappedPos* self, void* edx);
-WrappedPos* AI_WrappedPos_ConstructXywh(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y,
+WrappedPos* AI_WrappedPos_Construct(WrappedPos* self);
+WrappedPos* AI_WrappedPos_ConstructXywh(WrappedPos* self, std::uint32_t x, std::uint32_t y,
                                         std::uint32_t width, std::uint32_t height);
-void AI_WrappedPos_SetPosition(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_WrappedPos_SetSize(WrappedPos* self, void* edx, std::uint32_t width,
+void AI_WrappedPos_SetPosition(WrappedPos* self, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_SetSize(WrappedPos* self, std::uint32_t width,
                                                std::uint32_t height);
-void AI_WrappedPos_Step(WrappedPos* self, void* edx, std::uint32_t direction);
-std::uint16_t AI_WrappedPos_Distance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_WrappedPos_Wrap(WrappedPos* self, void* edx);
-std::uint32_t AI_WrappedPos_WrapCoords(WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
-std::uint32_t AI_WrappedPos_Advance(WrappedPos* self, void* edx, std::uint32_t direction,
+void AI_WrappedPos_Step(WrappedPos* self, std::uint32_t direction);
+std::uint16_t AI_WrappedPos_Distance(WrappedPos* self, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_Wrap(WrappedPos* self);
+std::uint32_t AI_WrappedPos_WrapCoords(WrappedPos* self, std::int16_t* x, std::int16_t* y);
+std::uint32_t AI_WrappedPos_Advance(WrappedPos* self, std::uint32_t direction,
                                     std::uint32_t count);
 
 S3RE_FUNCTION(0x00597070, AI_WrappedPos_Construct);
@@ -129,7 +129,7 @@ S3RE_FUNCTION(0x00597300, AI_WrappedPos_Advance);
 
 // Purpose: Makes a 1 x 1 wrapping position at (0, 0) (a site search's
 // cursor before it gets its real size).
-WrappedPos* AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) {
+WrappedPos* AI_WrappedPos_Construct(WrappedPos* self) {
     self->SetSize(1, 1);
     self->SetPosition(0, 0);
     return self;
@@ -137,7 +137,7 @@ WrappedPos* AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) {
 
 // Purpose: Makes a wrapping position on a grid of the given size (a site
 // search's cursor, starting at the search's centre).
-WrappedPos* AI_WrappedPos_ConstructXywh(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+WrappedPos* AI_WrappedPos_ConstructXywh(WrappedPos* self, std::uint32_t x, std::uint32_t y,
                                         std::uint32_t width, std::uint32_t height) {
     self->SetSize(width, height);
     self->SetPosition(x, y);
@@ -145,7 +145,7 @@ WrappedPos* AI_WrappedPos_ConstructXywh(WrappedPos* self, void* /*edx*/, std::ui
 }
 
 // Purpose: Moves a wrapping position to a new place (wrapped onto the grid).
-void AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx*/, std::uint32_t x,
+void AI_WrappedPos_SetPosition(WrappedPos* self, std::uint32_t x,
                                                    std::uint32_t y) {
     self->x = static_cast<std::int16_t>(x);
     self->y = static_cast<std::int16_t>(y);
@@ -155,7 +155,7 @@ void AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx*/, std::uint32_t x,
 }
 
 // Purpose: Sets the grid size a wrapping position lives on.
-void AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, std::uint32_t width,
+void AI_WrappedPos_SetSize(WrappedPos* self, std::uint32_t width,
                                                std::uint32_t height) {
     self->width = static_cast<std::uint16_t>(width);
     self->height = static_cast<std::uint16_t>(height);
@@ -164,7 +164,7 @@ void AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, std::uint32_t width,
 
 // Purpose: Moves a wrapping position one step in one of six directions
 // (the steps of a spiral search around a site).
-void AI_WrappedPos_Step(WrappedPos* self, void* /*edx*/, std::uint32_t direction) {
+void AI_WrappedPos_Step(WrappedPos* self, std::uint32_t direction) {
     switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {  // the low word, as the original
     case GridDirection::Right: StepUp(self->x, self->width); break;
     case GridDirection::DownRight:
@@ -184,7 +184,7 @@ void AI_WrappedPos_Step(WrappedPos* self, void* /*edx*/, std::uint32_t direction
 
 // Purpose: The walking distance (in grid steps, around the edges where that
 // is shorter) from a wrapping position to a point.
-std::uint16_t AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+std::uint16_t AI_WrappedPos_Distance(WrappedPos* self, std::uint32_t x, std::uint32_t y) {
     const auto dx = static_cast<std::int16_t>(static_cast<std::uint16_t>(x) - self->x);
     const auto dy = static_cast<std::int16_t>(static_cast<std::uint16_t>(y) - self->y);
     // (AX: the site search, 0x571ca5 and 0x571ccb, compares the low word only)
@@ -192,12 +192,12 @@ std::uint16_t AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/, std::uint3
 }
 
 // Purpose: Wraps the position onto its grid.
-void AI_WrappedPos_Wrap(WrappedPos* self, void* /*edx*/) {
+void AI_WrappedPos_Wrap(WrappedPos* self) {
     self->WrapCoords(&self->x, &self->y);
 }
 
 // Purpose: Wraps a pair of coordinates onto the position's grid.
-std::uint32_t AI_WrappedPos_WrapCoords(WrappedPos* self, void* /*edx*/, std::int16_t* x, std::int16_t* y) {
+std::uint32_t AI_WrappedPos_WrapCoords(WrappedPos* self, std::int16_t* x, std::int16_t* y) {
     WrapCoordinate(*x, self->width);
     return WrapCoordinate(*y, self->height);
 }
@@ -205,7 +205,7 @@ std::uint32_t AI_WrappedPos_WrapCoords(WrappedPos* self, void* /*edx*/, std::int
 // Purpose: Moves a position several steps in one direction without
 // wrapping and tells whether it is still on the grid (e.g. whether a
 // building's other end fits on the map).
-std::uint32_t AI_WrappedPos_Advance(WrappedPos* self, void* /*edx*/, std::uint32_t direction,
+std::uint32_t AI_WrappedPos_Advance(WrappedPos* self, std::uint32_t direction,
                                     std::uint32_t countArg) {
     const auto count = static_cast<std::int16_t>(countArg);
     const auto add = [count](std::int16_t& value) { value = static_cast<std::int16_t>(value + count); };

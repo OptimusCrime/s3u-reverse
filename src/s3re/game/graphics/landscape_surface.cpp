@@ -57,8 +57,8 @@ namespace s3re::game {
 using framework::CLandscapeSurface;
 
 // Our replacements called here.
-std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, std::uint32_t colour);  // graphics/landscape_colours.cpp
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -108,7 +108,7 @@ struct TextureWriter {
     std::uint8_t* out;
 
     void Put(std::uint32_t index) {
-        *out++ = static_cast<std::uint8_t>(Landscape_FindOrAddColour(self, nullptr, rle[index + 1]));
+        *out++ = static_cast<std::uint8_t>(Landscape_FindOrAddColour(self, rle[index + 1]));
     }
 };
 
@@ -346,10 +346,10 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
 
 }  // namespace
 
-std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, void* edx, std::int32_t width,
+std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width,
                                        std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
                                        std::int32_t top, std::int32_t right, std::int32_t bottom);
-framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx,
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self,
                                                                        framework::SurfaceCopyFn fn);
 
 S3RE_FUNCTION(0x0054bec0, CLandscapeSurface_Create);
@@ -358,7 +358,7 @@ S3RE_FUNCTION(0x0054c930, CLandscapeSurface_SetBlitFunction);
 // Purpose: creates the off-screen surface the map's terrain is drawn into
 // and prepares what the terrain renderer needs: the pixel format, the
 // textures as palette indices and the palette's shades (lighting).
-std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, void* /*edx*/, std::int32_t width,
+std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width,
                                        std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
                                        std::int32_t top, std::int32_t right, std::int32_t bottom) {
     self->view_height = bottom - top;
@@ -397,7 +397,7 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, void* /*edx*/, s
 
 // Purpose: sets the function that copies the landscape surface to the
 // screen (chosen by the drawer for the display's pixel format).
-framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* /*edx*/,
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self,
                                                                        framework::SurfaceCopyFn fn) {
     self->blit = fn;
     return fn;

@@ -25,17 +25,17 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void*);  // game/framework/win32_app_start.cpp
+void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self);  // game/framework/win32_app_start.cpp
 std::uint32_t Win32_CThread_SetPriority(
-    framework::CThread* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
+    framework::CThread* self, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 using lobby::CHelperThread;
 
-void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
-std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
+void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self);
+std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self);
 
 namespace {
 
@@ -47,25 +47,24 @@ S3RE_FUNCTION(0x005c44f0, LobbyClient_CHelperThread_OnStart);
 
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
-void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
+void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self) {
     CHelperThread* const thread = framework::ObjectFromThread(self);
     Win32_CMessagedThread_OnStart(
-        framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
+        framework::ThreadOverridePlace<framework::CMessagedThread>(thread));
     thread->SetPriority(kHelperPriority);
 }
 
-void CHelperThread::OnStart() { LobbyClient_CHelperThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
+void CHelperThread::OnStart() { LobbyClient_CHelperThread_OnStart(framework::ThreadOverridePlace(this)); }
 
 S3RE_FUNCTION(0x005c4510, LobbyClient_CHelperThread_Main);
 
 // Purpose: the worker thread's body: the message loop of its queue.
-std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self,
-                                             void* /*edx*/) {
+std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self) {
     return framework::ObjectFromThread(self)->RunWithIdle();
 }
 
 std::uint32_t CHelperThread::Main() {
-    return LobbyClient_CHelperThread_Main(framework::ThreadOverridePlace(this), nullptr);
+    return LobbyClient_CHelperThread_Main(framework::ThreadOverridePlace(this));
 }
 
 }  // namespace s3re::game

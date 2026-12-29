@@ -37,19 +37,19 @@
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
-msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // below
+msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self);  // below (the same code)
+DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);  // graphics/graphics_helpers.cpp
 
-DrawDataView* DrawData_Construct(DrawDataView* self, void* edx);
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
+DrawDataView* DrawData_Construct(DrawDataView* self);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);
 
 S3RE_FUNCTION(0x00523480, DrawData_Construct);
 S3RE_FUNCTION(0x00523540, String_EmptyHighByteAllocator);
 
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* /*edx*/) {
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self) {
     self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->ptr = nullptr;
     self->len = 0;
@@ -59,7 +59,7 @@ msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* /*edx*/)
 
 // std::wstring's empty constructor: the same code as std::string's, which
 // the linker folded.
-msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx*/) {
+msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self) {
     self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->ptr = nullptr;
     self->len = 0;
@@ -69,10 +69,10 @@ msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx
 
 // Purpose: Prepares a new draw-data buffer, which the logic thread fills
 // with what the draw thread shows next (texts, messages, effects).
-DrawDataView* DrawData_Construct(DrawDataView* self, void* /*edx*/) {
+DrawDataView* DrawData_Construct(DrawDataView* self) {
     for (auto& slot : self->panel_captions) {
         for (msvc6::String& caption : slot) {
-            String_EmptyHighByteAllocator(&caption, nullptr);
+            String_EmptyHighByteAllocator(&caption);
         }
     }
     msvc6::WString& header = self->message_header.text;
@@ -81,10 +81,10 @@ DrawDataView* DrawData_Construct(DrawDataView* self, void* /*edx*/) {
     header.len = 0;
     header.res = 0;
     for (MessageLine& line : self->messages) {
-        WString_EmptyHighByteAllocator(&line.text, nullptr);
+        WString_EmptyHighByteAllocator(&line.text);
     }
     for (DrawExtraSprite& record : self->extras) {
-        DrawExtraSprite_Construct(&record, nullptr);
+        DrawExtraSprite_Construct(&record);
     }
     self->unk2ec = 0;
     return self;

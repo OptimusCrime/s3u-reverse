@@ -1,5 +1,4 @@
-// CLogicThread's lobby members (Volker\LogicInit.cpp; b2-part2). Member
-// functions are __thiscall (written as __fastcall with the dummy EDX).
+// CLogicThread's lobby members (Volker\LogicInit.cpp; b2-part2).
 //
 // CheckLobbyConnections (0x005411b0): no arguments; called by
 // ExecuteCommands after 0xf2 / 0xfe / 0xff cleared a player's lobby flag
@@ -149,21 +148,21 @@
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690
+std::uint32_t VectorDestructor_541690(s3re::watcom::VectorBase* self);  // 0x541690
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 struct WString;
-void WString_Destroy(s3re::msvc6::WString* self, void* edx);  // 0x409a50
+void WString_Destroy(s3re::msvc6::WString* self);  // 0x409a50
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self, void*);  // 0x44cbe0
+std::uint32_t ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self);  // 0x44cbe0
 }  // namespace s3re::watcom
 
 namespace s3re::replay {
 // Our replacements called here.
-void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
                               std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
@@ -185,11 +184,11 @@ namespace s3re::msvc6 {
 
 namespace s3re::watcom {
 // Our replacements called here.
-s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, void*, std::int32_t index);  // watcom/vector_index.cpp
-std::uint32_t LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-void* LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);  // watcom/vector_insert.cpp
+s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, std::int32_t index);  // watcom/vector_index.cpp
+std::uint32_t LobbyChatMessageVector_Resize(VectorBase* self, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+void* LobbyChatMessageVector_Assign(VectorBase* self, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyChatMessageVector_FixIndex(VectorBase* self, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, std::int32_t index, const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -198,20 +197,20 @@ namespace s3re::game::ui {
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint8_t GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
+std::uint8_t GameSettings_Option2A(const GameSettings* self);  // ui/game_settings_access.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
 
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // net/lobby_player_records.cpp
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);  // net/lobby_player_records.cpp
 
 namespace {
 
@@ -241,27 +240,27 @@ void BuildMessageString(String* s, const char* text) {
         String fromText;
         framework::MakeEmpty(&fromText, 0);
         S3RE_TRY {
-            msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+            msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
             String copy;
             framework::MakeEmpty(&copy, 0);
             S3RE_TRY {
-                msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu);
-                msvc6::String_AssignSubstr(s, nullptr, &copy, 0, msvc6::detail::Npos());
+                msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
+                msvc6::String_AssignSubstr(s, &copy, 0, msvc6::detail::Npos());
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
-                    msvc6::String_TidyFree(&copy, nullptr);
+                    msvc6::String_TidyFree(&copy);
                 }
             } S3RE_END;
-            msvc6::String_Tidy(&copy, nullptr, 1);
+            msvc6::String_Tidy(&copy, 1);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                msvc6::String_TidyFree(&fromText, nullptr);
+                msvc6::String_TidyFree(&fromText);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&fromText, nullptr, 1);
+        msvc6::String_Tidy(&fromText, 1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(s, nullptr);
+            msvc6::String_TidyFree(s);
         }
     } S3RE_END;
 }
@@ -271,10 +270,10 @@ void ShowMessageString(CLogicThread* thread, String* s, std::uint32_t colour) {
     S3RE_TRY {
         WString wide;
         NarrowToWideString(&wide, s);
-        CLogicThread_ShowMessage(thread, nullptr, wide, colour);
+        CLogicThread_ShowMessage(thread, wide, colour);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(s, nullptr);
+            msvc6::String_Destroy(s);
         }
     } S3RE_END;
 }
@@ -285,10 +284,10 @@ void EraseAndFreeMessage(String* s) {
         msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(s, nullptr);
+            msvc6::String_TidyFree(s);
         }
     } S3RE_END;
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // --- PollLobbyChat ---------------------------------------------------------
@@ -319,7 +318,7 @@ void FreeWide(WString* wide) {
 
 // The linker folded this copy of a chat message's text with CPlayer::GetName
 // (both strings are at +0x0c).
-String* ChatMessage_GetText(const lobby::ChatMessage* self, void* /*edx*/, String* result) {
+String* ChatMessage_GetText(const lobby::ChatMessage* self, String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
@@ -331,7 +330,7 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
                        std::uint32_t colour) {
     String text{};
     ChatMessage_GetText(
-        watcom::ChatMessageVector_Index(messages, nullptr, index), nullptr, &text);
+        watcom::ChatMessageVector_Index(messages, index), &text);
     c.Push(&msvc6::String_Destroy, &text);
     WString wide;
     NarrowToWideString(&wide, &text);
@@ -340,13 +339,13 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     msvc6::WString_ConcatWcsLeft(&line,
                                             texts::kWideServerPrefix.c_str(),
                                             &wide);
-    CLogicThread_ShowMessage(self, nullptr, line, colour);
+    CLogicThread_ShowMessage(self, line, colour);
     c.Pop();
     FreeWide(&wide);
     c.Retarget(&msvc6::String_TidyFree);
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     c.Pop();
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&text, 1);
 }
 
 void PollChat(Cleanups& c, CLogicThread* self) {
@@ -359,14 +358,14 @@ void PollChat(Cleanups& c, CLogicThread* self) {
             self->lobby_client->TakeChatMessages(static_cast<lobby::ChatMessageVector*>(&taken));
         c.Push(&watcom::ElementVectorDestructor_44cbe0, &taken);
         if (result != &messages) {
-            watcom::LobbyChatMessageVector_Resize(&messages, nullptr, 0);
-            watcom::LobbyChatMessageVector_Assign(&messages, nullptr, result);
+            watcom::LobbyChatMessageVector_Resize(&messages, 0);
+            watcom::LobbyChatMessageVector_Assign(&messages, result);
         }
         c.Pop();
         watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&taken);
     }
     for (std::uint32_t i = 0; i < messages.length; ++i) {
-        const std::uint32_t at = watcom::LobbyChatMessageVector_FixIndex(&messages, nullptr, i);
+        const std::uint32_t at = watcom::LobbyChatMessageVector_FixIndex(&messages, i);
         const lobby::ChatMessage* const element = static_cast<const lobby::ChatMessage*>(messages.data) + at;
         if (element->GetMember8() != kServerSender) {
             continue;
@@ -441,7 +440,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, lobby::GamePlayerStatus* 
         if (v->length > 0) {
             v->Find(record, kFindMode, &index);
         }
-        watcom::GamePlayerStatusInsertAt(v, nullptr, index, record);
+        watcom::GamePlayerStatusInsertAt(v, index, record);
     }
     return invalid;
 }
@@ -476,7 +475,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint8_t allocator = 0;
     WString text;
     text.FromWcs(texts::kWideInvalidLadderId.c_str(), &allocator);
-    CLogicThread_ShowMessage(self, nullptr, text, colour);
+    CLogicThread_ShowMessage(self, text, colour);
 }
 
 void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t flags, std::int32_t winner) {
@@ -489,14 +488,14 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
     c.Retarget(&msvc6::String_TidyFree);
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     c.Pop();
-    msvc6::String_Tidy(&name, nullptr, 1);  // inlined in the original (the same steps)
+    msvc6::String_Tidy(&name, 1);  // inlined in the original (the same steps)
 }
 
 void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     VectorBase v{};
     ConstructStatusVector(c, &v);
     lobby::GamePlayerStatus record;
-    Lobby_CGamePlayerStatus_Construct(&record.player, nullptr);
+    Lobby_CGamePlayerStatus_Construct(&record.player);
     if (self->lobby != nullptr &&
         static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);
@@ -575,7 +574,7 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
     NarrowToWideString(&wide, &s);
-    CLogicThread_ShowMessage(self, nullptr, wide, colour);
+    CLogicThread_ShowMessage(self, wide, colour);
     c.Retarget(&msvc6::String_TidyFree);
     if (how == StatusText::ConnectionLost) {
         msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
@@ -584,7 +583,7 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     }
     c.Pop();
     if (how == StatusText::Invalid) {
-        msvc6::String_Tidy(&s, nullptr, 1);  // inlined in the original (the same steps)
+        msvc6::String_Tidy(&s, 1);  // inlined in the original (the same steps)
     } else {
         s.Tidy(1);
     }
@@ -596,14 +595,14 @@ void PushClearPlayerFlag(CLogicThread* self) {
     message[1] = kClearPlayerFlag;
     message[2] = static_cast<std::uint8_t>(kCommandBytes);
     message[4] = static_cast<std::uint8_t>(self->world->local_player);  // the payload's first byte
-    replay::Hooked_MessageQueue_Push(self->toNet, nullptr,
+    replay::Hooked_MessageQueue_Push(self->toNet,
                                      message,
                                      static_cast<std::int32_t>(kCommandBytes / 4), 1);
 }
 
 void PollStatus(Cleanups& c, CLogicThread* self) {
     lobby::StatusMessage status;
-    LobbyClient_CStatusMessage_ConstructEmpty(&status, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&status);
     if (self->lobby == nullptr ||
         static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
         return;
@@ -640,14 +639,14 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
 
 }  // namespace
 
-void CLogicThread_CheckLobbyConnections(CLogicThread* self, void* edx);
+void CLogicThread_CheckLobbyConnections(CLogicThread* self);
 
 S3RE_FUNCTION(0x005411b0, CLogicThread_CheckLobbyConnections);
 
 // Purpose: After a player left a ladder game: when no player is connected
 // to the lobby any more, tells the player that the game no longer counts
 // for the ladder.
-void CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
+void CLogicThread_CheckLobbyConnections(CLogicThread* self) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (self->player_flags[player] == kConnectedToLobby) {
             return;
@@ -665,19 +664,19 @@ void CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
     EraseAndFreeMessage(&message);
 }
 
-void CLogicThread_PollLobbyChat(CLogicThread* self, void* edx);
+void CLogicThread_PollLobbyChat(CLogicThread* self);
 
 S3RE_FUNCTION(0x00540f40, CLogicThread_PollLobbyChat);
 
 // Purpose: Every step of a lobby game: shows the lobby server's new chat
 // messages ("[Server]: ...") in the message list; other players' chat
 // messages are dropped here.
-void CLogicThread_PollLobbyChat(CLogicThread* self, void*) {
+void CLogicThread_PollLobbyChat(CLogicThread* self) {
     Cleanups c;
     lobby_frames::Guarded(c, [&] { PollChat(c, self); });
 }
 
-void CLogicThread_PollLobbyStatus(CLogicThread* self, void* edx);
+void CLogicThread_PollLobbyStatus(CLogicThread* self);
 
 S3RE_FUNCTION(0x00540980, CLogicThread_PollLobbyStatus);
 
@@ -685,12 +684,12 @@ S3RE_FUNCTION(0x00540980, CLogicThread_PollLobbyStatus);
 // answers: in a ladder game it says whether the game result was stored;
 // when the lobby connection is lost it says so and tells the other players
 // (through the command ClearPlayerFlag) that this player left the lobby.
-void CLogicThread_PollLobbyStatus(CLogicThread* self, void*) {
+void CLogicThread_PollLobbyStatus(CLogicThread* self) {
     Cleanups c;
     lobby_frames::Guarded(c, [&] { PollStatus(c, self); });
 }
 
-void CLogicThread_SendGameStatusToLobby(CLogicThread* self, void* edx, std::uint32_t force);
+void CLogicThread_SendGameStatusToLobby(CLogicThread* self, std::uint32_t force);
 
 S3RE_FUNCTION(0x00540500, CLogicThread_SendGameStatusToLobby);
 
@@ -698,7 +697,7 @@ S3RE_FUNCTION(0x00540500, CLogicThread_SendGameStatusToLobby);
 // (lobby ids, teams, races), the winning team (the only one with military
 // buildings) and whether the game counts for the ladder; at the start of
 // the game and when a player has won or lost.
-void CLogicThread_SendGameStatusToLobby(CLogicThread* self, void*, std::uint32_t force) {
+void CLogicThread_SendGameStatusToLobby(CLogicThread* self, std::uint32_t force) {
     Cleanups c;
     lobby_frames::Guarded(c, [&] { SendStatus(c, self, static_cast<std::uint8_t>(force)); });
 }

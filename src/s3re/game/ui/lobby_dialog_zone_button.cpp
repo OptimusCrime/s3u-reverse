@@ -82,7 +82,7 @@ void ReleaseInline(msvc6::String* s) {
 void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     msvc6::String text;
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     msvc6::ObjectBytes<game::lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();
     self->shared->lobby_manager->ChangeState(state, made, &text);
@@ -93,8 +93,8 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
         const auto count = static_cast<std::uint8_t>(text.ptr[-1]);
         if (count != 0 && count != 0xff) {
             char* const shared = text.ptr;
-            msvc6::String_Tidy(&text, nullptr, 1);
-            msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+            msvc6::String_Tidy(&text, 1);
+            msvc6::String_AssignChars(&text, shared, static_cast<std::uint32_t>(std::strlen(shared)));
         }
     }
     // 0x4426ef..0x44272f: the inlined erase(0, npos), then the release.
@@ -102,7 +102,7 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     if (n != 0) {
         msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
         const std::uint32_t rest = text.len - n;
-        if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+        if (msvc6::String_Grow(&text, rest, 0)) {
             text.len = rest;
             text.ptr[rest] = 0;
         }
@@ -114,7 +114,7 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
-void CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* button) {
+void CLobbyDialog_OnZoneButton(CLobbyDialog* self, s3re::game::ui::CScreenElement* button) {
     WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         std::uint32_t state = msvc6::PointerLeftover(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
@@ -132,7 +132,7 @@ void CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScree
 
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
-void CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uintptr_t /*button*/) {
+void CLobbyDialog_OnLeaveButton(CLobbyDialog* self, std::uintptr_t /*button*/) {
     WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
 }
 

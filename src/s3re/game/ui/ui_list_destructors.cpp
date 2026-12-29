@@ -92,13 +92,13 @@ S3RE_DESTROY_PART(ui::ElementThis<CDropdown>, CDropdown_DestroyPart);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
-void CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
+void CListBox_Destroy(ui::ElementThis<ui::CListBox>* self) {
     CListBox_DestroyPart(self);
 }
 
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
-void CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
+void CDropdown_Destroy(ui::ElementThis<CDropdown>* self) {
     CDropdown_DestroyPart(self);
 }
 
@@ -113,7 +113,7 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CListView>, CListView_DestroyPart);
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
-void CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
+void CListView_Destroy(ui::ElementThis<ui::CListView>* self) {
     CListView_DestroyPart(self);
 }
 

@@ -95,14 +95,14 @@ String* Entries(PtrVector* self) {
 
 }  // namespace
 
-std::uint32_t StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 
 S3RE_FUNCTION(0x0040a580, StringVector_Resize);
 
 // Purpose: Changes the number of strings a string vector has room for,
 // keeping the ones that fit (used by the console/menu code for lists of
 // texts).
-std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     String* block = nullptr;
     if (n != 0) {
@@ -115,12 +115,12 @@ std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t 
             if (to != nullptr) {
                 to->allocator = static_cast<std::uint8_t>(n);
                 msvc6::detail::Clear(to);
-                msvc6::String_AssignSubstr(to, nullptr, &Entries(self)[i], 0, 0xFFFFFFFFu);
+                msvc6::String_AssignSubstr(to, &Entries(self)[i], 0, 0xFFFFFFFFu);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        msvc6::String_Destroy(&Entries(self)[i], nullptr);
+        msvc6::String_Destroy(&Entries(self)[i]);
     }
     GameDelete(self->Words());
     self->filled = keep;
@@ -131,16 +131,16 @@ std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t 
 
 // Purpose: Destructors of the console's and menus' vectors of strings:
 // destroy each string, then free the block.
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t StringVectorDestructor_40a280(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_40a280(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t StringVectorDestructor_5df310(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_5df310(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 
@@ -149,15 +149,15 @@ namespace {
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
     to->allocator = allocator;
-    msvc6::String_Tidy(to, nullptr, 0);
-    msvc6::String_AssignSubstr(to, nullptr, from, 0, 0xFFFFFFFFu);  // (a literal npos here)
+    msvc6::String_Tidy(to, 0);
+    msvc6::String_AssignSubstr(to, from, 0, 0xFFFFFFFFu);  // (a literal npos here)
 }
 
 }  // namespace
 
 // Purpose: Inserts a copy of a string into a string vector at a position
 // (the console's history, the menus' text lists), growing it when full.
-std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index, const String* value) {
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const String* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -169,7 +169,7 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t
             return 0;
         }
         const std::uint32_t capacity = self->capacity + grow;
-        if (StringVector_Resize(self, nullptr, capacity) == 0) {
+        if (StringVector_Resize(self, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -189,12 +189,12 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t
             // (the allocator byte: the low byte of the slot's own address)
             last->allocator = msvc6::AllocatorByteFrom(last);
             msvc6::detail::Clear(last);
-            msvc6::String_AssignSubstr(last, nullptr, last - 1, 0, 0xFFFFFFFFu);
+            msvc6::String_AssignSubstr(last, last - 1, 0, 0xFFFFFFFFu);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            msvc6::String_AssignSubstr(&Entries(self)[k + 1], nullptr, &Entries(self)[k], 0, msvc6::detail::Npos());
+            msvc6::String_AssignSubstr(&Entries(self)[k + 1], &Entries(self)[k], 0, msvc6::detail::Npos());
         }
-        msvc6::String_AssignSubstr(&Entries(self)[at], nullptr, value, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&Entries(self)[at], value, 0, msvc6::detail::Npos());
     }
     ++self->length;
     ++self->filled;
@@ -203,9 +203,9 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t
 
 // Purpose: Removes the string at a position from a string vector (the
 // later ones move down).
-std::uint32_t StringVector_RemoveAt(PtrVector* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
-        msvc6::String_AssignSubstr(&Entries(self)[i], nullptr, &Entries(self)[i + 1], 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&Entries(self)[i], &Entries(self)[i + 1], 0, msvc6::detail::Npos());
     }
     (&Entries(self)[self->length - 1])->Destroy();
     --self->length;
@@ -224,13 +224,13 @@ VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
 }
 }  // namespace
 
-VectorBase* StringVector_CopyConstruct(VectorBase* self, void* /*edx*/, const VectorBase* from) {
+VectorBase* StringVector_CopyConstruct(VectorBase* self, const VectorBase* from) {
     return CopyStrings(self, from);
 }
 
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).
-void StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -252,7 +252,7 @@ void StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::
         }
         to->allocator = allocator;
         msvc6::detail::Clear(to);
-        msvc6::String_AssignSubstr(to, nullptr,
+        msvc6::String_AssignSubstr(to,
                                    static_cast<const String*>(from->data) + i,
                                    0, msvc6::detail::Npos());
     }
@@ -263,7 +263,7 @@ S3RE_FUNCTION(0x0040a380, StringVector_BaseCopy);
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose
 // loop counter again gives each string's allocator byte).
-KeyedStringVector* KeyedStringVector_Construct(KeyedStringVector* self, void* /*edx*/,
+KeyedStringVector* KeyedStringVector_Construct(KeyedStringVector* self,
                                                const std::uint32_t* key, const VectorBase* value) {
     self->key = *key;
     CopyStrings(&self->value, value);

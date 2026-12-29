@@ -10,14 +10,14 @@
 
 namespace s3re::watcom {
 
-s3re::watcom::SLink* WCIsvSListIter_Advance(s3re::watcom::IsvSListIter* self, void* edx, std::int32_t steps);
+s3re::watcom::SLink* WCIsvSListIter_Advance(s3re::watcom::IsvSListIter* self, std::int32_t steps);
 
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
 
 __forceinline s3re::watcom::SLink* IsvSListIter::Advance(std::int32_t steps) {
-    return WCIsvSListIter_Advance(this, nullptr, steps);
+    return WCIsvSListIter_Advance(this, steps);
 }
 
 }  // namespace s3re::watcom

@@ -55,19 +55,19 @@ const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) 
 // The entry after an inlined check that grows with `resize`.
 std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::PtrVectorResizeFn resize) {
     const std::uint32_t i = watcom::CheckedIndex(static_cast<watcom::VectorBase *>(&vector), index,
-                                                 [&] { return resize(&vector, nullptr, 1); });
+                                                 [&] { return resize(&vector, 1); });
     return static_cast<const std::int32_t*>(vector.data)[i];
 }
 
 }  // namespace
 
-void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self);
 
 S3RE_FUNCTION(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions);
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.
-void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self) {
     const bool hadTeams = self->by_clan != 0;
     const bool hadLadder = self->ladder != 0;
     const bool hadCoop = self->goods_objective != 0;

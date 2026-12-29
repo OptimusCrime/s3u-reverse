@@ -208,7 +208,7 @@ bool DumpHeadersEnabled() {
 // wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
     if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
-        return static_cast<std::uint32_t>(game::vtables::kCGameData);
+        return 0x00658c18;  // raw-ok: CGameData's vtable in S3.EXE
     }
     std::uintptr_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));

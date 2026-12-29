@@ -21,7 +21,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/main_menu_serial.cpp
-std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
+std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -32,7 +32,7 @@ constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialo
 
 // Purpose: Opens the single player menu from the main menu once the serial
 // number has been checked.
-std::uint32_t CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
+std::uint32_t CMainMenu_OnSinglePlayerButton(CMainMenu* self,
                                                       std::uintptr_t /*sender*/) {
     const std::uint32_t serial = self->CheckSerialNumber();
     if (static_cast<std::uint8_t>(serial) == 0) {

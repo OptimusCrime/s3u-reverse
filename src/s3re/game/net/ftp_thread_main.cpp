@@ -101,26 +101,26 @@ void JmpThunk_464de0();  // 0x464de0
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
+framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self,
                                                    std::int32_t index);  // game/ui/ui_list_vectors.cpp
-std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
+std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
                                              std::uint32_t accessType, const char* proxy,
                                              const char* proxyBypass,
                                              std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);                  // game/framework/folded_getters.cpp
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);                  // game/framework/folded_getters.cpp
 ::s3re::msvc6::String* GetMemberString1c(
-    const framework::CHResult* self, void*, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
+    const framework::CHResult* self, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-const char* String_CStr(const ::s3re::msvc6::String* self, void*);  // msvc6/string_search.cpp
+const char* String_CStr(const ::s3re::msvc6::String* self);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, const s3re::msvc6::String* name,
+std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const s3re::msvc6::String* name,
                                            ::s3re::msvc6::String value,
                                            std::uint32_t expand);  // game/framework/win32_registry.cpp
 }  // namespace s3re::game
@@ -156,9 +156,9 @@ using menus::CFTPThread;
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
-void Assign(String* target, const String* source) { msvc6::String_AssignSubstr(target, nullptr, source, 0, Npos()); }
-void Tidy(String* s) { msvc6::String_Tidy(s, nullptr, 1); }
-void Erase(String* s) { msvc6::String_Erase(s, nullptr, 0, Npos()); }
+void Assign(String* target, const String* source) { msvc6::String_AssignSubstr(target, source, 0, Npos()); }
+void Tidy(String* s) { msvc6::String_Tidy(s, 1); }
+void Erase(String* s) { msvc6::String_Erase(s, 0, Npos()); }
 
 // The locals of the frame (the original's EBP offsets in the comments).
 struct Frame {
@@ -267,7 +267,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                Win32_CInternetHandle_Destroy(f.connected.get(), nullptr);  // through a jump
+                Win32_CInternetHandle_Destroy(f.connected.get());  // through a jump
                 break;
             case kNone:
                 break;
@@ -284,9 +284,9 @@ void UnwindBody(Frame& f) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     framework::MakeEmpty(&f.location, allocator);
     f.state = first;
-    msvc6::String_FromText(&f.fromText, nullptr, texts::kEmpty.c_str(), &allocator);
+    msvc6::String_FromText(&f.fromText, texts::kEmpty.c_str(), &allocator);
     f.state = first + 1;
-    msvc6::String_FromSubstr(&f.copy, nullptr, &f.fromText, 0, kAll, &allocator);
+    msvc6::String_FromSubstr(&f.copy, &f.fromText, 0, kAll, &allocator);
     f.state = first + 2;
     Assign(&f.location, &f.copy);
     f.state = first + 1;
@@ -317,7 +317,7 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
     Win32_CInternetConnection_FTPConnect(
-        &t->connection, nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
+        &t->connection, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
     t->session.Assign(f.connected.get());
     f.state = kTryState;
@@ -426,11 +426,11 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
-    const auto text = msvc6::String_CStr(&f.file, nullptr);
+    const auto text = msvc6::String_CStr(&f.file);
     String value;
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
-    Win32_CRegistryKey_SetString(f.patch.get(), nullptr,
+    Win32_CRegistryKey_SetString(f.patch.get(),
                                  &g_ftpFileNameValueName.get(), value, 0);
     f.patch->SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
@@ -463,7 +463,7 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    Win32_CInternetConnection_Open(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
+    Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(),
                                    kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
@@ -476,12 +476,12 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += CFTPSession_BytesReceived(&t->session, nullptr);
+        t->progress += CFTPSession_BytesReceived(&t->session);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-            msvc6::String_FromText(&f.bannerName, nullptr, texts::kBannerFileName.c_str(), &allocator);
+            msvc6::String_FromText(&f.bannerName, texts::kBannerFileName.c_str(), &allocator);
             f.state = 26;
             Assign(&f.file, &f.bannerName);
             f.state = kTryState;
@@ -506,7 +506,7 @@ void OnError(Frame& f, framework::CHResult* caught) {
     int state = 48;
     S3RE_TRY {
         t->error = caught->GetCode();
-        GetMemberString1c(caught, nullptr, message);
+        GetMemberString1c(caught, message);
         state = 49;
         const bool empty = message->CompareText(texts::kEmpty.c_str()) == 0;
         state = 50;
@@ -518,7 +518,7 @@ void OnError(Frame& f, framework::CHResult* caught) {
             text = caught->Describe(message);
             state = 51;
         } else {
-            text = GetMemberString1c(caught, nullptr, message);
+            text = GetMemberString1c(caught, message);
             state = 53;
         }
         Assign(&t->status, text);
@@ -577,7 +577,7 @@ void RunWithLocals(Frame& f) {
 // the FTP server (patches into "Patches", the lobby banner into "Banner"),
 // records each downloaded patch in the registry for the patch runner, and
 // leaves the error and status text for the dialog showing the download.
-std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadPart, void*) {
+std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadPart) {
     Frame f{};
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
@@ -619,7 +619,7 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
     return 0;
 }
 
-std::uint32_t CFTPThread::Main() { return CFTPThread_Main(framework::ThreadOverridePlace(this), nullptr); }
+std::uint32_t CFTPThread::Main() { return CFTPThread_Main(framework::ThreadOverridePlace(this)); }
 
 S3RE_FUNCTION(0x00465520, CFTPThread_Main);
 

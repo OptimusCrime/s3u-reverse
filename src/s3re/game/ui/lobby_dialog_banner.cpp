@@ -60,22 +60,22 @@
 
 namespace s3re::thirdparty {
 // Our replacements called here.
-s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);                            // thirdparty/paintlib.cpp
-void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
-void CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
-s3re::thirdparty::CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self);                            // thirdparty/paintlib.cpp
+void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self);                                  // thirdparty/paintlib.cpp
+void CTextException_Destroy(s3re::thirdparty::CTextException* self);                              // thirdparty/paintlib.cpp
+s3re::thirdparty::CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self,
                                                                          const s3re::thirdparty::CTextException* other);  // thirdparty/paintlib2.cpp
-CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);                          // thirdparty/paintlib2.cpp
-void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
-void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self);                          // thirdparty/paintlib2.cpp
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self);                        // thirdparty/paintlib2.cpp
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
                                  std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 void CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                           std::uint32_t alpha);  // thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -123,7 +123,7 @@ int CopyTextException(msvc6::Thrown record, CaughtText* out) {
     if (match.matched && !out->matched) {
         out->matched = true;
         const auto* const text = record->text;
-        thirdparty::CTextException_CopyConstruct(out->copy.get(), nullptr, text);
+        thirdparty::CTextException_CopyConstruct(out->copy.get(), text);
     }
     return msvc6::kNotCaught;
 }
@@ -154,10 +154,10 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
     msvc6::String_ConcatChars(&f.path, &g_gameFolder.get(), texts::kBannerFile.c_str());
     f.pathBuilt = true;
     thirdparty::CPicDecoder_MakeBmpFromFile(
-        f.decoder.get(), nullptr, msvc6::detail::CStr(&f.path), f.bmp.get(), kBannerBpp);
+        f.decoder.get(), msvc6::detail::CStr(&f.path), f.bmp.get(), kBannerBpp);
     f.pathBuilt = false;
-    msvc6::String_Erase(&f.path, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.path, nullptr, 1);
+    msvc6::String_Erase(&f.path, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&f.path, 1);
 
     auto* const surface =
         self->banner.GetSurface();
@@ -172,14 +172,14 @@ void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
     const int code = caught->code;
     if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
         lobby::ImageDescription none;  // an empty one
-        Lobby_CImageDescription_Construct(&none, nullptr);
+        Lobby_CImageDescription_Construct(&none);
         self->banner_image.id = none.id;
         self->banner_image.second = none.second;
-        msvc6::String_AssignSubstr(&self->banner_image.name, nullptr, &none.name, 0, msvc6::detail::Npos());
-        msvc6::String_Erase(&none.name, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&none.name, nullptr, 1);
+        msvc6::String_AssignSubstr(&self->banner_image.name, &none.name, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(&none.name, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&none.name, 1);
     }
-    thirdparty::CTextException_Destroy(caught, nullptr);
+    thirdparty::CTextException_Destroy(caught);
 }
 
 // The try block with a filter that only builds the catch object.
@@ -203,7 +203,7 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
         }
         if (f.pathBuilt) {  // the unwinding to the try's state
             f.pathBuilt = false;
-            msvc6::String_Destroy(&f.path, nullptr);
+            msvc6::String_Destroy(&f.path);
         }
         OnTextException(self, caught.copy.get());
     }
@@ -211,27 +211,27 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
 
 void LoadBanner(CLobbyDialog* self, Frame& f) {
     S3RE_TRY {
-        thirdparty::CAnyBmp_Construct(f.bmp.get(), nullptr);
+        thirdparty::CAnyBmp_Construct(f.bmp.get());
         f.bmpBuilt = true;
-        thirdparty::CPNGDecoder_Construct(f.decoder.get(), nullptr);
+        thirdparty::CPNGDecoder_Construct(f.decoder.get());
         f.decoderBuilt = true;
         TryLoad(self, f);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && f.pathBuilt) {
-            msvc6::String_Destroy(&f.path, nullptr);
+            msvc6::String_Destroy(&f.path);
         }
         if (f.decoderBuilt) {
-            thirdparty::CPNGDecoder_Destroy(f.decoder.get(), nullptr);
+            thirdparty::CPNGDecoder_Destroy(f.decoder.get());
         }
         if (f.bmpBuilt) {
-            thirdparty::CAnyBmp_Destroy(f.bmp.get(), nullptr);
+            thirdparty::CAnyBmp_Destroy(f.bmp.get());
         }
     } S3RE_END;
 }
 
 }  // namespace
 
-void CLobbyDialog_LoadBanner(CLobbyDialog* self, void* edx);
+void CLobbyDialog_LoadBanner(CLobbyDialog* self);
 
 S3RE_FUNCTION(0x004489d0, CLobbyDialog_LoadBanner);
 
@@ -239,7 +239,7 @@ S3RE_FUNCTION(0x004489d0, CLobbyDialog_LoadBanner);
 // downloaded picture) into the lobby dialog's banner surface; when the file
 // is missing or broken the remembered banner pair is reset (probably so the
 // next lobby visit downloads it again).
-void CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
+void CLobbyDialog_LoadBanner(CLobbyDialog* self) {
     Frame f;
     LoadBanner(self, f);
 }

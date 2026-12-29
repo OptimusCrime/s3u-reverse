@@ -75,7 +75,7 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, 
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
+std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
                                std::uint32_t kind);
 }  // namespace s3re::game::ui
 
@@ -93,9 +93,9 @@ String* String_ConcatString(String* self, const String* left, const String* righ
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -109,7 +109,7 @@ void Hooked_DebugLog(const char*, ...);
 // framework/game_config.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -172,11 +172,11 @@ constexpr FrameUnwind kUnwind[] = {
 void UndoSlot(Frame& f, const FrameUnwind& entry) {
     const auto destroyVector = &watcom::VectorDestructor_437570;
     switch (entry.slot) {
-        case kFirst: destroyVector(f.first->Plain(), nullptr); break;
+        case kFirst: destroyVector(f.first->Plain()); break;
         case kBareFirst:  // only its empty base is left
-            watcom::WCSkipNonTempBase_Destroy(f.first.get(), nullptr);
+            watcom::WCSkipNonTempBase_Destroy(f.first.get());
             break;
-        case kSecond: destroyVector(f.second->Plain(), nullptr); break;
+        case kSecond: destroyVector(f.second->Plain()); break;
         case kT20: Undo(f.t20, entry.undo); break;
         case kT5c: Undo(f.t5c, entry.undo); break;
         case kT4c: Undo(f.t4c, entry.undo); break;
@@ -194,12 +194,12 @@ void UnwindFrame(Frame& f, int state) {
 
 void Empty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 String* Concat(String* result, const String* left, const char* right) {
@@ -230,14 +230,14 @@ void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const 
         const std::uint8_t allocator = 0;
         f.t4c.FromText(text, &allocator);
         state = first + 1;
-        msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t4c, 0, kAll, &allocator);
+        msvc6::String_FromSubstr(&f.t3c, &f.t4c, 0, kAll, &allocator);
         state = first + 2;
-        msvc6::String_AssignSubstr(f.argument, nullptr, &f.t3c, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&f.t3c, nullptr, 1);
-        msvc6::String_Tidy(&f.t4c, nullptr, 1);
+        msvc6::String_AssignSubstr(f.argument, &f.t3c, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&f.t3c, 1);
+        msvc6::String_Tidy(&f.t4c, 1);
     }
     state = 1;
-    CStaticText_SetText(&label, nullptr, *f.argument);
+    CStaticText_SetText(&label, *f.argument);
 }
 
 // 0x483816: the random map.
@@ -258,15 +258,15 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     // 0x48391e: the opened name "" (through a temporary).
     const char* empty = texts::kEmpty.c_str();
     Empty(&f.t20);
-    msvc6::String_AssignChars(&f.t20, nullptr, empty, msvc6::detail::Length(empty));
+    msvc6::String_AssignChars(&f.t20, empty, msvc6::detail::Length(empty));
     state = 2;
-    msvc6::String_AssignSubstr(&self->opened_name, nullptr, &f.t20, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.t20, nullptr, 1);
+    msvc6::String_AssignSubstr(&self->opened_name, &f.t20, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&f.t20, 1);
 }
 
 // 0x4839b8: a saved multiplayer game.
 std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& state) {
-    msvc6::String_AssignSubstr(&self->opened_name, nullptr, &self->map_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->opened_name, &self->map_name, 0, msvc6::detail::Npos());
     self->map_file->Close();
     const char* empty = texts::kEmpty.c_str();
     if (self->map_name.CompareChars(0u, self->map_name.len, empty, msvc6::detail::Length(empty)) == 0) {
@@ -282,7 +282,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
     state = 6;
     f.t5c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t5c, nullptr, 1);
+    msvc6::String_Tidy(&f.t5c, 1);
 
     // 0x483a9d: the chunks.
     const auto* const players = Chunk<fileformats::SaveSetupPlayersChunk>(self, kChunkSavePlayers);
@@ -313,18 +313,18 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
                 const std::uint8_t allocator = 0;
                 f.t4c.FromText(name, &allocator);
                 state = 14;
-                msvc6::String_FromSubstr(&f.t3c, nullptr, &f.t4c, 0, kAll, &allocator);
+                msvc6::String_FromSubstr(&f.t3c, &f.t4c, 0, kAll, &allocator);
                 state = 15;
-                msvc6::String_AssignSubstr(&f.t20, nullptr, &f.t3c, 0, msvc6::detail::Npos());
-                msvc6::String_Tidy(&f.t3c, nullptr, 1);
-                msvc6::String_Tidy(&f.t4c, nullptr, 1);
+                msvc6::String_AssignSubstr(&f.t20, &f.t3c, 0, msvc6::detail::Npos());
+                msvc6::String_Tidy(&f.t3c, 1);
+                msvc6::String_Tidy(&f.t4c, 1);
             }
             state = 16;
             self->player_list.AddItem(&f.t20, 0u);
             state = 17;
             f.t20.Erase(0, msvc6::detail::Npos());
             state = 1;
-            msvc6::String_Tidy(&f.t20, nullptr, 1);
+            msvc6::String_Tidy(&f.t20, 1);
         }
     }
     // 0x483dbe
@@ -352,7 +352,7 @@ void ReleaseInline(String* s) {
 
 // 0x483e38: a map from a folder.
 std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
-    msvc6::String_AssignSubstr(&self->opened_name, nullptr, &self->map_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->opened_name, &self->map_name, 0, msvc6::detail::Npos());
     self->map_file->Close();
     if (self->map_name.CompareText(texts::kEmpty.c_str()) == 0) {
         return kResultDone;
@@ -376,7 +376,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 25;
     f.t3c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t3c, nullptr, 1);
+    msvc6::String_Tidy(&f.t3c, 1);
 
     // 0x483f9b: the log line.
     const String* d = Concat(&f.t4c, folder, texts::kBackslash.c_str());
@@ -391,7 +391,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 29;
     f.t4c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t4c, nullptr, 1);
+    msvc6::String_Tidy(&f.t4c, 1);
 
     // 0x484040: the checksum check.
     const String* e = Concat(&f.t3c, folder, texts::kBackslash.c_str());
@@ -400,14 +400,14 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 31;
     std::uint32_t unusedThis = 0;
     const std::uint32_t sum = self->map_file->GetChecksum();
-    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(&unusedThis, nullptr, checked, sum, 0u)) != 0;
+    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(&unusedThis, checked, sum, 0u)) != 0;
     state = 32;
     f.t20.Erase(0, msvc6::detail::Npos());
     ReleaseInline(&f.t20);
     state = 33;
     f.t3c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t3c, nullptr, 1);
+    msvc6::String_Tidy(&f.t3c, 1);
     if (!accepted) {
         return kResultUnreadable;
     }
@@ -434,7 +434,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void* edx);
+std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self);
 
 S3RE_FUNCTION(0x00483760, CMapSelectDialog_OpenSelectedMap);
 
@@ -442,7 +442,7 @@ S3RE_FUNCTION(0x00483760, CMapSelectDialog_OpenSelectedMap);
 // selection dialog to show its details: its name, date and players, or the
 // map's information; reports a map that can't be read or needs the
 // Amazons. The random map gets default settings and a new seed.
-std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void*) {
+std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f) - sizeof(f.date));
     volatile int state = -1;

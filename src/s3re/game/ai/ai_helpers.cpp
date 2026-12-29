@@ -118,10 +118,10 @@ std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t*
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
                                      std::uint32_t b);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
+void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self);
 void AI_CopySixBytes(void* dst, const void* src);
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
+void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
 S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
@@ -261,7 +261,7 @@ S3RE_FUNCTION(0x00554700, AI_CEvaLand_GridCell);
 
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = self;
     // The index wraps like the original's for any x, y (callers pass
     // sign-extended coordinates left of or above the grid).
@@ -272,7 +272,7 @@ s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, voi
 S3RE_FUNCTION(0x00554040, AI_CEvaLand_FreeGrid);
 
 // Purpose: Frees a computer player's map evaluation grid.
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self) {
     AiGridCell*& grid = self->cells;
     if (grid != nullptr) {
         msvc6::GameOperatorDelete(grid);
@@ -297,7 +297,7 @@ S3RE_FUNCTION(0x0055ca60, BLACK_BOARD_AGENT_Init);
 
 // Purpose: Sets the tag of a computer player's record (probably its kind;
 // called by the records' constructors).
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t value) {
+void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value) {
     self->kind = static_cast<std::uint16_t>(value);
 }
 
@@ -391,12 +391,12 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
+std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t value);
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
+void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 std::uint32_t AI_CEvaLand_ResetGlobals();
-ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, void* edx, ai::SiteTreeNode** out);
+ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, ai::SiteTreeNode** out);
 
 S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
@@ -462,7 +462,7 @@ S3RE_FUNCTION(0x00551910, CComputerPlayer_DoomNote);
 // its id to the player's doomed notes (+0x200, up to 50), which
 // CComputerPlayer::DeleteDoomedNotes (0x551790) deletes after the next
 // active note's turn, and counts it (+0x264).
-std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t id) {
     auto* player = self;
     const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
     if (added != 0) {
@@ -475,7 +475,7 @@ S3RE_FUNCTION(0x00554730, AI_CEvaLand_GridCellWrapped);
 
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = self;
     const std::uint32_t width = evaluation->width;
     const std::uint32_t row = y % evaluation->height;
@@ -488,9 +488,9 @@ S3RE_FUNCTION(0x00554530, AI_CEvaLand_GridSumAround);
 // Purpose: Sums the evaluation values of the 3x3 grid cells around a cell
 // into it (probably how good the surroundings of a place are for a
 // building), three of them scaled to percentages.
-void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = self;
-    auto* cell = static_cast<AiGridCell*>(AI_CEvaLand_GridCell(self, nullptr, x & 0xffff, y & 0xffff));
+    auto* cell = static_cast<AiGridCell*>(AI_CEvaLand_GridCell(self, x & 0xffff, y & 0xffff));
     cell->trees_around = 0;
     cell->stones_around = 0;
     for (std::uint16_t& sum : cell->resources_around) {
@@ -509,7 +509,7 @@ void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::u
                 continue;
             }
             const auto* other = static_cast<const AiGridCell*>(
-                AI_CEvaLand_GridCell(self, nullptr, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                AI_CEvaLand_GridCell(self, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             cell->trees_around = static_cast<std::uint8_t>(cell->trees_around + other->trees);
             cell->stones_around = static_cast<std::uint16_t>(cell->stones_around + other->stones);
             for (std::size_t k = 0; k < 6; ++k) {
@@ -535,7 +535,7 @@ S3RE_FUNCTION(0x0055b770, AI_ResetAgentData);
 
 // Purpose: Clears a computer player's working data (probably at the start
 // of a game or when it is created), and empties 20 shared vectors.
-std::uint32_t AI_ResetAgentData(AiAgentData* data, void* /*edx*/) {
+std::uint32_t AI_ResetAgentData(AiAgentData* data) {
     for (std::uint32_t& value : data->dwords18e4) {
         value = 0;
     }
@@ -580,7 +580,7 @@ S3RE_FUNCTION(0x00559260, AI_SiteTree_begin);
 
 // Purpose: begin() of a CEvaLand area's site tree (an MSVC6 std::_Tree:
 // the head's left link, the leftmost node), as an iterator written to `out`.
-ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, void* /*edx*/, ai::SiteTreeNode** out) {
+ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, ai::SiteTreeNode** out) {
     *out = self->head->left;
     return out;
 }

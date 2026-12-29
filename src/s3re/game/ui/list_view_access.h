@@ -33,13 +33,13 @@
 
 namespace s3re::game {
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index);
-std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index);
-std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
-std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
+std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, std::int32_t index);
+std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, std::int32_t index);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);
 // ui/ui_dialog_setters.cpp
-std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size);
-std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, std::uint32_t size);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::list_view {
@@ -88,7 +88,7 @@ std::uint32_t InlineIndex(Vector& vector, std::int32_t index, ResizeVector resiz
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (vector.capacity == 0) {
-        if (resize(&vector, nullptr, 1) == 0) {
+        if (resize(&vector, 1) == 0) {
             return 0;
         }
         if (variant == Resize::kBare && vector.length > 1) {
@@ -158,7 +158,7 @@ inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
 // The column through the called IndexCheck / the bare / the ordered variant.
 inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, WCValOrderedVector_CColumn_IndexCheck(
-                                 &view->columns, nullptr, static_cast<std::int32_t>(index)));
+                                 &view->columns, static_cast<std::int32_t>(index)));
 }
 inline std::uint32_t ColumnIndexBare(CListView* view, std::uint32_t index) {
     return InlineIndex(view->columns, static_cast<std::int32_t>(index),
@@ -176,7 +176,7 @@ inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
 }
 inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
     return LineEntry(view, WCValOrderedVector_CLine_IndexCheck(
-                               &view->lines, nullptr, static_cast<std::int32_t>(index)));
+                               &view->lines, static_cast<std::int32_t>(index)));
 }
 inline ListLine& LineBare(CListView* view, std::uint32_t index) {
     return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),

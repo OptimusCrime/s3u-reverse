@@ -85,7 +85,7 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
+void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, std::uintptr_t /*unused*/) {
     WithSharedLock(self->shared, [&] {
         CLobbyManager* const manager = self->shared->lobby_manager;
         // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
@@ -105,19 +105,19 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*u
             self->graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
         msvc6::String text;
         text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-        msvc6::String_Tidy(&text, nullptr, 0);
+        msvc6::String_Tidy(&text, 0);
         if (source != nullptr) {
             // 0x443431..0x4434e1: text = string(string(source)).
             msvc6::String first;
             first.allocator = 0;
-            msvc6::String_Tidy(&first, nullptr, 0);
-            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+            msvc6::String_Tidy(&first, 0);
+            msvc6::String_AssignChars(&first, source, static_cast<std::uint32_t>(std::strlen(source)));
             msvc6::String second;
             second.allocator = 0;
-            msvc6::String_Tidy(&second, nullptr, 0);
-            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, nullptr, 1);
+            msvc6::String_Tidy(&second, 0);
+            msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
+            msvc6::String_AssignSubstr(&text, &second, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&second, 1);
             ReleaseInline(&first);
         }
         self->menu_thread->ShowMessageBox(&text, 1u);
@@ -127,8 +127,8 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*u
             const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
             if (count != 0 && count != 0xff) {
                 char* const shared = text.ptr;
-                msvc6::String_Tidy(&text, nullptr, 1);
-                msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+                msvc6::String_Tidy(&text, 1);
+                msvc6::String_AssignChars(&text, shared, static_cast<std::uint32_t>(std::strlen(shared)));
             }
         }
         // 0x443549..0x443588: the inlined erase(0, npos).
@@ -136,7 +136,7 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*u
         if (n != 0) {
             msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
-            if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+            if (msvc6::String_Grow(&text, rest, 0)) {
                 text.len = rest;
                 text.ptr[rest] = 0;
             }

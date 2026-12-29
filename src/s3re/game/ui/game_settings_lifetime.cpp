@@ -72,15 +72,15 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/win32_synchronize.cpp
 // framework/win32_thread_destructors.cpp
 // ui/game_settings_lifetime.cpp
-void GameSettings_Reset(GameSettings* self, void*);
+void GameSettings_Reset(GameSettings* self);
 // ui/game_settings_vectors.cpp
-std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
+std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 
 namespace {
 
@@ -95,16 +95,16 @@ constexpr std::uint8_t kFrameAllocator = 0;
 void AssignText(msvc6::String* target, const char* text) {
     msvc6::String temp;
     framework::MakeEmpty(&temp, kFrameAllocator);
-    msvc6::String_AssignChars(&temp, nullptr, text, msvc6::detail::Length(text));
-    msvc6::String_AssignSubstr(target, nullptr, &temp, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temp, nullptr, 1);
+    msvc6::String_AssignChars(&temp, text, msvc6::detail::Length(text));
+    msvc6::String_AssignSubstr(target, &temp, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&temp, 1);
 }
 
 }  // namespace
 
 // Purpose: Puts the settings back to "no game set up": default texts, no
 // teams or players, no map file, no network ids.
-void GameSettings_Reset(GameSettings* self, void*) {
+void GameSettings_Reset(GameSettings* self) {
     GameLock lock(&self->lock);
     AssignText(&self->string18, texts::kSiedler3Evt.c_str());
     AssignText(&self->map_name, texts::kEmpty.c_str());
@@ -112,9 +112,9 @@ void GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    TeamVector_Resize(self->teams.get(), nullptr, 0);
+    TeamVector_Resize(self->teams.get(), 0);
     self->teams->length = 0;
-    PlayerVector_Resize(self->player_setups.get(), nullptr, 0);
+    PlayerVector_Resize(self->player_setups.get(), 0);
     self->player_setups->length = 0;
     self->start_goods = 0;
     self->local_player_id = kNoPlayer;
@@ -141,7 +141,7 @@ void GameSettings_Reset(GameSettings* self, void*) {
 }
 
 // Purpose: Builds the global game settings object at program start.
-GameSettings* GameSettings_Construct(GameSettings* self, void*) {
+GameSettings* GameSettings_Construct(GameSettings* self) {
     self->lock.Construct();
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
@@ -159,7 +159,7 @@ GameSettings* GameSettings_Construct(GameSettings* self, void*) {
 }
 
 // Purpose: Destroys the global game settings object at program exit.
-void GameSettings_Destruct(GameSettings* self, void*) {
+void GameSettings_Destruct(GameSettings* self) {
     watcom::DestroyInPlace(self->net_ids.get());
     watcom::DestroyInPlace(self->player_setups.get());
     watcom::DestroyInPlace(self->teams.get());

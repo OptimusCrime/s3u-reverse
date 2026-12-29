@@ -168,47 +168,47 @@ namespace s3re::game::ui {
 
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_Flush(Ostream* self, void*);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_Flush(Ostream* self);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                 void* /*edx*/, std::uint32_t message, std::uintptr_t wParam,
+                                                 std::uint32_t message, std::uintptr_t wParam,
                                                  std::uintptr_t lParam);  // framework/win32_app_start.cpp
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
-void DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
-void CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session,
+std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
+void DrawData_Destroy(DrawDataView* self);                     // framework/console_thread_members.cpp
+void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session,
                                    s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
                                    std::uint32_t gameCounter);  // net/net_thread_base.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                                // framework/win32_errors.cpp
-MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void*, s3re::game::lobby::LobbyClient* lobbyClient,
+MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, s3re::game::lobby::LobbyClient* lobbyClient,
                                           s3re::game::CLobbyManager* lobbyManager);  // net/menu_shared_construct.cpp
-s3re::game::menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
+s3re::game::menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self, void* /*edx*/,
+std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self,
                                          s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
-MessageQueue* CEventQueue_Construct(MessageQueue* self, void*,
+std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
+MessageQueue* CEventQueue_Construct(MessageQueue* self,
                                     std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* /*edx*/);          // framework/win32_app_members.cpp
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
+s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self);          // framework/win32_app_members.cpp
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
-s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
-std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);  // net/net_bounce_thread.cpp
+std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
                                 s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                 std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
-CLogicThread* CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
-void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/);  // framework/directx_game_app.cpp
-void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
+CLogicThread* CLogicThread_Construct(CLogicThread* self);  // logic/logic_thread_ctor.cpp
+void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);  // framework/directx_game_app.cpp
+void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception);  // framework/win32_unhandled.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);        // framework/win32_thread_destructors.cpp
-void Win32_CObject_Destroy(framework::CObject* self, void* /*edx*/);                 // framework/win32_classes.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);        // framework/win32_thread_destructors.cpp
+void Win32_CObject_Destroy(framework::CObject* self);                 // framework/win32_classes.cpp
 
 namespace {
 constexpr std::int32_t kInvalidGameStateLine = 0x251;
@@ -218,14 +218,14 @@ constexpr std::uint32_t kStateOne = 1;
 
 // Purpose: A console-thread virtual returning a value of the thread and a
 // "false" flag (meaning unknown).
-CSiedlerMainWindow* CConsoleThread_vf06(const CConsoleThread* self, void*, std::uint8_t* out) {
+CSiedlerMainWindow* CConsoleThread_vf06(const CConsoleThread* self, std::uint8_t* out) {
     *out = 0;
     return self->main_window;
 }
 
 // Purpose: A console-thread virtual returning one of two values by the
 // thread's state (meaning unknown).
-s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const CConsoleThread* self, void*) {
+s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const CConsoleThread* self) {
     switch (self->game_state) {
     case kStateZero:
         return self->menu_draw_thread;
@@ -255,7 +255,7 @@ std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msv
 
 // Purpose: Applies an output-stream manipulator (std::endl and the like) to
 // a stream.
-msvc6::old_ios::Ostream* ostream_ApplyManipulator(msvc6::old_ios::Ostream* self, void*,
+msvc6::old_ios::Ostream* ostream_ApplyManipulator(msvc6::old_ios::Ostream* self,
                                                             StreamManipulator manipulator) {
     manipulator(self);
     return self;
@@ -280,7 +280,7 @@ void DeleteWaitable(framework::CWin32Waitable* object) {
 
 // Purpose: Counts the startup steps the other threads report; after four
 // the main window is told the game is ready (probably).
-std::uint32_t CConsoleThread_CountStartupStep(CConsoleThread* self, void*, std::uint32_t value) {
+std::uint32_t CConsoleThread_CountStartupStep(CConsoleThread* self, std::uint32_t value) {
     if (self->game_state != kStateOne || value != self->step_key_b8) {
         return 1;
     }
@@ -295,7 +295,7 @@ std::uint32_t CConsoleThread_CountStartupStep(CConsoleThread* self, void*, std::
 
 // Purpose: Switches the console thread between its states (0 and 1 are
 // probably the menus and the game; 2 closes the window).
-std::uint32_t CConsoleThread_SetGameState(CConsoleThread* self, void*, std::uint32_t state,
+std::uint32_t CConsoleThread_SetGameState(CConsoleThread* self, std::uint32_t state,
                                           std::uint32_t flag) {
     if (state == kStateClosing) {
         return self->main_window->QueueMessage(kWmClose, 0, 0);
@@ -312,7 +312,7 @@ std::uint32_t CConsoleThread_SetGameState(CConsoleThread* self, void*, std::uint
 // Purpose: The console thread's handler of its thread messages (startup
 // steps and state changes; the rest goes to the application base class).
 std::uint32_t CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<CConsoleThread>* target,
-                                             void*, std::uint32_t message, std::uintptr_t wParam,
+                                             std::uint32_t message, std::uintptr_t wParam,
                                              std::uintptr_t lParam) {
     [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
@@ -327,20 +327,20 @@ std::uint32_t CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<CConso
         return thread->SetGameState(static_cast<std::uint32_t>(wParam), flag);  // x64-ok: a number, no address
     }
     return Win32_CWindowedApp_OnThreadMessage(
-        framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);
+        framework::QueueOverridePlace<framework::CWindowedApp>(thread), message, wParam, lParam);
 }
 
 std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return CConsoleThread_OnThreadMessage(framework::QueueOverridePlace(this), nullptr, message, wParam, lParam);
+    return CConsoleThread_OnThreadMessage(framework::QueueOverridePlace(this), message, wParam, lParam);
 }
 
 // Purpose: Tears down what a running game needed when the console thread
 // leaves the game (threads, graphics lock, game objects; resets the game
 // setup of a single-player game).
-void CConsoleThread_LeaveGame(CConsoleThread* self, void*) {
+void CConsoleThread_LeaveGame(CConsoleThread* self) {
     self->ready_b0 = 0;
     self->main_window->SetActiveMode(self->game_state, 0);
-    DirectX_CGameAppDraw_Shutdown(self, nullptr);
+    DirectX_CGameAppDraw_Shutdown(self);
     framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
         DeleteWaitable(graphicsLock);
@@ -355,7 +355,7 @@ void CConsoleThread_LeaveGame(CConsoleThread* self, void*) {
     }
     self->object50 = 0;
     if (self->object60 != 0) {
-        DrawData_Destroy(self->object60, nullptr);
+        DrawData_Destroy(self->object60);
         msvc6::GameOperatorDelete(self->object60);
     }
     self->object60 = 0;
@@ -372,8 +372,8 @@ void CConsoleThread_LeaveGame(CConsoleThread* self, void*) {
 }
 
 // Purpose: Tears down the menus when the console thread leaves them.
-void CConsoleThread_LeaveMenus(CConsoleThread* self, void*) {
-    DirectX_CGameAppDraw_Shutdown(self, nullptr);
+void CConsoleThread_LeaveMenus(CConsoleThread* self) {
+    DirectX_CGameAppDraw_Shutdown(self);
     if (self->menu_shared != nullptr) {
         self->menu_shared->Destroy();
         msvc6::GameOperatorDelete(self->menu_shared);
@@ -419,7 +419,7 @@ auto NewConstructed(std::uint32_t bytes, Construct construct) -> decltype(constr
 // Purpose: Builds the menus when the console thread enters them: the menus'
 // shared data, the menu draw thread and, in a network session, the menu
 // net thread.
-void CConsoleThread_EnterMenus(CConsoleThread* self, void*, std::uint32_t flag) {
+void CConsoleThread_EnterMenus(CConsoleThread* self, std::uint32_t flag) {
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
         self->net_session->ReadConnectionSettings();
     }
@@ -430,7 +430,7 @@ void CConsoleThread_EnterMenus(CConsoleThread* self, void*, std::uint32_t flag) 
     }
     self->menu_draw_thread = NewConstructed<menus::CDrawThread>(kMenuDrawBytes, [&](menus::CDrawThread* block) {
         return MenusDrawThread_Construct(
-            block, nullptr, self->console_queue, self->direct_draw, self->menu_shared, flag, self->value_bc, 1);
+            block, self->console_queue, self->direct_draw, self->menu_shared, flag, self->value_bc, 1);
     });
     if (self->menu_draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
@@ -443,9 +443,9 @@ void CConsoleThread_EnterMenus(CConsoleThread* self, void*, std::uint32_t flag) 
             ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
         }
         self->menu_net->Start();
-        DirectX_CGameApp_AddThread(self, nullptr, self->menu_net);
+        DirectX_CGameApp_AddThread(self, self->menu_net);
     }
-    DirectX_CGameAppDraw_Initialize(self, nullptr);
+    DirectX_CGameAppDraw_Initialize(self);
     self->main_window->SetActiveMode(self->game_state, 1);
 }
 
@@ -481,7 +481,7 @@ auto NewObject(std::uint32_t bytes, Construct construct) -> decltype(construct(s
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();
-    DirectX_CGameApp_AddThread(self, nullptr, thread);
+    DirectX_CGameApp_AddThread(self, thread);
 }
 
 }  // namespace
@@ -489,11 +489,11 @@ void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
 // Purpose: Builds the threads of a game when the console thread enters it:
 // the network queues, the events, the graphics lock, the network (or
 // single-player echo) thread, the draw thread and the logic thread.
-void CConsoleThread_EnterGame(CConsoleThread* self, void*) {
+void CConsoleThread_EnterGame(CConsoleThread* self) {
     self->steps_b4 = 1;
     ++self->step_key_b8;
     const auto makeQueue = [](MessageQueue* block) {
-        return CEventQueue_Construct(block, nullptr, kQueueSize);
+        return CEventQueue_Construct(block, kQueueSize);
     };
     self->object4c = NewObject<MessageQueue>(kQueueBytes, makeQueue);
     MessageQueue* const fromQueueBlock = framework::AllocateObject<MessageQueue>(kQueueBytes);
@@ -510,12 +510,12 @@ void CConsoleThread_EnterGame(CConsoleThread* self, void*) {
         g_gameSettings.get().LocalPlayerId() & 0xff;
     framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     graphicsLock = NewObject<framework::CSemaphore>(kSemaphoreBytes, [](framework::CSemaphore* block) {
-        return Win32_CSemaphore_Construct(block, nullptr);
+        return Win32_CSemaphore_Construct(block);
     });
     if (graphicsLock == nullptr) {
         ThrowOutOfMemory(texts::kGraphicsDataLockName, kGraphicsLockLine);
     }
-    Win32_CSemaphore_Create(graphicsLock, nullptr, 0, 0, 1, nullptr);
+    Win32_CSemaphore_Create(graphicsLock, 0, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
     // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
@@ -525,14 +525,14 @@ void CConsoleThread_EnterGame(CConsoleThread* self, void*) {
         });
     } else {
         netThread = NewObject<net::BounceThread>(kBounceThreadBytes, [](net::BounceThread* block) {
-            return CNetBounceThread_Construct(block, nullptr);
+            return CNetBounceThread_Construct(block);
         });
     }
     self->net_thread = netThread;
     if (self->net_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
-    CNetThreadBase_SetConnections(netThread, nullptr, self->net_session, self->object4c,
+    CNetThreadBase_SetConnections(netThread, self->net_session, self->object4c,
                                   self->object50, self->step_key_b8);
     StartAndAdd(self, self->net_thread);
     self->draw_thread =
@@ -545,9 +545,9 @@ void CConsoleThread_EnterGame(CConsoleThread* self, void*) {
         (self->lobby->IsLoggedIn() & 0xff) != 0;
     self->draw_thread->Setup(&self->object60, &self->event64, &self->event78, self->direct_draw, g_drawSetupByte.get(),
                              self->step_key_b8, static_cast<std::uint32_t>(lobby ? 1 : 0));
-    DirectX_CGameAppDraw_Initialize(self, nullptr);
+    DirectX_CGameAppDraw_Initialize(self);
     self->logic_90 = NewObject<CLogicThread>(kLogicThreadBytes, [](CLogicThread* block) {
-        return CLogicThread_Construct(block, nullptr);
+        return CLogicThread_Construct(block);
     });
     if (self->logic_90 == nullptr) {
         ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);
@@ -566,10 +566,10 @@ S3RE_FUNCTION(0x00405630, CConsoleThread_EnterGame);
 
 // Purpose: The console thread's exit: stops the application, saves the
 // configuration (probably) and frees the mouse event.
-void CConsoleThread_OnExit(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+void CConsoleThread_OnExit(framework::ThreadOverrideThis<CConsoleThread>* part) {
     CConsoleThread* const self = framework::ObjectFromThread(part);
     self->exiting_b1 = 1;
-    DirectX_CGameApp_OnExit(framework::ThreadOverridePlace<framework::CGameApp>(self), nullptr);
+    DirectX_CGameApp_OnExit(framework::ThreadOverridePlace<framework::CGameApp>(self));
     g_config.get().WriteSettings();
     framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
     if (mouseEvent != nullptr) {
@@ -579,19 +579,19 @@ void CConsoleThread_OnExit(framework::ThreadOverrideThis<CConsoleThread>* part, 
     self->RunPatches();
 }
 
-void CConsoleThread::OnExit() { CConsoleThread_OnExit(framework::ThreadOverridePlace(this), nullptr); }
+void CConsoleThread::OnExit() { CConsoleThread_OnExit(framework::ThreadOverridePlace(this)); }
 
 // Purpose: Passes an exception nobody caught in a windowed application's
 // thread on to the application's handler.
 void Win32_CWindowedApp_HandleUnhandledException(
-    framework::ThreadOverrideThis<framework::CWindowedApp>* self, void*, std::uint32_t kind, void* exception) {
+    framework::ThreadOverrideThis<framework::CWindowedApp>* self, std::uint32_t kind, void* exception) {
     Win32_CApplication_HandleUnhandledException(
-        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), nullptr, kind,
+        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), kind,
         exception);
 }
 
 void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    Win32_CWindowedApp_HandleUnhandledException(ThreadOverridePlace(this), nullptr, kind, exception);
+    Win32_CWindowedApp_HandleUnhandledException(ThreadOverridePlace(this), kind, exception);
 }
 
 // (Its mutex and events and the application base go by themselves.)
@@ -603,17 +603,17 @@ S3RE_DESTROY_PART(framework::CThread, ConsoleThread_DestroyPart);
 
 // Purpose: Destroys the console thread's members (the events and the
 // application base).
-void CConsoleThread_DestroyMembers(framework::ThreadThis<CConsoleThread>* part, void*) {
+void CConsoleThread_DestroyMembers(framework::ThreadThis<CConsoleThread>* part) {
     ConsoleThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
 }
 
 // Purpose: Destroys the console thread and frees it when asked.
 CConsoleThread* CConsoleThread_ScalarDeletingDestructor(
-    framework::ThreadThis<CConsoleThread>* part, void*, std::uint32_t flags) {
+    framework::ThreadThis<CConsoleThread>* part, std::uint32_t flags) {
     CConsoleThread* const self = framework::ObjectFromThread(part);
-    CConsoleThread_DestroyMembers(part, nullptr);
-    Win32_CObject_Destroy(framework::QueueOverridePlace(self), nullptr);
-    Win32_CThread_Destroy(part, nullptr);
+    CConsoleThread_DestroyMembers(part);
+    Win32_CObject_Destroy(framework::QueueOverridePlace(self));
+    Win32_CThread_Destroy(part);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -641,7 +641,7 @@ S3RE_FUNCTION(0x004063f0, ostream_ApplyManipulator);
 // Purpose: The flush manipulator (`stream << flush`): writes out what the
 // stream has buffered.
 msvc6::old_ios::Ostream* ostream_Flush(msvc6::old_ios::Ostream* stream) {
-    return msvc6::old_ios::Host_Ostream_Flush(stream, nullptr);
+    return msvc6::old_ios::Host_Ostream_Flush(stream);
 }
 
 S3RE_FUNCTION(0x00406410, ostream_Flush);

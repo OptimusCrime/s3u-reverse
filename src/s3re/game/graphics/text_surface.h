@@ -49,14 +49,14 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
-std::uint8_t* CTextSurface_Lock(CTextSurface* self, void* edx);
-void CTextSurface_Unlock(CTextSurface* self, void* edx);
-TextRect* CTextSurface_DrawText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
+std::uint8_t* CTextSurface_Lock(CTextSurface* self);
+void CTextSurface_Unlock(CTextSurface* self);
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font,
                                 const TextRect* rect, std::uint32_t flags, const msvc6::String* text);
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
+TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font,
                                     const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
-void CTextSurface_Create(CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
-void CTextSurface_AddFont(CTextSurface* self, void* edx, std::int32_t font, const msvc6::String* face,
+void CTextSurface_Create(CTextSurface* self, std::int32_t width, std::int32_t height);
+void CTextSurface_AddFont(CTextSurface* self, std::int32_t font, const msvc6::String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic);
 TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                  std::uint32_t flags, const char* format, ...);

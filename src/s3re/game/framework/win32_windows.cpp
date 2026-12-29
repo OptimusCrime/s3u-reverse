@@ -86,7 +86,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
+SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self,
                                      const void* createStruct);  // framework/win32_windows.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                             // framework/directx_gamebase.cpp
 
@@ -129,33 +129,33 @@ const char* TitleText(const msvc6::String* title) {
 }
 
 void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) {
-    Win32_CWindow_CreateEx(self, nullptr, cs);
+    Win32_CWindow_CreateEx(self, cs);
 }
 
 }  // namespace
 
-void Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const msvc6::String* title);
-SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* cs);
-WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WindowClass* out);
-std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t message,
+void Win32_CWindow_Create(s3re::game::framework::CWindow* self, const msvc6::String* title);
+SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, const void* cs);
+WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, WindowClass* out);
+std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, SystemWindow* hwnd, std::uint32_t message,
                                                   std::uintptr_t wParam, std::uintptr_t lParam);
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                       std::intptr_t lParam);
-std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, SystemWindow* hwnd);
-std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t message,
+std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, SystemWindow* hwnd);
+std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, SystemWindow* hwnd, std::uint32_t message,
                                                       std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* self, void* edx, SystemWindow* hwnd,
+std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* self, SystemWindow* hwnd,
                                                        std::uint32_t active, std::uint32_t threadId);
-std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* edx, SystemWindow* hwnd,
+std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, SystemWindow* hwnd,
                                                                std::uint32_t message, std::uintptr_t wParam,
                                                                std::uintptr_t lParam);
-void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const msvc6::String* title);
-std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* hwnd,
+void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, const msvc6::String* title);
+std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd,
                                                             std::uint32_t message, std::uintptr_t wParam,
                                                             std::uintptr_t lParam);
-void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
-void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* edx);
-void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
+void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self);
+void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self);
+void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self);
 
 S3RE_FUNCTION(0x0060fea0, Win32_CWindow_Create);
 S3RE_FUNCTION(0x0060ff00, Win32_CWindow_CreateEx);
@@ -174,7 +174,7 @@ S3RE_FUNCTION(0x005b5d30, DirectX_CGameMainWindow_Destructor);
 
 // Purpose: creates an ordinary overlapped window with the given title
 // (default position and size).
-void Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* /*edx*/, const msvc6::String* title) {
+void Win32_CWindow_Create(s3re::game::framework::CWindow* self, const msvc6::String* title) {
     WindowCreation cs{};
     cs.height = cs.width = cs.y = cs.x = kUseDefault;
     cs.style = kOverlappedWindow;
@@ -184,7 +184,7 @@ void Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* /*edx*/, c
 
 // Purpose: registers the window's class (with the framework's window
 // procedure) and creates the window for this object.
-SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/, const void* createStruct) {
+SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, const void* createStruct) {
     const auto* cs = static_cast<const WindowCreation*>(createStruct);
     WindowClass result;  // (returned by value in the original)
     WindowClass windowClass;
@@ -202,7 +202,7 @@ SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void*
 
 // Purpose: the window class of a plain framework window ("CWindow": the
 // standard icon and arrow cursor, the window colour as background).
-WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, WindowClass* out) {
+WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, WindowClass* out) {
     WindowClass windowClass{};
     windowClass.procedure = &Win32_CWindow_StaticWindowProc;
     windowClass.program = g_app.get()->instance;
@@ -215,7 +215,7 @@ WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self
 }
 
 // Purpose: a plain window's message handling: Windows' default.
-std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, SystemWindow* hwnd, std::uint32_t message,
+std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow* /*self*/, SystemWindow* hwnd, std::uint32_t message,
                                                   std::uintptr_t wParam, std::uintptr_t lParam) {
     return AnswerAsUsual(hwnd, message, wParam, lParam);
 }
@@ -237,14 +237,14 @@ std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t m
 }
 
 // Purpose: WM_DESTROY of the main window: ends the message loop.
-std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* /*self*/, void* /*edx*/, SystemWindow* /*hwnd*/) {
+std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* /*self*/, SystemWindow* /*hwnd*/) {
     PostQuit(0);
     return 0;  // EAX is PostQuitMessage's leftover; callers ignore it
 }
 
 // Purpose: the main window's message handling: WM_DESTROY goes to
 // OnDestroy, the rest to Windows' default.
-std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* /*edx*/, SystemWindow* hwnd, std::uint32_t message,
+std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, SystemWindow* hwnd, std::uint32_t message,
                                                       std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmDestroy) {
         self->OnDestroy(hwnd);
@@ -255,7 +255,7 @@ std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* 
 
 // Purpose: WM_ACTIVATEAPP: tells the application whether the game is now in
 // the foreground.
-std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* /*self*/, void* /*edx*/, SystemWindow* /*hwnd*/,
+std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* /*self*/, SystemWindow* /*hwnd*/,
                                                        std::uint32_t active, std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
@@ -265,7 +265,7 @@ std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CD
 
 // Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes
 // to OnActivateApp, the rest to the main window's handling.
-std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* /*edx*/, SystemWindow* hwnd,
+std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, SystemWindow* hwnd,
                                                                std::uint32_t message, std::uintptr_t wParam,
                                                                std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
@@ -276,7 +276,7 @@ std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDir
 }
 
 // Purpose: creates the game's window: a topmost popup covering the screen.
-void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* /*edx*/, const msvc6::String* title) {
+void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, const msvc6::String* title) {
     WindowCreation cs{};
     cs.extended_style = kExTopmost;
     cs.title = TitleText(title);
@@ -289,7 +289,7 @@ void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self
 // Purpose: the game window's message handling: paint, close, erase
 // background, cursor and system commands go to the window's handlers, the
 // rest to the DirectX main window's handling.
-std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* /*edx*/, SystemWindow* hwnd,
+std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd,
                                                             std::uint32_t message, std::uintptr_t wParam,
                                                             std::uintptr_t lParam) {
     switch (message) {
@@ -316,21 +316,21 @@ std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMa
 }
 
 // Purpose: destructor of the window base class.
-void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
+void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self) {
     self->CWindowBase::~CWindowBase();
 }
 
 framework::CWindowBase::~CWindowBase() noexcept(false) {}
 
 // Purpose: destructor of a framework window.
-void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* /*edx*/) {
+void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self) {
     self->CWindow::~CWindow();
 }
 
 framework::CWindow::~CWindow() noexcept(false) {}
 
 // Purpose: destructor of the game's window (forgets the main window).
-void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* /*edx*/) {
+void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self) {
     self->CGameMainWindow::~CGameMainWindow();
 }
 

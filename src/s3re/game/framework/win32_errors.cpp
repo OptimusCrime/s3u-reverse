@@ -95,32 +95,32 @@ using framework::CException;
 void AssignThroughTemporaries(String* target, const char* text, const std::uint8_t* allocator) {
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, nullptr, text, allocator);
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_FromText(&fromText, text, allocator);
+    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, allocator);
+    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 // The inlined "erase(0, npos), then free" of a string that goes out of scope.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // The same with the out-of-line erase() (0x407b10).
 void CallEraseAndFree(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(s, 1);
 }
 
 }  // namespace
 
-String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
+String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);
+framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-s3re::game::framework::COutOfMemory* Win32_COutOfMemory_Construct(s3re::game::framework::COutOfMemory* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::framework::COutOfMemory* Win32_COutOfMemory_Construct(s3re::game::framework::COutOfMemory* self, const String* msg, std::uint32_t mostDerived);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
@@ -136,14 +136,14 @@ S3RE_CONSTRUCT_PART(framework::COutOfMemory, Win32_COutOfMemory_ConstructPart, c
 }
 
 framework::CProgrammingError::CProgrammingError(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCProgrammingError)), CException(text) {
+    : CException(text) {
 }
 
 S3RE_FUNCTION(0x00612e80, Win32_CAssertmentFailed_Describe);
 
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
-String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, void* /*edx*/, String* result) {
+String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, String* result) {
     return self->CAssertmentFailed::Describe(result);
 }
 
@@ -151,13 +151,13 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String newline;
     newline.allocator = allocator;
-    msvc6::String_Tidy(&newline, nullptr, 0);
+    msvc6::String_Tidy(&newline, 0);
     AssignThroughTemporaries(&newline, texts::kNewline.c_str(), &allocator);
     String lineText;
-    msvc6::String_Default(&lineText, nullptr, &allocator);
+    msvc6::String_Default(&lineText, &allocator);
     AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str(), &allocator);
     String head;
-    msvc6::String_Default(&head, nullptr, &allocator);
+    msvc6::String_Default(&head, &allocator);
     AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str(), &allocator);
 
     String withExpression, withFileText, withFile, withLineText, withNumber, whole;
@@ -169,11 +169,11 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     const char* number = msvc6::Crt_ultoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&withNumber, &withLineText, number);
     msvc6::String_ConcatString(&whole, &withNumber, &newline);
-    msvc6::String_FromSubstrDefault(result, nullptr, &whole, 0, 0xFFFFFFFFu);
+    msvc6::String_FromSubstrDefault(result, &whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole, &withNumber, &withLineText, &withFile, &withFileText,
                                  &withExpression, &head, &lineText, &newline};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s, nullptr);
+        msvc6::String_Destroy(s);
     }
     return result;
 }
@@ -182,12 +182,12 @@ S3RE_FUNCTION(0x00612a20, Win32_CAssertmentFailed_Construct);
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
-framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, void* edx, const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) {
+framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) {
     return Win32_CAssertmentFailed_ConstructPart(self, expression, file, line, mostDerived);
 }
 
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCAssertmentFailed)), CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
+    : CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       expression(expression_), file(file_), line(line_) {
     framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
 }
@@ -201,7 +201,7 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
         return Win32_CAssertmentFailed_Construct(
-            static_cast<s3re::game::framework::CAssertmentFailed*>(block), nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
+            static_cast<s3re::game::framework::CAssertmentFailed*>(block), expression, file, static_cast<std::uint32_t>(line), 1);
     });
     framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
 }
@@ -210,27 +210,27 @@ S3RE_FUNCTION(0x006124a0, Win32_COutOfMemory_Construct);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* self, const String* msg, std::uint32_t mostDerived) {
     return Win32_COutOfMemory_ConstructPart(self, msg, mostDerived);
 }
 
 framework::COutOfMemory::COutOfMemory(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCOutOfMemory)), CRunTimeError(text) {
+    : CRunTimeError(text) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fullStop;
     fullStop.allocator = allocator;
-    msvc6::String_Tidy(&fullStop, nullptr, 0);
+    msvc6::String_Tidy(&fullStop, 0);
     AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str(), &allocator);
     String head;
     head.allocator = allocator;
-    msvc6::String_Tidy(&head, nullptr, 0);
+    msvc6::String_Tidy(&head, 0);
     AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str(), &allocator);
     String withMessage, whole;
     msvc6::String_ConcatString(&withMessage, &head, &message);
     msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withMessage);
-    msvc6::String_Split(&head, nullptr);
+    msvc6::String_Split(&head);
     EraseAndFree(&head);
     CallEraseAndFree(&fullStop);
 }
@@ -242,7 +242,7 @@ framework::COutOfMemory::COutOfMemory(const String* text)
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line) {
     const std::uint8_t allocator = 0;  // the original's is uninitialized
     message->allocator = allocator;
-    msvc6::String_Tidy(message, nullptr, 0);
+    msvc6::String_Tidy(message, 0);
     if (text != nullptr) {
         AssignThroughTemporaries(message, text, &allocator);
     }
@@ -253,7 +253,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     char digits[16];
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLineText, number);
-    msvc6::String_AssignSubstr(message, nullptr, &whole, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(message, &whole, 0, msvc6::detail::Npos());
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withLineText);
     CallEraseAndFree(&withFile);
@@ -270,7 +270,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
     framework::ThrowWithMessage(
         &message, kOutOfMemoryBytes,
         [&](void* block) {
-            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), nullptr, &message, 1);
+            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), &message, 1);
         },
         throw_info::kCOutOfMemory);
 }

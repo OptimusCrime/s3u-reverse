@@ -10,155 +10,155 @@
 
 namespace s3re::game {
 
-void CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self, void* edx);
-std::uint32_t CLobbyDialog_OnChatPlayerCell(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t a, std::uint32_t index);
-std::uint32_t CLobbyDialog_OnChatPlayerSelected(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-void CLobbyDialog_OnClosePrivateChat(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-const void* CLobbyDialog_OnEditActivated(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-std::uint32_t CLobbyDialog_OnExitButton(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2);
-void CLobbyDialog_OnGroupListCell(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-void CLobbyDialog_OnMoveSelectionButton(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-void CLobbyDialog_OnPrivateChatInvite(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2);
-void CLobbyDialog_OnRoomListCell(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
+void CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self);
+std::uint32_t CLobbyDialog_OnChatPlayerCell(s3re::game::CLobbyDialog* self, std::uintptr_t a, std::uint32_t index);
+std::uint32_t CLobbyDialog_OnChatPlayerSelected(s3re::game::CLobbyDialog* self, std::uintptr_t arg1, std::uint32_t index);
+void CLobbyDialog_OnClosePrivateChat(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* sender);
+const void* CLobbyDialog_OnEditActivated(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CLobbyDialog_OnExitButton(s3re::game::CLobbyDialog* self, std::uintptr_t arg1);
+void CLobbyDialog_OnGroupListCell(s3re::game::CLobbyDialog* self, std::uintptr_t arg1, std::uint32_t index);
+void CLobbyDialog_OnMoveSelectionButton(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* sender);
+void CLobbyDialog_OnPrivateChatInvite(s3re::game::CLobbyDialog* self, std::uintptr_t arg1);
+void CLobbyDialog_OnRoomListCell(s3re::game::CLobbyDialog* self, std::uintptr_t arg1, std::uint32_t index);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-void CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self, void* edx);
-s3re::game::CLobbyDialog* CLobbyDialog_Construct(s3re::game::CLobbyDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
-void CLobbyDialog_CreateGroup(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t unused);
-void CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListView* list);
-void CLobbyDialog_FillGroupList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
-std::uint32_t CLobbyDialog_JoinGroupAt(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t unused, std::uint32_t index);
-void CLobbyDialog_LayoutChatZone(s3re::game::CLobbyDialog* self, void* edx);
-void CLobbyDialog_LayoutColumns(s3re::game::CLobbyDialog* self, void* edx);
-void CLobbyDialog_LoadBanner(s3re::game::CLobbyDialog* self, void* edx);
-std::uint32_t CLobbyDialog_OnChatCommandButton(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-void CLobbyDialog_OnChatPlayerSelection(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-std::uint32_t CLobbyDialog_OnIdle(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2);
-void CLobbyDialog_OnJoinGame(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-void CLobbyDialog_OnLeaveButton(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t button);
-void CLobbyDialog_OnOptionBox(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* element);
-void CLobbyDialog_OnPrivateChatButton(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t arg2);
-std::uint32_t CLobbyDialog_OnPrivateChatSend(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-void CLobbyDialog_OnSendChat(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* arg2);
-void CLobbyDialog_OnZoneButton(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CScreenElement* button);
-void CLobbyDialog_OpenPrivateChat(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t player, std::uint32_t waiting);
-std::uint32_t CLobbyDialog_ProcessStatusMessages(s3re::game::CLobbyDialog* self, void* edx);
-void CLobbyDialog_Refresh(s3re::game::CLobbyDialog* self, void* edx, s3re::game::lobby::ChatMessageVector* messages);
-void CLobbyDialog_SetZone(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t zone);
-void CLobbyDialog_ShowLobbyMessage(s3re::game::CLobbyDialog* self, void* edx, std::uintptr_t unused);
-void CLobbyDialog_UpdatePrivateChatSlots(s3re::game::CLobbyDialog* self, void* edx);
+void CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self);
+s3re::game::CLobbyDialog* CLobbyDialog_Construct(s3re::game::CLobbyDialog* self, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
+void CLobbyDialog_CreateGroup(s3re::game::CLobbyDialog* self, std::uintptr_t unused);
+void CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, s3re::game::ui::CListView* list);
+void CLobbyDialog_FillGroupList(s3re::game::CLobbyDialog* self, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
+std::uint32_t CLobbyDialog_JoinGroupAt(s3re::game::CLobbyDialog* self, std::uintptr_t unused, std::uint32_t index);
+void CLobbyDialog_LayoutChatZone(s3re::game::CLobbyDialog* self);
+void CLobbyDialog_LayoutColumns(s3re::game::CLobbyDialog* self);
+void CLobbyDialog_LoadBanner(s3re::game::CLobbyDialog* self);
+std::uint32_t CLobbyDialog_OnChatCommandButton(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* sender);
+void CLobbyDialog_OnChatPlayerSelection(s3re::game::CLobbyDialog* self, std::uintptr_t arg1, std::uint32_t index);
+std::uint32_t CLobbyDialog_OnIdle(s3re::game::CLobbyDialog* self, std::uintptr_t arg1);
+void CLobbyDialog_OnJoinGame(s3re::game::CLobbyDialog* self, std::uintptr_t arg1, std::uint32_t index);
+void CLobbyDialog_OnLeaveButton(s3re::game::CLobbyDialog* self, std::uintptr_t button);
+void CLobbyDialog_OnOptionBox(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* element);
+void CLobbyDialog_OnPrivateChatButton(s3re::game::CLobbyDialog* self, std::uintptr_t arg1);
+std::uint32_t CLobbyDialog_OnPrivateChatSend(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* sender);
+void CLobbyDialog_OnSendChat(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* arg1);
+void CLobbyDialog_OnZoneButton(s3re::game::CLobbyDialog* self, s3re::game::ui::CScreenElement* button);
+void CLobbyDialog_OpenPrivateChat(s3re::game::CLobbyDialog* self, std::uint32_t player, std::uint32_t waiting);
+std::uint32_t CLobbyDialog_ProcessStatusMessages(s3re::game::CLobbyDialog* self);
+void CLobbyDialog_Refresh(s3re::game::CLobbyDialog* self, s3re::game::lobby::ChatMessageVector* messages);
+void CLobbyDialog_SetZone(s3re::game::CLobbyDialog* self, std::uint32_t zone);
+void CLobbyDialog_ShowLobbyMessage(s3re::game::CLobbyDialog* self, std::uintptr_t unused);
+void CLobbyDialog_UpdatePrivateChatSlots(s3re::game::CLobbyDialog* self);
 
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
 __forceinline void CLobbyDialog::CloseDownloadDialog() {
-    return s3re::game::ui::CLobbyDialog_CloseDownloadDialog(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_CloseDownloadDialog(this);
 }
 __forceinline s3re::game::CLobbyDialog* CLobbyDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived) {
-    return s3re::game::ui::CLobbyDialog_Construct(this, nullptr, graphics, owner, shared, mostDerived);
+    return s3re::game::ui::CLobbyDialog_Construct(this, graphics, owner, shared, mostDerived);
 }
 __forceinline void CLobbyDialog::CreateGroup(std::uintptr_t unused) {
-    return s3re::game::ui::CLobbyDialog_CreateGroup(this, nullptr, unused);
+    return s3re::game::ui::CLobbyDialog_CreateGroup(this, unused);
 }
 __forceinline void CLobbyDialog::Destroy() {
-    return CLobbyDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return CLobbyDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline void CLobbyDialog::FillGameList(s3re::game::ui::CListView* list) {
-    return s3re::game::ui::CLobbyDialog_FillGameList(this, nullptr, list);
+    return s3re::game::ui::CLobbyDialog_FillGameList(this, list);
 }
 __forceinline void CLobbyDialog::FillGroupList(s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups) {
-    return s3re::game::ui::CLobbyDialog_FillGroupList(this, nullptr, listBox, groups);
+    return s3re::game::ui::CLobbyDialog_FillGroupList(this, listBox, groups);
 }
 __forceinline std::uint32_t CLobbyDialog::JoinGroupAt(std::uintptr_t unused, std::uint32_t index) {
-    return s3re::game::ui::CLobbyDialog_JoinGroupAt(this, nullptr, unused, index);
+    return s3re::game::ui::CLobbyDialog_JoinGroupAt(this, unused, index);
 }
 __forceinline void CLobbyDialog::LayoutChatZone() {
-    return s3re::game::ui::CLobbyDialog_LayoutChatZone(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_LayoutChatZone(this);
 }
 __forceinline void CLobbyDialog::LayoutColumns() {
-    return s3re::game::ui::CLobbyDialog_LayoutColumns(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_LayoutColumns(this);
 }
 __forceinline void CLobbyDialog::LoadBanner() {
-    return s3re::game::ui::CLobbyDialog_LoadBanner(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_LoadBanner(this);
 }
 __forceinline std::uint32_t CLobbyDialog::OnChatCommandButton(s3re::game::ui::CScreenElement* sender) {
-    return s3re::game::ui::CLobbyDialog_OnChatCommandButton(this, nullptr, sender);
+    return s3re::game::ui::CLobbyDialog_OnChatCommandButton(this, sender);
 }
 __forceinline std::uint32_t CLobbyDialog::OnChatPlayerCell(std::uintptr_t a, std::uint32_t index) {
-    return CLobbyDialog_OnChatPlayerCell(this, nullptr, a, index);
+    return CLobbyDialog_OnChatPlayerCell(this, a, index);
 }
-__forceinline std::uint32_t CLobbyDialog::OnChatPlayerSelected(std::uintptr_t arg2, std::uint32_t index) {
-    return CLobbyDialog_OnChatPlayerSelected(this, nullptr, arg2, index);
+__forceinline std::uint32_t CLobbyDialog::OnChatPlayerSelected(std::uintptr_t arg1, std::uint32_t index) {
+    return CLobbyDialog_OnChatPlayerSelected(this, arg1, index);
 }
-__forceinline void CLobbyDialog::OnChatPlayerSelection(std::uintptr_t arg2, std::uint32_t index) {
-    return s3re::game::ui::CLobbyDialog_OnChatPlayerSelection(this, nullptr, arg2, index);
+__forceinline void CLobbyDialog::OnChatPlayerSelection(std::uintptr_t arg1, std::uint32_t index) {
+    return s3re::game::ui::CLobbyDialog_OnChatPlayerSelection(this, arg1, index);
 }
 __forceinline void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
-    return CLobbyDialog_OnClosePrivateChat(this, nullptr, sender);
+    return CLobbyDialog_OnClosePrivateChat(this, sender);
 }
 __forceinline const void* CLobbyDialog::OnEditActivated(s3re::game::ui::CScreenElement* sender) {
-    return CLobbyDialog_OnEditActivated(this, nullptr, sender);
+    return CLobbyDialog_OnEditActivated(this, sender);
 }
-__forceinline std::uint32_t CLobbyDialog::OnExitButton(std::uintptr_t arg2) {
-    return CLobbyDialog_OnExitButton(this, nullptr, arg2);
+__forceinline std::uint32_t CLobbyDialog::OnExitButton(std::uintptr_t arg1) {
+    return CLobbyDialog_OnExitButton(this, arg1);
 }
-__forceinline void CLobbyDialog::OnGroupListCell(std::uintptr_t arg2, std::uint32_t index) {
-    return CLobbyDialog_OnGroupListCell(this, nullptr, arg2, index);
+__forceinline void CLobbyDialog::OnGroupListCell(std::uintptr_t arg1, std::uint32_t index) {
+    return CLobbyDialog_OnGroupListCell(this, arg1, index);
 }
-__forceinline std::uint32_t CLobbyDialog::OnIdle(std::uintptr_t arg2) {
-    return s3re::game::ui::CLobbyDialog_OnIdle(this, nullptr, arg2);
+__forceinline std::uint32_t CLobbyDialog::OnIdle(std::uintptr_t arg1) {
+    return s3re::game::ui::CLobbyDialog_OnIdle(this, arg1);
 }
-__forceinline void CLobbyDialog::OnJoinGame(std::uintptr_t arg2, std::uint32_t index) {
-    return s3re::game::ui::CLobbyDialog_OnJoinGame(this, nullptr, arg2, index);
+__forceinline void CLobbyDialog::OnJoinGame(std::uintptr_t arg1, std::uint32_t index) {
+    return s3re::game::ui::CLobbyDialog_OnJoinGame(this, arg1, index);
 }
 __forceinline void CLobbyDialog::OnLeaveButton(std::uintptr_t button) {
-    return s3re::game::ui::CLobbyDialog_OnLeaveButton(this, nullptr, button);
+    return s3re::game::ui::CLobbyDialog_OnLeaveButton(this, button);
 }
 __forceinline void CLobbyDialog::OnMoveSelectionButton(s3re::game::ui::CScreenElement* sender) {
-    return CLobbyDialog_OnMoveSelectionButton(this, nullptr, sender);
+    return CLobbyDialog_OnMoveSelectionButton(this, sender);
 }
 __forceinline void CLobbyDialog::OnOptionBox(s3re::game::ui::CScreenElement* element) {
-    return s3re::game::ui::CLobbyDialog_OnOptionBox(this, nullptr, element);
+    return s3re::game::ui::CLobbyDialog_OnOptionBox(this, element);
 }
-__forceinline void CLobbyDialog::OnPrivateChatButton(std::uintptr_t arg2) {
-    return s3re::game::ui::CLobbyDialog_OnPrivateChatButton(this, nullptr, arg2);
+__forceinline void CLobbyDialog::OnPrivateChatButton(std::uintptr_t arg1) {
+    return s3re::game::ui::CLobbyDialog_OnPrivateChatButton(this, arg1);
 }
-__forceinline void CLobbyDialog::OnPrivateChatInvite(std::uintptr_t arg2) {
-    return CLobbyDialog_OnPrivateChatInvite(this, nullptr, arg2);
+__forceinline void CLobbyDialog::OnPrivateChatInvite(std::uintptr_t arg1) {
+    return CLobbyDialog_OnPrivateChatInvite(this, arg1);
 }
 __forceinline std::uint32_t CLobbyDialog::OnPrivateChatSend(s3re::game::ui::CScreenElement* sender) {
-    return s3re::game::ui::CLobbyDialog_OnPrivateChatSend(this, nullptr, sender);
+    return s3re::game::ui::CLobbyDialog_OnPrivateChatSend(this, sender);
 }
-__forceinline void CLobbyDialog::OnRoomListCell(std::uintptr_t arg2, std::uint32_t index) {
-    return CLobbyDialog_OnRoomListCell(this, nullptr, arg2, index);
+__forceinline void CLobbyDialog::OnRoomListCell(std::uintptr_t arg1, std::uint32_t index) {
+    return CLobbyDialog_OnRoomListCell(this, arg1, index);
 }
-__forceinline void CLobbyDialog::OnSendChat(s3re::game::ui::CScreenElement* arg2) {
-    return s3re::game::ui::CLobbyDialog_OnSendChat(this, nullptr, arg2);
+__forceinline void CLobbyDialog::OnSendChat(s3re::game::ui::CScreenElement* arg1) {
+    return s3re::game::ui::CLobbyDialog_OnSendChat(this, arg1);
 }
 __forceinline void CLobbyDialog::OnZoneButton(s3re::game::ui::CScreenElement* button) {
-    return s3re::game::ui::CLobbyDialog_OnZoneButton(this, nullptr, button);
+    return s3re::game::ui::CLobbyDialog_OnZoneButton(this, button);
 }
 __forceinline void CLobbyDialog::OpenPrivateChat(std::uint32_t player, std::uint32_t waiting) {
-    return s3re::game::ui::CLobbyDialog_OpenPrivateChat(this, nullptr, player, waiting);
+    return s3re::game::ui::CLobbyDialog_OpenPrivateChat(this, player, waiting);
 }
 __forceinline std::uint32_t CLobbyDialog::ProcessStatusMessages() {
-    return s3re::game::ui::CLobbyDialog_ProcessStatusMessages(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_ProcessStatusMessages(this);
 }
 __forceinline void CLobbyDialog::Refresh(s3re::game::lobby::ChatMessageVector* messages) {
-    return s3re::game::ui::CLobbyDialog_Refresh(this, nullptr, messages);
+    return s3re::game::ui::CLobbyDialog_Refresh(this, messages);
 }
 __forceinline void CLobbyDialog::SetZone(std::uint32_t zone) {
-    return s3re::game::ui::CLobbyDialog_SetZone(this, nullptr, zone);
+    return s3re::game::ui::CLobbyDialog_SetZone(this, zone);
 }
 __forceinline void CLobbyDialog::ShowLobbyMessage(std::uintptr_t unused) {
-    return s3re::game::ui::CLobbyDialog_ShowLobbyMessage(this, nullptr, unused);
+    return s3re::game::ui::CLobbyDialog_ShowLobbyMessage(this, unused);
 }
 __forceinline void CLobbyDialog::UpdatePrivateChatSlots() {
-    return s3re::game::ui::CLobbyDialog_UpdatePrivateChatSlots(this, nullptr);
+    return s3re::game::ui::CLobbyDialog_UpdatePrivateChatSlots(this);
 }
 
 }  // namespace s3re::game

@@ -48,13 +48,13 @@ void CopyString(String* target, std::uint8_t allocator, const String* source) {
     target->ptr = nullptr;
     target->len = 0;
     target->res = 0;
-    msvc6::String_AssignSubstr(target, nullptr, source, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(target, source, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
 
-String* GetMemberString1c(const framework::CHResult* self, void* edx, String* result);
-std::uint32_t GetMemberDword18(const framework::CHResult* self, void* edx);
+String* GetMemberString1c(const framework::CHResult* self, String* result);
+std::uint32_t GetMemberDword18(const framework::CHResult* self);
 
 // The constructors under their second names, with the most-derived flag
 //.
@@ -69,38 +69,38 @@ S3RE_FUNCTION(0x00613910, GetMemberString1c);
 S3RE_FUNCTION(0x00613900, GetMemberDword18);
 
 framework::CException::CException(const CException& other)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject(other) {
+    : CObject(other) {
     CopyString(&message, 0, &other.message);
 }
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(other) {
+    : CException(other) {
 }
 
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).
-String* GetMemberString1c(const framework::CHResult* self, void* /*edx*/, String* result) {
+String* GetMemberString1c(const framework::CHResult* self, String* result) {
     CopyString(result, msvc6::AllocatorByteFrom(result), &self->location);
     return result;
 }
 
 // The same function under a lobby player's type:
 // Purpose: returns a copy of a lobby player's second text.
-String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, String* result) {
+String* LobbyPlayer_GetText1c(const lobby::Player* self, String* result) {
     CopyString(result, msvc6::AllocatorByteFrom(result), &self->text1c);
     return result;
 }
 
 // Purpose: returns an object's dword member at +0x18 (a getter shared by
 // several classes).
-std::uint32_t GetMemberDword18(const framework::CHResult* self, void* /*edx*/) {
+std::uint32_t GetMemberDword18(const framework::CHResult* self) {
     return self->code;
 }
 
 // The same function for the callers that hold the exception's base class (the
 // caught object is a CHResult, or another class with its code there).
 // Purpose: returns the error code of a caught exception.
-std::uint32_t CException_GetCode(const framework::CException* self, void*) {
+std::uint32_t CException_GetCode(const framework::CException* self) {
     return static_cast<const framework::CHResult*>(self)->code;
 }
 

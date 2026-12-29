@@ -89,12 +89,12 @@ bool IsFetchingJob(Job job) {
 
 }  // namespace
 
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
                                               std::uint32_t index, std::uint32_t amount);
 
 // Purpose: When a tile changes hands, a civilian of the old owner standing on
 // it stops what he is doing.
-void CGameData_ResetCivilianOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_ResetCivilianOnTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
     const Tile& tile = TileAt(world, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler == 0) {
@@ -110,7 +110,7 @@ void CGameData_ResetCivilianOnTile(CGameData* world, void*, std::uint32_t x, std
 // Purpose: When a tile changes hands, the goods pile lying on it is lost to
 // its old owner: settlers on their way to fetch from it give up, it leaves
 // the area's goods lists and the owner's goods counter.
-void CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_LosePileOnTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint32_t area = tile.area;
     if (!IsLandArea(static_cast<std::uint16_t>(area))) {
@@ -146,19 +146,19 @@ void CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t x, std::uin
                      static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
         GameDebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
     }
-    CGameData_SubtractPlayerCounter(world, nullptr, tile.owner, Value(pile.good), pile.amount);
+    CGameData_SubtractPlayerCounter(world, tile.owner, Value(pile.good), pile.amount);
 }
 
 // Purpose: Takes a tile away from its owner (e.g. when territory is lost):
 // civilians on it stop, a pile on it is lost, and the economy area is split
 // if the tile connected parts of it.
-void CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_ClearTileOwner(CGameData* world, std::uint32_t x, std::uint32_t y) {
     std::uint8_t& owner = TileAt(world, x, y).owner;
     if (owner == kFree) {
         return;
     }
-    CGameData_ResetCivilianOnTile(world, nullptr, x, y);
-    CGameData_LosePileOnTile(world, nullptr, x, y);
+    CGameData_ResetCivilianOnTile(world, x, y);
+    CGameData_LosePileOnTile(world, x, y);
     owner = kFree;
     if (IsLandArea(TileAt(world, x, y).area)) {
         world->SplitAreaAtTile(x, y);
@@ -228,7 +228,7 @@ std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
 
 }  // namespace
 
-void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_RecalculateTerritory(CGameData* world, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Recomputes who owns the land within 50 tiles of (x, y) after a
 // military building there changed (built, garrisoned, lost or destroyed):
@@ -236,7 +236,7 @@ void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, st
 // strongest near it; free tiles go to the strongest claim, owned tiles
 // without a claim of their owner go to the strongest other claim (destroying
 // buildings standing there), and the border marks are redrawn.
-void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_RecalculateTerritory(CGameData* world, std::uint32_t x, std::uint32_t y) {
     world->draw_call_counter = 0;
     std::memset(world->territory_scratch, 0, sizeof(world->territory_scratch));
     const std::int32_t cx = static_cast<std::int32_t>(x);
@@ -323,7 +323,7 @@ void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, st
     // 3. Border marks.
     for (std::int32_t i = -kBorderRadius; i <= kBorderRadius; ++i) {
         for (std::int32_t j = -kBorderRadius; j <= kBorderRadius; ++j) {
-            CGameData_UpdateBorderFlagsAround(world, nullptr, x + static_cast<std::uint32_t>(i),
+            CGameData_UpdateBorderFlagsAround(world, x + static_cast<std::uint32_t>(i),
                                                        y + static_cast<std::uint32_t>(j));
         }
     }

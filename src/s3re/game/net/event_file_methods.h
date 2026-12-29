@@ -10,42 +10,42 @@
 
 namespace s3re::game {
 
-void CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
-s3re::game::net::CEventFile* CEventFile_Construct(s3re::game::net::CEventFile* self, void* edx);
-void CEventFile_Destroy(s3re::game::net::CEventFile* self, void* edx);
-std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
-std::uint8_t* CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void* edx);
-void CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void* edx, std::uint32_t value);
-s3re::msvc6::old_ios::Ostream* CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void* edx, const std::uint8_t* packet);
-std::uint32_t CEventFile_GetLastStep(const s3re::game::net::CEventFile* self, void* edx);
+void CEventFile_Close(s3re::game::net::CEventFile* self);
+s3re::game::net::CEventFile* CEventFile_Construct(s3re::game::net::CEventFile* self);
+void CEventFile_Destroy(s3re::game::net::CEventFile* self);
+std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, const s3re::msvc6::String* path, std::uint32_t mode);
+std::uint8_t* CEventFile_ReadEvent(s3re::game::net::CEventFile* self);
+void CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, std::uint32_t value);
+s3re::msvc6::old_ios::Ostream* CEventFile_WriteEvent(s3re::game::net::CEventFile* self, const std::uint8_t* packet);
+std::uint32_t CEventFile_GetLastStep(const s3re::game::net::CEventFile* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::net {
 
 __forceinline void CEventFile::Close() {
-    return s3re::game::CEventFile_Close(this, nullptr);
+    return s3re::game::CEventFile_Close(this);
 }
 __forceinline s3re::game::net::CEventFile* CEventFile::Construct() {
-    return s3re::game::CEventFile_Construct(this, nullptr);
+    return s3re::game::CEventFile_Construct(this);
 }
 __forceinline void CEventFile::Destroy() {
-    return s3re::game::CEventFile_Destroy(this, nullptr);
+    return s3re::game::CEventFile_Destroy(this);
 }
 __forceinline std::uint32_t CEventFile::Open(const s3re::msvc6::String* path, std::uint32_t mode) {
-    return s3re::game::CEventFile_Open(this, nullptr, path, mode);
+    return s3re::game::CEventFile_Open(this, path, mode);
 }
 __forceinline std::uint8_t* CEventFile::ReadEvent() {
-    return s3re::game::CEventFile_ReadEvent(this, nullptr);
+    return s3re::game::CEventFile_ReadEvent(this);
 }
 __forceinline void CEventFile::SetHeaderValue(std::uint32_t value) {
-    return s3re::game::CEventFile_SetHeaderValue(this, nullptr, value);
+    return s3re::game::CEventFile_SetHeaderValue(this, value);
 }
 __forceinline s3re::msvc6::old_ios::Ostream* CEventFile::WriteEvent(const std::uint8_t* packet) {
-    return s3re::game::CEventFile_WriteEvent(this, nullptr, packet);
+    return s3re::game::CEventFile_WriteEvent(this, packet);
 }
 __forceinline std::uint32_t CEventFile::GetLastStep() const {
-    return s3re::game::CEventFile_GetLastStep(this, nullptr);
+    return s3re::game::CEventFile_GetLastStep(this);
 }
 
 }  // namespace s3re::game::net

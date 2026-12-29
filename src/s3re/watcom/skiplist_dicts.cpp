@@ -75,7 +75,6 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
 
 namespace {
 
@@ -93,12 +92,12 @@ std::uint32_t DestroySkipList(SkipNonTempBase* list) {
 
 }  // namespace
 
-std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*) {
+std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self) {
     return DestroySkipList<SystemWindow*, game::framework::CCDAudio*>(self);
 }
 
 // Purpose: the key/value pair at the sound data's effect iterator.
-s3re::watcom::KeyValue<std::uint32_t>* SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*) {
+s3re::watcom::KeyValue<std::uint32_t>* SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self) {
     SkipLinks* const node = self->current;
     return node != nullptr ? &SkipNode<KeyValue<std::uint32_t>>::Of(node)->pair : nullptr;
 }

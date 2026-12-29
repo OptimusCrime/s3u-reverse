@@ -85,22 +85,21 @@ const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
 namespace s3re::game::config_registry {
-void GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+void GameConfig_ReadSettings(GameConfig* self);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry
 
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
+void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
-std::uint32_t Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
+std::uint32_t Win32_CThread_SetPriority(framework::CThread* self,
                                         std::uint32_t priority);      // framework/win32_synchronize.cpp
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/,
+void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self,
-                                  void* /*edx*/);  // framework/directx_game_app.cpp
-std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);  // framework/directx_game_app.cpp
+std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  // framework/win32_app_start.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 
@@ -146,26 +145,26 @@ void EraseAndFreeUnwinding(String* s) {
 void AssignUnwinding(String* target, const char* text) {
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, nullptr, text, &kAllocatorByte);
+    msvc6::String_FromText(&fromText, text, &kAllocatorByte);
     framework::UndoOnUnwind(
         [&] {
-            msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, kWhole, &kAllocatorByte);
+            msvc6::String_FromSubstr(&copy, &fromText, 0, kWhole, &kAllocatorByte);
             framework::UndoOnUnwind(
-                [&] { msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos()); },
+                [&] { msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos()); },
                 [&] { TidyFreeOnUnwind(&copy); });
-            msvc6::String_Tidy(&copy, nullptr, 1);
+            msvc6::String_Tidy(&copy, 1);
         },
         [&] { TidyFreeOnUnwind(&fromText); });
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum =
-        Win32_CApplication_ChecksumCode(thread, nullptr);
+        Win32_CApplication_ChecksumCode(thread);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    Win32_CMutex_Create(&thread->mutex_c0, nullptr, nullptr, 1u,
+    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u,
                         msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = msvc6::Crt_OperatorNew(kEventBytes);
@@ -291,11 +290,11 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     CreateSynchronization(thread);
     S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings))
-    (&g_config.get(), nullptr);
+    (&g_config.get());
     SetGameFolder();
     ParseCommandLines(thread);
     BuildTestRunText();
@@ -309,14 +308,14 @@ void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part,
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        Win32_CApplication_DetachFromMedium(thread, nullptr, all);
+        Win32_CApplication_DetachFromMedium(thread, all);
     }
     DirectX_CGameAppDraw_OnStart(
-        framework::ThreadOverridePlace<framework::CGameAppDraw>(thread), nullptr);
+        framework::ThreadOverridePlace<framework::CGameAppDraw>(thread));
 }
 
 S3RE_FUNCTION(0x0040b3f0, CConsoleThread_OnStart);
 
-void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
+void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this)); }
 
 }  // namespace s3re::game

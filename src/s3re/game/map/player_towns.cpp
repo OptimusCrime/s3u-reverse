@@ -252,7 +252,7 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
-void CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
+void CGameData_PlaceTown(CGameData* world, std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
     GameDebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = world->AddBuildingSite(x, y, player, Value(kStartBuilding));
@@ -500,7 +500,7 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 
 // Purpose: Gives every player of a map without buildings a start town: at its given start position or a
 // random good one, mirrored for the other teams on a symmetric random map.
-void CGameData_AddPlayerTowns(CGameData* world, void*) {
+void CGameData_AddPlayerTowns(CGameData* world) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = world->players[player];
         if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed

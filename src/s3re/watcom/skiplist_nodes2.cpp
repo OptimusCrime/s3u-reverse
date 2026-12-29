@@ -69,7 +69,7 @@
 namespace s3re::watcom {
 
 // Our replacements called here.
-void VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
+void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // below
 
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h). A node's strings have the low byte of its
@@ -79,13 +79,13 @@ using StringList = WCValOrderedVector<msvc6::String>;
 template <>
 void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
     value->allocator = 0;
-    msvc6::String_Tidy(value, nullptr, 0);
+    msvc6::String_Tidy(value, 0);
 }
 template <>
 void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* node) {
     to->allocator = msvc6::AllocatorByteFrom(node);
-    msvc6::String_Tidy(to, nullptr, 0);
-    msvc6::String_AssignSubstr(to, nullptr, &from, 0, 0xFFFFFFFFu);
+    msvc6::String_Tidy(to, 0);
+    msvc6::String_AssignSubstr(to, &from, 0, 0xFFFFFFFFu);
 }
 template <>
 void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {
@@ -110,10 +110,10 @@ void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
 
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void* edx, std::uint32_t a, std::uint32_t b);
-s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void* edx, const s3re::game::lobby_protocol::BlockDict* from);
-void VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::watcom::VectorBase* result);
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b);
+s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, const s3re::game::lobby_protocol::BlockDict* from);
+void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result);
 
 S3RE_FUNCTION(0x00457c10, SkipDictConstructor_457c10);
 S3RE_FUNCTION(0x004732f0, VectorBaseCopy_4732f0);
@@ -131,7 +131,7 @@ using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
 // empty list as the default value).
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b) {
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b) {
     ConstructDictionaryOf<unsigned, StringList>(self, a, b);
     return self;
 }
@@ -139,7 +139,7 @@ s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10
 // Purpose: Copies the elements of a vector of dwords into another (the
 // assignment used by the request tables' iterators, the game settings' and
 // the DirectPlay player lists; of pointers: PointerVector::CopyPart).
-void VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from) {
+void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -163,7 +163,7 @@ void VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from) {
 
 // Purpose: Copy constructor of the lobby protocol's message-block
 // dictionary (its parameters, an empty default block, then every entry).
-s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
+s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, const s3re::game::lobby_protocol::BlockDict* from) {
     using Dict = game::lobby_protocol::MessageBlockDict;
     const Dict* const source = DictionaryOf<unsigned, game::framework::CLMMessageBlock>(const_cast<game::lobby_protocol::BlockDict*>(from));
     ::new (static_cast<void*>(self)) Dict(*source);
@@ -173,7 +173,7 @@ s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_pro
 // Purpose: The value at the network request table iterator's position, a
 // copy of its vector of requests (an empty vector when the iterator is not
 // on an entry).
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*, s3re::watcom::VectorBase* result) {
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result) {
     const SkipLinks* const node = self->current;
     auto* const out = result;
     if (node == nullptr) {

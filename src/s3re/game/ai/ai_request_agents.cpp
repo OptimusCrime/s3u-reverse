@@ -54,14 +54,14 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void*);  // ai/ai_ground_request.cpp
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self);  // ai/ai_ground_request.cpp
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self);  // ai/ai_ground_request.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);  // ai/ai_small_helpers.cpp
+void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* record);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -82,7 +82,7 @@ constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
 void ActivateNote(BlackBoardNote* note) {
-    CComputerPlayer_ActivateNoteOf(g_aiPlayer, nullptr, note);
+    CComputerPlayer_ActivateNoteOf(g_aiPlayer, note);
 }
 
 void SetFlags(BlackBoardNote* note, std::uint32_t bits) {
@@ -95,8 +95,8 @@ void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, void* edx, HouseGroundRequestNote* note);
-void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, HouseGroundRequestNote* note);
+void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self);
 
 S3RE_FUNCTION(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
 S3RE_FUNCTION(0x005846a0, COMPUTER_PLAYER_AGENT_Run);
@@ -147,9 +147,9 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
             if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) == g_aiPlayerNumber &&
-                HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(note, nullptr) != 0) {
+                HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(note) != 0) {
                 note->found = 1;
-                CComputerPlayer_DeactivateNoteOf(g_aiPlayer, nullptr,
+                CComputerPlayer_DeactivateNoteOf(g_aiPlayer,
                                                  note);
                 SetFlags(note, kNoteFlagReported);
                 const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
@@ -160,7 +160,7 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         } else {
             note->skip_check = 0;
         }
-        if (HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(note, nullptr) == 0) {
+        if (HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(note) == 0) {
             SetFlags(note, kNoteFlagReported);
             Report(note, 0, 0);
             return kSucceeded;  // (AX 100 either way: the handler is done with the note)
@@ -172,7 +172,7 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
 // Purpose: The ground request agent's turn: checks the next few positions
 // of its spiral around the wanted place and reports the first acceptable
 // site (or that there is none) to the house request.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, void* /*edx*/,
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self,
                                                     HouseGroundRequestNote* note) {
     return self->HouseGroundRequestAgent::WorkOnNote(note);
 }
@@ -191,7 +191,7 @@ void ComputerPlayerAgent::Run() {
 
 // Purpose: Every so many runs (by the player's setup, staggered by player
 // number) the computer player asks for a new small tower, to expand.
-void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
+void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self) {
     self->ComputerPlayerAgent::Run();
 }
 
@@ -220,7 +220,7 @@ void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
 // The SEH frames of the originals only delete the new note when its Init
 // throws (they don't).
 
-std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* note);
+std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, HouseRequestNote* note);
 
 S3RE_FUNCTION(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote);
 
@@ -278,7 +278,7 @@ std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
 // Purpose: The house request agent takes a house request and asks for the
 // ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
 // LOCAL_WARE_REQUEST_NOTE) under it.
-std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* /*edx*/, HouseRequestNote* note) {
+std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, HouseRequestNote* note) {
     return self->HouseRequestAgent::TakeNote(note);
 }
 
@@ -307,7 +307,7 @@ std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* /*
 //              into the id is never stored: only the word goes into the
 //              list; ours passes 0.)
 
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note);
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, DoBuildHouseNote* note);
 
 S3RE_FUNCTION(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
 
@@ -331,7 +331,7 @@ void UnblockTypeInArea(const RequestNote* note) {
 
 std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
-    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, nullptr, note);
+    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
         static_cast<std::uint16_t>(Execute(note)) != 0) {
@@ -346,7 +346,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
         }
         UnblockTypeInArea(note);
     }
-    CComputerPlayer_DoomNoteOf(g_aiPlayer, nullptr, note);
+    CComputerPlayer_DoomNoteOf(g_aiPlayer, note);
     const std::uint32_t result = success ? kSucceeded : 0;
     Report(note, result, 0);
     return result;
@@ -356,7 +356,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
 // the house request found and placed a site; else asks again (up to five
 // times) and finally gives the order up, letting the area try that
 // building type again.
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* note) {
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, DoBuildHouseNote* note) {
     return self->DoBuildHouseAgent::WorkOnNote(note);
 }
 

@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CStaticFrame* CStaticFrame_Construct(s3re::game::ui::CStaticFrame* self, void* edx, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame);
-std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void CStaticFrame_SetFrame(s3re::game::ui::CStaticFrame* self, void* edx, std::uint32_t file, std::uint32_t frame);
+s3re::game::ui::CStaticFrame* CStaticFrame_Construct(s3re::game::ui::CStaticFrame* self, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame);
+std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+void CStaticFrame_SetFrame(s3re::game::ui::CStaticFrame* self, std::uint32_t file, std::uint32_t frame);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CStaticFrame* CStaticFrame::Construct(const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame) {
-    return s3re::game::CStaticFrame_Construct(this, nullptr, rect, file, frame);
+    return s3re::game::CStaticFrame_Construct(this, rect, file, frame);
 }
 __forceinline std::uint32_t CStaticFrame::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CStaticFrame_Draw(this, nullptr, surface, clip, b);
+    return s3re::game::CStaticFrame_Draw(this, surface, clip, b);
 }
 __forceinline void CStaticFrame::SetFrame(std::uint32_t file, std::uint32_t frame) {
-    return s3re::game::CStaticFrame_SetFrame(this, nullptr, file, frame);
+    return s3re::game::CStaticFrame_SetFrame(this, file, frame);
 }
 
 }  // namespace s3re::game::ui

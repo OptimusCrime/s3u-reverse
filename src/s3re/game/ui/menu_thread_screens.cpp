@@ -84,18 +84,18 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // ui/briefing_dialog_construct.cpp
-s3re::game::CBriefingDialog* CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
                                                     std::uint32_t mostDerived);
 // ui/game_settings_load.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
 // ui/menu_thread_screens.cpp
-void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, std::uint32_t state,
                                                         ui::CDialog* screen);
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 
@@ -159,10 +159,10 @@ constexpr std::uint32_t kChunkBriefingExtra = 12;
 
 // Dialog sizes (operator new).
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member5 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Member5 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 CDrawThread* Thread(menus::CDrawThread* self) {
@@ -222,14 +222,14 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
 // `out`.
 void AssignChunkText(String* out, const char* text) {
     String chunkText{};
-    msvc6::String_Tidy(&chunkText, nullptr, 0);
-    msvc6::String_AssignChars(&chunkText, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(&chunkText, 0);
+    msvc6::String_AssignChars(&chunkText, text, msvc6::detail::Length(text));
     String copy{};
     const std::uint8_t allocator = 0;
-    msvc6::String_FromSubstr(&copy, nullptr, &chunkText, 0, 0xffffffffu, &allocator);
-    msvc6::String_AssignSubstr(out, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&chunkText, nullptr, 1);
+    msvc6::String_FromSubstr(&copy, &chunkText, 0, 0xffffffffu, &allocator);
+    msvc6::String_AssignSubstr(out, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&chunkText, 1);
 }
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
@@ -244,19 +244,19 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
         void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
         CBriefingDialog* dialog = nullptr;
         if (block != nullptr) {
-            msvc6::String_Tidy(&extra, nullptr, 0);
+            msvc6::String_Tidy(&extra, 0);
             AssignChunkText(&extra, extraChunk->text);
-            msvc6::String_Tidy(&briefing, nullptr, 0);
+            msvc6::String_Tidy(&briefing, 0);
             AssignChunkText(&briefing, briefingText);
             built = true;
             dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
         }
         self->SetActualScreen(kStateBriefing, dialog);
         if (built) {
-            msvc6::String_Erase(&briefing, nullptr, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&briefing, nullptr, 1);
+            msvc6::String_Erase(&briefing, 0, msvc6::detail::Npos());
+            msvc6::String_Tidy(&briefing, 1);
             // The first string's erase is out of line, its _Tidy inlined.
-            msvc6::String_Erase(&extra, nullptr, 0, msvc6::detail::Npos());
+            msvc6::String_Erase(&extra, 0, msvc6::detail::Npos());
             if (extra.ptr != nullptr) {
                 msvc6::detail::Release(extra.ptr);
             }
@@ -270,19 +270,19 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
     void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
     CBriefingDialog* dialog = nullptr;
     if (block != nullptr) {
-        msvc6::String_Tidy(&extra, nullptr, 0);
+        msvc6::String_Tidy(&extra, 0);
         AssignChunkText(&extra, texts::kEmpty.c_str());
-        msvc6::String_Tidy(&briefing, nullptr, 0);
+        msvc6::String_Tidy(&briefing, 0);
         AssignChunkText(&briefing, briefingText);
         built = true;
         dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
     }
     self->SetActualScreen(kStateBriefing, dialog);
     if (built) {
-        msvc6::String_Erase(&briefing, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&briefing, nullptr, 1);
-        msvc6::String_Erase(&extra, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&extra, nullptr, 1);
+        msvc6::String_Erase(&briefing, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&briefing, 1);
+        msvc6::String_Erase(&extra, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&extra, 1);
     }
     map->ReleaseChunk(kChunkBriefing, 0);
 }
@@ -291,7 +291,7 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 
 // Purpose: A dialog of the menus ended: passes its result to the handler of
 // the screen being shown (or of the message box / modal dialog on top).
-std::uint32_t MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, void*, std::uint32_t m0,
+std::uint32_t MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, std::uint32_t m0,
                                              std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
                                              std::uint32_t m4) {
     CDrawThread* const self = ui::ObjectFromElement(element);
@@ -310,13 +310,13 @@ std::uint32_t MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>
 
 std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
     const auto dwords = std::bit_cast<std::array<std::uint32_t, 5>>(message);
-    return MenuDrawThread_OnResultMessage(ui::ElementPlace(this), nullptr, dwords[0], dwords[1], dwords[2], dwords[3],
+    return MenuDrawThread_OnResultMessage(ui::ElementPlace(this), dwords[0], dwords[1], dwords[2], dwords[3],
                                           dwords[4]);
 }
 
 // Purpose: Switches the menus to another screen: closes the current one and
 // shows the given one (or the default screen of the new menu state).
-void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, std::uint32_t state,
                                                         ui::CDialog* screen) {
     self->menuState = state;
     self->RemoveChild(ui::ElementOrNull(self->current_screen));
@@ -336,7 +336,7 @@ void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
 // main menu, or start the game (through the map's briefing if it has one).
-std::uint32_t MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, void*, std::uint32_t,
+std::uint32_t MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, std::uint32_t,
                                                 std::uint32_t, std::uint32_t, std::uint32_t code,
                                                 std::uint32_t) {
     switch (code) {
@@ -437,13 +437,13 @@ enum MainMenuResult : std::uint32_t {
 };
 
 void EraseAndFree(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(s, 1);
 }
 
 // erase and the inlined _Tidy(true).
 void EraseAndRelease(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
+    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
     if (s->ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
         msvc6::detail::Release(s->ptr);
     }
@@ -454,7 +454,7 @@ void EraseAndRelease(String* s) {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    Dialog_Shutdown(self->Element(), nullptr);
+    Dialog_Shutdown(self->Element());
     String directory{};
     String file{};
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
@@ -474,7 +474,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), errorText, code);
     String message{};
-    msvc6::String_Tidy(&message, nullptr, 0);
+    msvc6::String_Tidy(&message, 0);
     AssignChunkText(&message, text);
     self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
@@ -490,9 +490,9 @@ void ShowLogon(CDrawThread* self) {
     CLogonDialog* dialog = nullptr;
     void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CLogonDialog>));
     if (block != nullptr) {
-        msvc6::String_Tidy(&password, nullptr, 0);
+        msvc6::String_Tidy(&password, 0);
         AssignChunkText(&password, texts::kEmpty.c_str());
-        msvc6::String_Tidy(&login, nullptr, 0);
+        msvc6::String_Tidy(&login, 0);
         AssignChunkText(&login, texts::kEmpty.c_str());
         built = true;
         dialog = ConstructScreen<CLogonDialog>(block, self->graphics, self, self->shared, flag, 0u,
@@ -520,7 +520,7 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
 
 // Purpose: A main menu button was chosen: quit, the campaigns, the intro
 // video, a new game, network play, loading a game or the credits.
-std::uint32_t MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, std::uint32_t, std::uint32_t,
                                               std::uint32_t, std::uint32_t code, std::uint32_t) {
     switch (code) {
     case kMainQuit:

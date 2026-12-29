@@ -100,7 +100,7 @@ void Join(CLobbyDialog* self, const Group& game) {
     const Dword cd = (game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
     const String* const got = self->menu_thread->PromptForCD(&answer, cd, 1);
-    const bool given = static_cast<std::uint32_t>(msvc6::String_CompareText(got, nullptr, texts::kEmpty.c_str())) != 0;
+    const bool given = static_cast<std::uint32_t>(msvc6::String_CompareText(got, texts::kEmpty.c_str())) != 0;
     EraseAndTidy(&answer);
     if (!given) {
         return;
@@ -114,14 +114,14 @@ void Join(CLobbyDialog* self, const Group& game) {
 
 }  // namespace
 
-void CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, std::uintptr_t unused, Dword index);
+void CLobbyDialog_OnJoinGame(CLobbyDialog* self, std::uintptr_t unused, Dword index);
 
 S3RE_FUNCTION(0x004435f0, CLobbyDialog_OnJoinGame);
 
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-void CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
+void CLobbyDialog_OnJoinGame(CLobbyDialog* self, std::uintptr_t, Dword index) {
     msvc6::ObjectBytes<Group> game;
     game->Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {

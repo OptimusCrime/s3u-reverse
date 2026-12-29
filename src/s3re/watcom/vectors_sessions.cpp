@@ -48,31 +48,31 @@ using game::framework::CPlayer;
 using game::framework::CRunningSession;
 using game::framework::SessionPlayerIndex;
 
-std::uint32_t VectorDestructor_462b00(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_462b00(VectorBase* self) {
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t VectorDestructor_5bdf70(VectorBase* self, void*) {  // (libs-r7; was a "constructor")
+std::uint32_t VectorDestructor_5bdf70(VectorBase* self) {  // (libs-r7; was a "constructor")
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t VectorDestructor_5bdbd0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5bdbd0(VectorBase* self) {
     return DestroyVectorOf<WCValSortedVector<SessionPlayerIndex>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of connection shortcuts:
 // destroy each element, then free the block.
-std::uint32_t ElementVectorDestructor_4627b0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4627b0(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
-std::uint32_t ElementVectorDestructor_472b10(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_472b10(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of running sessions: destroy
 // each element's name, then free the block.
-std::uint32_t ElementVectorDestructor_4629a0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4629a0(VectorBase* self) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 

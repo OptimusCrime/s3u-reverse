@@ -87,8 +87,8 @@ using namespace ai;
 // Our replacements called here.
 std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
 std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
@@ -321,7 +321,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
                 continue;
             }
             const auto owner = static_cast<std::uint16_t>(
-                AI_CellCentreOwner(g_aiLandEvaluation, nullptr, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                AI_CellCentreOwner(g_aiLandEvaluation, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
@@ -355,8 +355,8 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* edx);
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, void* edx, std::uint32_t x,
+void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self);
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::uint32_t x,
                                                                     std::uint32_t y, std::uint32_t radius);
 
 S3RE_FUNCTION(0x0056cd20, GLOBAL_EXPAND_EMPIRE_AGENT_Run);
@@ -378,14 +378,14 @@ void ExpandEmpireAgent::Run() {
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     const std::uint16_t type = Value(building->art);
     const std::uint32_t radius = AI_TerritoryRadius(&type);
-    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, nullptr, building->x, building->y,
+    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y,
                                                radius);
 }
 
 // Purpose: When the computer player has taken a small tower for building,
 // the expand agent picks its next garrisoned military building and looks
 // for a place to expand beyond that building's territory.
-void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
+void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self) {
     self->ExpandEmpireAgent::Run();
 }
 
@@ -394,7 +394,7 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self, void* /*edx*/) {
 // area of the same walkable region next to foreign land, after a long time
 // without expanding in any such direction, otherwise in a random one, and
 // then (randomly) only when a resource the player lacks sites for is near.
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, void* /*edx*/,
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/,
                                                                     std::uint32_t x, std::uint32_t y,
                                                                     std::uint32_t radius) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));

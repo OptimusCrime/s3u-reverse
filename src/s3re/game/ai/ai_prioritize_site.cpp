@@ -45,7 +45,7 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
                               std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
@@ -68,7 +68,7 @@ std::uint32_t IsHost() {
 }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
-    replay::Hooked_MessageQueue_Push(queue, nullptr, message, message[2] >> 2, 1);
+    replay::Hooked_MessageQueue_Push(queue, message, message[2] >> 2, 1);
 }
 
 }  // namespace

@@ -36,7 +36,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // logic/draw_data.cpp
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -59,15 +59,15 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace pc
 
 // The strings' constructor and destructor as the array iterators take them.
-void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
-void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
+void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {
     const auto n = static_cast<std::uint32_t>(std::strlen(text));
-    if (msvc6::String_Grow(s, nullptr, n, 1)) {
+    if (msvc6::String_Grow(s, n, 1)) {
         std::memcpy(s->ptr, text, n);
-        msvc6::String_Eos(s, nullptr, n);
+        msvc6::String_Eos(s, n);
     }
 }
 
@@ -75,7 +75,7 @@ void AssignInline(msvc6::String* s, const char* text) {
 // the inlined assign.
 void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
     AssignInline(s, text);
 }
 
@@ -84,7 +84,7 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // Purpose: Opens a private chat with a player in the first free chat slot of
 // the lobby dialog; its text shows "Warte auf Antwort" (waiting for an
 // answer) when `waiting` is set, else nothing.
-void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
+void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, std::uint32_t player,
                                                      std::uint32_t waiting) {
     msvc6::String texts[pc::kStringCount];
     msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
@@ -94,7 +94,7 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t playe
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
         msvc6::String temporary;
         Temporary(&temporary, allocator, texts::kEmpty);
-        msvc6::String_AssignSubstr(&texts[0], nullptr, &temporary, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&texts[0], &temporary, 0, g_stringNpos.get());
         if (temporary.ptr != nullptr) {
             auto* count = &temporary.ReferenceCount();
             if (*count == 0 || *count == 0xff) {
@@ -108,8 +108,8 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t playe
         // 0x44acd0..0x44ad5a: texts[1] = "Warte auf Antwort".
         msvc6::String temporary;
         Temporary(&temporary, allocator, texts::kWaitingForAnswer);
-        msvc6::String_AssignSubstr(&texts[1], nullptr, &temporary, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&temporary, nullptr, 1);
+        msvc6::String_AssignSubstr(&texts[1], &temporary, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&temporary, 1);
     }
     // 0x44ada7..0x44ae77: the first free slot.
     bool placed = false;

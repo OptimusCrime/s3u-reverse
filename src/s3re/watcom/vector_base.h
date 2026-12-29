@@ -57,13 +57,13 @@ struct alignas(sizeof(void*) == 8 ? 8 : 0) VectorBase : PtrVector {
 static_assert(sizeof(void*) != 4 || sizeof(VectorBase) == 0x1c, "must match the game's layout");
 
 // watcom/vector_insert.cpp, watcom/vector_copies.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-std::uint32_t DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
-void VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
+std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);
+void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 
 // What the original does with the functions of a vector of dwords, for
 // elements of a pointer's size (watcom/vector_insert.cpp, vector_copies.cpp).
-std::uint32_t ResizePointers(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t ResizePointers(PtrVector* self, std::uint32_t n);
 std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* value);
 std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from);
 void CopyPointers(VectorBase* self, const VectorBase* from);
@@ -89,9 +89,9 @@ struct PointerVector : VectorBase {
     }
     void Words() const = delete;  // (Elements)
 
-    std::uint32_t Resize(std::uint32_t n) { return ResizePointers(this, nullptr, n); }
+    std::uint32_t Resize(std::uint32_t n) { return ResizePointers(this, n); }
     std::uint32_t ResizeClampLength(std::uint32_t n) {
-        const std::uint32_t done = ResizePointers(this, nullptr, n);
+        const std::uint32_t done = ResizePointers(this, n);
         if (done != 0 && length > n) {
             length = n;
         }

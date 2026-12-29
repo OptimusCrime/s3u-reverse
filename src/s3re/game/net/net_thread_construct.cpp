@@ -41,26 +41,25 @@
 
 // Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self,
-                                             void*);  // game/net/net_thread_base.cpp
+net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                // game/framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                // game/framework/win32_classes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipNonTempBase;
-::s3re::watcom::VectorBase* VectorConstructor_4728a0(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_4728a0(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-::s3re::watcom::VectorBase* VectorConstructor_468330(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_468330(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_sessions.cpp
-::s3re::watcom::VectorBase* VectorConstructor_4727a0(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_4727a0(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-::s3re::watcom::VectorBase* VectorConstructor_462c70(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_462c70(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
@@ -86,13 +85,13 @@ std::uint32_t Now() {
 
 }  // namespace
 
-s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
+s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self);
 
 S3RE_FUNCTION(0x0046a0d0, CNetThread_Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-s3re::game::net::NetThread* CNetThread_Construct(net::NetThread* thread, void*) {
+s3re::game::net::NetThread* CNetThread_Construct(net::NetThread* thread) {
     return ::new (thread) net::NetThread;
 }
 

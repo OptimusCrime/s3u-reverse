@@ -38,7 +38,7 @@
 // Our replacements called here.
 namespace s3re::game {
 void Lobby_CLMMessageHandler_OnInvalidMessage(
-    void*, void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
+    void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -57,14 +57,14 @@ constexpr std::uint32_t kStringAll = 0xFFFFFFFF;           // the -1 the first c
 // temporaries destroyed (each copy shares the buffer, so one buffer is left).
 void AssignThroughTemporaries(String* target, const char* text) {
     String first{};
-    msvc6::String_Tidy(&first, nullptr, 0);
-    msvc6::String_AssignChars(&first, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+    msvc6::String_Tidy(&first, 0);
+    msvc6::String_AssignChars(&first, text, static_cast<std::uint32_t>(std::strlen(text)));
     String second{};
-    msvc6::String_Tidy(&second, nullptr, 0);
-    msvc6::String_AssignSubstr(&second, nullptr, &first, 0, kStringAll);
-    msvc6::String_AssignSubstr(target, nullptr, &second, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&second, nullptr, 1);
-    msvc6::String_Tidy(&first, nullptr, 1);
+    msvc6::String_Tidy(&second, 0);
+    msvc6::String_AssignSubstr(&second, &first, 0, kStringAll);
+    msvc6::String_AssignSubstr(target, &second, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&second, 1);
+    msvc6::String_Tidy(&first, 1);
 }
 
 }  // namespace
@@ -73,10 +73,10 @@ void AssignThroughTemporaries(String* target, const char* text) {
 // expression's text): throws the lobby's data error.
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
     String file{};
-    msvc6::String_Tidy(&file, nullptr, 0);
+    msvc6::String_Tidy(&file, 0);
     AssignThroughTemporaries(&file, texts::kLobbyFile.c_str());
     String text{};
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     AssignThroughTemporaries(&text, condition.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();  // ThrowDataError never returns
@@ -94,7 +94,7 @@ void AssignThroughTemporaries(String* target, const char* text) {
     void lobby::CLMMessageHandler::slot(lobby::SocketAddress* /*sender*/, framework::CLMGeneric* /*message*/) { \
         LobbyAssertFalse(line);                                                                                 \
     }                                                                                                           \
-    void name(lobby::CLMMessageHandler* self, void* /*edx*/, lobby::SocketAddress* sender, framework::CLMGeneric* message) { \
+    void name(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender, framework::CLMGeneric* message) { \
         self->CLMMessageHandler::slot(sender, message);                                                         \
     }
 
@@ -234,10 +234,10 @@ void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, frame
     default: break;
     }
     // clang-format on
-    Lobby_CLMMessageHandler_OnInvalidMessage(this, nullptr, block, message);
+    Lobby_CLMMessageHandler_OnInvalidMessage(this, block, message);
 }
 
-void Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*edx*/,
+void Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self,
                                       framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
     self->CLMMessageHandler::Dispatch(block, message);
 }

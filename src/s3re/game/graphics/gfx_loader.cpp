@@ -112,37 +112,37 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
-std::int32_t String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
+std::int32_t String_CompareText(const String* self, const char* s);  // msvc6/string.cpp
 std::uint32_t String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
-VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
+VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
-std::uint32_t IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);  // ui/ui_list_vectors.cpp
+std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
-std::uint8_t* Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/draw_data.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);  // framework/win32_mapping.cpp
+s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);  // framework/framework_helpers.cpp
+std::uint8_t* Win32_CFileMapping_MapView(framework::CFileMapping* self, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
 void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
 
 namespace {
 
@@ -252,7 +252,7 @@ void ThrowFileNotFound(const char* name) {
     auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = Win32_CFileNotFound_Construct(object, nullptr, name, 1);
+        thrown = Win32_CFileNotFound_Construct(object, name, 1);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -265,14 +265,14 @@ void ThrowFileNotFound(const char* name) {
 // string(), then assigned from string(string(text)).
 void InitGroupName(String* name, const char* text) {
     std::uint8_t allocator = 0;
-    msvc6::String_Default(name, nullptr, &allocator);
+    msvc6::String_Default(name, &allocator);
     String text1;
     String text2;
-    msvc6::String_FromText(&text1, nullptr, text, &allocator);
-    msvc6::String_FromSubstr(&text2, nullptr, &text1, 0, Npos(), &allocator);
-    msvc6::String_AssignSubstr(name, nullptr, &text2, 0, Npos());
-    msvc6::String_Tidy(&text2, nullptr, 1);
-    msvc6::String_Tidy(&text1, nullptr, 1);
+    msvc6::String_FromText(&text1, text, &allocator);
+    msvc6::String_FromSubstr(&text2, &text1, 0, Npos(), &allocator);
+    msvc6::String_AssignSubstr(name, &text2, 0, Npos());
+    msvc6::String_Tidy(&text2, 1);
+    msvc6::String_Tidy(&text1, 1);
 }
 
 // The group names, by group (null: no group; "" then).
@@ -294,7 +294,7 @@ const char* GroupNameText(std::size_t group) {
 // x = itoa(value, 16) as a temporary string (string(const char*, npos)).
 void HexString(String* out, std::uint32_t value, char* buffer) {
     msvc6::Crt_ltoa(value, buffer, 16);
-    msvc6::String_FromChars(out, nullptr, buffer, 0xffffffff);
+    msvc6::String_FromChars(out, buffer, 0xffffffff);
 }
 
 // file = "siedler3_" + group + "." + format + ".dat", built like the original.
@@ -304,34 +304,34 @@ void GroupFileName(String* file, const String* group, const String* format) {
     String withDot;
     String withFormat;
     String full;
-    msvc6::String_FromChars(&prefix, nullptr, texts::kSiedler3Prefix, 0xffffffff);
+    msvc6::String_FromChars(&prefix, texts::kSiedler3Prefix, 0xffffffff);
     msvc6::String_ConcatString(&withGroup, &prefix, group);
     msvc6::String_ConcatChars(&withDot, &withGroup, texts::kFullStop);
     msvc6::String_ConcatString(&withFormat, &withDot, format);
     msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-    msvc6::String_AssignSubstr(file, nullptr, &full, 0, Npos());
-    msvc6::String_Destroy(&full, nullptr);
-    msvc6::String_Destroy(&withFormat, nullptr);
-    msvc6::String_Destroy(&withDot, nullptr);
-    msvc6::String_Destroy(&withGroup, nullptr);
-    msvc6::String_Destroy(&prefix, nullptr);
+    msvc6::String_AssignSubstr(file, &full, 0, Npos());
+    msvc6::String_Destroy(&full);
+    msvc6::String_Destroy(&withFormat);
+    msvc6::String_Destroy(&withDot);
+    msvc6::String_Destroy(&withGroup);
+    msvc6::String_Destroy(&prefix);
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
     watcom::StringVector_InsertAt(folders,
-                                  nullptr, static_cast<std::int32_t>(folders->length),
+                                  static_cast<std::int32_t>(folders->length),
                                   folder);
 }
 
 }  // namespace
 
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
-gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
-void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
-String* CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
+s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self);
+gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, std::uint32_t flags);
+void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self);
+String* CGraphicsData_FindDirectoryContainingFile(void* self, String* result, StringVector* folders,
                                                             const String* file);
-void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
-void CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
+void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, std::uint32_t otherwise);
+void CGraphicsData_Open(gfx::CGraphicsData* self, const void* format, const String* basePath,
                         std::uint32_t detachMode, std::uint32_t groupSet);
 
 S3RE_FUNCTION(0x005f67c0, CGraphicsData_Construct);
@@ -357,7 +357,7 @@ gfx::CGraphicsData::CGraphicsData() {
 
 // Purpose: constructor of the graphics data (one mapping object per
 // graphics file group, nothing loaded yet).
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self, void* /*edx*/) {
+s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self) {
     return ::new (self) CGraphicsData();
 }
 
@@ -373,20 +373,20 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
             delete mapping;
         }
     }
-    msvc6::String_Destroy(&name, nullptr);
+    msvc6::String_Destroy(&name);
 }
 
 // Purpose: destructor of the graphics data: unmaps the files and deletes
 // the mapping objects.
-void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
+void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self) {
     self->CGraphicsData::~CGraphicsData();
 }
 
 S3RE_FUNCTION(0x005f6890, CGraphicsData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t flags) {
-    CGraphicsData_Destroy(self, nullptr);
+gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, std::uint32_t flags) {
+    CGraphicsData_Destroy(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -397,7 +397,7 @@ S3RE_FUNCTION(0x005f6a10, CGraphicsData_FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, String* result,
+String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, String* result,
                                                             StringVector* folders, const String* file) {
     // The allocator byte of `found` and of the messages: the top byte of
     // the `folders` argument's stack slot.
@@ -421,9 +421,9 @@ String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/,
                 }
                 std::uint8_t textAllocator = 0;
                 String text;
-                msvc6::String_FromText(&text, nullptr, current, &textAllocator);
-                msvc6::String_AssignSubstr(&found, nullptr, &text, 0, Npos());
-                msvc6::String_Tidy(&text, nullptr, 1);
+                msvc6::String_FromText(&text, current, &textAllocator);
+                msvc6::String_AssignSubstr(&found, &text, 0, Npos());
+                msvc6::String_Tidy(&text, 1);
                 if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose, 0);
                 }
@@ -431,16 +431,16 @@ String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/,
         }
         ++index;
     } while (index < folders->length &&
-             msvc6::String_CompareText(&found, nullptr, texts::kEmpty) == 0);
+             msvc6::String_CompareText(&found, texts::kEmpty) == 0);
     SetWorkingFolder(saved);
-    if (msvc6::String_CompareText(&found, nullptr, texts::kEmpty) == 0) {
+    if (msvc6::String_CompareText(&found, texts::kEmpty) == 0) {
         ThrowFileNotFound(CStr(file));
     }
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');
-    msvc6::String_FromSubstrDefault(result, nullptr, &withSlash, 0, Npos());
-    msvc6::String_Destroy(&withSlash, nullptr);
-    msvc6::String_Destroy(&found, nullptr);
+    msvc6::String_FromSubstrDefault(result, &withSlash, 0, Npos());
+    msvc6::String_Destroy(&withSlash);
+    msvc6::String_Destroy(&found);
     return result;
 }
 
@@ -448,10 +448,10 @@ S3RE_FUNCTION(0x005fa7c0, CGraphicsData_DetachFromMedium);
 
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
-void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
+void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, std::uint32_t otherwise) {
     CGraphicsData* const gfx = self;
     const std::uint32_t removable =
-        IsPathOnRemovableDrive(self, nullptr, &gfx->name, otherwise);
+        IsPathOnRemovableDrive(self, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -475,14 +475,14 @@ S3RE_FUNCTION(0x005f6fd0, CGraphicsData_Open);
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its
 // tables are.
-void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* format, const String* basePath,
+void CGraphicsData_Open(gfx::CGraphicsData* self, const void* format, const String* basePath,
                         std::uint32_t detachMode, std::uint32_t groupSet) {
     CGraphicsData* const gfx = self;
     std::uint8_t allocator = 0;
 
     // The searched file name and the 70 group names.
     String file;
-    msvc6::String_Default(&file, nullptr, &allocator);
+    msvc6::String_Default(&file, &allocator);
     String names[gfx::kGroups];
     constexpr std::size_t kInitializedNames = 59;  // names[59..61] are built from C text, the rest default
     for (std::size_t group = 0; group < kInitializedNames; ++group) {
@@ -491,31 +491,31 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
     }
     for (std::size_t group = kInitializedNames; group <= 61; ++group) {
         const char* const text = GroupNameText(group);
-        msvc6::String_FromChars(&names[group], nullptr, text != nullptr ? text : texts::kEmpty.c_str(), 0xffffffff);
+        msvc6::String_FromChars(&names[group], text != nullptr ? text : texts::kEmpty.c_str(), 0xffffffff);
     }
     std::memset(&names[62], 0, sizeof(String) * (gfx::kGroups - 62));
     for (std::size_t group = 62; group < gfx::kGroups; ++group) {
-        String_EmptyHighByteAllocator(&names[group], nullptr);
+        String_EmptyHighByteAllocator(&names[group]);
     }
     String formatName;
-    String_EmptyHighByteAllocator(&formatName, nullptr);
+    String_EmptyHighByteAllocator(&formatName);
     StringVector folders;
-    watcom::VectorConstructor_5fda00(&folders, nullptr, kFolderVectorCapacity, kFolderVectorGrowth);
+    watcom::VectorConstructor_5fda00(&folders, kFolderVectorCapacity, kFolderVectorGrowth);
 
     // The installed content: groups left out by groupSet and g_config.
     constexpr std::size_t kGroupExtra = 60;
     constexpr std::size_t kGroupAddOn = 61;
     constexpr std::size_t kGroupsRace4 = 40;
     if (groupSet == 0 || groupSet == 1 || groupSet == 3) {
-        msvc6::String_AssignTextOrEmpty(&names[kGroupExtra], nullptr, texts::kEmpty);
+        msvc6::String_AssignTextOrEmpty(&names[kGroupExtra], texts::kEmpty);
     }
     if (groupSet != 3 && groupSet != 4 && groupSet != 1) {
         for (std::size_t group = kGroupsRace4; group < kGroupsRace4 + 10; ++group) {
-            msvc6::String_AssignTextOrEmpty(&names[group], nullptr, texts::kEmpty);
+            msvc6::String_AssignTextOrEmpty(&names[group], texts::kEmpty);
         }
     }
     if (g_config->gfx_group61 == 0) {
-        msvc6::String_AssignTextOrEmpty(&names[kGroupAddOn], nullptr, texts::kEmpty);
+        msvc6::String_AssignTextOrEmpty(&names[kGroupAddOn], texts::kEmpty);
     }
 
     // The pixel format and its name (the R, G and B masks in hex).
@@ -523,14 +523,14 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
     char digits[3][36];
     String hex;
     HexString(&hex, gfx->pixelFormat.red_mask, digits[0]);
-    msvc6::String_AssignSubstr(&formatName, nullptr, &hex, 0, Npos());
-    msvc6::String_Destroy(&hex, nullptr);
+    msvc6::String_AssignSubstr(&formatName, &hex, 0, Npos());
+    msvc6::String_Destroy(&hex);
     HexString(&hex, gfx->pixelFormat.green_mask, digits[1]);
     formatName.AppendSubstr(&hex, 0, Npos());
-    msvc6::String_Destroy(&hex, nullptr);
+    msvc6::String_Destroy(&hex);
     HexString(&hex, gfx->pixelFormat.blue_mask, digits[2]);
     formatName.AppendSubstr(&hex, 0, Npos());
-    msvc6::String_Destroy(&hex, nullptr);
+    msvc6::String_Destroy(&hex);
 
     // The file to search for: first a "??" pattern, then group 0's file
     // (which replaces it).
@@ -538,45 +538,45 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
         String pattern;
         String withFormat;
         String full;
-        msvc6::String_FromChars(&pattern, nullptr, texts::kSiedler3Pattern, 0xffffffff);
+        msvc6::String_FromChars(&pattern, texts::kSiedler3Pattern, 0xffffffff);
         msvc6::String_ConcatString(&withFormat, &pattern, &formatName);
         msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-        msvc6::String_AssignSubstr(&file, nullptr, &full, 0, Npos());
-        msvc6::String_Destroy(&full, nullptr);
-        msvc6::String_Destroy(&withFormat, nullptr);
-        msvc6::String_Destroy(&pattern, nullptr);
+        msvc6::String_AssignSubstr(&file, &full, 0, Npos());
+        msvc6::String_Destroy(&full);
+        msvc6::String_Destroy(&withFormat);
+        msvc6::String_Destroy(&pattern);
     }
     GroupFileName(&file, &names[0], &formatName);
 
     // The folders to look in.
     {
         String folder;
-        msvc6::String_FromChars(&folder, nullptr, texts::kFullStop, 0xffffffff);
+        msvc6::String_FromChars(&folder, texts::kFullStop, 0xffffffff);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder, nullptr);
+        msvc6::String_Destroy(&folder);
         msvc6::String_ConcatChars(&folder, basePath, texts::kGfxFolder);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder, nullptr);
-        msvc6::String_FromChars(&folder, nullptr, texts::kDotGfxFolder, 0xffffffff);
+        msvc6::String_Destroy(&folder);
+        msvc6::String_FromChars(&folder, texts::kDotGfxFolder, 0xffffffff);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder, nullptr);
+        msvc6::String_Destroy(&folder);
         AppendFolder(&folders, basePath);
         msvc6::String_ConcatChars(&folder, basePath, texts::kParentFolder);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder, nullptr);
+        msvc6::String_Destroy(&folder);
     }
     {
         String found;
         self->FindDirectoryContainingFile(&found, &folders, &file);
-        msvc6::String_AssignSubstr(&gfx->name, nullptr, &found, 0, Npos());
-        msvc6::String_Destroy(&found, nullptr);
+        msvc6::String_AssignSubstr(&gfx->name, &found, 0, Npos());
+        msvc6::String_Destroy(&found);
     }
 
     bool detach = false;
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(self, nullptr, &gfx->name, 0) & 0xff) != 0;
+        detach = (IsPathOnRemovableDrive(self, &gfx->name, 0) & 0xff) != 0;
     }
     if (detach) {
         GameDebugLog(texts::kGfxPreparingDetach);
@@ -590,7 +590,7 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
         auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
         framework::CFile* fileObject = nullptr;
         if (block != nullptr) {
-            fileObject = Win32_CFile_Construct(block, nullptr);
+            fileObject = Win32_CFile_Construct(block);
         }
         if (fileObject == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpFile, texts::kGraphicsDataFile, kLineNewFile);
@@ -598,10 +598,10 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
         GroupFileName(&file, &names[group], &formatName);
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);
-        Win32_CFile_Open(fileObject, nullptr, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        msvc6::String_Destroy(&path, nullptr);
+        Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        msvc6::String_Destroy(&path);
         gfx->fileSizes[group] = Win32_CFile_GetSize(
-            fileObject, nullptr, nullptr);
+            fileObject, nullptr);
         gfx->mappings[group]->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view =
             gfx->mappings[group]->MapView(static_cast<std::uint32_t>(detach ? kViewPrivateCopy : kViewRead), 0, 0, 0);
@@ -667,12 +667,12 @@ void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* for
                   g_shadeMasks->shadow[1], 0);
 
     // The locals' destructors, in the original's order.
-    watcom::StringVectorDestructor_409d50(&folders, nullptr);
-    msvc6::String_Destroy(&formatName, nullptr);
+    watcom::StringVectorDestructor_409d50(&folders);
+    msvc6::String_Destroy(&formatName);
     for (std::size_t group = gfx::kGroups; group-- > 0;) {
-        msvc6::String_Destroy(&names[group], nullptr);
+        msvc6::String_Destroy(&names[group]);
     }
-    msvc6::String_Destroy(&file, nullptr);
+    msvc6::String_Destroy(&file);
 }
 
 }  // namespace s3re::game

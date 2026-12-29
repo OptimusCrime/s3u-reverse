@@ -79,7 +79,7 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
-void WString_Destroy(WString* self, void* edx);
+void WString_Destroy(WString* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -92,8 +92,8 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/wide_strings.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // framework/win32_locks.cpp
@@ -103,7 +103,7 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // net/net_player_setup.cpp
 // net/net_player_setup_chat.cpp
 // ui/ui_dialog_fonts.cpp
-std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
+std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
@@ -344,7 +344,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         l.temp.Tidy(1u);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::WString_Destroy(&l.wide, nullptr);
+            msvc6::WString_Destroy(&l.wide);
         }
     } S3RE_END;
     ReleaseWideInline(&l.wide);
@@ -469,14 +469,14 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
+void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self);
 
 S3RE_FUNCTION(0x0048fb30, CGameLaunchDialog_UpdatePlayerList);
 
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
 // connection quality, chat line and the host's buttons.
-void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
+void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self) {
     watcom::WCValSortedVector<int> unused;
     UpdatePlayerList(self);
 }

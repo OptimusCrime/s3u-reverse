@@ -55,7 +55,7 @@
 // Our replacements called here.
 namespace s3re::game {
 void* Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 void Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
@@ -77,7 +77,7 @@ constexpr std::int32_t kLineAssignProtocol = 1620;
 // Purpose: Destructor of a pair of the message block dictionary: the block's
 // (0x60b2d0, an adjusting jump to ~CLMMessageBlock; the exceptions' unwinding
 // calls it).
-void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
+void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self) {
     self->value->Destroy();
 }
 
@@ -85,7 +85,7 @@ namespace {
 
 // The library's assignments the copy constructors go through.
 void CopyMessages(watcom::VectorBase* to, const watcom::VectorBase* from) {
-    Lobby_MessageVector_CopyContents_60a350(to, nullptr, from);
+    Lobby_MessageVector_CopyContents_60a350(to, from);
 }
 void AssignIds(watcom::VectorBase* to, const watcom::VectorBase* from) {
     watcom::IntVectorOf(to)->Assign(from);
@@ -98,7 +98,7 @@ PlayerProtocol* CloneProtocol(const PlayerProtocol* from) {
         return nullptr;
     }
     S3RE_TRY {
-        msvc6::ConstructKeepingVtableWordOnThrow(block, [&] { ::new (block) PlayerProtocol(*from); });
+        ::new (block) PlayerProtocol(*from);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -135,7 +135,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     return ::new (selfPtr) PlayerIndex(*otherPtr);
 }
 
@@ -154,7 +154,7 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* self, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     const auto* other = otherPtr;
     self->key = other->key;
     delete self->protocol;

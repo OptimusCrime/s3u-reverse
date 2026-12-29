@@ -10,70 +10,70 @@
 
 namespace s3re::game {
 
-void Lobby_CLMMessageBlock_AppendMessage(s3re::game::framework::CLMMessageBlock* self, void* edx, const void* message);
-void Lobby_CLMMessageBlock_AppendMessageId(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t id);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(s3re::game::framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
-std::uint32_t Lobby_CLMMessageBlock_Clear(s3re::game::framework::CLMMessageBlock* self, void* edx);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t messageId);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(s3re::game::framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
-void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void* edx);
-std::uint32_t Lobby_CLMMessageBlock_FirstMessageId(s3re::game::framework::CLMMessageBlock* self, void* edx);
-s3re::watcom::VectorBase* Lobby_CLMMessageBlock_GetMessages(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::watcom::VectorBase* result);
-std::uint32_t* Lobby_CLMMessageBlock_GetResendAt(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
-std::uint32_t Lobby_CLMMessageBlock_GetSize(s3re::game::framework::CLMMessageBlock* self, void* edx);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
-void Lobby_CLMMessageBlock_ScheduleResend(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
-void Lobby_CLMMessageBlock_SetSent(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
+void Lobby_CLMMessageBlock_AppendMessage(s3re::game::framework::CLMMessageBlock* self, const void* message);
+void Lobby_CLMMessageBlock_AppendMessageId(s3re::game::framework::CLMMessageBlock* self, std::uint32_t id);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(s3re::game::framework::CLMMessageBlock* self, const s3re::game::framework::CLMMessageBlock* other);
+std::uint32_t Lobby_CLMMessageBlock_Clear(s3re::game::framework::CLMMessageBlock* self);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, s3re::game::lobby::SocketAddress* key, std::uint32_t messageId);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ConstructFromBytes(s3re::game::framework::CLMMessageBlock* self, s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(s3re::game::framework::CLMMessageBlock* self, const s3re::game::framework::CLMMessageBlock* other);
+void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);
+std::uint32_t Lobby_CLMMessageBlock_FirstMessageId(s3re::game::framework::CLMMessageBlock* self);
+s3re::watcom::VectorBase* Lobby_CLMMessageBlock_GetMessages(s3re::game::framework::CLMMessageBlock* self, s3re::watcom::VectorBase* result);
+std::uint32_t* Lobby_CLMMessageBlock_GetResendAt(s3re::game::framework::CLMMessageBlock* self, std::uint32_t* out);
+std::uint32_t Lobby_CLMMessageBlock_GetSize(s3re::game::framework::CLMMessageBlock* self);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, std::uint32_t flags);
+void Lobby_CLMMessageBlock_ScheduleResend(s3re::game::framework::CLMMessageBlock* self, std::uint32_t now);
+void Lobby_CLMMessageBlock_SetSent(s3re::game::framework::CLMMessageBlock* self, std::uint32_t time);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline void CLMMessageBlock::AppendMessage(const void* message) {
-    return s3re::game::Lobby_CLMMessageBlock_AppendMessage(this, nullptr, message);
+    return s3re::game::Lobby_CLMMessageBlock_AppendMessage(this, message);
 }
 __forceinline void CLMMessageBlock::AppendMessageId(std::uint32_t id) {
-    return s3re::game::Lobby_CLMMessageBlock_AppendMessageId(this, nullptr, id);
+    return s3re::game::Lobby_CLMMessageBlock_AppendMessageId(this, id);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Assign(const s3re::game::framework::CLMMessageBlock* other) {
-    return s3re::game::Lobby_CLMMessageBlock_Assign(this, nullptr, other);
+    return s3re::game::Lobby_CLMMessageBlock_Assign(this, other);
 }
 __forceinline std::uint32_t CLMMessageBlock::Clear() {
-    return s3re::game::Lobby_CLMMessageBlock_Clear(this, nullptr);
+    return s3re::game::Lobby_CLMMessageBlock_Clear(this);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Construct(s3re::game::lobby::SocketAddress* key, std::uint32_t messageId) {
-    return s3re::game::Lobby_CLMMessageBlock_Construct(this, nullptr, key, messageId);
+    return s3re::game::Lobby_CLMMessageBlock_Construct(this, key, messageId);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::ConstructFromBytes(s3re::game::lobby::SocketAddress* key, const void* p, std::uint32_t n) {
-    return s3re::game::Lobby_CLMMessageBlock_ConstructFromBytes(this, nullptr, key, p, n);
+    return s3re::game::Lobby_CLMMessageBlock_ConstructFromBytes(this, key, p, n);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::Copy(const s3re::game::framework::CLMMessageBlock* other) {
-    return s3re::game::Lobby_CLMMessageBlock_Copy(this, nullptr, other);
+    return s3re::game::Lobby_CLMMessageBlock_Copy(this, other);
 }
 __forceinline void CLMMessageBlock::Destroy() {
-    return s3re::game::Lobby_CLMMessageBlock_Destroy(this, nullptr);
+    return s3re::game::Lobby_CLMMessageBlock_Destroy(this);
 }
 __forceinline std::uint32_t CLMMessageBlock::FirstMessageId() {
-    return s3re::game::Lobby_CLMMessageBlock_FirstMessageId(this, nullptr);
+    return s3re::game::Lobby_CLMMessageBlock_FirstMessageId(this);
 }
 __forceinline s3re::watcom::VectorBase* CLMMessageBlock::GetMessages(s3re::watcom::VectorBase* result) {
-    return s3re::game::Lobby_CLMMessageBlock_GetMessages(this, nullptr, result);
+    return s3re::game::Lobby_CLMMessageBlock_GetMessages(this, result);
 }
 __forceinline std::uint32_t* CLMMessageBlock::GetResendAt(std::uint32_t* out) {
-    return s3re::game::Lobby_CLMMessageBlock_GetResendAt(this, nullptr, out);
+    return s3re::game::Lobby_CLMMessageBlock_GetResendAt(this, out);
 }
 __forceinline std::uint32_t CLMMessageBlock::GetSize() {
-    return s3re::game::Lobby_CLMMessageBlock_GetSize(this, nullptr);
+    return s3re::game::Lobby_CLMMessageBlock_GetSize(this);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::ScalarDeletingDestructor(std::uint32_t flags) {
-    return s3re::game::Lobby_CLMMessageBlock_ScalarDeletingDestructor(this, nullptr, flags);
+    return s3re::game::Lobby_CLMMessageBlock_ScalarDeletingDestructor(this, flags);
 }
 __forceinline void CLMMessageBlock::ScheduleResend(std::uint32_t now) {
-    return s3re::game::Lobby_CLMMessageBlock_ScheduleResend(this, nullptr, now);
+    return s3re::game::Lobby_CLMMessageBlock_ScheduleResend(this, now);
 }
 __forceinline void CLMMessageBlock::SetSent(std::uint32_t time) {
-    return s3re::game::Lobby_CLMMessageBlock_SetSent(this, nullptr, time);
+    return s3re::game::Lobby_CLMMessageBlock_SetSent(this, time);
 }
 
 }  // namespace s3re::game::framework

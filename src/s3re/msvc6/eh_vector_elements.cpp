@@ -45,9 +45,9 @@ static_assert(sizeof(EmptyVector) == sizeof(game::ai::AiHunterVector) &&
                   offsetof(EmptyVector, begin) == offsetof(game::ai::AiHunterVector, begin),
               "another description of the AI's vectors");
 
-game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* edx);
-std::uint32_t AiPairVector_Construct(EmptyVector* self, void* edx);
-std::uint32_t AiPairVector_Destroy(EmptyVector* self, void* edx);
+game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self);
+std::uint32_t AiPairVector_Construct(EmptyVector* self);
+std::uint32_t AiPairVector_Destroy(EmptyVector* self);
 
 S3RE_FUNCTION(0x005469a0, PlayerInfo_Construct);
 S3RE_FUNCTION(0x0058f910, AiPairVector_Construct);
@@ -55,7 +55,7 @@ S3RE_FUNCTION(0x00596540, AiPairVector_Destroy);
 
 // Purpose: Constructor of one player info record (g_playerInfo; FinishGame,
 // the savegame): its name starts empty.
-game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* /*edx*/) {
+game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self) {
     self->name.allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->name.ptr = nullptr;
     self->name.len = 0;
@@ -65,7 +65,7 @@ game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* /*edx*/) {
 
 // Purpose: Constructor of one of the computer players' per-player vectors
 // (0x7e3688 {hunter, target} pairs, 0x7e7a20 catapult ids): empty.
-std::uint32_t AiPairVector_Construct(EmptyVector* self, void* /*edx*/) {
+std::uint32_t AiPairVector_Construct(EmptyVector* self) {
     self->allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->begin = nullptr;
     self->end = nullptr;
@@ -75,7 +75,7 @@ std::uint32_t AiPairVector_Construct(EmptyVector* self, void* /*edx*/) {
 
 // Purpose: Destructor of one of the computer players' per-player vectors
 // (at program exit): frees its block and leaves it empty.
-std::uint32_t AiPairVector_Destroy(EmptyVector* self, void* /*edx*/) {
+std::uint32_t AiPairVector_Destroy(EmptyVector* self) {
     GameOperatorDelete(self->begin);
     self->begin = nullptr;
     self->end = nullptr;

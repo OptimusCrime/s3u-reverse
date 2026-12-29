@@ -43,7 +43,7 @@ namespace s3re::game {
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
 // ui/ui_text_reflow.cpp
-void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, DeviceContext dc);
+void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, DeviceContext dc);
 
 namespace {
 
@@ -98,13 +98,13 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-void DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, DeviceContext dc) {
+void DirectX_CSurface_ReleaseDC(framework::CSurface* self, DeviceContext dc) {
     SurfaceReleaseDC(self, dc);
 }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
-std::int32_t CTextView_Reflow(ui::CTextView* self, void*) {
+std::int32_t CTextView_Reflow(ui::CTextView* self) {
     PixelRect box{self->client.left, 0, self->client.right, kMeasureHeight};
     auto* text = &self->text;
     for (;;) {
@@ -116,7 +116,7 @@ std::int32_t CTextView_Reflow(ui::CTextView* self, void*) {
         const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
                                                             self->format | kCalcRect);
         DirectX_CSurface_ReleaseDC(
-            DialogSurface(), nullptr, dc);
+            DialogSurface(), dc);
         const std::int32_t lineHeight = self->line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +

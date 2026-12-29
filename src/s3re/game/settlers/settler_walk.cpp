@@ -72,7 +72,7 @@ namespace s3re::game {
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
 // environment/map_effect_spawns.cpp
 // environment/map_effects.cpp
-std::uint32_t Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
+std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
 
 namespace {
 
@@ -150,7 +150,7 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 }  // namespace
 
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-void CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_AddTileTraffic(CGameData* world, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
         return;
@@ -159,17 +159,17 @@ void CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uin
     if (tile.traffic < kTrafficMakesPath) {
         return;
     }
-    CGameData_WearPath(world, nullptr, x, y);
+    CGameData_WearPath(world, x, y);
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t CGameData_IsWalkingJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_IsWalkingJob(CGameData*, std::uint32_t job) {
     return WithFlagInAl(job, InWalkingList(job));
 }
 
 // Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
 // the pathfinder treats its tile as blocked.
-std::uint32_t CGameData_IsStationaryJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_IsStationaryJob(CGameData*, std::uint32_t job) {
     const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
     return WithFlagInAl(job, !moving);
 }
@@ -385,7 +385,7 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    const std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, w.n);
     if (IsPlainStep(path)) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
             TileNear(world, at, kSixDx[d], kSixDy[d]).settler = 0;
@@ -501,7 +501,7 @@ std::uint32_t WalkShip(Walk& w) {
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         savedAreas[d] = TileNear(world, at, kSixDx[d], kSixDy[d]).area;
     }
-    const std::uint32_t first = Pathing_FindPath(world, nullptr, w.n);
+    const std::uint32_t first = Pathing_FindPath(world, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
             const std::uint32_t nx = NeighbourXOf(s.x, d);
@@ -510,7 +510,7 @@ std::uint32_t WalkShip(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
+    std::uint32_t path = Pathing_FindPath(world, w.n);
     {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
@@ -572,7 +572,7 @@ std::uint32_t WalkOne(Walk& w) {
                      static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
-    const std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, w.n);
     if (path == kPathNoWay) {
         if (!IsShip(s.art)) {
             world->ResetSettlerToIdle(w.n);
@@ -1120,7 +1120,7 @@ std::uint32_t Arrive(Walk& w) {
 // waiting for or swapping with settlers in the way), or, when it has arrived, goes on with the
 // next part of its job (soldiers look for targets to shoot at, settlers board ships, ships follow
 // their waypoints).
-std::uint32_t CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler) {
+std::uint32_t CGameData_WalkSettler(CGameData* world, std::uint32_t settler) {
     Settler& s = world->settlers[settler];
     Walk w{world, settler, s, 0};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;

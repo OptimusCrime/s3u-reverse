@@ -60,15 +60,15 @@ namespace s3re::game::ui {
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
-std::uint32_t LobbyStatusMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, std::uint32_t index);
+std::uint32_t LobbyStatusMessageVector_FixIndex(VectorBase* self, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -77,19 +77,19 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
-std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, const s3re::game::lobby::PrivateChat* a0,
+std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0,
                                                          std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // net/lobby_private_chat.cpp
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 
@@ -111,13 +111,13 @@ void Destroy(String* s) { s->Destroy(); }
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
     watcom::VectorBase& v = *self->messages.Plain();
-    *request = Requests(v)[watcom::LobbyStatusMessageVector_FixIndex(&v, nullptr, 0u)];
+    *request = Requests(v)[watcom::LobbyStatusMessageVector_FixIndex(&v, 0u)];
     if (v.length == 0) {
         watcom::ErrorHook(&v);
         return;
     }
     for (std::int32_t k = static_cast<std::int32_t>(
-             watcom::LobbyStatusMessageVector_FixIndex(&v, nullptr, 0u));
+             watcom::LobbyStatusMessageVector_FixIndex(&v, 0u));
          k < static_cast<std::int32_t>(v.length - 1); ++k) {
         Requests(v)[k] = Requests(v)[k + 1];
     }
@@ -153,15 +153,15 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
         String question;
         msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());
         S3RE_TRY {
-            msvc6::String_AssignSubstr(message, nullptr, &question, 0, g_stringNpos.get());
+            msvc6::String_AssignSubstr(message, &question, 0, g_stringNpos.get());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 Destroy(&question);
             }
         } S3RE_END;
         S3RE_TRY {
-            msvc6::String_Erase(&question, nullptr, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&question, nullptr, 1);  // released inline in the original, the same steps
+            msvc6::String_Erase(&question, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&question, 1);  // released inline in the original, the same steps
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 TidyFree(&question);
@@ -173,13 +173,13 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&name, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&name);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&name, nullptr, 1);
+    msvc6::String_Tidy(&name, 1);
 }
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
@@ -200,22 +200,22 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uintptr_t a);
+void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t a);
 
 S3RE_FUNCTION(0x004453d0, CLobbyDialog_OnPrivateChatInvite);
 
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t) {
+void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t) {
     lobby::StatusMessage request;
-    LobbyClient_CStatusMessage_ConstructEmpty(&request, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&request);
     if (self->messages.length == 0) {
         return;
     }
     String message;
     message.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&message, nullptr, 0);
+    msvc6::String_Tidy(&message, 0);
     S3RE_TRY {
         TakeFirst(self, &request);
         const std::uint32_t index =
@@ -232,7 +232,7 @@ void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t)
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&message, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&message);

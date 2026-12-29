@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
-void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
-s3re::game::framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);
+void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, const void* other);
+s3re::game::framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, std::uint32_t flags);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CObject* CObject::Construct() {
-    return s3re::game::Win32_CObject_Construct(this, nullptr);
+    return s3re::game::Win32_CObject_Construct(this);
 }
 __forceinline void* CObject::CopyConstruct(const void* other) {
-    return s3re::game::Win32_CObject_CopyConstruct(this, nullptr, other);
+    return s3re::game::Win32_CObject_CopyConstruct(this, other);
 }
 __forceinline s3re::game::framework::CObject* CObject::DeletingDestroy(std::uint32_t flags) {
-    return s3re::game::Win32_CObject_DeletingDestroy(this, nullptr, flags);
+    return s3re::game::Win32_CObject_DeletingDestroy(this, flags);
 }
 __forceinline void CObject::Destroy() {
-    return s3re::game::Win32_CObject_Destroy(this, nullptr);
+    return s3re::game::Win32_CObject_Destroy(this);
 }
 
 }  // namespace s3re::game::framework

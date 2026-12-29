@@ -70,8 +70,8 @@ namespace s3re::game {
 // Our replacements called here.
 // graphics/directx_surface.cpp
 // ui/credits_debug.cpp
-void cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
-void cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
+void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now);
+void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now);
 void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
                                    std::uint32_t line);
 void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
@@ -80,17 +80,17 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 namespace s3re::game::credits {
 // Our replacements called here.
 // ui/credits_fonts.cpp
-void Credits_Scroller_Draw(Scroller* self, void*, void* dc, const std::int32_t* rect);
+void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
 // ui/credits_layout.cpp
-Scanner* Credits_Scanner_Construct(Scanner* self, void*, FileData** source);
-Scroller* Credits_Scroller_Construct(Scroller* self, void*, TextLayout* layout, std::int32_t interval);
-std::uint32_t Credits_Scanner_NextToken(Scanner* self, void*);
-void Credits_TextLayout_AddToken(TextLayout* self, void*, const char* token, std::uint32_t length, void* dc,
+Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source);
+Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout, std::int32_t interval);
+std::uint32_t Credits_Scanner_NextToken(Scanner* self);
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
                                  std::int32_t width, std::int32_t);
 // ui/credits_view.cpp
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, void*, const char* file, void* dc,
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
                                        std::int32_t width, std::int32_t height);
-s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void*, const char* name);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
@@ -124,28 +124,28 @@ std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart());
 
 }  // namespace
 
-void Credits_CreditsView_Draw(CreditsView* self, void* edx);
-s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* edx, const char* name);
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
+void Credits_CreditsView_Draw(CreditsView* self);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
                                        std::int32_t width, std::int32_t height);
 
 S3RE_FUNCTION(0x005a4160, Credits_CreditsView_Draw);
 S3RE_FUNCTION(0x0059fcd0, Credits_FileData_Construct);
 S3RE_FUNCTION(0x005a1f70, Credits_CreditsText_Load);
-void Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
+void Credits_CreditsView_Init(CreditsView* self, CSurface* surface);
 S3RE_FUNCTION(0x005a3fc0, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
-void Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
+void Credits_CreditsView_Draw(CreditsView* self) {
     CSurface* surface = self->surface;
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
     const std::int32_t now = Now();
-    cmy_impuls_Timer_Update(&self->text.scroller->timer, nullptr, now);
+    cmy_impuls_Timer_Update(&self->text.scroller->timer, now);
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
     Credits_Scroller_Draw(self->text.scroller,
-                          nullptr, dc, rect);
+                          dc, rect);
     surface = self->surface;
     ddraw::ReleaseDCChecked(surface, dc);
 }
@@ -214,24 +214,22 @@ struct LoadState {
 void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* dc, std::int32_t width,
                   std::int32_t height, LoadState& state) {
     Credits_FileData_Construct(*owner,
-                               nullptr, file);
+                               file);
     Credits_Scanner_Construct(&state.scanner,
-                              nullptr,
                               owner);
     state.scannerBuilt = true;
     state.previousFont = UsedForDrawing(dc, kObjFont);
     state.fontSaved = true;
-    while ((Credits_Scanner_NextToken(&state.scanner,
-                                      nullptr) &
+    while ((Credits_Scanner_NextToken(&state.scanner) &
             0xFF) != 0) {
         if (state.scanner.blankLength > 0) {
             Credits_TextLayout_AddToken(
-                &self->layout, nullptr, state.scanner.blank,
+                &self->layout, state.scanner.blank,
                 static_cast<std::uint32_t>(state.scanner.blankLength), dc, width, height);
         }
         if (state.scanner.tokenLength > 0) {
             Credits_TextLayout_AddToken(
-                &self->layout, nullptr, state.scanner.token,
+                &self->layout, state.scanner.token,
                 static_cast<std::uint32_t>(state.scanner.tokenLength), dc, width, height);
         }
     }
@@ -262,7 +260,7 @@ void FreeOwner(FileData* owner) {
 }  // namespace
 
 // Purpose: Reads a whole file into memory (the credits text).
-s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name) {
     Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
     S3RE_TRY {
         if (file == nullptr) {
@@ -281,7 +279,7 @@ s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* 
 
 // Purpose: Reads the credits text file once and lays it out into pieces,
 // then sets up the scroller that moves it.
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* /*edx*/, const char* file, void* dc,
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
                                        std::int32_t width, std::int32_t height) {
     if (self->notLoaded == 0) {
         return 0;
@@ -318,7 +316,7 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* /*edx*/, const c
         Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
         if (scroller != nullptr) {
             scroller = Credits_Scroller_Construct(
-                scroller, nullptr,
+                scroller,
                 &self->layout, self->layout.frameLimit);
         }
         self->scroller = scroller;
@@ -337,7 +335,7 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
     msvc6::Join(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
     *state = PathState::Built;
     const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    Credits_CreditsText_Load(&self->text, nullptr,
+    Credits_CreditsText_Load(&self->text,
                              name, dc, self->width, self->height);
     *state = PathState::Erasing;
     path->Erase(0, g_stringNpos.get());
@@ -350,7 +348,7 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
 // Purpose: Prepares the credits view on the dialog's surface: its size,
 // the credits text laid out (DATA.DAT's folder + "data.dat"), the
 // scroller's timer started.
-void Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
+void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     self->surface = surface;
     const std::int32_t now = Now();
     ddraw::SurfaceDesc desc{};
@@ -377,7 +375,7 @@ void Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surfac
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;
     timer->clamp = 1;
-    cmy_impuls_Timer_Restart(timer, nullptr, now);
+    cmy_impuls_Timer_Restart(timer, now);
 }
 
 }  // namespace s3re::game::credits

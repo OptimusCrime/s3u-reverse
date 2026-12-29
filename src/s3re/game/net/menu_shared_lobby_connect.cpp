@@ -42,16 +42,16 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self,
                                   std::uint32_t n);  // watcom/string_vector.cpp
-void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self,
                            const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
+s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6::String* playerName,
                                              std::uint32_t value,
                                              std::uint32_t offline);  // game/ui/lobby_manager_start.cpp
 }  // namespace s3re::game::ui
@@ -62,7 +62,7 @@ namespace {
 
 constexpr std::uint32_t kStringBytes = 16;
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member0 = std::uint32_t (*)(std::uint32_t self);
 using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // 0x467761..0x4677b4: the inlined operator=.
@@ -70,11 +70,11 @@ void AssignLocal(ServerVector& v, const watcom::VectorBase* from) {
     if (v.Plain() == from) {
         return;
     }
-    if (watcom::StringVector_Resize(v.Plain(), nullptr, 0) != 0 &&
+    if (watcom::StringVector_Resize(v.Plain(), 0) != 0 &&
         v.length > 0) {
         v.length = 0;
     }
-    watcom::StringVector_BaseCopy(v.Plain(), nullptr, from);
+    watcom::StringVector_BaseCopy(v.Plain(), from);
     v.grow = from->grow;
     v.length = v.data != nullptr ? from->length : 0;
 }
@@ -105,13 +105,13 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
 
 }  // namespace
 
-void CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
+void CMenuSharedData_ConnectToLobby(MenuSharedData* self);
 
 S3RE_FUNCTION(0x004676e0, CMenuSharedData_ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
-void CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
+void CMenuSharedData_ConnectToLobby(MenuSharedData* self) {
     ServerVector servers;
     LogOnToLobby(self, servers);
 }

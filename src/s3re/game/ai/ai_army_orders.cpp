@@ -129,8 +129,8 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
-void Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -142,14 +142,14 @@ using layout::kPlayers;
 // Our replacements called here.
 bool AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
 std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y);  // ai/ai_helpers.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-void AI_NextSparseMapOffset(std::int32_t* index, void*, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
-void AI_SendMoveSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-void AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-void AI_SendPatrolSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
+void AI_SendMoveSettler(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void AI_SendMoveGroup(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void AI_SendPatrolSettler(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -201,7 +201,7 @@ std::uint32_t ClampToMap(std::int32_t* x, std::int32_t* y) {
 }
 
 std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), nullptr, x, y, distance, player);
+    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), x, y, distance, player);
 }
 
 // AI::ResetUnitGroup is stdcall; the original sets ECX to g_aiGroupOrders.
@@ -239,7 +239,7 @@ std::uint16_t& TargetBuilding(std::uint32_t index) {
 std::uint32_t& OrderWord(std::uint32_t settler) {
     std::uint32_t* bits = g_aiGroupOrders.get().settlers_with_orders;
     if (settler >= kOrderBits) {
-        msvc6::Bitset_Xran_596570(bits, nullptr);  // std::bitset::_Xran (throws)
+        msvc6::Bitset_Xran_596570(bits);  // std::bitset::_Xran (throws)
     }
     return bits[settler >> 5];
 }
@@ -333,7 +333,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
 // like std::bitset<4000> (>= 4000: _Xran 0x58b520, which throws).
 std::uint32_t GarrisonWord(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get(), nullptr);
+        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
     }
     return g_aiGarrisonedBuildings.get()[building >> 5];
 }
@@ -401,22 +401,22 @@ void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler,
 
 }  // namespace
 
-std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* self, void* edx, std::uint32_t player,
+std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* self, std::uint32_t player,
                                                      std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* self, void* edx, std::uint32_t unused,
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* self, std::uint32_t unused,
                                                  std::uint32_t player, std::int32_t region);
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void* self, void* edx, std::uint32_t player,
+std::uint32_t AI_NearestInteriorMilitaryBuilding(void* self, std::uint32_t player,
                                                  std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* self, void* edx,
+std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* self,
                                                              std::uint32_t player, std::uint32_t x,
                                                              std::uint32_t y);
-std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* self, void* edx, std::uint32_t player);
-void AI_Mission56FinalAssault(void* ecx, void* edx);
-void AI_Army_CheckGroupTargets(std::uint32_t player, void* edx, float ratio);
+std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* self, std::uint32_t player);
+void AI_Mission56FinalAssault(void* ecx);
+void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio);
 std::uint32_t AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
 std::uint32_t AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
-void AI_SendThieves(std::uint32_t player, void* edx);
-void AI_SendGeologists(std::uint32_t player, void* edx);
+void AI_SendThieves(std::uint32_t player);
+void AI_SendGeologists(std::uint32_t player);
 
 S3RE_FUNCTION(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding);
 S3RE_FUNCTION(0x0058acd0, AI_NearestInteriorMilitaryBuilding);
@@ -433,7 +433,7 @@ S3RE_FUNCTION(0x00595050, AI_SendGeologists);
 // Purpose: Finds the computer player's nearest military building inside
 // its land (not at the border, not used by a unit group), as a unit
 // group's patrol point.
-std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* /*self*/, void* /*edx*/, std::uint32_t player,
+std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* /*self*/, std::uint32_t player,
                                                      std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kNearestFreeSearch);
 }
@@ -441,7 +441,7 @@ std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* /*self*/, void* /*edx
 // Purpose: Finds the computer player's nearest military building inside
 // its land (not at the border), as the place a new attack's soldiers
 // gather (StartAttack 0x594080).
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void* /*self*/, void* /*edx*/, std::uint32_t player,
+std::uint32_t AI_NearestInteriorMilitaryBuilding(void* /*self*/, std::uint32_t player,
                                                  std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kNearestSearch);
 }
@@ -449,7 +449,7 @@ std::uint32_t AI_NearestInteriorMilitaryBuilding(void* /*self*/, void* /*edx*/, 
 // Purpose: Meant to find a free interior tower or castle near a point as a
 // unit group's patrol point, but it never finds one (original bug, see
 // the file header).
-std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* /*self*/, void* /*edx*/,
+std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* /*self*/,
                                                              std::uint32_t player, std::uint32_t x,
                                                              std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kAlwaysNoneSearch);
@@ -458,7 +458,7 @@ std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* /*self*/, voi
 // Purpose: Finds the computer player's first tower or castle that has no
 // garrison (and none on the way) and that no unit group patrols, so that
 // a group can be sent to guard it.
-std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* /*self*/, void* /*edx*/, std::uint32_t player) {
+std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* /*self*/, std::uint32_t player) {
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& building = BuildingAt(g_aiMapWorld, id);
         if (building.owner != player) {
@@ -483,7 +483,7 @@ std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* /*self*/, void* /*edx*/, 
 // Purpose: Finds the computer player's weakest guarded military building
 // at the frontier (in a walk region), as the target of an attack by
 // another player (mission 56) or the place to strengthen (StartAttack).
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* /*self*/, void* /*edx*/, std::uint32_t /*unused*/,
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* /*self*/, std::uint32_t /*unused*/,
                                                  std::uint32_t player, std::int32_t region) {
     std::int32_t fewest = kMostSoldiers;
     std::uint32_t result = 0;
@@ -537,11 +537,11 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* /*self*/, void* /*edx*/, 
 
 // Purpose: The scripted final assault of campaign mission 56: all of
 // player 1's unit groups attack player 0's weakest frontier building.
-void AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
+void AI_Mission56FinalAssault(void* /*ecx*/) {
     const std::uint32_t region =
         AI_StartPositionWalkRegion(kAttacker);
     const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(
-        &g_aiEnemySearch.get(), nullptr, kAttacker, kDefender, static_cast<std::int32_t>(region));
+        &g_aiEnemySearch.get(), kAttacker, kDefender, static_cast<std::int32_t>(region));
     if (target == 0) {
         return;
     }
@@ -568,7 +568,7 @@ void AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
 // hopeless: a defence without enemies left, an attack on a building that
 // is now its own, or one against more enemies than its soldiers (times
 // `ratio`) can take.
-void AI_Army_CheckGroupTargets(std::uint32_t player, void* /*edx*/, float ratio) {
+void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
     const std::uint32_t base = player * kUnitGroups;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = base + group;
@@ -647,7 +647,7 @@ std::uint32_t AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* 
 
 // Purpose: Sends a computer player's thieves out to random places near them
 // (away from enemy soldiers), six per call.
-void AI_SendThieves(std::uint32_t player, void* /*edx*/) {
+void AI_SendThieves(std::uint32_t player) {
     std::uint32_t& cursor = g_aiGroupOrders.get().thief_cursors[player];
     std::uint32_t thief = cursor;
     if (thief != 0) {
@@ -679,7 +679,7 @@ void AI_SendThieves(std::uint32_t player, void* /*edx*/) {
 
 // Purpose: Sends a computer player's free geologists to the nearest
 // mountain (or, without one, to a random place), every 7th call.
-void AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
+void AI_SendGeologists(std::uint32_t player) {
     std::uint32_t& calls = g_aiArmyState.get().geologist_timers[player];
     const auto count = static_cast<std::int32_t>(calls);
     calls = static_cast<std::uint32_t>(count + 1);
@@ -710,7 +710,7 @@ void AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
         for (;;) {
             std::int32_t dx = 0;
             std::int32_t dy = 0;
-            AI_NextSparseMapOffset(&g_aiEnemySearch.get(), &dx, &dx, &dy);
+            AI_NextSparseMapOffset(&g_aiEnemySearch.get(), &dx, &dy);
             if (dx == 0 && dy == 0) {
                 break;  // offsets used up: the last point stays
             }

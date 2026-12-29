@@ -64,10 +64,10 @@ using fileformats::SaveChunk;
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
-void CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
-void CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
-std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
+void CMapFile_WriteChunk(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunkData(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
+std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
 
@@ -159,7 +159,7 @@ void MakeFolder(const GameText& folder) {
     msvc6::String path;
     msvc6::String_ConcatChars(&path, &g_gameFolder.get(), folder.c_str());
     msvc6::HostCrt_Mkdir(msvc6::detail::CStr(&path));
-    msvc6::String_Destroy(&path, nullptr);
+    msvc6::String_Destroy(&path);
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
@@ -169,8 +169,8 @@ void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
     msvc6::String path;
     msvc6::String_ConcatString(&path, &folder, name);
     file->Open(&path, fileformats::kOpenWrite);
-    msvc6::String_Destroy(&path, nullptr);
-    msvc6::String_Destroy(&folder, nullptr);
+    msvc6::String_Destroy(&path);
+    msvc6::String_Destroy(&folder);
 }
 
 // 0x509e26..0x50a03c: chunk 0 ("desc").
@@ -187,7 +187,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     msvc6::String mapName;
     g_gameSettings->MapName(&mapName);
     CopyText(header->map_name, msvc6::detail::CStr(&mapName));
-    msvc6::String_Destroy(&mapName, nullptr);
+    msvc6::String_Destroy(&mapName);
     WriteChunk(file, SaveChunk::Header, header);
     FreeChunk(header);
 }
@@ -400,7 +400,7 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // Purpose: saves the running game: writes the world, the game setup and the
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
-bool CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
+bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name) {
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
     msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
     auto* file = fileBytes.get();
@@ -436,7 +436,7 @@ bool CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::Strin
     // 0x50a9de..0x50a9ff: the computer players' state.
     for (ai::ComputerPlayer* const computerPlayer : self->computer_players) {
         if (computerPlayer != nullptr) {
-            AI_SaveGlobals(computerPlayer, nullptr, file);
+            AI_SaveGlobals(computerPlayer, file);
         }
     }
     WriteVersionedChunks(self->world, file);

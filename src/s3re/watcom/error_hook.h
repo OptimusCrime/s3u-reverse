@@ -16,10 +16,10 @@ namespace s3re::watcom {
 // Purpose: The containers' and iterators' exception hook (Watcom's WCExcept
 // base, shared by every container and iterator class, so any of them): NoOp
 // (0x59f200) under this type. Does nothing.
-inline void ContainerErrorHook(const void* /*container*/, void* /*edx*/) {}
+inline void ContainerErrorHook(const void* /*container*/) {}
 
 inline void ErrorHook(const void* container) {
-    ContainerErrorHook(container, nullptr);
+    ContainerErrorHook(container);
 }
 
 }  // namespace s3re::watcom

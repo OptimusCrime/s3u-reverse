@@ -142,13 +142,13 @@ void SetName(String* name, std::uint32_t player) {
 
 }  // namespace
 
-void CGameData_InitPlayerInfo(CGameData* world, void* edx);
+void CGameData_InitPlayerInfo(CGameData* world);
 S3RE_FUNCTION(0x004fd0d0, CGameData_InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics
 // and the end-of-game screen show (human, lobby or computer names), and
 // counts the players taking part.
-void CGameData_InitPlayerInfo(CGameData* world, void*) {
+void CGameData_InitPlayerInfo(CGameData* world) {
     g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];

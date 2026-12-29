@@ -61,7 +61,7 @@ std::uint8_t* History(CGameData* world, std::uint32_t player, std::uint32_t cate
 
 // Purpose: Fills in the small table of weights used to smooth the curves in the statistics screen. Done
 // once when the world is set up.
-void CGameData_InitStatisticsKernel(CGameData* world, void* /*edx*/) {
+void CGameData_InitStatisticsKernel(CGameData* world) {
     static constexpr std::int32_t kKernel[13] = {3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3};
     static_assert(sizeof(kKernel) == sizeof(world->statistics_kernel));
     std::memcpy(world->statistics_kernel, kKernel, sizeof(kKernel));
@@ -71,7 +71,7 @@ S3RE_FUNCTION(0x004ff4c0, CGameData_InitStatisticsKernel);
 
 // Purpose: Moves every player's statistics history one sample back to make room for a new sample. This is
 // what makes the statistics graphs scroll over time.
-void CGameData_ShiftStatistics(CGameData* world, void* /*edx*/) {
+void CGameData_ShiftStatistics(CGameData* world) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (world->players[player].active == 0) {
             continue;
@@ -88,7 +88,7 @@ S3RE_FUNCTION(0x004ff470, CGameData_ShiftStatistics);
 
 // Purpose: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds
 // the statistics screen.
-void CGameData_AddStatistic(CGameData* world, void* /*edx*/, std::uint32_t player,
+void CGameData_AddStatistic(CGameData* world, std::uint32_t player,
                             std::uint32_t category, std::uint32_t amount) {
     std::uint8_t& sample = *History(world, player, category);
     if (sample + amount > 100u) {
@@ -122,7 +122,7 @@ std::int32_t AxisLimit(std::int32_t top) {
 
 // Purpose: Prepares the curve and the axis of the statistics window for one
 // player and category (smoothed history of the last 256 samples).
-std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, void*, std::uint32_t player,
+std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, std::uint32_t player,
                                              std::uint32_t category) {
     std::memset(world->chart, 0, sizeof(world->chart));
     const std::uint8_t* samples = History(world, player, category);

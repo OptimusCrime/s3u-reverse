@@ -40,9 +40,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);  // framework/framework_small.cpp
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -64,14 +64,14 @@ void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
 // throws (the unwind state of the original's new expression). The object
 // is what the constructor returns (EAX).
 template <typename Object, typename Result>
-Object* NewObject(std::uint32_t bytes, Result* (* constructor)(Object* self, void* edx)) {
+Object* NewObject(std::uint32_t bytes, Result* (* constructor)(Object* self)) {
     void* volatile block = msvc6::GameOperatorNew(bytes);
     if (block == nullptr) {
         return nullptr;
     }
     Result* object = nullptr;
     S3RE_TRY {
-        object = constructor(static_cast<Object*>(block), nullptr);
+        object = constructor(static_cast<Object*>(block));
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -84,7 +84,7 @@ Object* NewObject(std::uint32_t bytes, Result* (* constructor)(Object* self, voi
 
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
-MessageQueue* CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
+MessageQueue* CEventQueue_Construct(MessageQueue* self, std::uint32_t capacity) {
     return ::new (self) MessageQueue(capacity);
 }
 

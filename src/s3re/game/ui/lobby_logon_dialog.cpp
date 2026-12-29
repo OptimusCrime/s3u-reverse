@@ -72,9 +72,9 @@
 
 namespace s3re::game {
 
-msvc6::String* Lobby_AskSerial(CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
-void Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
-void Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
+msvc6::String* Lobby_AskSerial(CLogonDialog* self, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
+void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
+void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
 namespace {
 
@@ -95,9 +95,7 @@ const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                            MenuSharedData* sharedData, std::uint8_t unknown, std::uint8_t fillIn,
                            const msvc6::String* nameText, const msvc6::String* passwordText, std::uint32_t remember)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLogonDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLogonDialog))),
-      CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
@@ -160,9 +158,9 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
     {  // 0x4393b8: a serial asked for and dropped at once.
         StringResult serial;
-        Lobby_AskSerial(this, nullptr, serial.out());
+        Lobby_AskSerial(this, serial.out());
     }
-    Lobby_ForgetLogin(this, nullptr, 0);
+    Lobby_ForgetLogin(this, 0);
 }
 
 }  // namespace s3re::game
@@ -180,13 +178,11 @@ S3RE_CONSTRUCT_PART(CLogonDialog, CLogonDialog_ConstructPart, gfx::CGraphicsData
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
 s3re::game::CLogonDialog* CLogonDialog_Construct(
-    CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
+    CLogonDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonDialog_ConstructPart(dialog, graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
-                                          password, remember, mostDerived);
-    });
+    return CLogonDialog_ConstructPart(dialog, graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
+                                      password, remember, mostDerived);
 }
 
 S3RE_FUNCTION(0x00438d70, CLogonDialog_Construct);

@@ -66,7 +66,7 @@ using rtti::TypeDescriptor;
 void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                        const TypeDescriptor* targetType, std::int32_t isReference);
 const TypeDescriptor* Rtti_Typeid(const void* inptr);
-BadTypeid* BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
+BadTypeid* BadTypeid_Construct(BadTypeid* self, const char* what);
 
 S3RE_FUNCTION(0x0061f9f0, Rtti_DynamicCast);
 S3RE_FUNCTION(0x0061f911, Rtti_Typeid);
@@ -74,9 +74,9 @@ S3RE_FUNCTION(0x0061f9d7, BadTypeid_Construct);
 
 // Our replacements called here.
 int Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
-NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
-BadCast* BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
-void Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, const char* what);  // msvc6/exception_classes.cpp
+BadCast* BadCast_Construct(BadCast* self, const char* const* what);              // msvc6/exception_classes.cpp
+void Exception_Destroy(Exception* self);                                          // msvc6/exception_classes.cpp
 
 namespace {
 
@@ -103,7 +103,7 @@ BadTypeid::BadTypeid(const char* text) : Exception(text) {
 
 // Purpose: Constructor of the error typeid of a null pointer throws
 // (bad_typeid).
-BadTypeid* BadTypeid_Construct(BadTypeid* self, void* /*edx*/, const char* what) {
+BadTypeid* BadTypeid_Construct(BadTypeid* self, const char* what) {
     return ::new (self) BadTypeid(what);
 }
 

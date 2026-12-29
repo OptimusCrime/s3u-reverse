@@ -84,16 +84,14 @@ inline std::uint32_t Npos() { return msvc6::detail::Npos(); }
 
 class Cleanups {
 public:
-    // `destructor`: one of our declarations of a thiscall member (written as
-    // __fastcall with the dummy EDX), named with S3RE_CALL so the original's
-    // code runs; the compiler checks that it takes `object`'s class.
+    // `destructor`: one of our destructor functions; the compiler checks that it takes `object`'s class.
     template <class R, class T>
-    void Push(R(* destructor)(T*, void*), std::type_identity_t<T>* object) {
+    void Push(R(* destructor)(T*), std::type_identity_t<T>* object) {
         PushIf(destructor, object, nullptr);
     }
     // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
     template <class R, class T>
-    void PushIf(R(* destructor)(T*, void*), std::type_identity_t<T>* object,
+    void PushIf(R(* destructor)(T*), std::type_identity_t<T>* object,
                 const volatile std::uint32_t* flag, std::uint32_t mask = 1) {
         entries_[count_].Set(destructor, object, flag, mask);
         count_ = count_ + 1;
@@ -101,7 +99,7 @@ public:
     void Pop() { count_ = count_ - 1; }
     // The newest object's destructor changes (a state change in place).
     template <class R, class T>
-    void Retarget(R(* destructor)(T*, void*)) {
+    void Retarget(R(* destructor)(T*)) {
         Entry& entry = entries_[count_ - 1];
         entry.Set(destructor, static_cast<T*>(entry.object), entry.flag, entry.mask);
     }
@@ -129,15 +127,15 @@ private:
     };
     template <class R, class T>
     struct DestroyerOf final : Destroyer {
-        using Destructor = R (*)(T*, void*);
+        using Destructor = R (*)(T*);
         explicit DestroyerOf(Destructor function) : destructor(function) {}
-        void Destroy(void* object) const override { destructor(static_cast<T*>(object), nullptr); }
+        void Destroy(void* object) const override { destructor(static_cast<T*>(object)); }
         Destructor destructor;
     };
 
     struct Entry {
         template <class R, class T>
-        void Set(R(* destructor)(T*, void*), T* destroyed, const volatile std::uint32_t* when,
+        void Set(R(* destructor)(T*), T* destroyed, const volatile std::uint32_t* when,
                  std::uint32_t bits) {
             static_assert(sizeof(DestroyerOf<R, T>) <= sizeof(storage) && std::is_trivially_destructible_v<DestroyerOf<R, T>>);
             destroyer = ::new (static_cast<void*>(storage)) DestroyerOf<R, T>(destructor);
@@ -272,26 +270,10 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 // Several string and vector copies of this code take the allocator byte of
 // a copied string from the low byte of a pointer argument (the address of
 // the source object, e.g. CServerData's insertAt 0x5f40f0), so the
-// addresses of the original's locals end up in the data. Such a
-// replacement keeps those locals at the original's places: a naked entry
-// thunk (S3RE_FRAME_THUNK, installed with S3RE_HOOK_NAKED, since a counting
-// thunk would add a frame) reserves the room the original's frame takes
-// below the return address and passes its base F (= return address slot -
-// `below`, the original's ESP after its prologue) to the body, which puts
-// those locals at F + their offsets in the disassembly. The uninitialized
-// bytes the original reads there are then the same bytes too.
-//
-// The thunk is the replacement, a naked function declared with the
-// original's signature, so the hook and the callers use its real type:
-//   __declspec(naked) R __fastcall Name(Self* self, void* edx, ...)
-//       S3RE_FRAME_THUNK(NameBody, below, argBytes)
-// body: R __fastcall NameBody(Self* self (ECX, passed through),
-// a pointer to a packed struct of the frame (EDX), const NameArgs* args), NameArgs a struct of the
-// stack arguments in their order (argBytes of them).
-//
-// In 64 bits there is no original frame to mirror: the replacement is an
-// ordinary function that gives the body a frame of zeros (RunInFrame), so
-// every byte the original reads without having written it is 0.
+// addresses of the original's locals end up in the data. Such a function
+// gives its body a struct laid out like the original's frame, filled with
+// zeros (RunInFrame): every byte the original reads without having written
+// it is 0. The body takes `self`, the frame, and a struct of the arguments.
 template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
 R RunInFrame(R(* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
     static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");

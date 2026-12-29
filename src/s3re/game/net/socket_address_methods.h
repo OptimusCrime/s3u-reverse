@@ -10,62 +10,62 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
-void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
-s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
-s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::msvc6::String* text);
-s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-void* Lobby_CSocketAddress_CopySockAddr(s3re::game::lobby::SocketAddress* self, void* edx, void* result);
-std::uint32_t Lobby_CSocketAddress_Equal(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-void* Lobby_CSocketAddress_GetSockAddr(s3re::game::lobby::SocketAddress* self, void* edx);
-s3re::msvc6::String* Lobby_CSocketAddress_GetText(s3re::game::lobby::SocketAddress* self, void* edx, s3re::msvc6::String* result, std::uint32_t withPort);
-std::uint32_t Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* a);
-std::uint32_t Lobby_CSocketAddress_Less(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-void Lobby_CSocketAddress_Resolve(s3re::game::lobby::SocketAddress* self, void* edx);
-void Lobby_CSocketAddress_SetPortNumber(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t port);
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);
+void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, std::uint32_t address, std::uint32_t port);
+s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, const void* sockaddr);
+s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, const s3re::msvc6::String* text);
+s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other);
+void* Lobby_CSocketAddress_CopySockAddr(s3re::game::lobby::SocketAddress* self, void* result);
+std::uint32_t Lobby_CSocketAddress_Equal(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other);
+void* Lobby_CSocketAddress_GetSockAddr(s3re::game::lobby::SocketAddress* self);
+s3re::msvc6::String* Lobby_CSocketAddress_GetText(s3re::game::lobby::SocketAddress* self, s3re::msvc6::String* result, std::uint32_t withPort);
+std::uint32_t Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* a);
+std::uint32_t Lobby_CSocketAddress_Less(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other);
+void Lobby_CSocketAddress_Resolve(s3re::game::lobby::SocketAddress* self);
+void Lobby_CSocketAddress_SetPortNumber(s3re::game::lobby::SocketAddress* self, std::uint32_t port);
 
 }  // namespace s3re::game
 
 namespace s3re::game::lobby {
 
 __forceinline s3re::game::lobby::SocketAddress* SocketAddress::Assign(const s3re::game::lobby::SocketAddress* x) {
-    return s3re::game::LobbyRecord_Assign_5ed590(this, nullptr, x);
+    return s3re::game::LobbyRecord_Assign_5ed590(this, x);
 }
 __forceinline void* SocketAddress::Construct(std::uint32_t address, std::uint32_t port) {
-    return s3re::game::Lobby_CSocketAddress_Construct(this, nullptr, address, port);
+    return s3re::game::Lobby_CSocketAddress_Construct(this, address, port);
 }
 __forceinline s3re::game::lobby::SocketAddress* SocketAddress::ConstructFromSockAddr(const void* sockaddr) {
-    return s3re::game::Lobby_CSocketAddress_ConstructFromSockAddr(this, nullptr, sockaddr);
+    return s3re::game::Lobby_CSocketAddress_ConstructFromSockAddr(this, sockaddr);
 }
 __forceinline s3re::game::lobby::SocketAddress* SocketAddress::ConstructFromText(const s3re::msvc6::String* text) {
-    return s3re::game::Lobby_CSocketAddress_ConstructFromText(this, nullptr, text);
+    return s3re::game::Lobby_CSocketAddress_ConstructFromText(this, text);
 }
 __forceinline s3re::game::lobby::SocketAddress* SocketAddress::Copy(const s3re::game::lobby::SocketAddress* other) {
-    return s3re::game::Lobby_CSocketAddress_Copy(this, nullptr, other);
+    return s3re::game::Lobby_CSocketAddress_Copy(this, other);
 }
 __forceinline void* SocketAddress::CopySockAddr(void* result) {
-    return s3re::game::Lobby_CSocketAddress_CopySockAddr(this, nullptr, result);
+    return s3re::game::Lobby_CSocketAddress_CopySockAddr(this, result);
 }
 __forceinline std::uint32_t SocketAddress::Equal(const s3re::game::lobby::SocketAddress* other) {
-    return s3re::game::Lobby_CSocketAddress_Equal(this, nullptr, other);
+    return s3re::game::Lobby_CSocketAddress_Equal(this, other);
 }
 __forceinline void* SocketAddress::GetSockAddr() {
-    return s3re::game::Lobby_CSocketAddress_GetSockAddr(this, nullptr);
+    return s3re::game::Lobby_CSocketAddress_GetSockAddr(this);
 }
 __forceinline s3re::msvc6::String* SocketAddress::GetText(s3re::msvc6::String* result, std::uint32_t withPort) {
-    return s3re::game::Lobby_CSocketAddress_GetText(this, nullptr, result, withPort);
+    return s3re::game::Lobby_CSocketAddress_GetText(this, result, withPort);
 }
 __forceinline std::uint32_t SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) {
-    return s3re::game::Lobby_CSocketAddress_IsEqual(this, nullptr, a);
+    return s3re::game::Lobby_CSocketAddress_IsEqual(this, a);
 }
 __forceinline std::uint32_t SocketAddress::Less(const s3re::game::lobby::SocketAddress* other) {
-    return s3re::game::Lobby_CSocketAddress_Less(this, nullptr, other);
+    return s3re::game::Lobby_CSocketAddress_Less(this, other);
 }
 __forceinline void SocketAddress::Resolve() {
-    return s3re::game::Lobby_CSocketAddress_Resolve(this, nullptr);
+    return s3re::game::Lobby_CSocketAddress_Resolve(this);
 }
 __forceinline void SocketAddress::SetPortNumber(std::uint32_t port) {
-    return s3re::game::Lobby_CSocketAddress_SetPortNumber(this, nullptr, port);
+    return s3re::game::Lobby_CSocketAddress_SetPortNumber(this, port);
 }
 
 }  // namespace s3re::game::lobby

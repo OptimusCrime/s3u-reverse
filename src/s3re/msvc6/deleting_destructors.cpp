@@ -243,8 +243,8 @@
 
 // Shared code called here under the names of our aliases (S3RE_FOLDED).
 namespace s3re::watcom {
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);       // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);       // watcom/list_iterators.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -258,7 +258,7 @@ namespace {
 // parameter takes `self`).
 template <typename Object, typename Destructor>
 Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t flags) {
-    destructor(self, nullptr);
+    destructor(self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -267,37 +267,37 @@ Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t fl
 
 // The skip lists' base: its destructor (watcom/list_iterators.cpp, shared
 // with every container's base WCExcept) only stores the vtable.
-void WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self, void*) { watcom::DestroyInPlace(self); }
+void WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self) { watcom::DestroyInPlace(self); }
 
 }  // namespace
 
 // Purpose: Destroys an object and frees it when asked (`delete p`, and
 // slot 0 of the class's vtable); one per class.
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags) {
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags) {
     return DeletingDestructor(&String_Destroy, self, flags);
 }
-s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, void*, std::uint32_t flags) {
+s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember08_441740, self, flags);
 }
-s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*, std::uint32_t flags) {
+s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember50_45f060, self, flags);
 }
-s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*, std::uint32_t flags) {
+s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, std::uint32_t flags) {
     return DeletingDestructor(&game::CExecuteType_Destroy, self, flags);
 }
 
-s3re::game::CTeam* ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags) {
+s3re::game::CTeam* ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, std::uint32_t flags) {
     return DeletingDestructor(&game::CTeam_Destroy, self, flags);
 }
-s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t flags) {
+s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember14_411980, self, flags);
 }
 
-s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags) {
+s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, std::uint32_t flags) {
     return DeletingDestructor(&game::CColumn_Destroy, self, flags);  // CListView::CColumn
 }
 
-s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*, std::uint32_t flags) {
+s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DirectX_CDirectDrawDevice_Destroy, self, flags);  // DirectX::CDirectDrawDevice
 }
 
@@ -322,12 +322,12 @@ S3RE_FUNCTION(0x005b8540, ScalarDeletingDestructor_5b8540);
 // above, with ios in place of CScreenElement.
 // ---------------------------------------------------------------------------
 
-void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);
+void OfstreamCompleteDestructor(old_ios::Ofstream* self);
 S3RE_FUNCTION(0x00411520, OfstreamCompleteDestructor);
 
 // Purpose: destroys a local output file stream when an exception unwinds the
 // console setup (the stream, then its ios virtual base).
-void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*) {
+void OfstreamCompleteDestructor(old_ios::Ofstream* self) {
     old_ios::DestroyWholeStream(self, &old_ios::Host_Ofstream_Dtor,
                                 &old_ios::Host_Ios_Dtor);
 }

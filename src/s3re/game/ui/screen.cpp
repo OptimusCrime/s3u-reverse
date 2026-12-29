@@ -62,7 +62,7 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 
 // Builds a screen: an 800 x 600 group with an empty message queue.
 ui::CScreen::CScreen()
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreen)), CScreenGroup(&kWholeScreen) {
+    : CScreenGroup(&kWholeScreen) {
     auto* const queue = ::new (messages.get()) watcom::WCQueue<Message>();
     queue->exceptions = kAllExceptions;
 }
@@ -71,14 +71,13 @@ S3RE_CONSTRUCT_PART(ui::CScreen, CScreen_ConstructPart, std::uint32_t mostDerive
 
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.
-s3re::game::ui::CScreen* CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(screen, mostDerived, KeptWords::kAll,
-                                      [&] { return CScreen_ConstructPart(screen, mostDerived); });
+s3re::game::ui::CScreen* CScreen_Construct(ui::CScreen* screen, std::uint32_t mostDerived) {
+    return CScreen_ConstructPart(screen, mostDerived);
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
-watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
+watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, const Message* message) {
     void* const block =
         self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
     if (block != nullptr) {
@@ -90,10 +89,10 @@ watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Messa
 }
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
-std::uint32_t CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+std::uint32_t CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     watcom::IsvSList* const queue = screen->messages.get();
-    watcom::SLink* const link = MsgConsoleList_NewLink(queue, nullptr, &message);
+    watcom::SLink* const link = MsgConsoleList_NewLink(queue, &message);
     if (link == nullptr) {
         watcom::ErrorHook(queue);
         return 0;

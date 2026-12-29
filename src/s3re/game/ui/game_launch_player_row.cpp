@@ -40,7 +40,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_copies.cpp
-std::uint32_t DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
+std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -49,13 +49,13 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // ui/game_settings_access.cpp
 // ui/game_settings_counts.cpp
-CTeam* GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index);
+CTeam* GameSettings_TeamAt(GameSettings* self, std::int32_t index);
 // ui/game_teams.cpp
-watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self, void*,
+watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self,
                                                           watcom::WCValSortedVector<int>* result);
 
 namespace {
@@ -67,7 +67,7 @@ constexpr std::int32_t kNoPlayer = -1;
 // Purpose: Finds the player shown in a given row of the game launch
 // dialog's player list (-1 for a team row), for the cell handlers that
 // remove a player, close a slot or chat.
-std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, void*, std::uint32_t row) {
+std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, std::uint32_t row) {
     GameSettings* settings = &g_gameSettings;
     watcom::WCValSortedVector<int> ids;
     std::uint32_t first = 0;
@@ -75,10 +75,10 @@ std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, void*, std::ui
          team < static_cast<std::int32_t>(settings->TeamCount()); ++team) {
         {
             const CTeam* const teamObject =
-                GameSettings_TeamAt(settings, nullptr, team);
+                GameSettings_TeamAt(settings, team);
             const watcom::ReturnedVector<watcom::WCValSortedVector<int>> teamIds(
                 [&](watcom::WCValSortedVector<int>* result) {
-                    return CTeam_PlayerIds(teamObject, nullptr, result);
+                    return CTeam_PlayerIds(teamObject, result);
                 });
             watcom::AssignDwordsClamped(&ids, teamIds.get());
         }

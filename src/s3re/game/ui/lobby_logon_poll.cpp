@@ -53,10 +53,10 @@ namespace s3re::game {
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/lobby_logon.cpp
-void CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender);
+void CLogonDialog_LogOn(CLogonDialog* self, ui::CScreenElement* sender);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -85,14 +85,14 @@ void StoreName(CLogonDialog* self) {
     String text;
     self->name_edit.GetText(&text);
     S3RE_TRY {
-        msvc6::String_AssignSubstr(&self->shared->player_name, nullptr, &text, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->shared->player_name, &text, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             text.Destroy();
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&text, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
@@ -122,14 +122,14 @@ void LogOnNow(CLogonDialog* self) {
 
 }  // namespace
 
-void CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uintptr_t a);
+void CLogonDialog_OnPoll(CLogonDialog* self, std::uintptr_t a);
 
 S3RE_FUNCTION(0x00439c20, CLogonDialog_OnPoll);
 
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
-void CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uintptr_t) {
+void CLogonDialog_OnPoll(CLogonDialog* self, std::uintptr_t) {
     if (self->unk_cc != 0) {
         AskLogOn(self);
     }

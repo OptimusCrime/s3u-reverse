@@ -39,7 +39,7 @@ std::uint16_t* ColourTable(CLandscapeSurface* self) {
 
 // Purpose: Builds a palette for drawing the landscape: returns the palette slot of a colour, adding the
 // colour if it isn't in the palette yet (at most 255 colours).
-std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, void*, std::uint32_t colour) {
+std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t colour) {
     const auto wanted = static_cast<std::uint16_t>(colour);
     if (wanted == 0) {
         return 0;

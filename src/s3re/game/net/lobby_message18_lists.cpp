@@ -76,45 +76,42 @@
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
-std::uint32_t VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);  // 0x44caa0
+std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self);  // 0x409d50
+std::uint32_t VectorDestructor_44caa0(s3re::watcom::VectorBase* self);  // 0x44caa0
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);  // 0x44c980
-std::uint32_t StringVectorDestructor_5df310(s3re::watcom::VectorBase* self, void*);  // 0x5df310
+std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self);  // 0x44c980
+std::uint32_t StringVectorDestructor_5df310(s3re::watcom::VectorBase* self);  // 0x5df310
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_414510(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-::s3re::watcom::VectorBase* VectorConstructor_4993f0(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_4993f0(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-void* LobbyStringVector_Assign_44cf10(::s3re::watcom::VectorBase* self, void*,
+void* LobbyStringVector_Assign_44cf10(::s3re::watcom::VectorBase* self,
                                                          const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
-                                            void*);  // watcom/string_vector.cpp
-::s3re::watcom::VectorBase* VectorConstructor_457ea0(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
+::s3re::watcom::VectorBase* VectorConstructor_457ea0(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
 ::s3re::watcom::VectorBase* StringVector_CopyConstruct(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
-                                            void*);  // watcom/string_vector.cpp
-::s3re::watcom::VectorBase* VectorConstructor_466110(::s3re::watcom::VectorBase* self, void*,
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
+::s3re::watcom::VectorBase* VectorConstructor_466110(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 ::s3re::watcom::VectorBase* VectorCopy_5f3e40(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_44caa0(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_44caa0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -259,15 +256,15 @@ VectorBase* GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, EntryT
 VectorBase* GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
                             const ReaderArgs* args);
 
-VectorBase* Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message, void*,
+VectorBase* Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message,
                                               VectorBase* result) {
     return RunInFrame(&GetSortedTextsBody, message, ReaderArgs{result});
 }
-VectorBase* Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* message, void*,
+VectorBase* Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* message,
                                              VectorBase* result) {
     return RunInFrame(&GetEntryTextsBody, message, ReaderArgs{result});
 }
-VectorBase* Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* message, void*,
+VectorBase* Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* message,
                                            VectorBase* result) {
     return RunInFrame(&GetEntryIdsBody, message, ReaderArgs{result});
 }
@@ -302,11 +299,11 @@ VectorBase* GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, Sorte
             if (list.length > 0) {
                 list.Find(&s, kFindPosition, &index);
             }
-            watcom::StringVector_InsertAt(&list, nullptr, static_cast<std::int32_t>(index), &s);
+            watcom::StringVector_InsertAt(&list, static_cast<std::int32_t>(index), &s);
         }
         watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(result, 0, 0);
         c.Push(&watcom::StringVectorDestructor_5df310, result);
-        watcom::LobbyStringVector_Assign_44cf10(result, nullptr, &list);
+        watcom::LobbyStringVector_Assign_44cf10(result, &list);
         c.Pop();
         resultConstructed = 1;
         c.Pop();
@@ -346,9 +343,9 @@ VectorBase* GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, EntryT
             }
             ReadTextFromChars(c, &s, MessageText(message, offset));
             offset += s.len + 5;  // the text, its zero and the entry's dword
-            watcom::StringVector_InsertAt(&list, nullptr, static_cast<std::int32_t>(list.length), &s);
+            watcom::StringVector_InsertAt(&list, static_cast<std::int32_t>(list.length), &s);
         }
-        watcom::StringVector_CopyConstruct(result, nullptr, &list);
+        watcom::StringVector_CopyConstruct(result, &list);
         resultConstructed = 1;
         c.Pop();
         s.Destroy();
@@ -394,12 +391,12 @@ VectorBase* GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIds
             watcom::IntVectorOf(&list)->InsertAt(list.length, &value);
             offset += 4;
         }
-        watcom::VectorCopy_5f3e40(result, nullptr, &list);
+        watcom::VectorCopy_5f3e40(result, &list);
         resultConstructed = 1;
         c.Pop();
         s.Destroy();
         c.Pop();
-        watcom::VectorDestructor_44caa0(&list, nullptr);
+        watcom::VectorDestructor_44caa0(&list);
     });
     return result;
 }

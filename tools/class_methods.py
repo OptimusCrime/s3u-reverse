@@ -1,9 +1,9 @@
 """The methods of the game's classes (standalone stage 4).
 
-Our replacement of a member function is a free function (it is what the hook
-jumps to):
+Our replacement of a member function is a free function (once the hook
+jumped to it):
 
-    std::uint32_t CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y)
+    std::uint32_t CGameData_TileSlope(CGameData* world, std::uint32_t x, std::uint32_t y)
 
 This generates a method for each one, so that game code calls it as C++:
 
@@ -12,23 +12,19 @@ This generates a method for each one, so that game code calls it as C++:
 For each class in CLASSES:
 - the method declarations inside its struct (between the generated-methods
   markers, which are added by hand with a new class);
-- a header with the functions' declarations and the methods, each an
-  call of the function. That is the one place with its original
-  address: the injected build calls it there (hooks, callee stubs and the
-  emulator see the same call as before), the direct build calls our
-  function. The struct's header includes it at its end (layout.h: through
-  game/world.h).
+- a header with the functions' declarations and the methods, each a
+  call of the function. The struct's header includes it at its end
+  (layout.h: through game/world.h).
 
 A real C++ virtual class (docs/virtual_classes_plan.md) declares its virtual
 functions by hand, in the original's slot order (`virtual ...;` or
 `... override;`). A function of ours with such a name gets no declaration
 here, only the definition: the virtual function calls it as the other methods
-do, so a direct call (`element->CScreenElement::Invalidate()`) is seen by the
-hooks, stubs and the emulator at its original address.
+do.
 
 Constructors and destructors are methods too (Construct, Destroy): our code
 calls them where the original does. Functions without a method (parameters
-of types not listed in TYPES, functions that use EDX, have several
+of types not listed in TYPES, functions that have several
 addresses or are wrapped by tooling) are listed by `skipped`.
 
 Usage: python tools/class_methods.py gen|check|skipped   (check: part of
@@ -553,7 +549,22 @@ RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base, the thread
 # functions that of the CThread part.
-NOT_METHODS = {"CScreenElement_AcceptsFocus", "CScreenElement_OnFocusChanged", "CScreenElement_OnLButtonDown",  # (written by hand)
+NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), or wrapped by our tooling
+               "CDrawer_AddHitArea", "CGameData_SeedRandom", "DirectX_CGameDrawer_EnumDevicesCallback",
+               "DirectX_CGameDrawer_EnumModesCallback", "DirectX_CGameNetSession_CollectPlayer",
+               "DirectX_CGameNetSession_IndexSessionPlayer", "DirkPlayer_ConstructId",
+               "DirkPlayer_SetHook", "MapEffect_Make_543930", "MapEffect_Make_5439a0",
+               "MapEffect_Make_543a10", "MapEffect_Make_543aa0", "MapEffect_Make_543b40",
+               "MapEffect_Make_543bc0", "MapEffect_Make_543c40", "MapEffect_Make_543ce0",
+               "MapEffect_Make_543d60", "MapEffect_Make_543df0", "MapEffect_Make_543e80",
+               "MapEffect_Make_543ef0", "MapEffect_Make_543f70", "MenuDrawThread_UpdateWithTooling",
+               "String_CharsPlus", "String_ConcatChar", "String_ConcatChars", "String_ConcatChars2",
+               "String_ConcatCharsLeft", "String_ConcatCharsLeft2", "String_ConcatString",
+               "String_EqualsText", "String_FindText", "String_NotEqualText", "String_PlusChar",
+               "String_PlusChars", "String_PlusString", "WString_Concat", "WString_ConcatWcs",
+               "WString_ConcatWcsLeft", "WString_Destroy", "WString_PlusChar",
+               "Win32_CInternetHandle_StatusCallbackThunk", "Win32_CThread_ThreadProcedure",
+               "CScreenElement_AcceptsFocus", "CScreenElement_OnFocusChanged", "CScreenElement_OnLButtonDown",  # (written by hand)
                "AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy",
                "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
@@ -734,7 +745,7 @@ def namespace_at(text, position):
 
 
 def registrations():
-    """({function: {address}}, {function: (return type, [parameter], namespace, uses EDX)}) of all sources."""
+    """({function: {address}}, {function: (return type, [parameter], namespace)}) of all sources."""
     addresses, definitions = {}, {}
     for folder, _, names in os.walk(SOURCES):
         for file in sorted(names):
@@ -749,14 +760,7 @@ def registrations():
                 namespace = namespace_at(text, match.start())
                 if namespace:
                     parameters = match[3].split(",")
-                    # EDX is unused in a __thiscall function, but some functions do take
-                    # a value in it (MapEffect_Make_543930: the tick), which a method
-                    # would drop.
-                    second = re.sub(r"/\*.*?\*/", "", parameters[1]) if len(parameters) > 1 else ""
-                    edx = re.search(r"(\w+)\s*$", second)
-                    body = re.sub(r"//[^\n]*", "", text[match.end():text.index("\n}", match.end())])
-                    uses_edx = bool(edx and edx[1] != "void" and re.search(rf"\b{edx[1]}\b", body))
-                    definitions.setdefault(match[2], (" ".join(match[1].split()), parameters, namespace, uses_edx))
+                    definitions.setdefault(match[2], (" ".join(match[1].split()), parameters, namespace))
     return addresses, definitions
 
 
@@ -784,10 +788,10 @@ def methods(cls, sources):
     """([(name, function, namespace, address, return type, [(type, name)], const)], [skipped function])"""
     addresses, definitions = sources
     rows, skipped = [], []
-    for function, (returns, parameters, namespace, uses_edx) in sorted(definitions.items()):
+    for function, (returns, parameters, namespace) in sorted(definitions.items()):
         prefix = next((p for p in cls.prefixes if function.startswith(p + "_")), None)
         other = OTHER_NAMES.get(cls.name, {}).get(function)
-        if (prefix is None and other is None) or len(parameters) < 2:
+        if (prefix is None and other is None) or not parameters[0].strip():
             continue
         kinds = [parameter(p, k) for k, p in enumerate(parameters)]
         # Some replacements take `this` as a void* or an address.
@@ -799,24 +803,22 @@ def methods(cls, sources):
             own, untyped = f"s3re::game::ui::ElementThis<{cls.namespace}::{cls.name}>*", True
         if not untyped and own.split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
-        if not kinds[1][0].startswith("void*"):
-            continue
-        if uses_edx or function in NOT_METHODS:
+        if function in NOT_METHODS:
             skipped.append(function)
             continue
         name = other or RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
-        types = [full_type(t) for t, _ in kinds[2:]]
+        types = [full_type(t) for t, _ in kinds[1:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
             skipped.append(function)
             continue
-        names = [n for _, n in kinds[2:]]
+        names = [n for _, n in kinds[1:]]
         rows.append((RENAMED.get(name, name), function, namespace, next(iter(addresses[function])),
                      full_type(returns), list(zip(types, names)),
                      own if untyped else f"{'const ' if own.startswith('const ') else ''}{cls.namespace}::{cls.name}*"))
     for name, (function, address) in SHARED_GETTERS.get(
             "menus::CDrawer" if cls.namespace.endswith("::menus") and cls.name == "CDrawer" else cls.name, {}).items():
-        returns, parameters, namespace, _ = definitions[function]
-        kinds = [parameter(p, k) for k, p in enumerate(parameters)][2:]
+        returns, parameters, namespace = definitions[function]
+        kinds = [parameter(p, k) for k, p in enumerate(parameters)][1:]
         rows.append((name, function, namespace, address, full_type(returns), [(full_type(t), n) for t, n in kinds],
                      "getter " + definitions[function][1][0].strip()))
     return rows, skipped
@@ -876,7 +878,7 @@ def generated():
             for _, function, where, _, returns, ps, own in rows:
                 if where == namespace:
                     arguments = "".join(f", {t} {n}" for t, n in ps)
-                    out.append(f"{returns} {function}({own_type(own)} self, void* edx"
+                    out.append(f"{returns} {function}({own_type(own)} self"
                                f"{arguments});")
             out += ["", f"}}  // namespace {namespace}", ""]
         out += [f"namespace {cls.namespace} {{", ""]
@@ -894,7 +896,7 @@ def generated():
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            call = f"{target}({this}, nullptr{arguments})"
+            call = f"{target}({this}{arguments})"
             if name in virtual:
                 declared = virtual[name]
                 if returns == "void" and declared != "void":

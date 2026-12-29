@@ -61,7 +61,7 @@ std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
+framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 
 namespace {
 
@@ -128,7 +128,7 @@ std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y) {
 
 // Purpose: Where between the left and right speaker an ambient sound plays,
 // from where on the screen its sources are.
-std::int32_t CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint32_t kind) {
+std::int32_t CDrawer_AmbientSoundPan(CDrawer* self, std::uint32_t kind) {
     const std::int32_t left = self->ambient_left[kind];
     const std::int32_t right = self->ambient_right[kind];
     // (32-bit wrapping products, as the original's lea chain computes them.)
@@ -143,7 +143,7 @@ std::int32_t CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint32_t kind) {
 
 // Purpose: How loud an ambient sound plays, from how many of its sources are
 // on the screen.
-std::int32_t CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::uint32_t kind, std::int32_t low,
+std::int32_t CDrawer_AmbientSoundVolume(CDrawer* self, std::uint32_t kind, std::int32_t low,
                                         std::int32_t high, std::int32_t offset) {
     std::int32_t count = self->ambient_count[kind];
     if (count > high) {
@@ -202,7 +202,7 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 // Purpose: Plays the sounds of the surroundings (birds, sea, ...) now and
 // then, louder the more of their sources are on the screen, and the sound
 // effects the game logic queued for this frame.
-std::uint32_t CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data) {
+std::uint32_t CDrawer_PlayAmbientSounds(CDrawer* self, const DrawDataView* data) {
     if (data->sound_level != -1 && SoundOn(self)) {
         for (const AmbientSound& sound : kAmbientSounds) {
             if (self->ambient_count[sound.kind] <= sound.minimum) {
@@ -228,7 +228,7 @@ S3RE_FUNCTION(0x004c7730, CDrawer_PlayAmbientSounds);
 
 // Purpose: Sets up the screen layout (sizes of the map view and panels) for
 // the display mode chosen in the configuration.
-void CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
+void CDrawer_ApplyScreenLayout(CDrawer* self) {
     self->unk0f0 = -1;
     const std::uint32_t mode = g_config->GetScreenLayout();
     Render_SetScreenLayout(mode);  // Render::SetScreenLayout

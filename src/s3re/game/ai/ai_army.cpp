@@ -51,7 +51,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -74,10 +74,10 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 
 }  // namespace
 
-AiGroupOrders* AI_Army_Reset(AiGroupOrders* self, void* edx);
-std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* self, void* edx, std::uint32_t player,
+AiGroupOrders* AI_Army_Reset(AiGroupOrders* self);
+std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* self, std::uint32_t player,
                                               std::uint32_t group, std::int32_t percent);
-void AI_Army_PruneHunters(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_PruneHunters(AiGroupOrders* self, std::uint32_t player);
 
 S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
 S3RE_FUNCTION(0x00593040, AI_Army_GroupFightingShareAbove);
@@ -86,7 +86,7 @@ S3RE_FUNCTION(0x005934a0, AI_Army_PruneHunters);
 // Purpose: Resets the computer players' military orders (unit groups,
 // targets, gather points, hunters) at game start, when the AI state is
 // loaded and when the military AI asks for a fresh start.
-AiGroupOrders* AI_Army_Reset(AiGroupOrders* self, void* /*edx*/) {
+AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
     for (std::uint32_t& bits : self->settlers_with_orders) {
         bits = 0;
     }
@@ -114,7 +114,7 @@ AiGroupOrders* AI_Army_Reset(AiGroupOrders* self, void* /*edx*/) {
 
 // Purpose: Whether more than a given share of a computer player's unit
 // group is fighting, for the military AI's decision to gather or attack.
-std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/, void* /*edx*/,
+std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/,
                                               std::uint32_t player, std::uint32_t group,
                                               std::int32_t percent) {
     const CGameData* world = g_aiMapWorld;
@@ -136,7 +136,7 @@ std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/, void* /*e
 
 // Purpose: Drops the hunters of a computer player whose prey is gone or
 // has left the player's land, so that they can get new orders.
-void AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_Army_PruneHunters(AiGroupOrders* self, std::uint32_t player) {
     AiHunterVector& hunters = g_aiHunterVectors.get()[player];
     HunterEntry* entry = hunters.begin;
     if (hunters.begin >= hunters.end) {
@@ -154,7 +154,7 @@ void AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::uint32_t play
         }
         const std::uint32_t hunter = entry->hunter;
         if (hunter >= kOrderBits) {
-            msvc6::Bitset_Xran_596570(self->settlers_with_orders, nullptr);
+            msvc6::Bitset_Xran_596570(self->settlers_with_orders);
         }
         self->settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
         // The vector's erase(entry): the rest moves down one place.

@@ -69,7 +69,7 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
 }  // namespace
 
 // Purpose: The scroll bar's up and down buttons scroll by one line.
-void CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, const ui::CScreenElement* sender) {
+void CVScrollBar_OnButtonClicked(CVScrollBar* bar, const ui::CScreenElement* sender) {
     if (sender == ButtonElement(bar, kUpButton)) {
         bar->ScrollBy(kLineUp);
         return;
@@ -82,19 +82,19 @@ void CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, const ui::CScreenEleme
 
 // Purpose: A list box follows its scroll bar: the new first visible item,
 // its listener told, redrawn.
-std::uint32_t CListBox_OnScrollBarMoved(ui::CListBox* self, void*, std::uintptr_t, std::uint32_t position) {
+std::uint32_t CListBox_OnScrollBarMoved(ui::CListBox* self, std::uintptr_t, std::uint32_t position) {
     return OnScrolled(self, self->first_visible, position);
 }
 
 // Purpose: A text view follows its scroll bar: the new first visible line,
 // its listener told, redrawn.
-std::uint32_t CTextView_OnScrollBarMoved(ui::CTextView* self, void*, std::uintptr_t, std::uint32_t line) {
+std::uint32_t CTextView_OnScrollBarMoved(ui::CTextView* self, std::uintptr_t, std::uint32_t line) {
     return OnScrolled(self, self->first_line, line);
 }
 
 // Purpose: A list view follows its scroll bar: the new top line, the lines
 // and cells laid out again, its listener told.
-std::uint32_t CListView_OnScrollBarMoved(ui::CListView* self, void*, std::uintptr_t, std::uint32_t top) {
+std::uint32_t CListView_OnScrollBarMoved(ui::CListView* self, std::uintptr_t, std::uint32_t top) {
     self->top_line = static_cast<std::int32_t>(top);
     self->LayoutLines();
     const std::uint32_t laidOut = self->LayoutCells();

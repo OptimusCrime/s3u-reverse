@@ -94,7 +94,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -103,16 +103,16 @@ struct VectorBase;
 namespace s3re::game {
 
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);         // game/framework/win32_classes.cpp
 ::s3re::game::framework::CTimer* Win32_CTimer_Construct(
-    ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
+    ::s3re::game::framework::CTimer* self, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
+s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self,
                                              std::uint32_t key);  // game/net/net_small.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);         // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -134,9 +134,9 @@ constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: t
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 std::uint32_t Now() {
     return Milliseconds();
@@ -146,7 +146,7 @@ std::uint32_t Now() {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
+s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, s3re::game::net::NetSession* session,
                                                   s3re::game::MenuSharedData* shared, std::uint32_t flag) {
     return ::new (self) menus::CNetThread(session, shared, flag);
 }
@@ -171,7 +171,7 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     framework::CWin32Handle* const handlePart = this;
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
-        block != nullptr ? Win32_CTimer_Construct(block, nullptr, 0) : nullptr;
+        block != nullptr ? Win32_CTimer_Construct(block, 0) : nullptr;
     this->timer = timer;
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer, texts::kMenuNetThreadFile,
@@ -192,15 +192,15 @@ menus::CNetThread::~CNetThread() noexcept(false) {
     framework::CWaitableBag* const bag = waits.get();
     watcom::StoreOriginalVtable(bag);
     while (bag->last != nullptr) {
-        delete Menu_RemoveWaitable(bag, nullptr, 0);
+        delete Menu_RemoveWaitable(bag, 0);
     }
     watcom::DestroyInPlace(bag);
 }
 
 void menus::CNetThread::OnStart() {
-    DirectX_CGameThread_OnStart(this, nullptr);
-    Win32_CTimer_Create(timer, nullptr, 0, 0, 0);
-    Win32_CTimer_StartPeriodic(timer, nullptr, kTimerPeriodMs);
+    DirectX_CGameThread_OnStart(this);
+    Win32_CTimer_Create(timer, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(shared->GetLock());
     S3RE_TRY {
@@ -220,7 +220,7 @@ void menus::CNetThread::OnStart() {
 
 // Purpose: While a game is being joined or created, keeps the session
 // polled (at once while the countdown lasts, then every 2.5 seconds).
-void MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
+void MenuCNetThread_PollSession(menus::CNetThread* self) {
     self->shared->Lock();
     const std::int32_t state = self->shared->net_state;
     self->shared->Unlock();
@@ -238,7 +238,7 @@ void MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, const s3re::game::framework::CRunningSession* other) {
     self->desc = other->desc;
     String* const name = &self->name;
     name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
@@ -246,7 +246,7 @@ s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3
     name->len = 0;
     name->res = 0;
     // (the original inlines assign(other, 0, npos) with the literal -1)
-    msvc6::String_AssignSubstr(name, nullptr, &other->name, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(name, &other->name, 0, 0xFFFFFFFFu);
     return self;
 }
 

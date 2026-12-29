@@ -87,14 +87,14 @@ void ResetSelection(CLobbyManager* self) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, void* edx, Dword state, const Group* group,
+std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const Group* group,
                                        const String* password);
 
 S3RE_FUNCTION(0x00451160, CLobbyManager_EnterState);
 
 // Purpose: Switches the lobby manager to another screen state (or one back)
 // and resets that state's group slot to a fresh group.
-std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, void*, Dword state, const Group* group,
+std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const Group* group,
                                        const String* password) {
     Dword& current = self->state;
     if (state != es::kBack) {

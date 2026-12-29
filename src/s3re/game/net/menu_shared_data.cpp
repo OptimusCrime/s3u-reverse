@@ -59,13 +59,12 @@
 
 // Our replacements called here.
 namespace s3re::game {
-const void* DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
-                                                void*);  // game/framework/directx_netsession.cpp
+const void* DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
-std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self,
                                                   std::uint32_t n);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
@@ -78,36 +77,36 @@ constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an off
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
 framework::CCriticalSection* SettingsLock() {
-    return static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings, nullptr));
+    return static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings));
 }
 
 }  // namespace
 
 // Purpose: The critical section that guards the menus' shared data.
-framework::CCriticalSection* CMenuSharedData_GetLock(MenuSharedData*, void*) {
+framework::CCriticalSection* CMenuSharedData_GetLock(MenuSharedData*) {
     return SettingsLock();
 }
 
 // Purpose: Locks the menus' shared data.
-std::uint32_t CMenuSharedData_Lock(MenuSharedData*, void*) {
+std::uint32_t CMenuSharedData_Lock(MenuSharedData*) {
     return SettingsLock()->Enter();
 }
 
 // Purpose: Unlocks the menus' shared data.
-std::uint32_t CMenuSharedData_Unlock(MenuSharedData*, void*) {
+std::uint32_t CMenuSharedData_Unlock(MenuSharedData*) {
     return SettingsLock()->Leave();
 }
 
 // Purpose: Tells whether the net thread is still busy with an older request
 // than the one the menus asked for last.
-std::uint32_t CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self, void*) {
+std::uint32_t CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self) {
     const std::int32_t processing = self->processing_request;
     return processing != kNoRequest && processing != self->requested_state ? 1 : 0;
 }
 
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
-void CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void CMenuSharedData_BeginNetOperation(MenuSharedData* self, std::uint32_t keep) {
     self->Lock();
     self->busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
@@ -117,7 +116,7 @@ void CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
-void CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void CMenuSharedData_EndNetOperation(MenuSharedData* self, std::uint32_t keep) {
     self->Lock();
     self->busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
@@ -128,7 +127,7 @@ void CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t 
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-void CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
+void CMenuSharedData_SetNetError(MenuSharedData* self, std::int32_t code) {
     self->Lock();
     const bool superseded =
         static_cast<std::uint8_t>(self
@@ -147,7 +146,7 @@ void CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code)
 
 // Purpose: The menus ask the net thread to leave the current session: go
 // offline in the lobby, else back to the open connection or the session list.
-void CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*) {
+void CMenuSharedData_RequestLeaveSession(MenuSharedData* self) {
     GameLock lock(SettingsLock());
     if (self->online != 0) {
         self->requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
@@ -161,7 +160,7 @@ void CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*) {
 }
 
 // Purpose: Logs off from the online lobby.
-void CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
+void CMenuSharedData_DisconnectFromLobby(MenuSharedData* self) {
     GameLock lock(self->GetLock());
     self->lobby_client->Logout();
     self->online = 0;
@@ -170,7 +169,7 @@ void CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the
 // shared data's destructor doesn't log off).
-void CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
+void CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self) {
     self->unlinked = 1;
     const std::uint32_t kind =
         g_gameSettings->TeamLayoutKind();
@@ -179,19 +178,19 @@ void CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
 }
 
 // Purpose: The checked index of the connection-shortcut vector's operator[].
-std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self,
                                                                           std::int32_t index) {
     return watcom::CheckedIndex(self, index, [self] {
         return watcom::ConnectionShortcutVector_BareResize(
-            self, nullptr, 1);
+            self, 1);
     });
 }
 
 // Purpose: Reallocates the connection-shortcut vector to n entries.
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self,
                                                                       std::uint32_t n) {
     const std::uint32_t result = watcom::ConnectionShortcutVector_BareResize(
-        self, nullptr, n);
+        self, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }

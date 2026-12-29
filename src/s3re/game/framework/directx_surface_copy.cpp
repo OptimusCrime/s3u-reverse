@@ -108,10 +108,10 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const PixelRect* srcRect, std::uint32_t flags,
                                                 void* fx);  // graphics/directx_surface.cpp
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y,
                                                     s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
                                                     std::uint32_t flags);  // graphics/directx_surface.cpp
 
@@ -313,7 +313,7 @@ void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* ds
 void WaitUntilIdle(framework::CSimpleSurface* surface) {
     do {
         PauseThread(0);
-    } while (static_cast<std::uint32_t>(DirectX_CSimpleSurface_DDGetBltStatus(surface, nullptr, kCanBlt)) != 0);
+    } while (static_cast<std::uint32_t>(DirectX_CSimpleSurface_DDGetBltStatus(surface, kCanBlt)) != 0);
 }
 
 }  // namespace

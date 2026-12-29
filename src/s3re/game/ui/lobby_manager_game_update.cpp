@@ -42,7 +42,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
+s3re::game::framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -67,16 +67,16 @@ S3RE_CODE_CONSTANT std::uintptr_t kBlockSize = S3RE_CODE(0x00601270, Lobby_Memor
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-void CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::String* name,
+void CLobbyManager_UpdateGameGroup(CLobbyManager* self, const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     msvc6::ObjectBytes<framework::CLMGeneric> description;
-    CLMGameDescription_Construct(description.get(), nullptr, name, a, b, c);
+    CLMGameDescription_Construct(description.get(), name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
         text.allocator = 0;  // the original's are uninitialized frame bytes (see the header)
-        msvc6::String_Tidy(&text, nullptr, 0);
+        msvc6::String_Tidy(&text, 0);
     }
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
@@ -87,11 +87,11 @@ void CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::Stri
                               builtInfo, data, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
     msvc6::String* const hostName = &info.address->host;
-    msvc6::String_Erase(hostName, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(hostName, nullptr, 1);
+    msvc6::String_Erase(hostName, 0, g_stringNpos.get());
+    msvc6::String_Tidy(hostName, 1);
     for (int k = 2; k >= 0; --k) {
-        msvc6::String_Erase(&texts[k], nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&texts[k], nullptr, 1);
+        msvc6::String_Erase(&texts[k], 0, g_stringNpos.get());
+        msvc6::String_Tidy(&texts[k], 1);
     }
     description->Destroy();
 }

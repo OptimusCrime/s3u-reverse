@@ -73,11 +73,10 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
-                                          void*);  // framework/main_window_input.cpp
-void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
+void CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self);  // framework/main_window_input.cpp
+void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self,
                                     const framework::DirectInputEvent* data);  // framework/main_window.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 
 namespace {
 
@@ -144,7 +143,7 @@ void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
     auto* const exception = caught.object;
     if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        CSiedlerMainWindow_ReleaseCursorClip(thread->main_window, nullptr);
+        CSiedlerMainWindow_ReleaseCursorClip(thread->main_window);
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
@@ -199,7 +198,7 @@ void WaitForMouse(CConsoleThread* thread) {
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
@@ -210,13 +209,13 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
             thread->main_window->FlushMouseDelta();
             while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    CSiedlerMainWindow_ReleaseCursorClip(thread->main_window, nullptr);
+                    CSiedlerMainWindow_ReleaseCursorClip(thread->main_window);
                     PostQuit(static_cast<std::int32_t>(code));
                 }
             }
             continue;
         }
-        if (AlOf(DirectX_CApplication_IsActive(thread, nullptr))) {
+        if (AlOf(DirectX_CApplication_IsActive(thread))) {
             GuardedMouseEvents(thread, events, false);
         }
         if (QueueOf(thread)->ProcessMessage(&code) ==
@@ -229,7 +228,7 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
 S3RE_FUNCTION(0x00404860, CConsoleThread_Main);
 
 std::uint32_t CConsoleThread::Main() {
-    return CConsoleThread_Main(framework::ThreadOverridePlace(this), nullptr);
+    return CConsoleThread_Main(framework::ThreadOverridePlace(this));
 }
 
 }  // namespace s3re::game

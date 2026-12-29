@@ -73,7 +73,7 @@ struct IsvListBase;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -83,11 +83,11 @@ namespace s3re::watcom {
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);  // logic/draw_data.cpp
-framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
-void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/draw_data.cpp
+framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, std::uint32_t resolution);  // framework/win32_timer.cpp
+void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -98,13 +98,13 @@ constexpr std::int32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
 // The strings' constructor and destructors as the array iterators take them.
-void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
-void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
-void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
+void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
+void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
+void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
 
 }  // namespace
 
-CLogicThread* CLogicThread_Construct(CLogicThread* self, void* edx);
+CLogicThread* CLogicThread_Construct(CLogicThread* self);
 
 S3RE_FUNCTION(0x0053c5e0, CLogicThread_Construct);
 
@@ -136,7 +136,7 @@ void ConstructRest(CLogicThread* self) {
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
-            timer = Win32_CTimer_Construct(static_cast<framework::CTimer*>(block), nullptr, 0);
+            timer = Win32_CTimer_Construct(static_cast<framework::CTimer*>(block), 0);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
@@ -171,12 +171,12 @@ void ConstructMembers(CLogicThread* self) {
             } S3RE_END;
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {  // state 4
-                msvc6::WString_Destroy(&self->chat_text, nullptr);
+                msvc6::WString_Destroy(&self->chat_text);
             }
         } S3RE_END;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
-            Win32_CWin32WaitableBag_Waitable_Destructor(bag, nullptr);
+            Win32_CWin32WaitableBag_Waitable_Destructor(bag);
         }
     } S3RE_END;
 }
@@ -212,7 +212,7 @@ void ConstructParts(CLogicThread* self) {
 
 // Purpose: Builds the logic thread object (the simulation's thread) with its
 // message lines, wait set and 64 ms timer, before the game starts it.
-CLogicThread* CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
+CLogicThread* CLogicThread_Construct(CLogicThread* self) {
     return ::new (self) CLogicThread;
 }
 

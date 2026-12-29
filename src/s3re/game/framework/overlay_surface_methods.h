@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::framework::COverlaySurface* DirectX_COverlaySurface_Construct(s3re::game::framework::COverlaySurface* self, void* edx);
-void DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, void* edx, std::uint32_t width, std::uint32_t height);
-std::uint32_t DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* edx, void* sourceRect, s3re::game::framework::CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
-std::uint32_t DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, void* edx, s3re::game::framework::CSurface* destination);
+s3re::game::framework::COverlaySurface* DirectX_COverlaySurface_Construct(s3re::game::framework::COverlaySurface* self);
+void DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, std::uint32_t width, std::uint32_t height);
+std::uint32_t DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* sourceRect, s3re::game::framework::CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
+std::uint32_t DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, s3re::game::framework::CSurface* destination);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::COverlaySurface* COverlaySurface::Construct() {
-    return s3re::game::DirectX_COverlaySurface_Construct(this, nullptr);
+    return s3re::game::DirectX_COverlaySurface_Construct(this);
 }
 __forceinline void COverlaySurface::Create(std::uint32_t width, std::uint32_t height) {
-    return s3re::game::DirectX_COverlaySurface_Create(this, nullptr, width, height);
+    return s3re::game::DirectX_COverlaySurface_Create(this, width, height);
 }
 __forceinline std::uint32_t COverlaySurface::DDUpdateOverlay(void* sourceRect, s3re::game::framework::CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx) {
-    return s3re::game::DirectX_COverlaySurface_DDUpdateOverlay(this, nullptr, sourceRect, destination, destinationRect, flags, fx);
+    return s3re::game::DirectX_COverlaySurface_DDUpdateOverlay(this, sourceRect, destination, destinationRect, flags, fx);
 }
 __forceinline std::uint32_t COverlaySurface::Hide(s3re::game::framework::CSurface* destination) {
-    return s3re::game::DirectX_COverlaySurface_Hide(this, nullptr, destination);
+    return s3re::game::DirectX_COverlaySurface_Hide(this, destination);
 }
 
 }  // namespace s3re::game::framework

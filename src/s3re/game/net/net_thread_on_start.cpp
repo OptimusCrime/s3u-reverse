@@ -67,12 +67,12 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
+void CNetThreadBase_OnStart(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);  // game/net/net_small.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);  // game/net/net_small.cpp
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -103,7 +103,7 @@ void FindPlayers(NetThread* thread) {
     thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
     const framework::CPlayer* reported;
-    if ((CNetSession_IsTimeServer(thread->session, nullptr) & 0xff) != 0) {
+    if ((CNetSession_IsTimeServer(thread->session) & 0xff) != 0) {
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetTimeServer);
         }
@@ -142,7 +142,7 @@ void AddWaitable(net::NetThread* view, void* value) {
     watcom::IsvSList* const waitables = view->waits.get();
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
-        Net_LinkInit(link, nullptr, &value);
+        Net_LinkInit(link, &value);
     }
     framework::AppendLink(waitables, link);
 }
@@ -186,7 +186,7 @@ void net::NetThread::OnStart() {
     }
     OpenEventFile(this);
     silence_timeout = SilenceTimeout();
-    CNetThreadBase_OnStart(this, nullptr);
+    CNetThreadBase_OnStart(this);
     if (debug_log != 0) {
         GameDebugLog(texts::kNetPlayerCount, ids.length);
     }

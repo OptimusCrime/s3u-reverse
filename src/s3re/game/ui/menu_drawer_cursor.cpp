@@ -49,15 +49,15 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-std::uint32_t GetMemberDword90(const GameConfig* self, void*);
+std::uint32_t GetMemberDword90(const GameConfig* self);
 // graphics/gfx_images.cpp
-s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);
+s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out);
 
 namespace {
 
@@ -119,14 +119,14 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 }  // namespace
 
 // Purpose: The surface the menus are drawn into.
-framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self, void*) {
+framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) {
     return self->back;
 }
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's
 // surface, or posted to the window as a Windows cursor.
-std::uint32_t MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std::int32_t cursor) {
+std::uint32_t MenuDrawer_SetCursor(CDrawer* self, std::int32_t cursor) {
     std::uint32_t result = 0;
     if (self->mouse_surface == nullptr) {
         result = PostWindowsCursor(self, cursor);

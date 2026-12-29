@@ -74,7 +74,7 @@ void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
+void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, ui::CScreenElement* sender);
 
 S3RE_FUNCTION(0x00445f90, CLobbyDialog_OnMoveSelectionButton);
 
@@ -82,7 +82,7 @@ S3RE_FUNCTION(0x00445f90, CLobbyDialog_OnMoveSelectionButton);
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, ui::CScreenElement* sender) {
     const std::uint32_t mask = sender == self->previous_button.Element() ? 1u
                          : sender == self->next_button.Element()   ? 2u
                          : sender == self->last_button.Element()   ? 4u

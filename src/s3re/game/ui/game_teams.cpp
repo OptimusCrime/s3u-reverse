@@ -67,7 +67,7 @@ std::uint32_t WithLowByte(std::uint32_t upper, bool value) {
 
 // Purpose: Default constructor of a team of the game setup (no id yet,
 // empty player lists).
-Team* CTeam_Construct(Team* self, void*) {
+Team* CTeam_Construct(Team* self) {
     self->id = kNoId;
     ConstructMembers(self);
     return self;
@@ -75,7 +75,7 @@ Team* CTeam_Construct(Team* self, void*) {
 
 // Purpose: Constructor of a team with the given id (the game settings
 // create one per team when a game is set up or loaded).
-Team* CTeam_ConstructId(Team* self, void*, std::int32_t id) {
+Team* CTeam_ConstructId(Team* self, std::int32_t id) {
     self->id = id;
     ConstructMembers(self);
     return self;
@@ -83,25 +83,25 @@ Team* CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 
 // Purpose: Destructor of a team: destroys its player setups and frees both
 // lists.
-void CTeam_Destroy(Team* self, void*) {
+void CTeam_Destroy(Team* self) {
     watcom::DestroyInPlace(self->players.get());
     watcom::DestroyInPlace(self->player_ids.get());
 }
 
 // Purpose: Orders teams by id (the sorted vector of teams).
-std::uint32_t CTeam_Less(const Team* self, void*, const Team* other) {
+std::uint32_t CTeam_Less(const Team* self, const Team* other) {
     return WithLowByte(static_cast<std::uint32_t>(self->id), self->id < other->id);
 }
 
 // Purpose: Equality of two player setups (by their +0x10 value), for the
 // vector of player setups' searches.
-std::uint32_t DirkPlayer_Equal(const DirkPlayer* self, void*, const DirkPlayer* other) {
+std::uint32_t DirkPlayer_Equal(const DirkPlayer* self, const DirkPlayer* other) {
     return WithLowByte(self->value10, self->value10 == other->value10);
 }
 
 // Purpose: Gives a copy of a team's list of player ids (probably; the
 // game launch dialog and the settings read it).
-watcom::WCValSortedVector<int>* CTeam_PlayerIds(const Team* self, void*,
+watcom::WCValSortedVector<int>* CTeam_PlayerIds(const Team* self,
                                                           watcom::WCValSortedVector<int>* result) {
     return ::new (static_cast<void*>(result)) watcom::WCValSortedVector<int>(*self->player_ids);
 }

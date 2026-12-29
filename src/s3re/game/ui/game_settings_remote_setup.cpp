@@ -109,25 +109,25 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
 // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_file.cpp
-void CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+void CMapFile_AddChunk(game::fileformats::CMapFile* self, std::uint32_t type,
                                            std::uint32_t subIndex, const game::fileformats::ChunkHeader* data);
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
 
 namespace {
 
@@ -283,7 +283,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     if (info.slot_count >= kMaxStartPositions) {
         info.slot_count = kMaxStartPositions;
     }
-    CMapFile_AddChunk(self->map_file, nullptr, kChunkMapInfo, 0, &info);
+    CMapFile_AddChunk(self->map_file, kChunkMapInfo, 0, &info);
     fileformats::RandomMapChunk chunk{};
     chunk.key = kChunkRandomMap;
     chunk.size = sizeof(fileformats::RandomMapChunk);
@@ -291,7 +291,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;
     chunk.seed = seed;
-    CMapFile_AddChunk(self->map_file, nullptr, kChunkRandomMap, 0, &chunk);
+    CMapFile_AddChunk(self->map_file, kChunkRandomMap, 0, &chunk);
 }
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
@@ -337,7 +337,7 @@ bool IsRandomMapName(GameSettings* self) {
 }  // namespace
 
 std::uint8_t GameSettings_RemoteSetup(
-    GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+    GameSettings* self, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
@@ -349,7 +349,7 @@ S3RE_FUNCTION(0x004322e0, GameSettings_RemoteSetup);
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
 std::uint8_t GameSettings_RemoteSetup(
-    GameSettings* self, void*, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+    GameSettings* self, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
@@ -416,7 +416,7 @@ std::uint8_t GameSettings_RemoteSetup(
                 framework::UndoOnUnwind(                                // state 20
                     [&] {
                         PlayerVector_InsertAt(
-                            self->player_setups.get(), nullptr,
+                            self->player_setups.get(),
                             static_cast<std::int32_t>(self->player_setups->length), constructed);
                     },
                     [&] { setup.Destruct(); });

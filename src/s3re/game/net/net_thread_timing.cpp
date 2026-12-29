@@ -61,14 +61,14 @@ std::int32_t Truncate(double value) {
 
 }  // namespace
 
-void CNetThread_SetTimesFromPing(NetThread* self, void* edx);
+void CNetThread_SetTimesFromPing(NetThread* self);
 
 S3RE_FUNCTION(0x0046f100, CNetThread_SetTimesFromPing);
 
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer
 // transfers).
-void CNetThread_SetTimesFromPing(NetThread* self, void*) {
+void CNetThread_SetTimesFromPing(NetThread* self) {
     const std::uint32_t ping = self->ping;
     const double p = static_cast<double>(ping);
     self->ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);

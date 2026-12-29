@@ -64,7 +64,7 @@ namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -88,7 +88,7 @@ const int* At(watcom::WCValSortedVector<int>& vector, std::uint32_t i) {
 
 }  // namespace
 
-void CNetThread_ReportSilentPlayers(net::NetThread* self, void* edx);
+void CNetThread_ReportSilentPlayers(net::NetThread* self);
 
 S3RE_FUNCTION(0x0046de70, CNetThread_ReportSilentPlayers);
 
@@ -97,7 +97,7 @@ S3RE_FUNCTION(0x0046de70, CNetThread_ReportSilentPlayers);
 // our packets unacknowledged by them, for longer than the timeout. Probably
 // what shows the "waiting for player" state; repeated at most once per
 // timeout per player.
-void CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
+void CNetThread_ReportSilentPlayers(net::NetThread* self) {
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
     watcom::WCValSortedVector<int> players;
     if (self->is_host == 0 || self->ttp_refused != 0) {
@@ -136,7 +136,7 @@ void CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
         const std::uint32_t elapsed = now - self->player_times[silent];
         std::memcpy(message + 4, &elapsed, 4);
         S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-            self->from_net_queue, nullptr, message, kMessageDwords, 0);
+            self->from_net_queue, message, kMessageDwords, 0);
         self->player_misses[silent] = now;
     }
 }

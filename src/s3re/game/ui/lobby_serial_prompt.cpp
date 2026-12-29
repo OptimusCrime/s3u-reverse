@@ -62,7 +62,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -70,15 +70,15 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
-void GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
-void GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
+void GameConfig_SetSerial(GameConfig* self, const msvc6::String* serial);
+void GameConfig_SetLobbyLogin(GameConfig* self, std::uint32_t flag, const msvc6::String* a,
                               const msvc6::String* b, std::uint32_t c);
 // framework/game_config_serial.cpp
-std::uint32_t GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
+std::uint32_t GameConfig_IsValidSerial(GameConfig* self, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, const msvc6::String* a, msvc6::String* b,
                                              std::uint32_t c);
 // ui/ui_group_children.cpp
 
@@ -172,7 +172,7 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
 // Purpose: Returns the CD-key serial for logging on to the lobby: the
 // stored one, or one the player is asked for (an invalid entry is refused
 // and asked again; cancelling closes the dialog and leaves it empty).
-String* Lobby_AskSerial(CLogonDialog* self, void*, String* result) {
+String* Lobby_AskSerial(CLogonDialog* self, String* result) {
     String serial;
     Empty(&serial);
     {
@@ -214,7 +214,7 @@ void CopyEmptyText(String* out) {
 
 // Purpose: Probably closes the lobby log-on dialog and forgets the stored
 // lobby login (name and password set to empty).
-void Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close) {
+void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
     if (static_cast<std::uint8_t>(close) == 0) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
@@ -227,7 +227,7 @@ void Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close) {
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
-    msvc6::String_Tidy(&second, nullptr, 1u);
+    msvc6::String_Tidy(&second, 1u);
 }
 
 S3RE_FUNCTION(0x00439540, Lobby_AskSerial);

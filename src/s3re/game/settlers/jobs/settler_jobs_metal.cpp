@@ -541,7 +541,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
 
 // Purpose: The empty function jobs 0x186..0x18f call with the world and the
 // settler: NoOp_ret4 (0x582530) under this type.
-void CGameData_EmptyJob(const CGameData* /*world*/, void* /*edx*/, std::uint32_t /*settler*/) {}
+void CGameData_EmptyJob(const CGameData* /*world*/, std::uint32_t /*settler*/) {}
 
 }  // namespace
 
@@ -621,7 +621,7 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job397:
     case Job::Job398:
     case Job::Job399:
-        CGameData_EmptyJob(ctx.world, nullptr, ctx.number);
+        CGameData_EmptyJob(ctx.world, ctx.number);
         return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);

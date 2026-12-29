@@ -38,7 +38,7 @@ using game::net::CRequestType;
 
 // Purpose: Destructors of the network thread's vectors of ids and request
 // types: free the element block.
-std::uint32_t VectorDestructor_4721c0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4721c0(VectorBase* self) {
     return DestroyVectorOf<WCPtrSortedVector<CExecuteType>>(self);
 }
 

@@ -44,13 +44,13 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/lobby_manager_members.cpp
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -58,7 +58,7 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-std::int32_t String_CompareText(const String* self, void*, const char* s);
+std::int32_t String_CompareText(const String* self, const char* s);
 // msvc6/string_search.cpp
 std::uint8_t String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
@@ -67,12 +67,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -92,13 +92,13 @@ void Destroy(String* s) { s->Destroy(); }
 // erase throws (the _Tidy runs in the outer state).
 void DestroyInline(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             s->TidyFree();
         }
     } S3RE_END;
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // `body` while s is live (unwinding: ~string), then s destroyed inline.
@@ -172,12 +172,12 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
     self->chat_edit.GetText(&text);
     LiveThenInline(&text, [&] {
         String head;
-        msvc6::String_FromSubstr(&head, nullptr, &text, 0, kWhisperLength, allocator);
+        msvc6::String_FromSubstr(&head, &text, 0, kWhisperLength, allocator);
         LiveThenInline(&head, [&] {
             String upper;
-            game::ui::Lobby_ToUpperCopy(&head, nullptr, &upper);
+            game::ui::Lobby_ToUpperCopy(&head, &upper);
             LiveThenInline(&upper, [&] {
-                equal = static_cast<std::uint32_t>(msvc6::String_CompareText(&upper, nullptr, texts::kWhisperCommandSpace.c_str())) == 0;
+                equal = static_cast<std::uint32_t>(msvc6::String_CompareText(&upper, texts::kWhisperCommandSpace.c_str())) == 0;
             });
         });
     });
@@ -193,13 +193,13 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
         String head;
         if (length == kWLength) {
             const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-            msvc6::String_FromSubstr(&head, nullptr, &text, 0, length, &allocator);
+            msvc6::String_FromSubstr(&head, &text, 0, length, &allocator);
         } else {
-            msvc6::String_FromSubstrDefault(&head, nullptr, &text, 0, length);
+            msvc6::String_FromSubstrDefault(&head, &text, 0, length);
         }
         LiveThenDestroy(&head, [&] {
             String upper;
-            game::ui::Lobby_ToUpperCopy(&head, nullptr, &upper);
+            game::ui::Lobby_ToUpperCopy(&head, &upper);
             LiveThenDestroy(&upper, [&] {
                 equal = static_cast<std::uint8_t>(
                     msvc6::String_EqualsText(&upper, prefix));
@@ -211,7 +211,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
+std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, std::uintptr_t a,
                                             std::uint32_t index);
 
 S3RE_FUNCTION(0x004440d0, CLobbyDialog_OnChatPlayerCell);
@@ -219,7 +219,7 @@ S3RE_FUNCTION(0x004440d0, CLobbyDialog_OnChatPlayerCell);
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uintptr_t a,
+std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, std::uintptr_t a,
                                             std::uint32_t index) {
     if (index == kNone) {
         return index;

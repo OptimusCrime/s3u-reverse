@@ -45,7 +45,7 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result,
+s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, s3re::game::lobby::Player* result,
                                                                          const s3re::game::lobby::SocketAddress* id);
 
 namespace {
@@ -72,7 +72,7 @@ S3RE_FUNCTION(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner);
 
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* /*edx*/,
+s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self,
                                                                          s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id) {
     auto* const session = self;
     auto* const chats = &session->privateChats;

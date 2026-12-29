@@ -20,7 +20,7 @@
 
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);  // 0x450ae0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct GroupRecord;
@@ -48,7 +48,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     BuildString(c, &second, empty, how.second);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
-    const std::uint32_t id = readId(message, nullptr);
+    const std::uint32_t id = readId(message);
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(&LobbyClient_CGroup_Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);

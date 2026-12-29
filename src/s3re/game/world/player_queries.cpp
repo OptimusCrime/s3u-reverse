@@ -55,7 +55,7 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 // Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
 // player's slot and their in-game number.
-std::uint32_t CGameData_FindPlayerByField0C(CGameData* world, void*,
+std::uint32_t CGameData_FindPlayerByField0C(CGameData* world,
                                             std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
@@ -102,7 +102,7 @@ std::uint32_t SurveyWeight(std::uint32_t index) {
 
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
-void CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
+void CGameData_LogPlayerLandResources(CGameData* world, std::uint32_t player) {
     const Player& record = world->players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);

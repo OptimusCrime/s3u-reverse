@@ -59,10 +59,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyCli
 // Purpose: Starts the lobby screen for a player: remembers the player's name
 // and a config value, then enters the lobby state (or, offline, only marks
 // the state).
-s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
+s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
-    msvc6::String_AssignSubstr(&self->player_name, nullptr, playerName, 0,
+    msvc6::String_AssignSubstr(&self->player_name, playerName, 0,
                                g_stringNpos.get());
     self->language = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
@@ -72,14 +72,14 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
     text.allocator = 0;  // the original's is an uninitialized frame byte (see the header)
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
     msvc6::ObjectBytes<lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();
     self->ChangeState(start::kStateLobby, made, &text);
     group->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
-    msvc6::String_Split(&text, nullptr);
+    msvc6::String_Split(&text);
     std::uint32_t count = g_stringNpos.get();
     if (text.len < count) {
         count = text.len;
@@ -87,12 +87,12 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const
     if (count != 0) {
         msvc6::Crt_memmove(text.ptr, text.ptr + count, text.len - count);
         const std::uint32_t rest = text.len - count;
-        if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+        if (msvc6::String_Grow(&text, rest, 0)) {
             text.len = rest;
             text.ptr[rest] = 0;
         }
     }
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&text, 1);
     return self;
 }
 

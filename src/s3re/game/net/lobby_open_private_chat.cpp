@@ -56,14 +56,14 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void*);  // 0x455170
+void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);  // 0x455170
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct GroupRecord;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
+s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -76,15 +76,15 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*);             // game/net/lobby_socket_address.cpp
+s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);             // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);      // game/framework/win32_locks.cpp
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
                                          const s3re::game::lobby::PrivateChat* value);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
@@ -174,7 +174,7 @@ void SendOpenMessage(Cleanups& c, OpenPrivateChatFrame* frame, LobbySession* ses
     const lobby::GroupRecord* const madeInfo = info->ConstructInfo();
     c.Push(&DestroyStringMember14_455170, info);
     framework::CLMGeneric* const made = Lobby_CLMAddGroupToGroup_Construct(
-        message, nullptr, group->GetId(), 0, third, second, first, a3, kMessageNoTarget, madeInfo);
+        message, group->GetId(), 0, third, second, first, a3, kMessageNoTarget, madeInfo);
     c.Push(MessageUnwind(), message);
     session->connection->SendProtocolMessage(peer, made, 0);
     c.Pop();
@@ -200,7 +200,7 @@ static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
-std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, void*, const lobby::Group* group,
+std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, const lobby::Group* group,
                                                         const Player* partner, std::uint32_t a3) {
     RunInFrame(&OpenPrivateChatBody, self, OpenPrivateChatArgs{group, partner, a3});
     return 0;  // (left over in the original, no caller reads it)
@@ -233,7 +233,7 @@ void OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const 
                 chat->ConstructFrom(group, local, peer, kChatOpened);
             c.Push(&LobbyClient_CPrivateChat_Destroy, chat);
             auto* const chats = &session->privateChats;
-            watcom::PrivateChatVector_InsertAt(chats, nullptr, chats->length, made);
+            watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
             c.Pop();
             chat->Destroy();
             c.Pop();

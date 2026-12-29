@@ -273,11 +273,11 @@ void PullNeighbour(CGameData* world, std::int32_t i, std::int32_t j, std::int32_
 
 }  // namespace
 
-std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x, std::uint32_t y,
                                           std::uint32_t type, std::uint32_t player, std::uint32_t mode);
-std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x, std::uint32_t y,
                                           std::uint32_t type, std::uint32_t player, std::uint32_t height);
-std::uint32_t CGameData_AddBuildingSite(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_AddBuildingSite(CGameData* world, std::uint32_t x, std::uint32_t y,
                                         std::uint32_t player, std::uint32_t type);
 
 S3RE_FUNCTION(0x004d99e0, CGameData_CheckBuildingSite);
@@ -289,7 +289,7 @@ S3RE_FUNCTION(0x004dd280, CGameData_AddBuildingSite);
 // are evened out; returns how much earth that moves (0 if impossible).
 // Used for the placement preview and when a building site is placed.
 // CGameData::PlanSiteLevelling (0x4da440).
-std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, void* /*edx*/, std::uint32_t x,
+std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x,
                                           std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                           std::uint32_t height) {
     std::memset(&StateCell(world, 0, 0), kCellFree, kGrid * kGrid);
@@ -380,7 +380,7 @@ std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, void* /*edx*/, std::
 // buildup 1) at (x, y) for a player, with its two empty material piles
 // next to the door. Returns the building number, 0 if all are in use.
 // CGameData::AddBuildingSite (0x4dd280).
-std::uint32_t CGameData_AddBuildingSite(CGameData* world, void* /*edx*/, std::uint32_t x,
+std::uint32_t CGameData_AddBuildingSite(CGameData* world, std::uint32_t x,
                                         std::uint32_t y, std::uint32_t player, std::uint32_t type) {
     std::uint32_t building = 1;
     while (world->buildings[building].owner != kNobody && building != kBuildingLimit) {
@@ -463,9 +463,9 @@ std::uint32_t CGameData_AddBuildingSite(CGameData* world, void* /*edx*/, std::ui
 
     // Empty construction piles left and right of the door.
     b.piles[0] = static_cast<std::uint16_t>(
-        CGameData_CreatePile(world, nullptr, doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
+        CGameData_CreatePile(world, doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
     b.piles[1] = static_cast<std::uint16_t>(
-        CGameData_CreatePile(world, nullptr, doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
+        CGameData_CreatePile(world, doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
 
     // Work centre: words +0x0e (x) and +0x14 (y) of a construction site.
     if (IsType(type, {B::Storehouse})) {
@@ -569,7 +569,7 @@ struct Stake {
 // marks); with mode 1 it also places the construction site. Used by the
 // placement preview, the build command and the computer players.
 // CGameData::CheckBuildingSite (0x4d99e0).
-std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* /*edx*/, std::uint32_t x,
+std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x,
                                           std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                           std::uint32_t mode) {
     std::uint32_t owner = player;
@@ -618,7 +618,7 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* /*edx*/, std::
         const std::int32_t dy = static_cast<std::int32_t>(p[1]);
         const std::uint32_t tx = x + dx;
         const std::uint32_t ty = y + dy;
-        if (CGameData_IsOnMap(world, nullptr, tx, ty) == 0) {
+        if (CGameData_IsOnMap(world, tx, ty) == 0) {
             GameDebugLog(texts::kIllegalBuildingOffset, x, y, dx, dy);
         }
         if (!TileSuitsSite(TileAt(world, tx, ty), owner, area, group, false, false)) {
@@ -655,7 +655,7 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* /*edx*/, std::
     std::uint32_t earth = 1;  // mines are not levelled
     if (group != SiteGroup::kMine) {
         const std::uint32_t meanHeight = (tileCount / 2 + heightSum) / tileCount;
-        earth = CGameData_PlanSiteLevelling(world, nullptr, x, y, type, player, meanHeight);
+        earth = CGameData_PlanSiteLevelling(world, x, y, type, player, meanHeight);
         if (earth == 0) {
             return 0;
         }
@@ -674,11 +674,11 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* /*edx*/, std::
             return 0;
         }
     }
-    const std::uint32_t building = CGameData_AddBuildingSite(world, nullptr, x, y, player, type);
+    const std::uint32_t building = CGameData_AddBuildingSite(world, x, y, player, type);
     if (building == 0) {
         return 0;
     }
-    CGameData_QueuePendingEvent(world, nullptr, kEventSitePlaced, building, 0);
+    CGameData_QueuePendingEvent(world, kEventSitePlaced, building, 0);
 
     const std::uint32_t* const layout = Layout(PlayerRace(world, player), type);
     Building& b = world->buildings[building];
@@ -760,9 +760,9 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, void* /*edx*/, std::
     return EarthClass(earth);
 }
 
-std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, void* edx, std::uint32_t player,
+std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, std::uint32_t player,
                                                     std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, void* edx, std::uint32_t player,
+std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, std::uint32_t player,
                                             std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
 
 S3RE_FUNCTION(0x00508420, CGameData_IsFreeSmallTowerSite);
@@ -771,9 +771,9 @@ S3RE_FUNCTION(0x005081a0, CGameData_IsGoodStartPosition);
 // Purpose: Whether a player's castle could stand at (x, y) on land nobody
 // owns yet; used when the start positions are chosen (0x5074b0). It checks the small tower's footprint
 // (type 0xf), not the castle's. CGameData::IsFreeSmallTowerSite (0x508420).
-std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, void* /*edx*/, std::uint32_t player,
+std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, std::uint32_t player,
                                                     std::uint32_t x, std::uint32_t y) {
-    return CGameData_CheckBuildingSite(world, nullptr, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0
+    return CGameData_CheckBuildingSite(world, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0
                ? 1
                : 0;
 }
@@ -783,9 +783,9 @@ std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, void* /*edx*/, st
 // surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
 // CGameData::IsGoodStartPosition (0x5081a0).
-std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, void* /*edx*/, std::uint32_t player,
+std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, std::uint32_t player,
                                             std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
-    if (CGameData_CheckBuildingSite(world, nullptr, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
+    if (CGameData_CheckBuildingSite(world, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
         return 0;
     }
     // Land within the first 3000 offsets (about 31 tiles), resources within 9995.

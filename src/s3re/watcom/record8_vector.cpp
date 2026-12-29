@@ -62,14 +62,14 @@ void LengthChanged(VectorBase* self) {
 
 }  // namespace
 
-std::uint32_t Record8Vector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t Record8Vector_FixIndex(VectorBase* self, std::uint32_t index);
 
 S3RE_FUNCTION(0x004729a0, Record8Vector_FixIndex);
 
 // Purpose: Clamps an index into a vector of 8-byte records (the DirectPlay
 // player list, the net thread's sync list), making room for one record
 // when the vector is empty.
-std::uint32_t Record8Vector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
+std::uint32_t Record8Vector_FixIndex(VectorBase* self, std::uint32_t index) {
     const auto signedIndex = static_cast<std::int32_t>(index);
     const std::uint32_t length = self->length;
     const auto last = static_cast<std::int32_t>(length - 1);

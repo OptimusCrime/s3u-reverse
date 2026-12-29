@@ -47,7 +47,7 @@ constexpr std::int32_t kObjectivesMenu = 11;          // ui_selection_mode with 
 // Purpose: Puts the user interface state into its start state once the
 // world of a new or loaded game is ready (nothing selected, no groups, the
 // effect grid sized for the map).
-std::uint32_t CGameData_FinishInitialising(CGameData* world, void*) {
+std::uint32_t CGameData_FinishInitialising(CGameData* world) {
     g_unk7dfd40 = 0;
     world->refresh_ui = 1;
     world->draw_flag_2d280 = 1;

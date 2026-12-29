@@ -85,7 +85,7 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 // Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
 // levels by its distance from the shore (shallow along the coast, deep further out).
-void CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
+void CGameData_PrepareLoadedTerrain(CGameData* world) {
     for (std::uint32_t x = 0; x < world->map_size; ++x) {
         for (std::uint32_t y = 0; y < world->map_size; ++y) {
             // The original walks y in the outer loop; the writes are independent.
@@ -95,13 +95,13 @@ void CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
             }
         }
     }
-    CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, kTerrainShore, kShoreWaterMark);
-    CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, kShoreWaterMark, 1);
+    CGameData_ReplaceTerrainNextTo(world, kShallowWater, kTerrainShore, kShoreWaterMark);
+    CGameData_ReplaceTerrainNextTo(world, kShallowWater, kShoreWaterMark, 1);
     for (std::uint32_t band = 1; band < kDeepestBand; ++band) {
-        CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, band, band + 1);
+        CGameData_ReplaceTerrainNextTo(world, kShallowWater, band, band + 1);
     }
-    CGameData_ReplaceTerrainType(world, nullptr, kShallowWater, kDeepWater);
-    CGameData_ReplaceTerrainType(world, nullptr, kShoreWaterMark, kShallowWater);
+    CGameData_ReplaceTerrainType(world, kShallowWater, kDeepWater);
+    CGameData_ReplaceTerrainType(world, kShoreWaterMark, kShallowWater);
 }
 
 S3RE_FUNCTION(0x00519540, CGameData_PrepareLoadedTerrain);
@@ -720,7 +720,7 @@ void ApplyMissionFixUps(CGameData* world) {
 // the map's buildings, settlers and piles for the players that take part
 // (the start towns when the map has no buildings), its victory conditions,
 // the players' colours and the fix-ups of some campaign missions.
-void CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const std::uint32_t* slotToPlayer) {
+void CGameData_LoadMap(CGameData* world, CMapFile* file, const std::uint32_t* slotToPlayer) {
     // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
     // removed from it, then the regions and areas.
     if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {

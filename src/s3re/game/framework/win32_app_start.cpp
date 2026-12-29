@@ -106,17 +106,17 @@ template <typename Value>
 
 }  // namespace
 
-void Win32_CThread_OnStart(framework::CThread* self, void* edx);
-void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* edx);
-std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* edx);
-void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* edx);
-std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind,
+void Win32_CThread_OnStart(framework::CThread* self);
+void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self);
+std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self);
+void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self);
+std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* self, std::uint32_t kind,
                                              std::uintptr_t exception);
-std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* edx,
+std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
                                                  std::uint32_t message, std::uintptr_t wParam,
                                                  std::uintptr_t lParam);
-std::uint32_t Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
-std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
+std::uint32_t Win32_CThread_Equal(framework::CThread* self, const void* other);
+std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
 
 S3RE_FUNCTION(0x00610370, Win32_CThread_OnStart);
@@ -132,7 +132,7 @@ S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++
 // exception, so the thread's error handling sees them.
-void Win32_CThread_OnStart(framework::CThread* self, void* /*edx*/) {
+void Win32_CThread_OnStart(framework::CThread* self) {
     self->CThread::OnStart();
 }
 
@@ -143,9 +143,9 @@ void framework::CThread::OnStart() {
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the
 // thread is told that it runs.
-void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* /*edx*/) {
+void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self) {
     framework::CMessagedThread* const thread = framework::ObjectFromThread(self);
-    Win32_CThread_OnStart(thread, nullptr);
+    Win32_CThread_OnStart(thread);
     CreateMessageQueue();
     framework::CEvent* const started = thread->startedEvent;
     if (started == nullptr) {
@@ -155,32 +155,32 @@ void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMes
 }
 
 void framework::CMessagedThread::OnStart() {
-    Win32_CMessagedThread_OnStart(ThreadOverridePlace(this), nullptr);
+    Win32_CMessagedThread_OnStart(ThreadOverridePlace(this));
 }
 
 // Purpose: the body of a thread with a message queue: its message loop.
-std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* /*edx*/) {
+std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self) {
     return framework::ObjectFromThread(self)->Run();
 }
 
 std::uint32_t framework::CMessagedThread::Main() {
-    return Win32_CMessagedThread_Main(ThreadOverridePlace(this), nullptr);
+    return Win32_CMessagedThread_Main(ThreadOverridePlace(this));
 }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
-void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* /*edx*/) {
+void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self) {
     CreateMessageQueue();
     Win32_CThread_OnStart(
-        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), nullptr);
+        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)));
 }
 
-void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverridePlace(this), nullptr); }
+void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverridePlace(this)); }
 
 // Purpose: an exception that another thread caught and posted to the
 // application thread is thrown again here, so it reaches the application's
 // error report.
-std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, void* /*edx*/, std::uint32_t kind,
+std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, std::uint32_t kind,
                                              std::uintptr_t exception) {
     GameDebugLog(texts::kWindowedAppOnException);
     switch (kind) {
@@ -204,12 +204,12 @@ std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, 
 }
 
 std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
-    return Win32_CWindowedApp_OnException(this, nullptr, kind, exception);
+    return Win32_CWindowedApp_OnException(this, kind, exception);
 }
 
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
-std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* /*edx*/,
+std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
                                                  std::uint32_t message, std::uintptr_t wParam,
                                                  std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
@@ -220,11 +220,11 @@ std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<fr
 
 std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
-    return Win32_CWindowedApp_OnThreadMessage(QueueOverridePlace(this), nullptr, message, wParam, lParam);
+    return Win32_CWindowedApp_OnThreadMessage(QueueOverridePlace(this), message, wParam, lParam);
 }
 
 // Purpose: two thread objects are the same thread (the same thread id).
-std::uint32_t Win32_CThread_Equal(framework::CThread* self, void* /*edx*/, const void* other) {
+std::uint32_t Win32_CThread_Equal(framework::CThread* self, const void* other) {
     return self->threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
@@ -240,7 +240,7 @@ std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
 
 // Purpose: a checksum of the game's own code (probably a tamper check;
 // CConsoleThread::OnStart keeps it).
-std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/) {
+std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self) {
     return Win32_ChecksumModuleCode(self->instance);
 }
 

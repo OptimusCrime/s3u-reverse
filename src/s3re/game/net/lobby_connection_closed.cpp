@@ -70,15 +70,15 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void*,
+s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self,
                                               const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
+SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
                                             const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -86,7 +86,7 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
+void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
 
 namespace {
@@ -139,7 +139,7 @@ bool AppendInline(Frame& f, lobby::StatusMessageQueue* list, const lobby::Status
         return false;
     }
     f.stage = linkStage;
-    watcom::StatusLink_Construct(mem, nullptr, message);
+    watcom::StatusLink_Construct(mem, message);
     f.stage = kPlayer;
     auto* const link = static_cast<watcom::SLink*>(block);
     list->Insert(link);
@@ -154,9 +154,9 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     lobby::StatusMessageQueue* const list = session->statusList.get();
     if (reason != 0) {
         const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-            &f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
+            &f.status, kServerCategory, reason == 1 ? 2 : 5, 0);
         watcom::SLink* const link =
-            watcom::StatusList_NewLink(list, nullptr, message);
+            watcom::StatusList_NewLink(list, message);
         if (link != nullptr) {
             list->Insert(link);
             list->last = link;
@@ -165,7 +165,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
         }
     } else {
         const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-            &f.status, nullptr, kServerCategory, 7, 0);
+            &f.status, kServerCategory, 7, 0);
         AppendInline(f, list, message, kLinkServer);
     }
     session->connectionLost = 1;
@@ -198,7 +198,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
     f.player->Assign(partner);
     f.stage = kPlayer;
     f.partner->Destroy();
-    if (static_cast<std::uint8_t>(LobbyClient_CPlayer_IsValid(f.player.get(), nullptr)) == 0) {
+    if (static_cast<std::uint8_t>(LobbyClient_CPlayer_IsValid(f.player.get())) == 0) {
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
@@ -211,7 +211,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
     }
     lobby::StatusMessageQueue* const list = session->statusList.get();
     const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-        &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
+        &f.status, kChatCategory, reason == 0 ? 0 : 2,
         f.player->GetId());
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
     f.chat->ConstructWithId(f.player->GetId());
@@ -287,7 +287,7 @@ S3RE_FUNCTION(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed);
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
-void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
+void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self,
                                                                       s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal,
                                                                       std::uint32_t reason) {
     auto* const session =

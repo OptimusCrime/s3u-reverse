@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CProgressBar* CProgressBar_Construct(s3re::game::ui::CProgressBar* self, void* edx, const s3re::PixelRect* rect, std::uint32_t mostDerived);
-void CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void* edx);
-std::uint32_t CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t maximum, std::uint32_t value);
+s3re::game::ui::CProgressBar* CProgressBar_Construct(s3re::game::ui::CProgressBar* self, const s3re::PixelRect* rect, std::uint32_t mostDerived);
+void CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self);
+std::uint32_t CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, std::uint32_t maximum, std::uint32_t value);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CProgressBar* CProgressBar::Construct(const s3re::PixelRect* rect, std::uint32_t mostDerived) {
-    return s3re::game::CProgressBar_Construct(this, nullptr, rect, mostDerived);
+    return s3re::game::CProgressBar_Construct(this, rect, mostDerived);
 }
 __forceinline void CProgressBar::Destroy() {
-    return s3re::game::CProgressBar_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CProgressBar_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CProgressBar::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CProgressBar_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
+    return s3re::game::CProgressBar_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
 }
 __forceinline void CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
-    return s3re::game::CProgressBar_SetProgress(this, nullptr, maximum, value);
+    return s3re::game::CProgressBar_SetProgress(this, maximum, value);
 }
 
 }  // namespace s3re::game::ui

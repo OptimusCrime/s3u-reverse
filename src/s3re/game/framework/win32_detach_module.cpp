@@ -94,12 +94,12 @@ void MakeLocation(String* location) {
     framework::MakeEmpty(location, allocator);
     String fromText;
     framework::MakeEmpty(&fromText, allocator);
-    msvc6::String_AssignChars(&fromText, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+    msvc6::String_AssignChars(&fromText, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(location, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_AssignSubstr(location, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.

@@ -48,22 +48,22 @@
 #include <utility>
 
 namespace s3re::game {
-void Hooked_CLogicThread_Step(CLogicThread* self, void* edx);  // game/logic/logic_thread.cpp (with the trace)
-void CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session, MessageQueue* toNetQueue,
+void Hooked_CLogicThread_Step(CLogicThread* self);  // game/logic/logic_thread.cpp (with the trace)
+void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
-menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, void*, MessageQueue* eventQueue,
+menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, MessageQueue* eventQueue,
                                               framework::CDirectDraw* a2, MenuSharedData* a3,
                                               std::uint32_t startInSetup, std::uint32_t menuState,
                                               std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
-void DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, void*, SecurityAttributes* security,
+void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                               std::uint32_t initial, std::uint32_t maximum,
                               const char* name);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
-void GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+void GameConfig_ReadSettings(GameConfig* self);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry
 
 namespace s3re::tooling {
@@ -91,8 +91,8 @@ T* NewInGameHeap(std::size_t bytes, Args&&... args) {
 }
 
 msvc6::String* GameString(msvc6::String* s, const std::string& text) {
-    msvc6::String_Tidy(s, nullptr, 0);
-    msvc6::String_AssignChars(s, nullptr, text.c_str(), static_cast<std::uint32_t>(text.size()));
+    msvc6::String_Tidy(s, 0);
+    msvc6::String_AssignChars(s, text.c_str(), static_cast<std::uint32_t>(text.size()));
     return s;
 }
 
@@ -105,7 +105,7 @@ std::string ProgramSetting(const char* name) {
 // As CConsoleThread::OnStart: the settings, the game folder (here the
 // current one, which the launcher sets to the game's).
 void ReadSettings() {
-    config_registry::GameConfig_ReadSettings(&g_config.get(), nullptr);
+    config_registry::GameConfig_ReadSettings(&g_config.get());
     g_config->bytes58[6] = 0;  // no CD music
     char folder[260] = {};
     WorkingFolder(sizeof(folder), folder);
@@ -161,7 +161,7 @@ bool ChooseGame(const char* commandLine) {
     auto* const menu =
         static_cast<menus::CDrawThread*>(msvc6::GameOperatorNew(sizeof(menus::CDrawThread)));
     auto* const events = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kConsoleQueueDwords);
-    MenusDrawThread_Construct(menu, nullptr, events, nullptr, nullptr, 0, kStartupMap, 1);
+    MenusDrawThread_Construct(menu, events, nullptr, nullptr, 0, kStartupMap, 1);
     const bool started = StartGameFromStartMap(menu);
     S3RE_LOG("simulate: new game (%s): %s", commandLine, started ? "set up" : "refused (the game's CD?)");
     return started;
@@ -183,12 +183,12 @@ int RunSimulation(void* instance, char* commandLine) {
     auto* const toNet = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kNetQueueDwords);
     auto* const fromNet = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kNetQueueDwords);
     auto* const lock = ::new (msvc6::GameOperatorNew(sizeof(framework::CSemaphore))) framework::CSemaphore;
-    Win32_CSemaphore_Create(lock, nullptr, nullptr, 1, 1, nullptr);
+    Win32_CSemaphore_Create(lock, nullptr, 1, 1, nullptr);
     g_graphicsDataLock = lock;
     DrawDataView* drawData = nullptr;
 
     auto* const echo = NewInGameHeap<net::BounceThread>(sizeof(net::BounceThread) + kBounceMessageBytes);
-    CNetThreadBase_SetConnections(echo, nullptr, nullptr, toNet, fromNet, 1);
+    CNetThreadBase_SetConnections(echo, nullptr, toNet, fromNet, 1);
 
     auto* const drawRequest = NewEvent(1);
     auto* const logic = NewInGameHeap<CLogicThread>(sizeof(CLogicThread));
@@ -199,13 +199,13 @@ int RunSimulation(void* instance, char* commandLine) {
     logic->OnStart();
     std::uint32_t drawnTick = g_gameTick;
     while (!ShutdownRequested()) {
-        Hooked_CLogicThread_Step(logic, nullptr);
+        Hooked_CLogicThread_Step(logic);
         if (toNet->count != 0) {
             echo->BounceThread::Step();
         }
         // The drawing side: the draw data is taken and the next asked for.
         if (drawData != nullptr) {
-            DrawData_Destroy(drawData, nullptr);
+            DrawData_Destroy(drawData);
             msvc6::GameOperatorDelete(drawData);
             drawData = nullptr;
         }

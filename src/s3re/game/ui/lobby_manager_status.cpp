@@ -154,14 +154,14 @@ void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, void* edx, StatusMessage* message);
+std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, StatusMessage* message);
 
 S3RE_FUNCTION(0x00452510, CLobbyManager_TakeStatusMessage);
 
 // Purpose: Takes the next status message of the lobby connection and
 // reacts to it: a failed group request (keep or leave that group), the
 // chat group closed (back to the zone) or the connection lost (offline).
-std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, void*, StatusMessage* message) {
+std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, StatusMessage* message) {
     const Dword taken = self->client->TakeStatusMessage(message) & 0xff;
     if (taken == 0) {
         return taken;

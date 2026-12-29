@@ -72,7 +72,7 @@ constexpr std::uint32_t kCounterMask = 0x1f;
 }  // namespace
 
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
-std::uint32_t CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler) {
+std::uint32_t CGameData_SettlerStartHealth(CGameData* world, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
     const std::uint32_t type = Value(record.art);
     // The upper half of EAX: what the original's register held before the word load.
@@ -90,7 +90,7 @@ std::uint32_t CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_
 
 // Purpose: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record,
 // fills in its starting values and puts it on the map.
-std::uint32_t CGameData_CreateSettler(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::uint32_t y,
                                       std::uint32_t type, std::uint32_t player) {
     std::uint32_t settler = 1;
     while (world->settlers[settler].owner != kFreeSettler) {
@@ -111,11 +111,11 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, void*, std::uint32_t x, 
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
     record.art = Truncated<SettlerType>(type);
-    record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, nullptr, settler));
+    record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, settler));
     record.owner = static_cast<std::uint8_t>(player);
     record.job = SettlerJob::New;
-    record.direction = CGameData_RandomBelow6(world, nullptr);
-    record.counter = static_cast<std::uint16_t>(CGameData_Random(world, nullptr) & kCounterMask);
+    record.direction = CGameData_RandomBelow6(world);
+    record.counter = static_cast<std::uint16_t>(CGameData_Random(world) & kCounterMask);
     record.next = 0;
     record.prev = 0;
     // Bytes +0x15..+0x1a, in this order.
@@ -137,7 +137,7 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, void*, std::uint32_t x, 
 
 // Purpose: Clears what a settler is doing (its job, its counter and the building it belongs to), probably
 // when it becomes idle.
-void CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_ClearSettlerJob(CGameData* world, std::uint32_t settler) {
     Settler& record = world->settlers[settler];
     record.job = SettlerJob::New;
     record.counter = 0;
@@ -146,7 +146,7 @@ void CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler) {
 
 // Purpose: Gives a settler back the animation and counter it saved earlier (probably after an
 // interruption).
-void CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_RestoreSettlerAnimation(CGameData* world, std::uint32_t settler) {
     Settler& record = world->settlers[settler];
     record.animation = record.saved_animation;
     record.counter = record.saved_counter;
@@ -163,7 +163,7 @@ S3RE_FUNCTION(0x0050e380, CGameData_RestoreSettlerAnimation);
 
 // Purpose: Whether a settler's job is one of two (Nothing 1 or UnitIdle 55, 0x37) that are probably
 // "standing around" states, which the settler update and the path finder treat specially.
-std::uint32_t CGameData_IsSettlerJob01Or37(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_IsSettlerJob01Or37(CGameData*, std::uint32_t job) {
     // Full 32-bit compares; AL holds the result, the rest of EAX is the argument's.
     const bool idle = job == Value(SettlerJob::Nothing) || job == Value(SettlerJob::UnitIdle);
     return (job & 0xffffff00u) | (idle ? 1u : 0u);
@@ -171,7 +171,7 @@ std::uint32_t CGameData_IsSettlerJob01Or37(CGameData*, void*, std::uint32_t job)
 
 // Purpose: The job that follows job Nothing (StepAside) or UnitIdle (UnitWalk), probably when the settler
 // has to make room; 0 for other jobs.
-std::uint32_t CGameData_JobAfter01Or37(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_JobAfter01Or37(CGameData*, std::uint32_t job) {
     if (job == Value(SettlerJob::Nothing)) {
         return Value(SettlerJob::StepAside);
     }

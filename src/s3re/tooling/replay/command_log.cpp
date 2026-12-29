@@ -29,7 +29,7 @@ using game::MessageQueue;
 
 // Outside the anonymous namespace: game/logic/logic_step.cpp calls it
 //.
-void Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
+void Hooked_MessageQueue_Push(MessageQueue* self,
                               const void* dwords, int count, int signal);
 
 namespace {
@@ -43,8 +43,8 @@ namespace {
 
 S3RE_TOOLED_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
-void ForwardPush(MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal) {
-    game::MessageQueue_Push(self, edx, dwords, count, static_cast<std::uint32_t>(signal));
+void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, int signal) {
+    game::MessageQueue_Push(self, dwords, count, static_cast<std::uint32_t>(signal));
 }
 
 constexpr std::uint8_t kStepMessage = 0x20;
@@ -375,12 +375,12 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 
 }  // namespace
 
-void Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
+void Hooked_MessageQueue_Push(MessageQueue* self,
                               const void* data, int count, int signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     const void* const queue = g_logicQueue.load(std::memory_order_acquire);
     if (queue == nullptr || count <= 0 || self != queue) {
-        ForwardPush(self, edx, dwords, count, signal);
+        ForwardPush(self, dwords, count, signal);
         return;
     }
     std::vector<std::uint32_t> out;
@@ -396,7 +396,7 @@ void Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
         }
     }
     if (!out.empty()) {
-        ForwardPush(self, edx, out.data(), static_cast<int>(out.size()), signal);
+        ForwardPush(self, out.data(), static_cast<int>(out.size()), signal);
     }
 }
 

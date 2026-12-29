@@ -70,7 +70,7 @@ JobResult RunJob(SettlerContext& ctx) {
 // Purpose: Moves every settler on by one step of its current job: walking,
 // working in its building, carrying, building, fighting, sailing. This is
 // where almost everything the settlers do happens.
-std::uint32_t CGameData_UpdateSettlers(CGameData* world, void*) {
+std::uint32_t CGameData_UpdateSettlers(CGameData* world) {
     FrameSlots frame;
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         Settler& settler = SettlerAt(world, n);

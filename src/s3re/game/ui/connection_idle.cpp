@@ -93,7 +93,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/directx_drawer.cpp
-void* ReturnThis(void* self, void*);
+void* ReturnThis(void* self);
 // framework/directx_input.cpp
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/directx_play.cpp
@@ -104,10 +104,10 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo);
+void CListBox_AddItem(ui::CListBox* self, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -200,12 +200,12 @@ void Lock(CConnectionDialog* self, framework::CLock* lock) { lock->Lock(self->sh
 
 void Empty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
@@ -216,13 +216,13 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         state = 2;
         const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
-        msvc6::String_AssignSubstr(&f.message, nullptr, joined, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&f.message, joined, 0, msvc6::detail::Npos());
         state = 4;
         EraseAndFree(&f.cat);
         state = 5;
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
-        msvc6::String_Tidy(&f.err, nullptr, 1);
+        msvc6::String_Tidy(&f.err, 1);
         self->draw_thread->ShowMessageBox(&f.message, kButtonsOk);
     }
     // 0x47e3b1
@@ -289,7 +289,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
 // A listed session's DirectPlay description (through a folded getter of the
 // object itself).
 const framework::SessionDescription& Description(framework::CRunningSession& session) {
-    return static_cast<framework::CRunningSession*>(ReturnThis(&session, nullptr))->desc;
+    return static_cast<framework::CRunningSession*>(ReturnThis(&session))->desc;
 }
 const framework::SessionDescription& Description(CConnectionDialog* self, std::uint32_t k) {
     return Description(SessionAt(*self->sessions.Plain(), k));
@@ -302,11 +302,11 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     const std::uint8_t allocator = 0;
     f.tE8.FromText(texts::kSpace.c_str(), &allocator);
     state = 26;
-    msvc6::String_FromSubstr(&f.tD8, nullptr, &f.tE8, 0, kAll, &allocator);
+    msvc6::String_FromSubstr(&f.tD8, &f.tE8, 0, kAll, &allocator);
     state = 27;
-    msvc6::String_AssignSubstr(&f.err, nullptr, &f.tD8, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.tD8, nullptr, 1);
-    msvc6::String_Tidy(&f.tE8, nullptr, 1);
+    msvc6::String_AssignSubstr(&f.err, &f.tD8, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&f.tD8, 1);
+    msvc6::String_Tidy(&f.tE8, 1);
     state = 28;
     const auto* text = self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
     const String* joined = msvc6::String_ConcatChars2(&f.t98, &f.err, text);
@@ -317,7 +317,7 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 31;
     f.err.Erase(0, msvc6::detail::Npos());
     state = 9;
-    msvc6::String_Tidy(&f.err, nullptr, 1);
+    msvc6::String_Tidy(&f.err, 1);
 }
 
 // 0x47e83c: " (" + major + "." + minor + ")" appended.
@@ -329,11 +329,11 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     const std::uint8_t allocator = 0;
     f.t68.FromText(texts::kOpenParenthesis.c_str(), &allocator);
     state = 13;
-    msvc6::String_FromSubstr(&f.tF8, nullptr, &f.t68, 0, kAll, &allocator);
+    msvc6::String_FromSubstr(&f.tF8, &f.t68, 0, kAll, &allocator);
     state = 14;
-    msvc6::String_AssignSubstr(&f.cat, nullptr, &f.tF8, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.tF8, nullptr, 1);
-    msvc6::String_Tidy(&f.t68, nullptr, 1);
+    msvc6::String_AssignSubstr(&f.cat, &f.tF8, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&f.tF8, 1);
+    msvc6::String_Tidy(&f.t68, 1);
     state = 15;
     char major[36];
     char minor[36];
@@ -363,7 +363,7 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     state = 24;
     f.cat.Erase(0, msvc6::detail::Npos());
     state = 9;
-    msvc6::String_Tidy(&f.cat, nullptr, 1);
+    msvc6::String_Tidy(&f.cat, 1);
 }
 
 // 0x47e5f4: the session copy and the game list.
@@ -374,11 +374,11 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         f.flag = k;
         const String* const name = SessionAt(*self->sessions.Plain(), k).GetName(&f.t78);
         state = 10;
-        msvc6::String_AssignSubstr(&f.line, nullptr, name, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&f.line, name, 0, msvc6::detail::Npos());
         state = 11;
         f.t78.Erase(0, msvc6::detail::Npos());
         state = 9;
-        msvc6::String_Tidy(&f.t78, nullptr, 1);
+        msvc6::String_Tidy(&f.t78, 1);
         const std::uint32_t* build = g_buildInfo.get();
         if (Description(self, k).build[0] == build[0] && Description(self, k).build[1] == build[1]) {
             if ((Description(self, k).options & 1) != 0) {
@@ -406,18 +406,18 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 32;
     if (text != nullptr) {
         Empty(&f.cat);
-        msvc6::String_AssignChars(&f.cat, nullptr, text, msvc6::detail::Length(text));
+        msvc6::String_AssignChars(&f.cat, text, msvc6::detail::Length(text));
         state = 33;
         const std::uint8_t allocator = 0;
-        msvc6::String_FromSubstr(&f.t68, nullptr, &f.cat, 0, kAll, &allocator);
+        msvc6::String_FromSubstr(&f.t68, &f.cat, 0, kAll, &allocator);
         state = 34;
-        msvc6::String_AssignSubstr(f.argument, nullptr, &f.t68, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&f.t68, nullptr, 1);
-        msvc6::String_Tidy(&f.cat, nullptr, 1);
+        msvc6::String_AssignSubstr(f.argument, &f.t68, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&f.t68, 1);
+        msvc6::String_Tidy(&f.cat, 1);
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
-    CStaticText_SetText(self->status_text, nullptr,
+    CStaticText_SetText(self->status_text,
                         *f.argument);
 }
 
@@ -435,7 +435,7 @@ void ReleaseInline(const String& s) {
 
 }  // namespace
 
-std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uintptr_t unused);
+std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, std::uintptr_t unused);
 
 S3RE_FUNCTION(0x0047e270, CConnectionDialog_OnIdle);
 
@@ -443,7 +443,7 @@ S3RE_FUNCTION(0x0047e270, CConnectionDialog_OnIdle);
 // open: reports a DirectPlay error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
-std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uintptr_t) {
+std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, std::uintptr_t) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;

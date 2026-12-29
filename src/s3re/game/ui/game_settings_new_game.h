@@ -21,7 +21,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line);
 
 // thiscall, 13 stack arguments (ret 0x34); the arguments in
 // game_settings_new_game.cpp and re/game_setup.md.
-void GameSettings_NewGame(GameSettings* self, void* edx, std::uint32_t multiplayer, std::uint32_t option2a,
+void GameSettings_NewGame(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a,
                           std::uint32_t byClan, watcom::VectorBase* playersPerParty,
                           watcom::VectorBase* computersPerParty, fileformats::CMapFile* mapFile,
                           const msvc6::String* mapName, std::int32_t setupIndex,

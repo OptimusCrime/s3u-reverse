@@ -89,7 +89,7 @@ void EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, Eleme
     char* volatile element = ptr;
     S3RE_TRY {
         for (; built < count; built = built + 1) {
-            ctor(element, nullptr);
+            ctor(element);
             element = element + size;
         }
         done = true;
@@ -109,7 +109,7 @@ void EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, Element
     S3RE_TRY {
         while ((left = left - 1) >= 0) {
             element = element - size;
-            dtor(element, nullptr);
+            dtor(element);
         }
         done = true;
     } S3RE_FINALLY {
@@ -125,7 +125,7 @@ void EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, Ele
     S3RE_TRY_CATCH {
         while (--count >= 0) {
             ptr -= size;
-            dtor(ptr, nullptr);
+            dtor(ptr);
         }
     } S3RE_CATCH(UnwindFilter(S3RE_THROWN)) {
     } S3RE_CATCH_END

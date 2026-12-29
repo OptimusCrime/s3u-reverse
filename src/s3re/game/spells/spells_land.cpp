@@ -134,10 +134,10 @@ struct TerrainGrid {
 };
 
 // Defined below; the helpers above them call them through S3RE_CALL.
-U CGameData_IsTransformableTerrain(CGameData* world, void*, U kind, U terrain);
-U CGameData_NextTransformTerrain(CGameData* world, void*, const TerrainGrid* grid, U from, U to);
-U CGameData_CanTerrainsBorder(CGameData* world, void*, const TerrainGrid* grid, U a, U b);
-void CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy);
+U CGameData_IsTransformableTerrain(CGameData* world, U kind, U terrain);
+U CGameData_NextTransformTerrain(CGameData* world, const TerrainGrid* grid, U from, U to);
+U CGameData_CanTerrainsBorder(CGameData* world, const TerrainGrid* grid, U a, U b);
+void CGameData_SpreadTerrainTransform(CGameData* world, TerrainGrid* grid, U gx, U gy);
 
 namespace {
 static_assert(sizeof(TerrainGrid) == 0x2018);
@@ -263,7 +263,7 @@ std::int32_t GridOrigin(std::int32_t centre, std::int32_t half, std::int32_t lim
 
 // Purpose: Tells whether a land-changing spell (or the fire of a burning
 // tree) may change a tile of this terrain.
-U CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terrain) {
+U CGameData_IsTransformableTerrain(CGameData*, U kind, U terrain) {
     // 0x548a10, jump table 0x548b60 by kind.
     switch (kind) {
     case kKindSwamp:
@@ -291,7 +291,7 @@ U CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terrain) {
 // Purpose: The terrain a tile gets when the transform reaches it from a
 // tile of terrain `from`: each kind changes the land along a chain (e.g.
 // swamp: grass in the middle, then grass-swamp edges).
-U CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid* grid, U from, U) {
+U CGameData_NextTransformTerrain(CGameData*, const TerrainGrid* grid, U from, U) {
     // 0x548bb0, jump table 0x548d0c by kind. Each chain: start, then the
     // terrain after each element; 0 for anything else.
     struct Chain {
@@ -350,7 +350,7 @@ U CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid* grid, U f
 
 // Purpose: Tells whether a tile of terrain b may lie next to one of terrain
 // a, so that the transform needs no edge between them.
-U CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
+U CGameData_CanTerrainsBorder(CGameData*, const TerrainGrid*, U a, U b) {
     // 0x548d50.
     switch (a) {
     case kTerrainGrass:
@@ -378,7 +378,7 @@ U CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
 // kind's main terrain and the land around it changes outwards as far as it
 // can, with edge terrains in between; if it would reach land that may not
 // change, the whole spread is undone.
-void CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy) {
+void CGameData_SpreadTerrainTransform(CGameData* world, TerrainGrid* grid, U gx, U gy) {
     const std::size_t bytes = static_cast<U>(grid->side) * kGridStride;
     std::uint8_t marks[kGridStride * kGridStride];
     std::uint8_t savedTerrain[kGridStride * kGridStride];
@@ -443,7 +443,7 @@ void CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid
 
 // Purpose: Changes the terrain around a spot (a land spell, or the ground
 // around a burning tree): returns whether any tile changed.
-U CGameData_TransformTerrainAround(CGameData* world, void*, U kind, std::int32_t x, std::int32_t y) {
+U CGameData_TransformTerrainAround(CGameData* world, U kind, std::int32_t x, std::int32_t y) {
     TerrainGrid grid;
     grid.kind = kind;
     const std::int32_t side = g_spellGridSides[kind];
@@ -529,7 +529,7 @@ U CGameData_TransformTerrainAround(CGameData* world, void*, U kind, std::int32_t
 
 // Purpose: Spells 0..3: change the land around a spot (dry a swamp, melt
 // snow, turn land into desert, green a desert).
-void CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
+void CGameData_SpellTransformLand(CGameData* world, U player, std::int32_t x, std::int32_t y, U spell) {
     if (!HasMana(world, player, spell)) {
         return;
     }
@@ -540,7 +540,7 @@ void CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_
 }
 
 // Purpose: Spell 4: puts stones on free land around a spot.
-void CGameData_SpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellCreateStones(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::Spell4);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -636,7 +636,7 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
 
 // Purpose: Spell 30 ("TreeCurse"): plants young trees on free grass around a
 // spot, probably to block an enemy's building land.
-void CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellTreeCurse(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::TreeCurse);
     if (!HasMana(world, player, kSpell)) {
         return;

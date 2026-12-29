@@ -66,7 +66,7 @@ void Hooked_DebugLog(const char* format, ...) {
     va_end(arguments);
     S3RE_LOG("game: %s", text);
 }
-void EmptyDestructor(const void*, void*) {}
+void EmptyDestructor(const void*) {}
 void EmptyCleanup(const void*, const void*) {}
 S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
 }  // namespace s3re::game

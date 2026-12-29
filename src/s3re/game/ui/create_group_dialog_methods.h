@@ -10,35 +10,35 @@
 
 namespace s3re::game {
 
-void CCreateGroupDialog_OnConfirm(s3re::game::CCreateGroupDialog* self, void* edx, std::uintptr_t arg2);
-const s3re::game::gfx::GfxDword* CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGroupDialog* self, void* edx, std::uintptr_t arg2);
+void CCreateGroupDialog_OnConfirm(s3re::game::CCreateGroupDialog* self, std::uintptr_t arg1);
+const s3re::game::gfx::GfxDword* CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGroupDialog* self, std::uintptr_t arg1);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
-void CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void* edx);
-std::uint32_t CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, void* edx, s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
+s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(s3re::game::CCreateGroupDialog* self, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
+void CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self);
+std::uint32_t CCreateGroupDialog_GetTexts(s3re::game::CCreateGroupDialog* self, s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
 
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
 __forceinline s3re::game::CCreateGroupDialog* CCreateGroupDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
-    return s3re::game::ui::CCreateGroupDialog_Construct(this, nullptr, graphics, owner, mostDerived);
+    return s3re::game::ui::CCreateGroupDialog_Construct(this, graphics, owner, mostDerived);
 }
 __forceinline void CCreateGroupDialog::Destroy() {
-    return s3re::game::ui::CCreateGroupDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::ui::CCreateGroupDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CCreateGroupDialog::GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password) {
-    return s3re::game::ui::CCreateGroupDialog_GetTexts(this, nullptr, name, description, password);
+    return s3re::game::ui::CCreateGroupDialog_GetTexts(this, name, description, password);
 }
-__forceinline void CCreateGroupDialog::OnConfirm(std::uintptr_t arg2) {
-    return CCreateGroupDialog_OnConfirm(this, nullptr, arg2);
+__forceinline void CCreateGroupDialog::OnConfirm(std::uintptr_t arg1) {
+    return CCreateGroupDialog_OnConfirm(this, arg1);
 }
-__forceinline const s3re::game::gfx::GfxDword* CCreateGroupDialog::OnThirdButton(std::uintptr_t arg2) {
-    return CCreateGroupDialog_OnThirdButton(this, nullptr, arg2);
+__forceinline const s3re::game::gfx::GfxDword* CCreateGroupDialog::OnThirdButton(std::uintptr_t arg1) {
+    return CCreateGroupDialog_OnThirdButton(this, arg1);
 }
 
 }  // namespace s3re::game

@@ -81,7 +81,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 
 namespace {
 
@@ -160,7 +160,7 @@ bool IsEmptyText(const String* s) {
 
 }  // namespace
 
-std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uintptr_t sender,
+std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, std::uintptr_t sender,
                                             std::int32_t index);
 
 S3RE_FUNCTION(0x0047a860, CLoadGameDialog_OnEntryChosen);
@@ -168,13 +168,13 @@ S3RE_FUNCTION(0x0047a860, CLoadGameDialog_OnEntryChosen);
 // Purpose: Reacts to a double click (probably) in the load game list: asks
 // for the right CD, then starts the chosen campaign or loads the chosen
 // savegame, with a message box when the savegame can't be loaded.
-std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::uintptr_t,
+std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, std::uintptr_t,
                                             std::int32_t index) {
     Frame frame;
     volatile int state = -1;
     S3RE_TRY {
         frame.chosen.allocator = static_cast<std::uint8_t>(index);
-        msvc6::String_Tidy(&frame.chosen, nullptr, 0);
+        msvc6::String_Tidy(&frame.chosen, 0);
         state = 0;
         menus::CDrawThread* const drawThread = self->draw_thread;
         if (static_cast<std::uint8_t>(
@@ -194,11 +194,11 @@ std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::u
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
                         const auto* path = drawThread->PromptForCD(&frame.temp, cd, 1);
                         state = base;
-                        msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
+                        msvc6::String_AssignSubstr(&frame.chosen, path, 0, msvc6::detail::Npos());
                         state = base + 1;
-                        msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
+                        msvc6::String_Erase(&frame.temp, 0, msvc6::detail::Npos());
                         state = 0;
-                        msvc6::String_Tidy(&frame.temp, nullptr, 1);
+                        msvc6::String_Tidy(&frame.temp, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = watcom::IntVectorOf(&self->indices)->At(index);
                             self->Element()
@@ -212,9 +212,9 @@ std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::u
                 state = 7;
                 const bool haveCD = !IsEmptyText(path);
                 state = 8;
-                msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
+                msvc6::String_Erase(&frame.temp, 0, msvc6::detail::Npos());
                 state = 0;
-                msvc6::String_Tidy(&frame.temp, nullptr, 1);
+                msvc6::String_Tidy(&frame.temp, 1);
                 if (haveCD) {
                     const String* const name =
                         watcom::StringVectorOf(&self->names)->At(static_cast<std::uint32_t>(index));
@@ -225,12 +225,12 @@ std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::u
                     const std::uint32_t loaded =
                         g_gameSettings.get().LoadSaveGame(&frame.temp, 0);
                     state = 11;
-                    msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                    msvc6::String_Tidy(&frame.temp, nullptr, 1);
+                    msvc6::String_Erase(&frame.temp, 0, msvc6::detail::Npos());
+                    msvc6::String_Tidy(&frame.temp, 1);
                     state = 12;
-                    msvc6::String_Erase(&frame.a, nullptr, 0, msvc6::detail::Npos());
+                    msvc6::String_Erase(&frame.a, 0, msvc6::detail::Npos());
                     state = 0;
-                    msvc6::String_Tidy(&frame.a, nullptr, 1);
+                    msvc6::String_Tidy(&frame.a, 1);
                     if (loaded == 0) {
                         self->Element()
                             ->PostCommand(kGameLoaded, 0);
@@ -244,32 +244,32 @@ std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::u
                             self->graphics
                                 ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
                         frame.temp.allocator = static_cast<std::uint8_t>(index);
-                        msvc6::String_Tidy(&frame.temp, nullptr, 0);
+                        msvc6::String_Tidy(&frame.temp, 0);
                         state = base;
                         if (text != nullptr) {
                             const std::uint8_t indexByte = static_cast<std::uint8_t>(index);
-                            msvc6::String_FromText(textCopy, nullptr, text,
+                            msvc6::String_FromText(textCopy, text,
                                                    &indexByte);
                             state = base + 1;
                             const std::uint8_t frameByte = 0;  // the original's unwritten frame byte (see above)
-                            msvc6::String_FromSubstr(textCopy2, nullptr, textCopy, 0, kAll, &frameByte);
+                            msvc6::String_FromSubstr(textCopy2, textCopy, 0, kAll, &frameByte);
                             state = base + 2;
-                            msvc6::String_AssignSubstr(&frame.temp, nullptr, textCopy2, 0, msvc6::detail::Npos());
-                            msvc6::String_Tidy(textCopy2, nullptr, 1);
-                            msvc6::String_Tidy(textCopy, nullptr, 1);
+                            msvc6::String_AssignSubstr(&frame.temp, textCopy2, 0, msvc6::detail::Npos());
+                            msvc6::String_Tidy(textCopy2, 1);
+                            msvc6::String_Tidy(textCopy, 1);
                         }
                         state = base + 3;
                         drawThread->ShowMessageBox(&frame.temp, 1);
                         state = base + 4;
-                        msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                        msvc6::String_Tidy(&frame.temp, nullptr, 1);
+                        msvc6::String_Erase(&frame.temp, 0, msvc6::detail::Npos());
+                        msvc6::String_Tidy(&frame.temp, 1);
                     }
                 }
             }
         }
         state = 23;
-        msvc6::String_Erase(&frame.chosen, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.chosen, nullptr, 1);
+        msvc6::String_Erase(&frame.chosen, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&frame.chosen, 1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             UnwindFrame(frame, state);

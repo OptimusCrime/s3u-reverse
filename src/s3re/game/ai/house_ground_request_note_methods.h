@@ -10,30 +10,30 @@
 
 namespace s3re::game {
 
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* xArg, const void* yArg);
-void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, const void* xArg, const void* yArg);
+void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(s3re::game::ai::HouseGroundRequestNote* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
 
 __forceinline std::uint32_t HouseGroundRequestNote::CheckAndImproveSite() {
-    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(this, nullptr);
+    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(this);
 }
 __forceinline std::uint32_t HouseGroundRequestNote::CheckSite(const void* xArg, const void* yArg) {
-    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_CheckSite(this, nullptr, xArg, yArg);
+    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_CheckSite(this, xArg, yArg);
 }
 __forceinline void HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
-    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_Init(this, nullptr, buildingType, x, y, radius);
+    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_Init(this, buildingType, x, y, radius);
 }
 __forceinline std::uint32_t HouseGroundRequestNote::NextSpiralPosition() {
-    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(this, nullptr);
+    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(this);
 }
 __forceinline std::uint32_t HouseGroundRequestNote::PlaceBuilding() {
-    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(this, nullptr);
+    return s3re::game::HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(this);
 }
 
 }  // namespace s3re::game::ai

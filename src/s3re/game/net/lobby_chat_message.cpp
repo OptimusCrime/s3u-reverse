@@ -29,10 +29,10 @@ namespace s3re::game {
 using lobby::ChatMessage;
 using msvc6::String;
 
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
+lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c);
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);
 
 namespace {
 
@@ -43,7 +43,7 @@ void CopyText(String* to, const String* from, std::uint8_t allocator) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
-    msvc6::String_AssignSubstr(to, nullptr, from, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(to, from, 0, msvc6::detail::Npos());
 }
 
 void DestroyText(String* text) {
@@ -58,11 +58,10 @@ S3RE_FUNCTION(0x005dc350, LobbyClient_CChatMessage_Destroy);
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* /*edx*/, std::uint32_t unk04,
+lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c) {
-    msvc6::ConstructKeepingVtableWordOnThrow(
-        self, [&] { ::new (self) lobby::ChatMessage(unk04, unk08, text, unk1c); });
+    ::new (self) lobby::ChatMessage(unk04, unk08, text, unk1c);
     return self;
 }
 
@@ -91,7 +90,7 @@ lobby::ChatMessage::ChatMessage(std::uint8_t allocator) {
 }
 
 // Purpose: destroys a lobby chat message record.
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* /*edx*/) {
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self) {
     self->ChatMessage::~ChatMessage();
 }
 

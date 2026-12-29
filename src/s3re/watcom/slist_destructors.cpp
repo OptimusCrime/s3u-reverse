@@ -48,15 +48,14 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);
 
-namespace vt = game::vtables;
 
 namespace framework = game::framework;
 namespace lobby = game::lobby;
@@ -78,13 +77,13 @@ std::uint32_t DestroyValueList(IsvSList* self) {
 // the network thread's waitable lists, the draw thread's surface, palette
 // and thread lists and the lobby's status-message queues: destroy every
 // link, then the list base.
-std::uint32_t SListDestructor_427ea0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_427ea0(IsvSList* self) {
     return DestroyValueList<WCStack<ui::CScreenElement*>>(self);
 }
-std::uint32_t SListDestructor_427f10(IsvSList* self, void*) {
+std::uint32_t SListDestructor_427f10(IsvSList* self) {
     return DestroyValueList<WCStack<bool>>(self);
 }
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5ddaf0(IsvSList* self) {
     return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
 }
 

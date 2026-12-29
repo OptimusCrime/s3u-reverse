@@ -57,7 +57,7 @@ struct IsvSList;
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
+std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -75,12 +75,12 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
-void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self) {
     self->CWin32Handle::~CWin32Handle();
 }
 
 framework::CWin32Handle::~CWin32Handle() noexcept(false) {
-    Win32_CWin32Handle_Close(this, nullptr);
+    Win32_CWin32Handle_Close(this);
 }
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
@@ -94,7 +94,7 @@ framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
 
 // Purpose: Destroys a thread object; destroying a thread that still runs
 // is a programming error (an assertion).
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self) {
     ObjectOf<framework::CThread>(self)->CThread::~CThread();
 }
 
@@ -107,7 +107,7 @@ framework::CThread::~CThread() noexcept(false) {
 }
 
 // Purpose: Frees a Windows critical section.
-void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void*) {
+void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self) {
     DropLock(self);
 }
 

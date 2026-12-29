@@ -91,12 +91,12 @@ std::uint32_t Npos() {
 
 }  // namespace
 
-s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, const String* msg, std::uint32_t mostDerived);
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                    const char* format, ...);
-s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, void* edx, const String* msg, std::uint32_t mostDerived);
-s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, const String* msg, std::uint32_t mostDerived);
+s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const String* msg, std::uint32_t mostDerived);
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
@@ -113,49 +113,49 @@ S3RE_CONSTRUCT_PART(lobby::CReparseError, Lobby_CReparseError_ConstructPart, con
 }
 
 framework::CException::CException(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject() {
+    : CObject() {
     const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
-    msvc6::String_FromSubstr(&message, nullptr, text, 0, Npos(), &allocator);
+    msvc6::String_FromSubstr(&message, text, 0, Npos(), &allocator);
 }
 
 framework::CRunTimeError::CRunTimeError(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(text) {
+    : CException(text) {
 }
 
 S3RE_FUNCTION(0x006003b0, Lobby_CDataError_Construct);
 
 // Purpose: Constructor of the "data error" exception (thrown when a data
 // file or a lobby message is malformed).
-lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, const String* msg, std::uint32_t mostDerived) {
     return Lobby_CDataError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CDataError::CDataError(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDataError)), CRunTimeError(text) {
+    : CRunTimeError(text) {
 }
 
 S3RE_FUNCTION(0x00600720, Lobby_CSyncError_Construct);
 
 // Purpose: Constructor of the lobby's "sync error" exception (lobby data
 // that is invalid or out of sync).
-lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, const String* msg, std::uint32_t mostDerived) {
     return Lobby_CSyncError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CSyncError::CSyncError(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSyncError)), CRunTimeError(text) {
+    : CRunTimeError(text) {
 }
 
 S3RE_FUNCTION(0x00600a90, Lobby_CReparseError_Construct);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, const String* msg, std::uint32_t mostDerived) {
     return Lobby_CReparseError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CReparseError::CReparseError(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCReparseError)), CRunTimeError(text) {
+    : CRunTimeError(text) {
 }
 
 namespace {
@@ -177,17 +177,17 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
 // destroyed (~string 0x401b60, the whole message first: EH states 11..8)
 // and the block freed (state 7) while that exception unwinds.
 template <class Exception>
-Exception* ConstructDataError(Exception*(* construct)(Exception* self, void* edx, const String* msg, std::uint32_t mostDerived),
+Exception* ConstructDataError(Exception*(* construct)(Exception* self, const String* msg, std::uint32_t mostDerived),
                               Exception* block, String message[4], bool* messageAlive) {
     Exception* thrown = nullptr;
     bool constructed = false;
     S3RE_TRY {
-        thrown = construct(block, nullptr, &message[3], 1);
+        thrown = construct(block, &message[3], 1);
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
             for (const int k : {3, 2, 1, 0}) {
-                msvc6::String_Destroy(&message[k], nullptr);
+                msvc6::String_Destroy(&message[k]);
             }
             *messageAlive = false;
             msvc6::GameOperatorDelete(block);
@@ -203,13 +203,13 @@ Exception* ConstructDataError(Exception*(* construct)(Exception* self, void* edx
 // 15..12 of 0x5ffcc0 / 0x600170 / 0x5fff00, each guarded by a flag).
 template <class Exception>
 [[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
-                                    Exception*(* construct)(Exception* self, void* edx, const String* msg, std::uint32_t mostDerived),
+                                    Exception*(* construct)(Exception* self, const String* msg, std::uint32_t mostDerived),
                                     const msvc6::ThrowInfo* throwInfo) {
     String first[4];
     BuildMessage(first, text, file, line);
     for (const int k : {3, 2, 1, 0}) {
-        msvc6::String_Erase(&first[k], nullptr, 0, Npos());
-        msvc6::String_Tidy(&first[k], nullptr, 1);
+        msvc6::String_Erase(&first[k], 0, Npos());
+        msvc6::String_Tidy(&first[k], 1);
     }
     auto* const error = static_cast<Exception*>(msvc6::GameOperatorNew(sizeof(Exception)));
     void* thrown = nullptr;
@@ -225,7 +225,7 @@ template <class Exception>
     } S3RE_FINALLY {
         if (messageAlive) {
             for (const int k : {0, 1, 2, 3}) {
-                msvc6::String_Destroy(&message[k], nullptr);
+                msvc6::String_Destroy(&message[k]);
             }
         }
     } S3RE_END;

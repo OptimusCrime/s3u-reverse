@@ -39,13 +39,13 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void*,
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
                                        const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
@@ -67,7 +67,7 @@ constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {
@@ -110,13 +110,13 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     watcom::IntVectorOf(announces->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-        self, nullptr, bytes);
+        self, bytes);
     self->step_changed = 1;
 }
 
 }  // namespace
 
-std::uint32_t CNetThread_OnNetRequest(NetThread* self, void* edx, const std::uint8_t* message,
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);
 
 // The hook (S3RE_TOOLED_FUNCTION, for --net-fixed-delay) is registered in
@@ -127,7 +127,7 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, void* edx, const std::uin
 // already pending, the request is stamped with the step it may execute
 // at, queued for resending until everyone acknowledges it, and handled
 // like an announce.
-std::uint32_t CNetThread_OnNetRequest(NetThread* self, void*, const std::uint8_t* message,
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->debug_log != 0) {

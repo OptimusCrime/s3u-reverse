@@ -39,7 +39,7 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -53,9 +53,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 
 namespace {
@@ -70,8 +70,8 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 // throws (states 3, 4, 5).
 void DestroyInline(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(s, nullptr, 1);
+        msvc6::String_Erase(s, 0, g_stringNpos.get());
+        msvc6::String_Tidy(s, 1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             s->TidyFree();
@@ -106,14 +106,14 @@ void PutWhisper(CLobbyDialog* self, String* name) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uintptr_t a,
+std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, std::uintptr_t a,
                                                 std::uint32_t index);
 
 S3RE_FUNCTION(0x004447a0, CLobbyDialog_OnChatPlayerSelected);
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.
-std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uintptr_t,
+std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, std::uintptr_t,
                                                 std::uint32_t index) {
     if (index == kNone) {
         return index;

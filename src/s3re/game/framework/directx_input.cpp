@@ -121,12 +121,12 @@ char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../
 namespace s3re::game {
 
 // Our replacements called here.
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
+std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
                                                           const char* where);  // framework/directx_input.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                      // framework/win32_classes.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                      // framework/win32_classes.cpp
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle,
                                            std::uint32_t b);                             // framework/win32_classes.cpp
-std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self);  // framework/directx_input.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                              // framework/directx_gamebase.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
@@ -134,11 +134,11 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 msvc6::String* DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectDrawException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
-msvc6::String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self, void* edx,
+msvc6::String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self,
                                                             msvc6::String* result);
-msvc6::String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self, void* edx,
+msvc6::String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self,
                                                            msvc6::String* result);
-msvc6::String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self, void* edx,
+msvc6::String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self,
                                                            msvc6::String* result);
 
 // win32_exceptions.cpp
@@ -164,7 +164,7 @@ constexpr std::int32_t kHexRadix = 16;
 constexpr std::uint32_t kItoaBufferBytes = 16;
 
 std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
-    return DirectX_CDirectInputErrorHandler_CheckResult(self, nullptr, hr, where);
+    return DirectX_CDirectInputErrorHandler_CheckResult(self, hr, where);
 }
 
 // One of the exceptions' ErrorCodeToString functions (ECX = result, EDX =
@@ -179,45 +179,45 @@ String* ErrorCodeToString(String* result, std::int32_t code,
 template <class Exception>
 Exception* ConstructResultException(Exception* self, std::int32_t hr, const char* where, std::uint32_t mostDerived,
                                     std::uint32_t vbtable, std::uint32_t vtable,
-                                    String*(* getDescription)(Exception* self, void* edx, String* result));
+                                    String*(* getDescription)(Exception* self, String* result));
 template <class Exception>
 String* DescribeResultException(const Exception* self, String* result, const char* head,
                                 ErrorCodeToStringFn errorCodeToString);
 
 }  // namespace
 
-s3re::game::framework::CDirectInputException* DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, void* edx, std::int32_t hr,
+s3re::game::framework::CDirectInputException* DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
-String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void* edx, String* result);
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where,
+String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, String* result);
+s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);
-String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void* edx, String* result);
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where,
+String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);
-String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void* edx, String* result);
+String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, String* result);
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, void* edx, std::int32_t hr,
+std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr,
                                                           const char* where);
-s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* edx);
-void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const framework::Guid* guid);
-std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t size,
+s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self);
+void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self);
+std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, const framework::Guid* guid);
+std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self);
+std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self);
+std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self);
+std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, std::uint32_t size,
                                                         framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
-std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, WindowHandle window,
+std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, WindowHandle window,
                                                               std::uint32_t flags);
-std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, const framework::DirectInputDataFormat* format);
-std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx,
+std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, const framework::DirectInputDataFormat* format);
+std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self,
                                                                void* event);
-std::int32_t DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, framework::PropertyId property,
+std::int32_t DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, framework::PropertyId property,
                                                       const framework::DirectInputPropertyHeader* header);
-s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
-void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, framework::DirectInputEvent* data,
+s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self);
+void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, framework::DirectInputEvent* data,
                                                 std::uint32_t count, std::uint32_t flags);
 
 // ---------------------------------------------------------------------------
@@ -239,12 +239,12 @@ S3RE_FUNCTION(0x005b9160, DirectX_CDirectInputException_Construct);
 
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
+framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
     return DirectX_CDirectInputException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectInputException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectInputException_GetDescription);
 }
@@ -269,7 +269,7 @@ String* DescribeResultException(const Exception* exception, String* result, cons
     msvc6::String_ConcatString(&withCode, &headText, &code);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, exception->where);
-    msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withCode, &headText, &code, &at};
     for (String* s : destroyed) {
         CallEraseAndFree(s);
@@ -283,7 +283,7 @@ S3RE_FUNCTION(0x005b95c0, DirectX_CDirectInputException_GetDescription);
 
 // Purpose: the text of a DirectInput error for the error report:
 // "DirectInput Error <name of the code> occured at <call>".
-String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self, void* /*edx*/, String* result) {
+String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self, String* result) {
     return self->CDirectInputException::Describe(result);
 }
 
@@ -297,12 +297,12 @@ S3RE_FUNCTION(0x005bfdb0, DirectX_CDirectPlayException_Construct);
 // Purpose: constructor of the exception a failed DirectPlay call throws
 // (network; keeps the result code and the call's name for the error
 // report).
-framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
+framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
     return DirectX_CDirectPlayException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectPlayException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectPlayException_GetDescription);
 }
@@ -311,7 +311,7 @@ S3RE_FUNCTION(0x005c0110, DirectX_CDirectPlayException_GetDescription);
 
 // Purpose: the text of a DirectPlay error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self, void* /*edx*/, String* result) {
+String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self, String* result) {
     return self->CDirectPlayException::Describe(result);
 }
 
@@ -324,12 +324,12 @@ S3RE_FUNCTION(0x005be180, DirectX_CDirectDrawException_Construct);
 
 // Purpose: constructor of the exception a failed DirectDraw call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
+framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
     return DirectX_CDirectDrawException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectDrawException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectDrawException_GetDescription);
 }
@@ -338,7 +338,7 @@ S3RE_FUNCTION(0x005be4e0, DirectX_CDirectDrawException_GetDescription);
 
 // Purpose: the text of a DirectDraw error for the error report:
 // "DirectDraw Error <name of the code> occured at <call>".
-String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self, void* /*edx*/, String* result) {
+String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self, String* result) {
     return self->CDirectDrawException::Describe(result);
 }
 
@@ -362,12 +362,12 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         if (entry.text != nullptr) {
             String fromText;
             MakeEmpty(&fromText, allocator);
-            msvc6::String_AssignChars(&fromText, nullptr, entry.text, msvc6::detail::Length(entry.text));
+            msvc6::String_AssignChars(&fromText, entry.text, msvc6::detail::Length(entry.text));
             String copy;
-            msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
-            msvc6::String_AssignSubstr(result, nullptr, &copy, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&copy, nullptr, 1);
-            msvc6::String_Tidy(&fromText, nullptr, 1);
+            msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
+            msvc6::String_AssignSubstr(result, &copy, 0, msvc6::detail::Npos());
+            msvc6::String_Tidy(&copy, 1);
+            msvc6::String_Tidy(&fromText, 1);
         }
         return result;
     }
@@ -377,19 +377,19 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         const char* const text = texts::kDIUnknownErrorCode.c_str();
         String fromText;
         MakeEmpty(&fromText, allocator);
-        msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+        msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
         String copy;
-        msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
-        msvc6::String_AssignSubstr(&unknown, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
+        msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
+        msvc6::String_AssignSubstr(&unknown, &copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&copy, 1);
+        msvc6::String_Tidy(&fromText, 1);
     }
     char digits[kItoaBufferBytes];
     const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
     MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(result, &whole, 0, 0xFFFFFFFFu);
     CallEraseAndFree(&whole);
     EraseAndFree(&unknown);
     return result;
@@ -431,7 +431,7 @@ S3RE_FUNCTION(0x005b9bb0, DirectX_CDirectInputErrorHandler_CheckResult);
 // Purpose: checks the result of a DirectInput call: a failure becomes the
 // game's DirectInput exception (reported by the framework); a special
 // success code is let through.
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
+std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
                                                           const char* where) {
     if (hr == 0) {
         return hr;
@@ -439,7 +439,7 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* 
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), nullptr, hr, where, 1);
+            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), hr, where, 1);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
         return hr;  // not reached
@@ -453,8 +453,8 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* 
     msvc6::String_ConcatChars2(&whole, &withAt, where);
     CallEraseAndFree(&whole);
     EraseAndFree(&withAt);
-    msvc6::String_Erase(&withCode, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&withCode, nullptr, 1);
+    msvc6::String_Erase(&withCode, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&withCode, 1);
     CallEraseAndFree(&code);
     return hr;
 }
@@ -467,7 +467,7 @@ S3RE_FUNCTION(0x005b9d80, DirectX_CDirectInputDevice_Construct);
 
 // Purpose: constructor of a DirectInput device (no device yet; Create makes
 // it).
-s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self) {
     return ::new (self) CDirectInputDevice();
 }
 
@@ -483,7 +483,7 @@ S3RE_FUNCTION(0x005b9e40, DirectX_CDirectInputDevice_Destroy);
 
 // Purpose: destructor of a DirectInput device: releases the device and the
 // waitable handle part.
-void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self) {
     self->CDirectInputDevice::~CDirectInputDevice();
 }
 
@@ -499,7 +499,7 @@ S3RE_FUNCTION(0x005b9ec0, DirectX_CDirectInputDevice_Create);
 
 // Purpose: opens DirectInput (dinput.dll, loaded at run time) and creates
 // the device with the given GUID (the mouse).
-std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, const framework::Guid* guid) {
+std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, const framework::Guid* guid) {
     CDirectInputDevice* const device = self;
     void* const module = OpenLibrary(texts::kDInputDll.c_str());
     if (module == nullptr) {
@@ -526,7 +526,7 @@ std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectIn
 S3RE_FUNCTION(0x005b9f70, DirectX_CDirectInputDevice_Release);
 
 // Purpose: releases the DirectInput device.
-std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self) {
     CDirectInputDevice* const device = self;
     device->device->Release();
     device->device = nullptr;
@@ -537,21 +537,21 @@ std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectI
 S3RE_FUNCTION(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);
 
 // Purpose: takes the device (the mouse) for the game.
-std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self) {
     return CheckResult(self, self->device->Acquire(), texts::kDIAcquire.c_str());
 }
 
 S3RE_FUNCTION(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);
 
 // Purpose: gives the device back to Windows.
-std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
+std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self) {
     return CheckResult(self, self->device->Unacquire(), texts::kDIUnacquire.c_str());
 }
 
 S3RE_FUNCTION(0x005b9fd0, DirectX_CDirectInputDevice_DIGetDeviceData);
 
 // Purpose: reads (or peeks at) the device's buffered input events.
-std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, std::uint32_t size,
+std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, std::uint32_t size,
                                                         framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags) {
     return CheckResult(self, self->device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
 }
@@ -559,7 +559,7 @@ std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::C
 S3RE_FUNCTION(0x005ba010, DirectX_CDirectInputDevice_DISetCooperativeLevel);
 
 // Purpose: sets how the device is shared with other programs.
-std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self,
                                                               WindowHandle window, std::uint32_t flags) {
     return CheckResult(self, self->device->SetCooperativeLevel(window, flags), texts::kDISetCooperativeLevel.c_str());
 }
@@ -567,7 +567,7 @@ std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framew
 S3RE_FUNCTION(0x005ba040, DirectX_CDirectInputFormat_DISetDataFormat);
 
 // Purpose: sets the format of the device's data (the mouse format).
-std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self,
                                                         const framework::DirectInputDataFormat* format) {
     return CheckResult(self, self->device->SetDataFormat(format), texts::kDISetDataFormat.c_str());
 }
@@ -575,7 +575,7 @@ std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::C
 S3RE_FUNCTION(0x005ba070, DirectX_CDirectInputDevice_DISetEventNotification);
 
 // Purpose: gives the device the event it signals when new input arrives.
-std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self,
                                                                void* event) {
     return CheckResult(self, self->device->SetEventNotification(event), texts::kDISetEventNotification.c_str());
 }
@@ -583,7 +583,7 @@ std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::frame
 S3RE_FUNCTION(0x005ba0a0, DirectX_CDirectInputDevice_DISetProperty);
 
 // Purpose: sets a device property (probably the buffer size).
-std::int32_t DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, framework::PropertyId property,
+std::int32_t DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, framework::PropertyId property,
                                                       const framework::DirectInputPropertyHeader* header) {
     return CheckResult(self, self->device->SetProperty(property, header), texts::kDISetProperty.c_str());
 }
@@ -596,7 +596,7 @@ S3RE_FUNCTION(0x005ba0d0, DirectX_CDIMouse_Construct);
 
 // Purpose: constructor of the DirectInput mouse: the device and the event
 // DirectInput signals for new mouse input.
-s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
+s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self) {
     return ::new (self) CDIMouse();
 }
 
@@ -619,7 +619,7 @@ framework::CDIMouse::CDIMouse() : event(nullptr) {
 S3RE_FUNCTION(0x005ba1c0, DirectX_CDIMouse_Destroy);
 
 // Purpose: destructor of the DirectInput mouse (deletes its event).
-void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
+void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self) {
     self->CDIMouse::~CDIMouse();
 }
 
@@ -633,7 +633,7 @@ S3RE_FUNCTION(0x005ba230, DirectX_CDIMouse_Initialize);
 
 // Purpose: creates the system mouse device in the mouse data format and
 // connects it to the event.
-std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
+std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self) {
     CDIMouse* const mouse = self;
     self->Create(&g_guidSysMouse.get());
     self->DISetDataFormat(&g_mouseDataFormat.get());
@@ -643,7 +643,7 @@ std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self,
 S3RE_FUNCTION(0x005ba260, DirectX_CDIMouse_HasBufferedData);
 
 // Purpose: whether mouse input is waiting in DirectInput's buffer.
-std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
+std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self) {
     std::uint32_t count = kAllItems;
     self->DIGetDeviceData(sizeof(framework::DirectInputEvent), nullptr, &count, framework::kPeekEvents);
     return count != 0 ? 1 : 0;
@@ -653,7 +653,7 @@ S3RE_FUNCTION(0x005ba290, DirectX_CDIMouse_ReadBufferedData);
 
 // Purpose: reads up to `count` buffered mouse events; returns how many were
 // read.
-std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* /*edx*/, framework::DirectInputEvent* data,
+std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, framework::DirectInputEvent* data,
                                                 std::uint32_t count, std::uint32_t flags) {
     self->DIGetDeviceData(sizeof(framework::DirectInputEvent), data, &count, flags);
     return count;

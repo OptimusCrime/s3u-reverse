@@ -69,7 +69,7 @@ Object* NewObject(std::uint32_t size, Construct construct) {
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
                                       std::uint32_t type, std::uint32_t width, std::uint32_t image) {
     self->index = index;
     self->type = type;
@@ -91,7 +91,7 @@ ListColumn* CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t ind
 }
 
 // Purpose: Constructs a list view line and the group holding its cells.
-ListLine* CListView_CLine_CLine(ListLine* self, void*, std::uint32_t index, std::uint32_t height,
+ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32_t height,
                                 std::uint32_t hidden) {
     self->index = index;
     self->height = static_cast<std::int32_t>(height);

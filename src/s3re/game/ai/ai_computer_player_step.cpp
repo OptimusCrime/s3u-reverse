@@ -52,7 +52,7 @@ void AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cell
 void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 
 namespace {
 
@@ -114,7 +114,7 @@ std::uint32_t WordSlot(std::uint32_t value) {
 
 }  // namespace
 
-void CComputerPlayer_Step(ComputerPlayer* self, void* edx);
+void CComputerPlayer_Step(ComputerPlayer* self);
 
 S3RE_FUNCTION(0x00550f80, CComputerPlayer_Step);
 
@@ -122,7 +122,7 @@ S3RE_FUNCTION(0x00550f80, CComputerPlayer_Step);
 // current, then works on one of its economy areas in turn (the blackboard
 // agents, the next building), with slower periodic checks (resources,
 // foresters, tools, mine food) staggered between the computer players.
-void CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_Step(ComputerPlayer* self) {
     ++self->steps;
     ++self->timer274;
     if (self->timer274 > self->player + kCountdownPeriod) {
@@ -164,7 +164,7 @@ void CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         const std::uint32_t area = WordSlot(self->area);
         AI_OrderMissingTools(ai::LowWord(player), ai::LowWord(area));
         COMP_FoodForMines(ai::LowWord(player), ai::LowWord(area));
-        AI_CheckBasicEconomy(ai::LowWord(player), nullptr, self->data);
+        AI_CheckBasicEconomy(ai::LowWord(player), self->data);
     }
     self->RaiseBuildPriorities();
     ++self->data->value.steps_since_expansion;

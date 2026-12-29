@@ -63,23 +63,21 @@
 // Our replacements called here.
 namespace s3re::game {
 std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(
-    watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
+    watcom::VectorBase* self, std::int32_t index);  // game/net/menu_shared_data.cpp
 void NoOp();             // game/ai/ai_constant_slots.cpp
 std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(
-    watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
-void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
+    watcom::VectorBase* self, std::uint32_t n);  // game/net/menu_shared_data.cpp
+void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self,
                                                          const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_472820(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_sessions.cpp
 std::uint32_t ConnectionShortcutVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_sessions.cpp
-std::uint32_t ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_sessions.cpp
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self);  // watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -110,7 +108,7 @@ static_assert(sizeof(DpCaps) == kCapsBytes);
 // Element `i` through the checked operator[].
 framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
     const std::uint32_t index = WCValOrderedVector_CConnectionShortcut_IndexCheck(
-        list, nullptr, i);
+        list, i);
     return static_cast<framework::CConnectionShortcut*>(list->data) + index;
 }
 
@@ -126,7 +124,7 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
     }
     for (std::int32_t j =
              static_cast<std::int32_t>(WCValOrderedVector_CConnectionShortcut_IndexCheck(
-                 list, nullptr, i));
+                 list, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
         framework::CConnectionShortcut* const at = static_cast<framework::CConnectionShortcut*>(list->data) + j;
         at->Assign(at + 1);
@@ -140,7 +138,7 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
 
 }  // namespace
 
-VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
+VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* result);
 
 S3RE_FUNCTION(0x0046fca0, CNetSession_GetUsableConnections);
 
@@ -148,7 +146,7 @@ S3RE_FUNCTION(0x0046fca0, CNetSession_GetUsableConnections);
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
+VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* result) {
     VectorBase list;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
@@ -157,8 +155,8 @@ VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void*, Vecto
             const watcom::VectorBase* const from = self->GetConnections();
             if (&list != from) {
                 WCValOrderedVector_CConnectionShortcut_resize(
-                    &list, nullptr, 0);
-                ConnectionShortcutVector_Assign(&list, nullptr, from);
+                    &list, 0);
+                ConnectionShortcutVector_Assign(&list, from);
             }
             // 0x46fd0f: no modem or serial connections.
             for (std::uint32_t i = 0; i < list.length;) {
@@ -195,19 +193,19 @@ VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void*, Vecto
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     watcom::ConnectionShortcutVector_CopyPart(
-                        result, nullptr,
+                        result,
                         &list);
                 },
                 [&] {
                     watcom::ElementVectorDestructor_472b10(
-                        result, nullptr);
+                        result);
                 });
             result->grow = list.grow;
             result->length = result->data != 0 ? list.length : 0;
         },
         [&] {
             watcom::ElementVectorDestructor_4627b0(
-                &list, nullptr);
+                &list);
         });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
@@ -215,7 +213,7 @@ VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void*, Vecto
         },
         [&] {
             watcom::ElementVectorDestructor_4627b0(
-                result, nullptr);
+                result);
         });
     return result;
 }

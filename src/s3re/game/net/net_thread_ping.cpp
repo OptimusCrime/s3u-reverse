@@ -48,7 +48,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
@@ -78,7 +78,7 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 
 }  // namespace
 
-void CNetThread_OnPingTimeReceived(NetThread* self, void* edx, std::uint32_t player,
+void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
                                                        std::uint32_t ping);
 
 S3RE_FUNCTION(0x0046ec90, CNetThread_OnPingTimeReceived);
@@ -86,7 +86,7 @@ S3RE_FUNCTION(0x0046ec90, CNetThread_OnPingTimeReceived);
 // Purpose: Records a player's measured ping, keeps a trimmed average of its
 // last pings and, once every player has been measured, adapts the network
 // timings to the slowest one.
-void CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
+void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
                                                        std::uint32_t ping) {
     net::NetThread* const view = self;
     watcom::WCValSortedVector<int> ids(kCapacity, kGrow);

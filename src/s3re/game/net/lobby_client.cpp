@@ -55,12 +55,12 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, void*,
+std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self,
                                       const lobby::ServerData* other);  // game/net/lobby_address_compare.cpp
-std::uint32_t LobbyClient_CLobbySession_SendChatMessage(lobby::LobbySession* self, void* edx,
+std::uint32_t LobbyClient_CLobbySession_SendChatMessage(lobby::LobbySession* self,
                                                         const lobby::Group* group,
                                                         const msvc6::String* text);  // game/net/lobby_send_chat.cpp (naked)
-std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(lobby::LobbySession* self, void* edx,
+std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(lobby::LobbySession* self,
                                                         const lobby::Group* group,
                                                         const lobby::Player* partner,
                                                         std::uint32_t a3);  // game/net/lobby_open_private_chat.cpp (naked)
@@ -71,17 +71,6 @@ namespace s3re::game {
 using lobby::LobbyClient;
 
 namespace {
-
-template <std::size_t>
-using Dword = std::uint32_t;
-
-// __fastcall (ECX = this, EDX unused) with N dword stack arguments: the
-// shape of a thiscall member with N arguments.
-template <typename Seq>
-struct ThisCall;
-template <std::size_t... I>
-struct ThisCall<std::index_sequence<I...>> {
-};
 
 lobby::LobbySession* Session(LobbyClient* self) {
     return self->session;
@@ -94,28 +83,28 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 using D = std::uint32_t;
 using msvc6::String;
 
-std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* edx, D a0, D a1, D a2, watcom::VectorBase* files,
+std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, D a0, D a1, D a2, watcom::VectorBase* files,
                                                                  watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword);
-std::uint32_t LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* edx);
-std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* edx);
-s3re::game::lobby::Player* LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void* edx, s3re::game::lobby::Player* result);
-s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* edx, lobby::ChatMessageVector* result);
-std::uint32_t LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* text);
-std::uint32_t LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const String* password);
-std::uint32_t LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group);
-std::uint32_t LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* edx, s3re::game::lobby::StatusMessage* message);
-std::uint32_t LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, const s3re::game::framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13);
-void LobbyClient_CLobbyClient_UpdateGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, std::uint32_t changes, const String* a2, const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6, const lobby::GroupRecord* info, const void* data, std::uint32_t size);
-void LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const lobby::Group* parent);
-void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, void* edx, const lobby::Group* group, const lobby::Group* parent);
-void LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, D a2);
-std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void* edx, const s3re::game::lobby::PrivateChat* a0, D a1);
-lobby::PrivateChatVector* LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* edx, lobby::PrivateChatVector* result);
-void LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, void* edx, const s3re::game::lobby::PrivateChat* a0, const s3re::msvc6::String* a1);
-void LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void* edx, const s3re::game::lobby::PrivateChat* a0);
-std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, void* edx, std::uint32_t id, String* text, watcom::VectorBase* arguments);
-void LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self, void* edx, const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* edx, std::uint32_t a0);
+std::uint32_t LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self);
+std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self);
+s3re::game::lobby::Player* LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, s3re::game::lobby::Player* result);
+s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, lobby::ChatMessageVector* result);
+std::uint32_t LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, const lobby::Group* group, const String* text);
+std::uint32_t LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, const lobby::Group* group, const String* password);
+std::uint32_t LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, const lobby::Group* group);
+std::uint32_t LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, s3re::game::lobby::StatusMessage* message);
+std::uint32_t LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, const s3re::game::framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13);
+void LobbyClient_CLobbyClient_UpdateGroup(lobby::LobbyClient* self, const lobby::Group* group, std::uint32_t changes, const String* a2, const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6, const lobby::GroupRecord* info, const void* data, std::uint32_t size);
+void LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent);
+void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent);
+void LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, D a2);
+std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0, D a1);
+lobby::PrivateChatVector* LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, lobby::PrivateChatVector* result);
+void LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0, const s3re::msvc6::String* a1);
+void LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0);
+std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, std::uint32_t id, String* text, watcom::VectorBase* arguments);
+void LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self, const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, std::uint32_t a0);
 std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);
 
 S3RE_FUNCTION(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos);
@@ -123,7 +112,7 @@ S3RE_FUNCTION(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos);
 // Purpose: asks the lobby's index servers for the patch infos of this
 // game version (CheckFileVersion), and collects their answer on a later
 // call; remembers the second argument.
-std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* /*edx*/, D a0, D a1, D a2, watcom::VectorBase* files,
+std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, D a0, D a1, D a2, watcom::VectorBase* files,
                                                                  watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword) {
     self->loginArg = a1;
     return Session(self)->GetPatchInfos(a0, a1, a2, files, versions, ids, dword);
@@ -132,7 +121,7 @@ std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, v
 S3RE_FUNCTION(0x005dd380, LobbyClient_CLobbyClient_Logout);
 
 // Purpose: logs out of the lobby server.
-std::uint32_t LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* /*edx*/) {
+std::uint32_t LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self) {
     const std::uint32_t result =
         (Session(self))->Logout();
     self->loggedIn = 0;
@@ -142,14 +131,14 @@ std::uint32_t LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* /*
 S3RE_FUNCTION(0x005dd3a0, LobbyClient_CLobbyClient_IsLoggedIn);
 
 // Purpose: whether the client is logged in to a lobby server.
-std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* /*edx*/) {
+std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self) {
     return self->loggedIn;  // AL; callers test AL only
 }
 
 S3RE_FUNCTION(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one when there is none).
-s3re::game::lobby::Player* LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void* /*edx*/, s3re::game::lobby::Player* result) {
+s3re::game::lobby::Player* LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, s3re::game::lobby::Player* result) {
     (Session(self))
         ->GetOwnPlayer(result);
     return result;
@@ -158,7 +147,7 @@ s3re::game::lobby::Player* LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyCli
 S3RE_FUNCTION(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
 
 // Purpose: the chat messages received since the last call.
-s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, void* /*edx*/, lobby::ChatMessageVector* result) {
+s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbyClient_TakeChatMessages(lobby::LobbyClient* self, lobby::ChatMessageVector* result) {
     (Session(self))->TakeChatMessages(result);
     return result;
 }
@@ -166,15 +155,15 @@ s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbyClient_TakeChatMessages(
 S3RE_FUNCTION(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage);
 
 // Purpose: sends a chat message to the players of a group.
-std::uint32_t LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const String* text) {
+std::uint32_t LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, const lobby::Group* group, const String* text) {
     return LobbyClient_CLobbySession_SendChatMessage(
-        Session(self), nullptr, group, text);
+        Session(self), group, text);
 }
 
 S3RE_FUNCTION(0x005dd500, LobbyClient_CLobbyClient_JoinGroup);
 
 // Purpose: joins a group (a chat room or a game).
-std::uint32_t LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const String* password) {
+std::uint32_t LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, const lobby::Group* group, const String* password) {
     return (Session(self))
         ->JoinGroup(group, password);
 }
@@ -182,7 +171,7 @@ std::uint32_t LobbyClient_CLobbyClient_JoinGroup(lobby::LobbyClient* self, void*
 S3RE_FUNCTION(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);
 
 // Purpose: leaves a group.
-std::uint32_t LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group) {
+std::uint32_t LobbyClient_CLobbyClient_LeaveGroup(lobby::LobbyClient* self, const lobby::Group* group) {
     return (Session(self))->LeaveGroup(group);
 }
 
@@ -190,7 +179,7 @@ S3RE_FUNCTION(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage);
 
 // Purpose: takes the oldest status message of the session; a message that
 // reports the end of the login logs out.
-std::uint32_t LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, void* /*edx*/, s3re::game::lobby::StatusMessage* message) {
+std::uint32_t LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* self, s3re::game::lobby::StatusMessage* message) {
     std::uint32_t eax = (Session(self))->TakeStatusMessage(message);
     const auto taken = static_cast<std::uint8_t>(eax);
     if (taken != 0) {
@@ -209,7 +198,7 @@ std::uint32_t LobbyClient_CLobbyClient_TakeStatusMessage(lobby::LobbyClient* sel
 S3RE_FUNCTION(0x005dd570, LobbyClient_CLobbyClient_CreateGameGroup);
 
 // Purpose: creates a game (a group with a network address and settings).
-std::uint32_t LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, const s3re::game::framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13) {
+std::uint32_t LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self, const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, const s3re::game::framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13) {
     return (Session(self))
         ->CreateGameGroup(parent, name, description, flags, password, a5, guid, a7, a8, a9, a10, a11, a12, a13);
 }
@@ -217,21 +206,21 @@ std::uint32_t LobbyClient_CLobbyClient_CreateGameGroup(lobby::LobbyClient* self,
 S3RE_FUNCTION(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);
 
 // Purpose: changes a group's settings.
-void LobbyClient_CLobbyClient_UpdateGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, std::uint32_t changes, const String* a2, const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6, const lobby::GroupRecord* info, const void* data, std::uint32_t size) {
+void LobbyClient_CLobbyClient_UpdateGroup(lobby::LobbyClient* self, const lobby::Group* group, std::uint32_t changes, const String* a2, const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6, const lobby::GroupRecord* info, const void* data, std::uint32_t size) {
     (Session(self))->UpdateGroup(group, changes, a2, a3, a4, flags, a6, info, data, size);
 }
 
 S3RE_FUNCTION(0x005dd610, LobbyClient_CLobbyClient_CreateGroup);
 
 // Purpose: creates a group (a chat room).
-void LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const lobby::Group* parent) {
+void LobbyClient_CLobbyClient_CreateGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent) {
     Session(self)->CreateGroup(group, parent);
 }
 
 S3RE_FUNCTION(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup);
 
 // Purpose: removes a group.
-void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const lobby::Group* parent) {
+void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent) {
     (Session(self))
         ->RemoveGroup(group, parent);
 }
@@ -239,22 +228,22 @@ void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, void* /*edx*
 S3RE_FUNCTION(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);
 
 // Purpose: opens a private chat with a player.
-void LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, void* /*edx*/, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, D a2) {
+void LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, D a2) {
     LobbyClient_CLobbySession_OpenPrivateChat(
-        Session(self), nullptr, a0, a1, a2);
+        Session(self), a0, a1, a2);
 }
 
 S3RE_FUNCTION(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);
 
 // Purpose: answers another player's private chat request.
-std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* a0, D a1) {
+std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0, D a1) {
     return (Session(self))->AnswerPrivateChat(a0, a1);
 }
 
 S3RE_FUNCTION(0x005dd690, LobbyClient_CLobbyClient_GetPrivateChats);
 
 // Purpose: a copy of the open private chats.
-lobby::PrivateChatVector* LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, void* /*edx*/, lobby::PrivateChatVector* result) {
+lobby::PrivateChatVector* LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyClient* self, lobby::PrivateChatVector* result) {
     (Session(self))->GetPrivateChats(result);
     return result;
 }
@@ -262,14 +251,14 @@ lobby::PrivateChatVector* LobbyClient_CLobbyClient_GetPrivateChats(lobby::LobbyC
 S3RE_FUNCTION(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);
 
 // Purpose: sends a message in a private chat.
-void LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* a0, const s3re::msvc6::String* a1) {
+void LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0, const s3re::msvc6::String* a1) {
     (Session(self))->SendPrivateChatMessage(a0, a1);
 }
 
 S3RE_FUNCTION(0x005dd6d0, LobbyClient_CLobbyClient_ClosePrivateChat);
 
 // Purpose: closes a private chat.
-void LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* a0) {
+void LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0) {
     (Session(self))->ClosePrivateChat(a0);
 }
 
@@ -277,7 +266,7 @@ S3RE_FUNCTION(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage);
 
 // Purpose: asks the server for a text (probably the message of the day or
 // a news text).
-std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t id, String* text, watcom::VectorBase* arguments) {
+std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, std::uint32_t id, String* text, watcom::VectorBase* arguments) {
     return (Session(self))
         ->GetTextMessage(id, text, arguments);
 }
@@ -285,7 +274,7 @@ std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, 
 S3RE_FUNCTION(0x005dd700, LobbyClient_CLobbyClient_SendGameStatus);
 
 // Purpose: reports a game's status (running, results) to the server.
-void LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
+void LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self, const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
     (Session(self))
         ->SendGameStatus(game, a1, a2, a3, a4, a5);
 }
@@ -294,7 +283,7 @@ S3RE_FUNCTION(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60);
 
 // Purpose: changes the connection timeout of the lobby server, in
 // milliseconds (the lobby manager sets one or ten minutes).
-void LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t a0) {
+void LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, std::uint32_t a0) {
     (Session(self))
         ->AdjustConnectionTimeout(a0);
 }
@@ -304,7 +293,7 @@ S3RE_FUNCTION(0x005ddb60, Lobby_CallCompare_5ddb60);
 // Purpose: probably a Watcom container's comparison callback: a->0x5e1cb0(b)
 // as a 0/1 value.
 std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b) {
-    return Lobby_CServerData_Equal(a, nullptr, b) & 0xFF;
+    return Lobby_CServerData_Equal(a, b) & 0xFF;
 }
 
 }  // namespace s3re::game

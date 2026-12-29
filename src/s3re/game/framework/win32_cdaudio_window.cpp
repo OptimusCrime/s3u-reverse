@@ -65,23 +65,23 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
 void AssignThroughAssignAndCopy(String* target, const char* text, const std::uint8_t* allocator) {
     String fromText;
     framework::MakeEmpty(&fromText, *allocator);
-    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, allocator);
+    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 }  // namespace
 
-void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void* edx);
+void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self);
 
 S3RE_FUNCTION(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);
 
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.
-void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
+void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self) {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;

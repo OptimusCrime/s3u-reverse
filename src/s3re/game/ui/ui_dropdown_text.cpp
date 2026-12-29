@@ -48,7 +48,7 @@ std::uint32_t Crt_OperatorDelete(void* block);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/string_vector.cpp
-std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -58,9 +58,9 @@ namespace s3re::game {
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_edit_setters.cpp
-std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, void*, const msvc6::WString* text);
+std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, const msvc6::WString* text);
 
 namespace {
 
@@ -82,7 +82,7 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
     }
     if (items.capacity == 0) {
         if (watcom::StringVector_Resize(&items,
-                                        nullptr, 1) == 0) {
+                                        1) == 0) {
             return 0;
         }
         if (items.length > 1) {
@@ -97,7 +97,7 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 }  // namespace
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text) {
     msvc6::WString wide;  // filled by NarrowToWideString
     const msvc6::WString* const widened = NarrowToWideString(&wide, text);
     std::uint32_t result =
@@ -117,7 +117,7 @@ std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::ms
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,
 // shows the picked text and tells the dropdown's listener.
-std::uint32_t CDropdown_OnListSelect(CDropdown* self, void*, std::uintptr_t /*list*/,
+std::uint32_t CDropdown_OnListSelect(CDropdown* self, std::uintptr_t /*list*/,
                                      std::uint32_t index) {
     self->RemoveChild(self->list.Element());
     self->open = 0;

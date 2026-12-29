@@ -58,8 +58,8 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
@@ -137,8 +137,8 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 
 }  // namespace
 
-void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* edx);
-void T_SAFETY_AGENT_Run(SafetyAgent* self, void* edx);
+void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self);
+void T_SAFETY_AGENT_Run(SafetyAgent* self);
 
 S3RE_FUNCTION(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell);
 S3RE_FUNCTION(0x00586850, T_SAFETY_AGENT_Run);
@@ -146,7 +146,7 @@ S3RE_FUNCTION(0x00586850, T_SAFETY_AGENT_Run);
 // Purpose: Checks the next cell of the land grid for valuable buildings of
 // the computer player that lack military protection, and asks for a large
 // tower or castle there.
-void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*/) {
+void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     const AiLandEvaluation& land = *g_aiLandEvaluation.get();
     const std::uint32_t width = land.width;
     const std::uint32_t height = land.height;
@@ -210,13 +210,13 @@ void SafetyAgent::Run() {
     }
     run_count = 0;
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
-        T_SAFETY_AGENT_CheckNextGridCell(this, nullptr);
+        T_SAFETY_AGENT_CheckNextGridCell(this);
     }
 }
 
 // Purpose: The safety agent's turn: every few turns it checks a number of
 // land grid cells for unprotected valuable buildings.
-void T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
+void T_SAFETY_AGENT_Run(SafetyAgent* self) {
     self->SafetyAgent::Run();
 }
 

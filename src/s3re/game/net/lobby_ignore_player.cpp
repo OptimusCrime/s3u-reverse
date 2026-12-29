@@ -57,22 +57,22 @@
 // Our replacements called here.
 namespace s3re::game {
 lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(
-    s3re::game::lobby::ChatMessage* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
+    s3re::game::lobby::ChatMessage* self, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game::ui {
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
                                  msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
-std::int32_t String_CompareString(const ::s3re::msvc6::String* self, void*,
+std::int32_t String_CompareString(const ::s3re::msvc6::String* self,
                                   const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -152,7 +152,7 @@ VectorBase* IgnoredOf(LobbySession* session) { return &session->ignoredPlayers; 
 // Player `j` of group `i` (both index checks, data re-read after them).
 lobby::Player* PlayerAt(LobbySession* session, std::uint32_t i, std::uint32_t j) {
     auto* const players = GroupAt(session, i)->GetPlayers();
-    const std::uint32_t at = watcom::LobbyPlayerVector_FixIndex(players, nullptr, j);
+    const std::uint32_t at = watcom::LobbyPlayerVector_FixIndex(players, j);
     return &(*players)[at];
 }
 
@@ -170,7 +170,7 @@ bool NameMatches(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, S
                  std::uint32_t j) {
     String* const upperCopy = &frame->upperCopy;
     msvc6::String* const upperCopyMade =
-        game::ui::Lobby_ToUpperCopy(copy, nullptr, upperCopy);
+        game::ui::Lobby_ToUpperCopy(copy, upperCopy);
     c.Push(&msvc6::String_Destroy, upperCopy);
     String* const name = &frame->playerName;
     const msvc6::String* const nameMade =
@@ -178,10 +178,10 @@ bool NameMatches(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, S
     c.Push(&msvc6::String_Destroy, name);
     String* const upperName = &frame->part;
     const msvc6::String* const upperNameMade =
-        game::ui::Lobby_ToUpperCopy(nameMade, nullptr, upperName);
+        game::ui::Lobby_ToUpperCopy(nameMade, upperName);
     c.Push(&msvc6::String_Destroy, upperName);
     const bool same =
-        static_cast<std::uint32_t>(msvc6::String_CompareString(upperNameMade, nullptr, upperCopyMade)) == 0;
+        static_cast<std::uint32_t>(msvc6::String_CompareString(upperNameMade, upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);
@@ -276,7 +276,7 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
-void LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
+void LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, const String* name,
                                             const lobby::Group* group, std::uint32_t ignore) {
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
 }
@@ -331,7 +331,7 @@ void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const Ignore
         c.Retarget(&msvc6::String_TidyFree);
         copy->Erase(0, Npos());
         c.Pop();
-        msvc6::String_Tidy(copy, nullptr, 1);
+        msvc6::String_Tidy(copy, 1);
     });
 }
 

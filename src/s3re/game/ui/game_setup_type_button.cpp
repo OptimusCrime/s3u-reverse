@@ -74,8 +74,8 @@ namespace s3re::game {
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, const msvc6::String* a, msvc6::String* b,
                                              std::uint32_t c);
 
 namespace {
@@ -117,14 +117,14 @@ void TidyFree(String* s) { s->TidyFree(); }
 void AssignViaCopies(String* s, const char* text) {
     const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     String held;
-    msvc6::String_FromText(&held, nullptr, text, &allocator);
+    msvc6::String_FromText(&held, text, &allocator);
     S3RE_TRY {
         String copy;
-        msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
+        msvc6::String_FromSubstr(&copy, &held, 0, kAllChars, &allocator);
         S3RE_TRY {
-            msvc6::String_AssignSubstr(s, nullptr, &copy, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&copy, nullptr, 1);
-            msvc6::String_Tidy(&held, nullptr, 1);
+            msvc6::String_AssignSubstr(s, &copy, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&copy, 1);
+            msvc6::String_Tidy(&held, 1);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 TidyFree(&copy);
@@ -139,7 +139,7 @@ void AssignViaCopies(String* s, const char* text) {
 
 void StartEmpty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 // A game text in a message box (the question with the value, or a plain
@@ -169,13 +169,13 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&message, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&message, nullptr, 1);
+    msvc6::String_Tidy(&message, 1);
 }
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
@@ -239,13 +239,13 @@ void OnGoodsObjective(CGameSetupDialog* self) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&value, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&value, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&value);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&value, nullptr, 1);  // released inline in the original, the same steps
+    msvc6::String_Tidy(&value, 1);  // released inline in the original, the same steps
 }
 
 // Two equal teams of at least two players (0x4876b3..0x487851).
@@ -282,7 +282,7 @@ bool IsSender(const Control& control, const ui::CScreenElement* sender) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender);
 
 S3RE_FUNCTION(0x004871f0, CGameSetupDialog_OnGameTypeButton);
 
@@ -290,7 +290,7 @@ S3RE_FUNCTION(0x004871f0, CGameSetupDialog_OnGameTypeButton);
 // the chosen setup; the goods objective's button first asks for its
 // minutes (15..120), even teams only become pairs when both teams are
 // equal.
-std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
+std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original

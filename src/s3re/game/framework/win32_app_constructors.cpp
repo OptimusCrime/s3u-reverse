@@ -93,11 +93,11 @@ using framework::CWindowedApp;
 namespace framework {
 
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
-    : CThread(a, b, S3RE_ORIGINAL_VBTABLE(this, 0, kCMessagedThread)), CMessageQueue(nullptr), startedEvent(nullptr) {
+    : CThread(a, b), CMessageQueue(nullptr), startedEvent(nullptr) {
 }
 
 CApplication::CApplication(void* programInstance)
-    : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 4, kWin32CApplication)), instance(programInstance) {
+    : CThread(0, 0), instance(programInstance) {
     if (g_app.get() != nullptr) {
         Win32_ThrowAssertmentFailed(
             texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
@@ -112,9 +112,7 @@ CApplication::CApplication(void* programInstance)
 // CMessagedThread's; what CMessagedThread passes to the virtual bases counts
 // only when it is the whole object.)
 CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CThread(0, 0,
-              (S3RE_ORIGINAL_VBTABLE(this, 4, kCWindowedApp),
-               S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCWindowedApp_messaged))),
+    : CThread(0, 0),
       CMessageQueue(nullptr),
       CApplication(programInstance),
       CMessagedThread(0, 0),
@@ -123,18 +121,14 @@ CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine
 }
 
 CDirectXApplication::CDirectXApplication(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CThread(0, 0,
-              (S3RE_ORIGINAL_VBTABLE(this, 4, kDirectXCApplication),
-               S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kDirectXCApplication_messaged))),
+    : CThread(0, 0),
       CMessageQueue(nullptr),
       CWindowedApp(programInstance, programCommandLine, show),
       active(0) {
 }
 
 CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CThread(0, 0,
-              (S3RE_ORIGINAL_VBTABLE(this, 4, kCGameApp),
-               S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameApp_messaged))),
+    : CThread(0, 0),
       CMessageQueue(nullptr),
       CDirectXApplication(programInstance, programCommandLine, show) {
 }
@@ -150,9 +144,7 @@ CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine
 // original's also constructs the virtual bases (nobody in the game asks for it).
 struct CGameAppDrawAlone final : CGameAppDraw {
     CGameAppDrawAlone(void* programInstance, const char* programCommandLine, std::uint32_t show)
-        : CThread(0, 0,
-                  (S3RE_ORIGINAL_VBTABLE(this, 4, kCGameAppDraw),
-                   S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameAppDraw_messaged))),
+        : CThread(0, 0),
           CMessageQueue(nullptr),
           CGameAppDraw(programInstance, programCommandLine, show) {
     }
@@ -179,23 +171,23 @@ S3RE_CONSTRUCT_PART(CGameAppDraw, GameAppDraw_ConstructPart, void* instance, con
                     std::uint32_t showCommand, std::uint32_t mostDerived);
 }
 
-CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* edx, std::uint32_t a,
+CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, std::uint32_t a,
                                                  std::uint32_t b, std::uint32_t mostDerived);
-CApplication* Win32_CApplication_Construct(CApplication* self, void* edx, void* instance,
+CApplication* Win32_CApplication_Construct(CApplication* self, void* instance,
                                            std::uint32_t mostDerived);
 
 S3RE_FUNCTION(0x0060f290, Win32_CMessagedThread_Construct);
 S3RE_FUNCTION(0x0060ec50, Win32_CApplication_Construct);
 
 // Purpose: constructor of a thread with a message queue.
-CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,
+CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, std::uint32_t a,
                                                  std::uint32_t b, std::uint32_t mostDerived) {
     return MessagedThread_ConstructPart(self, a, b, mostDerived);
 }
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
-CApplication* Win32_CApplication_Construct(CApplication* self, void* /*edx*/, void* instance,
+CApplication* Win32_CApplication_Construct(CApplication* self, void* instance,
                                            std::uint32_t mostDerived) {
     return Application_ConstructPart(self, instance, mostDerived);
 }

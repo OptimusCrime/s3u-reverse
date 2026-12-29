@@ -138,9 +138,9 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-using Thiscall0 = void (*)(void* self, void* edx);
-using LockConstructFn = void* (*)(void* self, void* edx, game::framework::CCriticalSection* section);
-using PlayerFromIdFn = void* (*)(void* self, void* edx, std::uint32_t id);
+using Thiscall0 = void (*)(void* self);
+using LockConstructFn = void* (*)(void* self, game::framework::CCriticalSection* section);
+using PlayerFromIdFn = void* (*)(void* self, std::uint32_t id);
 
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);    // Win32::CLock::CLock(section)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
@@ -448,13 +448,13 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
     game::framework::CLock lock{};
     msvc6::ObjectBytes<game::lobby::Player> player{};
     msvc6::ObjectBytes<game::lobby::Group> group{};
-    reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, nullptr, shared->GetLock());
-    reinterpret_cast<PlayerFromIdFn>(kPlayerFromId)(player.get(), nullptr, id);
+    reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, shared->GetLock());
+    reinterpret_cast<PlayerFromIdFn>(kPlayerFromId)(player.get(), id);
     shared->lobby_manager->GetStateGroup(group.get(), 0);
     shared->lobby_client->OpenPrivateChat(group.get(), player.get(), 0);
-    reinterpret_cast<Thiscall0>(kGroupDestroy)(group.get(), nullptr);
-    reinterpret_cast<Thiscall0>(kPlayerDestroy)(player.get(), nullptr);
-    reinterpret_cast<Thiscall0>(kLockDestroy)(&lock, nullptr);
+    reinterpret_cast<Thiscall0>(kGroupDestroy)(group.get());
+    reinterpret_cast<Thiscall0>(kPlayerDestroy)(player.get());
+    reinterpret_cast<Thiscall0>(kLockDestroy)(&lock);
     dialog->OpenPrivateChat(id, 0);
 }
 

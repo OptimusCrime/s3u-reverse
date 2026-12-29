@@ -31,8 +31,8 @@
 // The functions called here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void*, const void* value);  // 0x5dfba0
-std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*, const void* value);  // 0x5dfca0
+std::uint32_t SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, const void* value);  // 0x5dfba0
+std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, const void* value);  // 0x5dfca0
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -100,7 +100,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword contains;
     {
         TypeGroup group(type, Strings::kFromChars);
-        contains = watcom::SortedVector_Contains_5dfba0(&options, nullptr, group.get());
+        contains = watcom::SortedVector_Contains_5dfba0(&options, group.get());
     }
     if (contains == 0) {
         return;
@@ -108,7 +108,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword index;
     {
         TypeGroup group(type, Strings::kFromChars);
-        index = watcom::SortedVector_Index_5dfca0(&options, nullptr, group.get());
+        index = watcom::SortedVector_Index_5dfca0(&options, group.get());
     }
     self->ReleaseGroup(Element(self, index));
     options.RemoveAt(index);
@@ -155,13 +155,13 @@ void AddOption(CLobbyManager* self, Dword type) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, void* edx, Dword on, Dword type);
+std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, Dword on, Dword type);
 
 S3RE_FUNCTION(0x004564a0, CLobbyManager_SetOption);
 
 // Purpose: Turns one game option on or off in the lobby: adds or removes the
 // option's group (type 30 + option) in the manager's list of option groups.
-std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, void*, Dword on, Dword type) {
+std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, Dword on, Dword type) {
     if (on == 0) {
         RemoveOption(self, type);
     } else {

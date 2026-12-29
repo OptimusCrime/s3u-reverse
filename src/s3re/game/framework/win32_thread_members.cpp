@@ -52,11 +52,11 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);    // framework/framework_small.cpp
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);    // framework/framework_small.cpp
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);  // framework/win32_synchronize.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // framework/win32_thread_destructors.cpp
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -105,9 +105,9 @@ framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Cons
 
 }  // namespace
 
-framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self, void* edx);
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* edx, std::uint32_t all);
+framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self);
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent);
+void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
 S3RE_FUNCTION(0x005b5f60, DirectX_CGameThread_Construct);
 S3RE_FUNCTION(0x0060f390, Win32_CMessagedThread_Start);
 S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
@@ -143,7 +143,7 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // Purpose: constructor of the game's threads' base class (logic, draw,
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
-framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self, void* /*edx*/) {
+framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self) {
     return ::new (self) GameThreadPart;
 }
 
@@ -167,7 +167,7 @@ framework::CGameThread::CGameThread()
 
 // Purpose: starts a thread that has a message queue and waits until the
 // new thread has created it (so that messages can be posted to it at once).
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* /*edx*/, void* parent) {
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent) {
     auto* const thread = self;
     thread->startedEvent =
         NewObject<framework::CEvent>(kEventBytes, &ConstructEvent);
@@ -182,7 +182,7 @@ std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread
 
 // Purpose: copies the game's executable into memory (all of it, or only
 // some sections) so that the CD can be taken out while the game runs.
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/, std::uint32_t all) {
+void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all) {
     const auto result = static_cast<std::int32_t>(Win32_DetachModule(
         self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
@@ -192,7 +192,7 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
-        msvc6::String_Tidy(&message, nullptr, 1);  // (not reached: ThrowHResult never returns)
+        msvc6::String_Tidy(&message, 1);  // (not reached: ThrowHResult never returns)
     }
 }
 

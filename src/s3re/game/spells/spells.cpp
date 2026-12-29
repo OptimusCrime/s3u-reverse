@@ -116,7 +116,7 @@ void ForArea(CGameData* world, Spell spell, std::int32_t x, std::int32_t y, Visi
 }  // namespace
 
 // Purpose: Spell 5: lets the casting (local) player see a spot of the map for a while.
-void CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellRevealSpot(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::RevealSpot);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -142,7 +142,7 @@ void CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::int32_t x
 }
 
 // Purpose: Spell 31: shows the local player the whole map.
-void CGameData_SpellRevealMap(CGameData* world, void*, U player) {
+void CGameData_SpellRevealMap(CGameData* world, U player) {
     constexpr U kSpell = Value(Spell::RevealMap);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -164,7 +164,7 @@ void CGameData_SpellRevealMap(CGameData* world, void*, U player) {
 }
 
 // Purpose: Spell 6: sets the trees around a spot on fire.
-void CGameData_SpellBurnTrees(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellBurnTrees(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::BurnTrees);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -182,7 +182,7 @@ void CGameData_SpellBurnTrees(CGameData* world, void*, U player, std::int32_t x,
 }
 
 // Purpose: Spell 7: fills the waters around a spot with fish.
-void CGameData_SpellAddFish(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellAddFish(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::AddFish);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -207,7 +207,7 @@ void CGameData_SpellAddFish(CGameData* world, void*, U player, std::int32_t x, s
 }
 
 // Purpose: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
-void CGameData_SpellHalveResources(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellHalveResources(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::HalveResources);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -227,7 +227,7 @@ void CGameData_SpellHalveResources(CGameData* world, void*, U player, std::int32
 // Purpose: Spell 9: makes the crops (grain, vines, rice) around a spot grow
 // faster. (Was SpellGrowTrees, named before the objects were known; the
 // ranges are the three crops of game/enums/objects.h, not trees.)
-void CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellGrowCrops(CGameData* world, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::GrowCrops);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -254,7 +254,7 @@ void CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::int32_t x,
 }
 
 // Purpose: Carries out a spell when its cast time has come: picks the spell's effect by its number.
-void CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U a4, U spell) {
+void CGameData_ExecuteSpell(CGameData* world, U player, std::int32_t x, std::int32_t y, U a4, U spell) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     if (x < 0) {
         x = 0;

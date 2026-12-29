@@ -64,17 +64,17 @@ std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
+std::uint32_t Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self,
                                             const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
+std::uint32_t Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, const s3re::msvc6::String* name,
                                           std::uint32_t value);     // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/, const char* subKey);  // framework/win32_registry.cpp
-framework::CRegistryKey* Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);      // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_Close(framework::CRegistryKey* self);  // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, const char* subKey);  // framework/win32_registry.cpp
+framework::CRegistryKey* Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self);  // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);      // framework/win32_registry.cpp
 
 namespace {
 
@@ -129,7 +129,7 @@ void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator
     S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
         live = true;
-        msvc6::String_AssignSubstr(file, nullptr, &t.s, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(file, &t.s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
@@ -144,12 +144,12 @@ void SetName(String* name, const char* text, std::uint8_t allocator) {
     framework::MakeEmpty(&t.s, allocator);
     bool live = false;
     S3RE_TRY {
-        msvc6::String_AssignChars(&t.s, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+        msvc6::String_AssignChars(&t.s, text, static_cast<std::uint32_t>(std::strlen(text)));
         live = true;  // state 8 from here (the original)
-        msvc6::String_AssignSubstr(name, nullptr, &t.s, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(name, &t.s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (live) {
-            msvc6::String_Tidy(&t.s, nullptr, 1);
+            msvc6::String_Tidy(&t.s, 1);
         }
     } S3RE_END;
 }
@@ -233,7 +233,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // Purpose: Probably deletes the registry entries of patches that have been
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
-void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegistryKey* key) {
+void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, framework::CRegistryKey* key) {
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(key, msvc6::LeftoverByte::High);
     msvc6::ObjectBytes<framework::CRegistryKey> sub{};
     sub->Construct();
@@ -243,12 +243,12 @@ void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegis
     framework::MakeEmpty(&name, allocator);
     S3RE_TRY {
         WalkSubKeys(key, sub.get(), &file, &name, allocator);
-        msvc6::String_Destroy(&name, nullptr);
+        msvc6::String_Destroy(&name);
         framework::CallEraseAndFree(&file);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&name, nullptr);
-            msvc6::String_Destroy(&file, nullptr);
+            msvc6::String_Destroy(&name);
+            msvc6::String_Destroy(&file);
         }
         sub->Destroy();
     } S3RE_END;

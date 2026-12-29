@@ -74,8 +74,8 @@ bool PastShownLines(ui::CTextView* self) {
 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
-std::uint32_t CTextView_SetText(ui::CTextView* self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
+std::uint32_t CTextView_SetText(ui::CTextView* self, const String* text) {
+    msvc6::String_AssignSubstr(&self->text, text, 0, msvc6::detail::Npos());
     ReflowAndRange(self);
     if (WrappedSub(self->line_count, kEndMargin) < self->first_line || PastShownLines(self)) {
         ScrollToEnd(self);
@@ -85,7 +85,7 @@ std::uint32_t CTextView_SetText(ui::CTextView* self, void*, const String* text) 
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-void CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
+void CTextView_AppendLine(ui::CTextView* self, const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(self->line_count, self->first_line) <
                           self->visible_lines;
     String& text = self->text;
@@ -93,9 +93,9 @@ void CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::u
     msvc6::String_ConcatString(&joined, &text, line);
     String withSeparator{};
     msvc6::String_ConcatChar(&withSeparator, &joined, static_cast<std::uint8_t>(kLineSeparator));
-    msvc6::String_AssignSubstr(&text, nullptr, &withSeparator, 0, msvc6::detail::Npos());
-    msvc6::String_Destroy(&withSeparator, nullptr);
-    msvc6::String_Destroy(&joined, nullptr);
+    msvc6::String_AssignSubstr(&text, &withSeparator, 0, msvc6::detail::Npos());
+    msvc6::String_Destroy(&withSeparator);
+    msvc6::String_Destroy(&joined);
     ReflowAndRange(self);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
         if (WrappedSub(self->line_count, self->first_line) < kEndMargin || PastShownLines(self)) {

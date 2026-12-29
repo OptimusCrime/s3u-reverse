@@ -73,7 +73,7 @@ std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std:
 
 // Purpose: Makes a tile part of an area. The map is divided into areas (probably the regions of connected
 // land that make up a player's economy) and each area counts its tiles.
-std::uint32_t CGameData_AssignTileToArea(CGameData* world, void*, std::uint32_t x,
+std::uint32_t CGameData_AssignTileToArea(CGameData* world, std::uint32_t x,
                                          std::uint32_t y, std::uint32_t area) {
     std::uint32_t& count = AreaTileCount(world, area);
     count = count + 1;
@@ -82,7 +82,7 @@ std::uint32_t CGameData_AssignTileToArea(CGameData* world, void*, std::uint32_t 
 }
 
 // Purpose: Takes a tile out of its area (the opposite of AssignTileToArea).
-void CGameData_RemoveTileFromArea(CGameData* world, void*, std::uint32_t x,
+void CGameData_RemoveTileFromArea(CGameData* world, std::uint32_t x,
                                                       std::uint32_t y) {
     std::uint16_t& tileArea = TileArea(world, x, y);
     std::uint32_t& count = AreaTileCount(world, tileArea);
@@ -91,21 +91,21 @@ void CGameData_RemoveTileFromArea(CGameData* world, void*, std::uint32_t x,
 }
 
 // Purpose: Writes a temporary marked area number into a tile, used while the game recomputes areas.
-void CGameData_SetTileAreaMarked(CGameData* world, void*, std::uint32_t x,
+void CGameData_SetTileAreaMarked(CGameData* world, std::uint32_t x,
                                                      std::uint32_t y, std::uint32_t value) {
     TileArea(world, x, y) = static_cast<std::uint16_t>(value + layout::kTileAreaWater);
 }
 
 // Purpose: Registers a building in one of its area's building lists (list A). Areas keep track of their
 // buildings, probably so carriers and builders can find work nearby.
-void CGameData_SetAreaBuildingSlotA(CGameData* world, void*,
+void CGameData_SetAreaBuildingSlotA(CGameData* world,
                                                         std::uint32_t building,
                                                         std::uint32_t slot) {
     SetAreaBuildingSlot(world, building, slot, &Area::buildings_a);
 }
 
 // Purpose: Like SetAreaBuildingSlotA, for the area's second building list.
-void CGameData_SetAreaBuildingSlotB(CGameData* world, void*,
+void CGameData_SetAreaBuildingSlotB(CGameData* world,
                                                         std::uint32_t building,
                                                         std::uint32_t slot) {
     SetAreaBuildingSlot(world, building, slot, &Area::buildings_b);

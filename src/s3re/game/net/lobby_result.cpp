@@ -69,20 +69,20 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-std::uint32_t Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e1e30
-std::uint32_t Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e2080
+std::uint32_t Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self);  // 0x5e1e30
+std::uint32_t Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self);  // 0x5e2080
 }  // namespace s3re::game
 
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
+    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
+std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self,
                                               std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
+std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self,
                                         const void* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -155,8 +155,8 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t code, std::uint32_t value) {
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
-        LobbyClient_CStatusMessage_Construct(&status, nullptr, category, code, value);
-    return watcom::StatusList_Append(session->statusList.get(), nullptr, made);
+        LobbyClient_CStatusMessage_Construct(&status, category, code, value);
+    return watcom::StatusList_Append(session->statusList.get(), made);
 }
 
 lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
@@ -164,7 +164,7 @@ lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->priv
 lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
     lobby::PrivateChatVector* const chats = ChatsOf(session);
     const std::uint32_t at =
-        watcom::LobbyPrivateChatVector_FixIndex(chats, nullptr, index);
+        watcom::LobbyPrivateChatVector_FixIndex(chats, index);
     return &(*chats)[at];
 }
 
@@ -209,10 +209,10 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    key->ConstructWithId(Lobby_CLMResult_GetDword8(message, nullptr));
+    key->ConstructWithId(Lobby_CLMResult_GetDword8(message));
     c.Push(&LobbyClient_CPrivateChat_Destroy, key.get());
     const std::uint32_t index =
-        watcom::SortedVector_Index_5dfca0(ChatsOf(session), nullptr, key.get());
+        watcom::SortedVector_Index_5dfca0(ChatsOf(session), key.get());
     c.Pop();
     key->Destroy();
     if (index == kNotFound) {
@@ -235,7 +235,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
     if (!FromChatPartner(session, sender) && session->server != 0 && session->server != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, &Lobby_ThrowDataError, kFoundLine);
     }
-    const std::uint32_t result = Lobby_CLMResult_GetDword4(message, nullptr);
+    const std::uint32_t result = Lobby_CLMResult_GetDword4(message);
     session->answerCode = result;
     GameDebugLog(texts::kLogResult, result);
 
@@ -275,7 +275,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         }
     }
     if (result == kAcceptPrivateChat) {
-        GameDebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message, nullptr));
+        GameDebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message));
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
         AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
         return;
@@ -284,12 +284,12 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1637, false);
         AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
         AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
-                            Lobby_CLMResult_GetDword8(message, nullptr));
+                            Lobby_CLMResult_GetDword8(message));
         return;
     }
     for (const StatusResult& r : kStatusResults) {
         if (r.result == result) {
-            AppendStatus(session, r.category, r.code, Lobby_CLMResult_GetDword8(message, nullptr));
+            AppendStatus(session, r.category, r.code, Lobby_CLMResult_GetDword8(message));
             return;
         }
     }
@@ -304,7 +304,7 @@ void Handle(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::Socke
 
 }  // namespace
 
-void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
 S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
@@ -313,7 +313,7 @@ S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message) {
     Handle(self, sender, message, Options{});
 }

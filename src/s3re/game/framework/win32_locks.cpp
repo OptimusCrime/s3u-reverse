@@ -23,10 +23,10 @@
 
 namespace s3re::game {
 
-std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
-s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
-void Win32_CLock_Destroy(framework::CLock* self, void* edx);
+std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self);
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);
+s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, framework::CCriticalSection* section);
+void Win32_CLock_Destroy(framework::CLock* self);
 
 S3RE_FUNCTION(0x0060d670, Win32_CCriticalSection_Enter);
 S3RE_FUNCTION(0x0060d680, Win32_CCriticalSection_Leave);
@@ -35,24 +35,24 @@ S3RE_FUNCTION(0x0060da20, Win32_CLock_Destroy);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
-std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/) {
+std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self) {
     return EnterLock(self);
 }
 
 // Purpose: leaves a critical section.
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/) {
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self) {
     return LeaveLock(self);
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, framework::CCriticalSection* section) {
     self->section = section;
     section->Enter();
     return self;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-void Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
+void Win32_CLock_Destroy(framework::CLock* self) {
     self->section->Leave();
 }
 

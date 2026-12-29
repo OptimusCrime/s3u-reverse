@@ -1333,7 +1333,7 @@ void DistributeAreaGoods(CGameData* world) {
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
-std::uint32_t CGameData_UpdateEconomy(CGameData* world, void*) {
+std::uint32_t CGameData_UpdateEconomy(CGameData* world) {
     if (world->counter_110a57c == 0) {
         StartEconomyCycle(world);
     }

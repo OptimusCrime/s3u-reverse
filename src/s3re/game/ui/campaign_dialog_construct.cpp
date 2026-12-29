@@ -155,9 +155,7 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 }  // namespace
 
 CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       mission(number),
@@ -195,12 +193,10 @@ S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphi
 // second text, a picture of the campaign, start and back buttons; asks
 // for the mission's CD and plays the spoken briefing, and marks the
 // missions of the group up to this one as available (probably).
-s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignDialog_ConstructPart(dialog, graphicsData, drawThread, mission, mostDerived);
-    });
+    return CCampaignDialog_ConstructPart(dialog, graphicsData, drawThread, mission, mostDerived);
 }
 
 S3RE_FUNCTION(0x00478b90, CCampaignDialog_Construct);

@@ -118,7 +118,7 @@ void AssignFromLocal(WString& text, WString& local) {
 
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
-std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, void*, const WString* text) {
+std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, const WString* text) {
     WString& current = self->text;
     if (current.CompareChars(0, current.len, CharsOf(*text),
                                                               text->len) == 0) {
@@ -141,7 +141,7 @@ std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, void*, const WString
 
 // Purpose: Sets how many characters an edit field takes (player names, the
 // logon dialog); a longer text keeps its last characters.
-void CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
+void CEditControl_SetMaxLength(ui::CEditControl* self, std::uint32_t n) {
     std::uint32_t& maximum = self->max_length;
     if (maximum == n) {
         return;

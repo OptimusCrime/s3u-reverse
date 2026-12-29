@@ -110,7 +110,7 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 // Purpose: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from
 // its area's list of empty piles to the list of piles of that goods type, where carriers look.
-void CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
+void CGameData_SetPileGood(CGameData* world, std::uint32_t pile, std::uint32_t good) {
     Pile& p = world->piles[pile];
     const std::uint32_t area = PileTile(world, p).area;
     Area& record = world->areas[area];
@@ -159,10 +159,10 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
     const std::uint32_t had = p.amount;
     if (had + remaining <= kPileFull) {
         p.amount = static_cast<std::uint8_t>(p.amount + remaining);
-        CGameData_AddPlayerCounter(world, nullptr, PileTile(world, p).owner, good, remaining);
+        CGameData_AddPlayerCounter(world, PileTile(world, p).owner, good, remaining);
         return 0;
     }
-    CGameData_AddPlayerCounter(world, nullptr, PileTile(world, p).owner, good, kPileFull - had);
+    CGameData_AddPlayerCounter(world, PileTile(world, p).owner, good, kPileFull - had);
     const std::uint32_t now = p.amount;  // read again after the call, as the original
     p.amount = kPileFull;
     return remaining + now - kPileFull;
@@ -172,7 +172,7 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
 // (nx, ny): on the map, free of flags 0x0f, settlers, piles and buildings,
 // with a walk region, and no pile or building on its six neighbours.
 bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
-    if (CGameData_IsOnMap(world, nullptr, nx, ny) == 0) {
+    if (CGameData_IsOnMap(world, nx, ny) == 0) {
         return false;
     }
     const std::uint32_t at = TileOffset(nx, ny);
@@ -196,14 +196,14 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 // Purpose: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or
 // what is left of a destroyed building): first onto nearby dropped piles of the same goods, then as new
 // piles on free tiles further out.
-void CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
+void CGameData_DropGoodNear(CGameData* world, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
         const MapOffset& offset = world->offsets[i];
         const std::uint32_t tx = static_cast<std::uint32_t>(offset.dx) + x;
         const std::uint32_t ty = static_cast<std::uint32_t>(offset.dy) + y;
-        if (CGameData_IsOnMap(world, nullptr, tx, ty) != 0) {
+        if (CGameData_IsOnMap(world, tx, ty) != 0) {
             remaining = AddToDroppedPile(world, good, remaining, tx, ty);
         }
         // New piles trail the search by 37 entries, so nearby piles are
@@ -218,19 +218,19 @@ void CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::ui
             continue;
         }
         const std::uint32_t created =
-            CGameData_CreatePile(world, nullptr, nx, ny, good, remaining, Value(PileKind::Dropped));
-        CGameData_AddPlayerCounter(world, nullptr, PileTile(world, world->piles[created]).owner, good, remaining);
+            CGameData_CreatePile(world, nx, ny, good, remaining, Value(PileKind::Dropped));
+        CGameData_AddPlayerCounter(world, PileTile(world, world->piles[created]).owner, good, remaining);
         remaining = 0;
     }
 }
 
-std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
-void CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-void CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, std::uint32_t pile);
+void CGameData_MakePileEmpty(CGameData* world, std::uint32_t pile);
+void CGameData_RemovePileFromTile(CGameData* world, std::uint32_t pile);
 
 // Purpose: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse
 // pile is kept (and gets its storehouse's goods type back), an empty pile on the ground goes away.
-void CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_TakeGoodFromPile(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
     p.amount = static_cast<std::uint8_t>(p.amount - 1);
@@ -238,25 +238,25 @@ void CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
         if (p.amount != 0 || p.coming != 0) {
             return;
         }
-        const std::uint32_t goods = CGameData_PileNeighbourBuildingByteE(world, nullptr, pile);
+        const std::uint32_t goods = CGameData_PileNeighbourBuildingByteE(world, pile);
         // The original keeps the goods byte in the low byte of its argument slot.
         const std::uint32_t argument = (pile & 0xffffff00u) | (goods & 0xff);
         if ((goods & 0xff) == Value(Good::Empty)) {
-            CGameData_MakePileEmpty(world, nullptr, pile);
+            CGameData_MakePileEmpty(world, pile);
             return;
         }
-        CGameData_MakePileEmpty(world, nullptr, pile);
-        CGameData_SetPileGood(world, nullptr, pile, argument);
+        CGameData_MakePileEmpty(world, pile);
+        CGameData_SetPileGood(world, pile, argument);
         return;
     }
     if (p.amount != 0 || p.art != PileKind::Dropped) {
         return;
     }
-    CGameData_RemovePileFromTile(world, nullptr, pile);
+    CGameData_RemovePileFromTile(world, pile);
 }
 
-void CGameData_ResetSettlerToIdle(CGameData* world, void* edx, std::uint32_t settler);
-void CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settler);
+void CGameData_PileDecAmountLeaving(CGameData* world, std::uint32_t pile);
 
 namespace {
 
@@ -277,7 +277,7 @@ void CancelFirstFetcher(CGameData* world, const Pile& p) {
     for (std::uint32_t s = 1; s <= world->settler_high_water; ++s) {
         const Settler& settler = world->settlers[s];
         if (settler.owner != kFreeSettler && IsFetchJob(settler.job) && TargetsPile(settler, p)) {
-            CGameData_ResetSettlerToIdle(world, nullptr, s);
+            CGameData_ResetSettlerToIdle(world, s);
             return;
         }
     }
@@ -292,10 +292,10 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
         if (settler.owner != kFreeSettler && TargetsPile(settler, p) &&
             (settler.job == Job::DonkeyWalkToPile || settler.job == Job::DonkeyLoad)) {
             if (settler.second_unit == 0) {
-                CGameData_ResetSettlerToIdle(world, nullptr, s);
+                CGameData_ResetSettlerToIdle(world, s);
             } else {
                 settler.second_unit = 0;
-                CGameData_PileDecAmountLeaving(world, nullptr, pile);
+                CGameData_PileDecAmountLeaving(world, pile);
             }
             return;
         }
@@ -307,7 +307,7 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
 // Purpose: A thief takes one unit from a pile. If every unit is already promised to a carrier, the
 // first carrier on its way there is sent back idle; a building's order pile that is fully promised
 // can't be robbed. Returns whether the theft worked (AL).
-std::uint32_t CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
+std::uint32_t CGameData_StealGoodFromPile(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     if (p.amount == 0) {
         return (pile * 7u) & 0xffffff00u;  // the original's EAX: AL = 0
@@ -341,8 +341,8 @@ std::uint32_t CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t
     } else {
         return 1;  // kinds 51..251 (0x33..0xfb): nothing happens
     }
-    CGameData_PileIncAmountLeaving(world, nullptr, pile);
-    CGameData_TakeGoodFromPile(world, nullptr, pile);
+    CGameData_PileIncAmountLeaving(world, pile);
+    CGameData_TakeGoodFromPile(world, pile);
     return 1;
 }
 

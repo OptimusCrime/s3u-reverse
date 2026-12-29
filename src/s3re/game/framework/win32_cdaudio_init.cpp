@@ -92,9 +92,9 @@ void CreateAndOpen(CCDAudio* self) {
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
-        msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, nullptr, 1);
-        msvc6::String_Erase(&described, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(&message, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&message, 1);
+        msvc6::String_Erase(&described, 0, msvc6::detail::Npos());
         msvc6::detail::Release(described.ptr);
         msvc6::DeleteCaughtException(caught);
     } S3RE_CATCH_END
@@ -125,7 +125,7 @@ int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CExceptio
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
 // the CD music off (probably the normal case without a music CD).
-std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* notifyWindow) {
+std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void* instance, void* notifyWindow) {
     self->notifyWindow = notifyWindow;
     self->instance = instance;
     CreateAndOpen(self);
@@ -147,9 +147,9 @@ std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* n
         String message{};
         BuildMessage(caught, &described, &message);
         msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, nullptr, 1);
+        msvc6::String_Tidy(&message, 1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&described, nullptr, 1);
+        msvc6::String_Tidy(&described, 1);
         self->Close();
         return kAfterSecondCatch;
     } S3RE_CATCH_END

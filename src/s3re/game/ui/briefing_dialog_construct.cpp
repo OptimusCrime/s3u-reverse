@@ -65,9 +65,7 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  const msvc6::String* text, const msvc6::String* title)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCBriefingDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCBriefingDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       text_view(Place{Scaled(21, 15, 175, 72)}, 1),
@@ -93,12 +91,10 @@ S3RE_CONSTRUCT_PART(CBriefingDialog, CBriefingDialog_ConstructPart, gfx::CGraphi
 // Purpose: Builds the mission briefing screen: the briefing text and its
 // title in two text views over the briefing background, with two buttons
 // (start and back, probably).
-s3re::game::CBriefingDialog* CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* CBriefingDialog_Construct(CBriefingDialog* dialog, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CBriefingDialog_ConstructPart(dialog, graphicsData, drawThread, text, title, mostDerived);
-    });
+    return CBriefingDialog_ConstructPart(dialog, graphicsData, drawThread, text, title, mostDerived);
 }
 
 S3RE_FUNCTION(0x00479de0, CBriefingDialog_Construct);

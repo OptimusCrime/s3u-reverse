@@ -56,7 +56,7 @@ constexpr std::uint16_t kNewTowerGarrison = 0xffff;    // while its land is clai
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
-using SettlerFn = U (*)(game::CGameData*, void*, U, U, U, U);
+using SettlerFn = U (*)(game::CGameData*, U, U, U, U);
 
 bool IsMilitary(U type) {
     return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
@@ -67,9 +67,9 @@ bool IsMilitary(U type) {
 void Garrison(game::CGameData* world, U number, U player) {
     game::layout::Building& building = world->buildings[number];
     building.garrison = kNewTowerGarrison;
-    using RecalculateFn = void (*)(game::CGameData*, void*, U, U);
-    reinterpret_cast<RecalculateFn>(kRecalculateTerritory)(world, nullptr, building.x, building.y);
-    const U settler = reinterpret_cast<SettlerFn>(kCreateSettler)(world, nullptr, building.x, building.y,
+    using RecalculateFn = void (*)(game::CGameData*, U, U);
+    reinterpret_cast<RecalculateFn>(kRecalculateTerritory)(world, building.x, building.y);
+    const U settler = reinterpret_cast<SettlerFn>(kCreateSettler)(world, building.x, building.y,
                                                                   Value(SettlerType::Swordsman1), player);
     building.garrison = static_cast<std::uint16_t>(settler);
     game::layout::Settler& soldier = world->settlers[settler];
@@ -122,7 +122,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
-    using CheckFn = U (*)(game::CGameData*, void*, U, U, U, U, U);
+    using CheckFn = U (*)(game::CGameData*, U, U, U, U, U);
     const auto check = reinterpret_cast<CheckFn>(kCheckBuildingSite);
     const auto size = static_cast<std::int32_t>(world->map_size);
     // The nearest place; for a castle the one farthest from home, which makes the most room.
@@ -136,7 +136,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         const std::int32_t ty = static_cast<std::int32_t>(homeY) + offset.dy;
         if (tx < kMargin || ty < kMargin || tx >= size - kMargin || ty >= size - kMargin ||
             world->tiles[tx][ty].owner != player ||
-            check(world, nullptr, static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
+            check(world, static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
             continue;
         }
         found = true;
@@ -145,17 +145,17 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     }
     if (!found) return 0;
     if (stage != 0) {
-        if (check(world, nullptr, x, y, type, player, kPlaceSite) == 0) return 0;
+        if (check(world, x, y, type, player, kPlaceSite) == 0) return 0;
         const U number = BuildingAtPlace(world, player, type, x, y);
         if (number != 0) BuildUp(world->buildings[number], stage);
         return number;
     }
-    using AddFn = U (*)(game::CGameData*, void*, U, U, U, U);
-    const U number = reinterpret_cast<AddFn>(kAddBuildingSite)(world, nullptr, x, y, player, type);
+    using AddFn = U (*)(game::CGameData*, U, U, U, U);
+    const U number = reinterpret_cast<AddFn>(kAddBuildingSite)(world, x, y, player, type);
     if (number == 0) return 0;
     world->buildings[number].buildup = 0;
-    using DoneFn = void (*)(game::CGameData*, void*, U);
-    reinterpret_cast<DoneFn>(kBuildingDone)(world, nullptr, number);
+    using DoneFn = void (*)(game::CGameData*, U);
+    reinterpret_cast<DoneFn>(kBuildingDone)(world, number);
     if (IsMilitary(type)) Garrison(world, number, player);
     return number;
 }
@@ -176,10 +176,10 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
         }
         if (!free) continue;
         if (sevenTiles) {
-            reinterpret_cast<SettlerFn>(kCreateSevenTileUnit)(world, nullptr, type, player, static_cast<U>(tx),
+            reinterpret_cast<SettlerFn>(kCreateSevenTileUnit)(world, type, player, static_cast<U>(tx),
                                                               static_cast<U>(ty));
         } else {
-            reinterpret_cast<SettlerFn>(kCreateSettler)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty), type,
+            reinterpret_cast<SettlerFn>(kCreateSettler)(world, static_cast<U>(tx), static_cast<U>(ty), type,
                                                         player);
         }
         ++made;

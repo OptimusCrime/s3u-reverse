@@ -73,7 +73,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
+std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
@@ -142,7 +142,7 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 // Purpose: An empty member function of the session, folded into NoOp
 // (0x59f200;. Does nothing.
-void NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
+void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
@@ -161,30 +161,30 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
     String name{};
-    msvc6::String_Tidy(&name, nullptr, 0);
+    msvc6::String_Tidy(&name, 0);
     framework::UndoOnUnwind(  // state 0
         [&] {
             String text{};
-            msvc6::String_Tidy(&text, nullptr, 0);
-            msvc6::String_AssignChars(&text, nullptr, setup->map_name,
+            msvc6::String_Tidy(&text, 0);
+            msvc6::String_AssignChars(&text, setup->map_name,
                                       static_cast<std::uint32_t>(std::strlen(setup->map_name)));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     String copy{};
-                    msvc6::String_Tidy(&copy, nullptr, 0);
-                    msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, kNone);
+                    msvc6::String_Tidy(&copy, 0);
+                    msvc6::String_AssignSubstr(&copy, &text, 0, kNone);
                     framework::UndoOnUnwind(  // state 2
-                        [&] { msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, kNone); },
-                        [&] { msvc6::String_TidyFree(&copy, nullptr); });
-                    msvc6::String_Tidy(&copy, nullptr, 1);
+                        [&] { msvc6::String_AssignSubstr(&name, &copy, 0, kNone); },
+                        [&] { msvc6::String_TidyFree(&copy); });
+                    msvc6::String_Tidy(&copy, 1);
                     // 0x470fcd: text's buffer released (_Tidy(true) inlined).
                     if (text.ptr != nullptr) {
                         msvc6::detail::Release(text.ptr);
                     }
                 },
-                [&] { msvc6::String_TidyFree(&text, nullptr); });
+                [&] { msvc6::String_TidyFree(&text); });
         },
-        [&] { msvc6::String_TidyFree(&name, nullptr); });
+        [&] { msvc6::String_TidyFree(&name); });
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -205,10 +205,10 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                 static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
                 static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
         },
-        [&] { msvc6::String_Destroy(&name, nullptr); });
+        [&] { msvc6::String_Destroy(&name); });
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    framework::UndoOnUnwind([&] { msvc6::String_Destroy(&name, nullptr); },
-                            [&] { msvc6::String_TidyFree(&name, nullptr); });
+    framework::UndoOnUnwind([&] { msvc6::String_Destroy(&name); },
+                            [&] { msvc6::String_TidyFree(&name); });
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;
@@ -285,14 +285,14 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 }  // namespace
 
-std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
+std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self);
 
 S3RE_FUNCTION(0x00470e10, CNetSession_ReceiveSetupMessage);
 
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
-std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
+std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self) {
     framework::CPlayer* sender = nullptr;
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
@@ -321,7 +321,7 @@ std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
             } else {
                 watcom::ErrorHook(&g_gameSettings.get());
                 self->closed = 1;
-                NetSession_EmptyHook(self, nullptr);
+                NetSession_EmptyHook(self);
             }
             break;
         case kMessageGameSetup:

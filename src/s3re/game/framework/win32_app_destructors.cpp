@@ -82,7 +82,7 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-SLink* WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
@@ -103,12 +103,12 @@ using framework::ThreadThis;
 
 // Our replacements called here.
 void NoOp();                                                                // ai/ai_constant_slots.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);          // framework/win32_thread_destructors.cpp
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);           // framework/win32_classes.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);          // framework/win32_thread_destructors.cpp
 
-void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* edx);
-std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link);
+void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);
+std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, s3re::watcom::SLink* link);
 
 namespace {
 
@@ -163,13 +163,13 @@ S3RE_FUNCTION(0x005b7ff0, WCValListBase_CGameThread_DestroyLink);
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.
-void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* /*edx*/) {
+void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self) {
     watcom::DestroyInPlace(self);
 }
 
 // Purpose: frees a link of the game-thread list (the list's own
 // deallocator if it has one).
-std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* /*edx*/,
+std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self,
                                                     s3re::watcom::SLink* link) {
     using List = watcom::WCValListBase<framework::CGameThread*>;
     return static_cast<List*>(self)->List::DestroyLink(link);

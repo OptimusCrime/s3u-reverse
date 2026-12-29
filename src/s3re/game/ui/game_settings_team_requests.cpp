@@ -77,12 +77,12 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self);
 // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -91,21 +91,21 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/win32_locks.cpp
 // net/protocol_lists.cpp
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*, std::uint32_t index);
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
-void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
+void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::int32_t TeamVector_Index(TeamVector* self, void*, std::int32_t index);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
+std::int32_t TeamVector_Index(TeamVector* self, std::int32_t index);
 // ui/game_team_slots.cpp
 // ui/game_teams.cpp
-watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self, void*,
+watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self,
                                                           watcom::WCValSortedVector<int>* result);
 
 namespace {
@@ -115,9 +115,9 @@ constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;          // a setup of type 0 (human, no player yet)
 constexpr std::uint32_t kTeamBytes = 0x40;      // sizeof(Dirk::CTeam)
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b);
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t a, std::uintptr_t b);
 
 using IdVector = watcom::WCValOrderedVector<int>;
 using SortedIdVector = watcom::WCValSortedVector<int>;
@@ -137,7 +137,7 @@ class PlayerIdsOf : public watcom::ReturnedVector<SortedIdVector> {
 public:
     explicit PlayerIdsOf(const CTeam* team)
         : ReturnedVector([&](SortedIdVector* result) {
-              return CTeam_PlayerIds(team, nullptr, result);
+              return CTeam_PlayerIds(team, result);
           }) {}
 };
 
@@ -153,11 +153,11 @@ private:
 
     // The setup / team at a checked index (the block read after the check).
     DirkPlayer* Setup(std::uint32_t index) {
-        const std::uint32_t checked = static_cast<std::uint32_t>(PlayerVector_Index(Setups(), nullptr, static_cast<std::int32_t>(index)));
+        const std::uint32_t checked = static_cast<std::uint32_t>(PlayerVector_Index(Setups(), static_cast<std::int32_t>(index)));
         return Setups()->Elements() + checked;
     }
     CTeam* Team(std::uint32_t index) {
-        const std::uint32_t checked = static_cast<std::uint32_t>(TeamVector_Index(Teams(), nullptr, static_cast<std::int32_t>(index)));
+        const std::uint32_t checked = static_cast<std::uint32_t>(TeamVector_Index(Teams(), static_cast<std::int32_t>(index)));
         return Teams()->Elements() + checked;
     }
 
@@ -227,7 +227,7 @@ void Resolver::SortByStamp() {
                 continue;
             }
             if (players_.length != 0) {  // (always: k is below it)
-                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(), nullptr,
+                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(),
                                                   players_.Plain()->Index(k));
             }
             Append(players_, &player);
@@ -302,7 +302,7 @@ void Resolver::MovePlayers() {
             // through the inlined clamp; never negative in practice).
             if (players_.length != 0) {
                 const auto last = static_cast<std::int32_t>(players_.length - 1);
-                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(), nullptr, static_cast<std::uint32_t>(last < 0 ? last : 0));
+                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(), static_cast<std::uint32_t>(last < 0 ? last : 0));
             }
         } else if (players_.length != 0) {
             // The moved player removed (the inlined removeAt).
@@ -350,14 +350,14 @@ void Resolver::Run() {
 
 }  // namespace
 
-void GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
+void GameSettings_ResolveTeamRequests(GameSettings* self);
 S3RE_FUNCTION(0x004360e0, GameSettings_ResolveTeamRequests);
 
 // Purpose: On the host, moves the players who asked for another team
 // (party) there, oldest request first, as far as the teams' free slots
 // allow; players without a free slot wait in the team. Then the waiting
 // players get the slots that became free, and the clients are told.
-void GameSettings_ResolveTeamRequests(GameSettings* self, void*) {
+void GameSettings_ResolveTeamRequests(GameSettings* self) {
     GameLock lock(&self->lock);
     Resolver resolver(self);
     resolver.Run();

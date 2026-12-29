@@ -78,13 +78,13 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index);
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 // watcom/vector_insert.cpp
-std::uint32_t ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -93,7 +93,7 @@ namespace s3re::msvc6 {
 std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -102,7 +102,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
@@ -153,7 +153,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
     const std::uint8_t allocator = 0;
     msvc6::Join(joined, left, right);
     S3RE_TRY {
-        msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
+        msvc6::String_FromSubstr(target, joined, 0, kAllChars, &allocator);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             joined->Destroy();
@@ -163,7 +163,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
 
 void EraseThenTidy(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msg::TidyFree(s);
@@ -195,7 +195,7 @@ void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use 
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&s, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msg::TidyFree(&s);
@@ -208,7 +208,7 @@ using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
     const std::uint32_t index =
-        watcom::GameChunkVector_FixIndex(self->chunks.Plain(), nullptr, i);
+        watcom::GameChunkVector_FixIndex(self->chunks.Plain(), i);
     return self->chunks[index];
 }
 
@@ -243,11 +243,11 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = self->chunks.Plain();
             watcom::ChunkDescriptionInsertAt(
-                headers, nullptr,
+                headers,
                 static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
-                watcom::StringVector_InsertAt(names, nullptr,
+                watcom::StringVector_InsertAt(names,
                                               static_cast<std::int32_t>(names->length), name);
             });
         }
@@ -306,14 +306,14 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 }  // namespace
 
-void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self);
 
 S3RE_FUNCTION(0x0047b1d0, CLoadGameDialog_FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
+void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self) {
     String folder{};
     String pattern{};
     String joinedFolder{};
@@ -335,10 +335,10 @@ void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
             mapFileAt->Construct(0u);
             S3RE_TRY {
                 auto* names = self->names.Plain();
-                watcom::StringVector_Resize(names, nullptr, 0u);
+                watcom::StringVector_Resize(names, 0u);
                 names->length = 0;
                 auto* headers = self->chunks.Plain();
-                watcom::ChunkDescriptionBareResize(headers, nullptr, 0u);
+                watcom::ChunkDescriptionBareResize(headers, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
                 const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);

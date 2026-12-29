@@ -93,8 +93,8 @@ Exception::~Exception() noexcept(false) {
 
 LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str()) {
     message.allocator = text.allocator;
-    String_Tidy(&message, nullptr, 0);
-    String_AssignSubstr(&message, nullptr, &text, 0, detail::Npos());
+    String_Tidy(&message, 0);
+    String_AssignSubstr(&message, &text, 0, detail::Npos());
 }
 
 LengthError::LengthError(const LengthError& source) : LogicError(source) {
@@ -119,16 +119,16 @@ NonRttiObject::NonRttiObject(const char* text) : BadTypeid(text) {
 BadCast::BadCast(const char* const& text) : Exception(text) {
 }
 
-Exception* Exception_FromText(Exception* self, void* edx, const char* const* what);
-Exception* Exception_Copy(Exception* self, void* edx, const Exception* x);
-void Exception_Destroy(Exception* self, void* edx);
-LogicError* LogicError_FromString(LogicError* self, void* edx, const String* message);
-LengthError* LengthError_Copy(LengthError* self, void* edx, const LengthError* x);
-void LengthError_Destroy(LengthError* self, void* edx);
-LengthError* LengthError_DeletingDestructor(LengthError* self, void* edx, std::uint32_t flags);
-void LengthError_Doraise(LengthError* self, void* edx);
-NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);
-BadCast* BadCast_Construct(BadCast* self, void* edx, const char* const* what);
+Exception* Exception_FromText(Exception* self, const char* const* what);
+Exception* Exception_Copy(Exception* self, const Exception* x);
+void Exception_Destroy(Exception* self);
+LogicError* LogicError_FromString(LogicError* self, const String* message);
+LengthError* LengthError_Copy(LengthError* self, const LengthError* x);
+void LengthError_Destroy(LengthError* self);
+LengthError* LengthError_DeletingDestructor(LengthError* self, std::uint32_t flags);
+void LengthError_Doraise(LengthError* self);
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, const char* what);
+BadCast* BadCast_Construct(BadCast* self, const char* const* what);
 
 S3RE_FUNCTION(0x006215c3, Exception_FromText);
 S3RE_FUNCTION(0x00621600, Exception_Copy);
@@ -143,40 +143,40 @@ S3RE_FUNCTION(0x0061fb07, BadCast_Construct);
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).
-Exception* Exception_FromText(Exception* self, void* /*edx*/, const char* const* what) {
+Exception* Exception_FromText(Exception* self, const char* const* what) {
     return ::new (self) Exception(*what);
 }
 
 // Purpose: Copy constructor of the C runtime's exception class.
-Exception* Exception_Copy(Exception* self, void* /*edx*/, const Exception* x) {
+Exception* Exception_Copy(Exception* self, const Exception* x) {
     return ::new (self) Exception(*x);
 }
 
 // Purpose: Destructor of the C runtime's exception class.
-void Exception_Destroy(Exception* self, void* /*edx*/) {
+void Exception_Destroy(Exception* self) {
     self->Exception::~Exception();
 }
 
 // Purpose: Constructor of std::logic_error from a message (and of the
 // length_error std::_Xlen throws).
-LogicError* LogicError_FromString(LogicError* self, void* /*edx*/, const String* message) {
+LogicError* LogicError_FromString(LogicError* self, const String* message) {
     return ::new (self) LogicError(*message);
 }
 
 // Purpose: Copy constructor of std::length_error.
-LengthError* LengthError_Copy(LengthError* self, void* /*edx*/, const LengthError* x) {
+LengthError* LengthError_Copy(LengthError* self, const LengthError* x) {
     return ::new (self) LengthError(*x);
 }
 
 // Purpose: Destructor of std::length_error (logic_error's: the message,
 // then exception's destructor).
-void LengthError_Destroy(LengthError* self, void* /*edx*/) {
+void LengthError_Destroy(LengthError* self) {
     self->LengthError::~LengthError();
 }
 
 // Purpose: The compiler's deleting destructor of std::length_error.
-LengthError* LengthError_DeletingDestructor(LengthError* self, void* /*edx*/, std::uint32_t flags) {
-    LengthError_Destroy(self, nullptr);
+LengthError* LengthError_DeletingDestructor(LengthError* self, std::uint32_t flags) {
+    LengthError_Destroy(self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -184,19 +184,19 @@ LengthError* LengthError_DeletingDestructor(LengthError* self, void* /*edx*/, st
 }
 
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
-void LengthError_Doraise(LengthError* self, void* /*edx*/) {
+void LengthError_Doraise(LengthError* self) {
     self->LengthError::Doraise();
 }
 
 // Purpose: Constructor of the error __RTtypeid throws for an object
 // without run-time type information.
-NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* /*edx*/, const char* what) {
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, const char* what) {
     return ::new (self) NonRttiObject(what);
 }
 
 // Purpose: Constructor of the error a failed dynamic_cast to a reference
 // throws (bad_cast).
-BadCast* BadCast_Construct(BadCast* self, void* /*edx*/, const char* const* what) {
+BadCast* BadCast_Construct(BadCast* self, const char* const* what) {
     return ::new (self) BadCast(*what);
 }
 

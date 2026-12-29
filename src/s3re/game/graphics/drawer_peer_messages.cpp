@@ -66,8 +66,8 @@ struct DirkPlayer;
 namespace s3re::game {
 
 // Our replacements called here.
-void CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
-std::uint8_t GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+std::uint8_t GameSettings_Option2A(const GameSettings* self);  // ui/game_settings_access.cpp
 
 namespace {
 
@@ -97,13 +97,13 @@ const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) {
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
 void Show(CDrawer* self, void* surface, const String& copy) {
-    CDrawer_ShowTextScreen(self, nullptr, static_cast<s3re::game::framework::CSurface*>(surface), copy);
+    CDrawer_ShowTextScreen(self, static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {
     const std::uint8_t allocator = 0;
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, message, 0, kWholeString, &allocator);
+    msvc6::String_FromSubstr(&copy, message, 0, kWholeString, &allocator);
     Show(self, surface, copy);
 }
 
@@ -111,7 +111,7 @@ void ShowCopy(CDrawer* self, void* surface, const String* message) {
 // constructed temporaries.
 void TextLine(String* line, const char* text) {
     const std::uint8_t allocator = 0;
-    msvc6::String_Default(line, nullptr, &allocator);
+    msvc6::String_Default(line, &allocator);
     if (text != nullptr) {
         framework::AssignThroughConstructors(line, text, &allocator);
     }
@@ -134,31 +134,31 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     setup->Name(&name);
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
-    msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());
+    msvc6::String_AppendSubstr(message, &line, 0, msvc6::detail::Npos());
     framework::CallEraseAndFree(&line);
     framework::CallEraseAndFree(&name);
 }
 
 }  // namespace
 
-void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics);
+void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGraphicsData* graphics);
 
 S3RE_FUNCTION(0x0042de80, CDrawer_ShowPeerConnectionMessages);
 
 // Purpose: While a network game starts, shows the connection progress on
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
-void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surface, gfx::CGraphicsData* graphics) {
+void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGraphicsData* graphics) {
     const std::uint8_t allocator = 0;
     String message;
-    msvc6::String_Default(&message, nullptr, &allocator);
+    msvc6::String_Default(&message, &allocator);
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));
         String withNewline;
         msvc6::String_ConcatChars(&withNewline, &line, texts::kNewline.c_str());
-        msvc6::String_AssignSubstr(&message, nullptr, &withNewline, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&message, &withNewline, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&withNewline);
         framework::CallEraseAndFree(&line);
         ShowCopy(self, surface, &message);
@@ -178,7 +178,7 @@ void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surf
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            msvc6::String_AppendSubstr(&message, nullptr, &whole, 0, msvc6::detail::Npos());
+            msvc6::String_AppendSubstr(&message, &whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
             framework::CallEraseAndFree(&withLead);
             framework::CallEraseAndFree(&line);
@@ -187,20 +187,20 @@ void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surf
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
             String line;
-            msvc6::String_FromChars(&line, nullptr, text, kWholeString);
+            msvc6::String_FromChars(&line, text, kWholeString);
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            msvc6::String_AppendSubstr(&message, nullptr, &whole, 0, msvc6::detail::Npos());
+            msvc6::String_AppendSubstr(&message, &whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
-            msvc6::String_Destroy(&withLead, nullptr);
-            msvc6::String_Destroy(&line, nullptr);
+            msvc6::String_Destroy(&withLead);
+            msvc6::String_Destroy(&line);
             String copy;
-            msvc6::String_FromSubstrDefault(&copy, nullptr, &message, 0, kWholeString);
+            msvc6::String_FromSubstrDefault(&copy, &message, 0, kWholeString);
             Show(self, surface, copy);
         }
     }
-    msvc6::String_Destroy(&message, nullptr);
+    msvc6::String_Destroy(&message);
 }
 
 }  // namespace s3re::game

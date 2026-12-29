@@ -47,12 +47,12 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ofstream* Host_Ofstream_Ctor(Ofstream* self, void*,
+Ostream* Host_Ostream_PutText(Ostream* self, const char* text);   // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutInt(Ostream* self, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutChar(Ostream* self, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
+Ofstream* Host_Ofstream_Ctor(Ofstream* self,
                                        std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
-void Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode,
+void Host_Ofstream_Open(Ofstream* self, const char* name, std::int32_t mode,
                         std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
@@ -126,7 +126,7 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
 
 Ostream* PutText(Ostream* stream, const GameText& text) { return msvc6::old_ios::PutText(stream, text.c_str()); }
 Ostream* PutInt(Ostream* stream, std::int32_t value) {
-    return msvc6::old_ios::Host_Ostream_PutInt(stream, nullptr, value);
+    return msvc6::old_ios::Host_Ostream_PutInt(stream, value);
 }
 
 // The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
@@ -142,8 +142,8 @@ void SetHex(Ostream* stream) {
 void WriteVersionFile(const String* fileName) {
     msvc6::ObjectBytes<msvc6::old_ios::Ofstream> object;  // (exit doesn't destroy it)
     msvc6::old_ios::Ofstream* const file = object.get();
-    msvc6::old_ios::Host_Ofstream_Ctor(file, nullptr, 1u);
-    msvc6::old_ios::Host_Ofstream_Open(file, nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
+    msvc6::old_ios::Host_Ofstream_Ctor(file, 1u);
+    msvc6::old_ios::Host_Ofstream_Open(file, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
 
     const std::int32_t version = g_versionNumber;
@@ -157,7 +157,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
     SetHex(stream);
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    msvc6::Ios_Setf(stream, nullptr, kIosDec, g_iosBasefield.get());
+    msvc6::Ios_Setf(stream, kIosDec, g_iosBasefield.get());
     EndLine(stream);
     host::HostExit(0);
 }
@@ -167,7 +167,7 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-void GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
+void GameConfig_ParseCommandLine(GameConfig* self, const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
     fileName.Tidy(0u);

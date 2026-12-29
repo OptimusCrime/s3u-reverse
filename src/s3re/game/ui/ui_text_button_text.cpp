@@ -27,8 +27,8 @@ constexpr std::int32_t kText = 0x5c;
 }  // namespace
 
 // Purpose: Changes a text button's caption and redraws it.
-std::uint32_t CTextButton_SetText(ui::CTextButton* self, void*, const String* text) {
-    msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
+std::uint32_t CTextButton_SetText(ui::CTextButton* self, const String* text) {
+    msvc6::String_AssignSubstr(&self->text, text, 0, msvc6::detail::Npos());
     ui::CScreenElement* const element = self->Element();
     return element->Invalidate();
 }

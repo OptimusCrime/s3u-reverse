@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CMessagedThread* Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
+s3re::game::framework::CMessagedThread* Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CMessagedThread* CMessagedThread::Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived) {
-    return s3re::game::Win32_CMessagedThread_Construct(this, nullptr, a, b, mostDerived);
+    return s3re::game::Win32_CMessagedThread_Construct(this, a, b, mostDerived);
 }
 __forceinline std::uint32_t CMessagedThread::Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return s3re::game::Win32_CMessagedThread_PostThreadMessage(this, nullptr, message, wParam, lParam);
+    return s3re::game::Win32_CMessagedThread_PostThreadMessage(this, message, wParam, lParam);
 }
 __forceinline std::uint32_t CMessagedThread::Start(void* parent) {
-    return s3re::game::Win32_CMessagedThread_Start(this, nullptr, parent);
+    return s3re::game::Win32_CMessagedThread_Start(this, parent);
 }
 
 }  // namespace s3re::game::framework

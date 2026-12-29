@@ -38,14 +38,14 @@ namespace s3re::game {
 void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                           std::int32_t line);               // game/framework/win32_exceptions.cpp
 // game/net/lobby_message_fields.cpp
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
+std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -75,7 +75,7 @@ Layout Message33Layout() {
 }
 
 std::uint32_t TextLength(framework::CLMGeneric* self, TextFn getter, String* temp) {
-    return getter(self, nullptr, temp)->len;
+    return getter(self, temp)->len;
 }
 
 void EraseAll(String* s) {
@@ -85,17 +85,17 @@ void EraseAll(String* s) {
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
     target->allocator = 0;
-    msvc6::String_Tidy(target, nullptr, 0);
+    msvc6::String_Tidy(target, 0);
     String fromText{};
-    msvc6::String_Tidy(&fromText, nullptr, 0);
-    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(&fromText, 0);
+    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
-    msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 void FailCheck(std::int32_t line) {
@@ -106,8 +106,8 @@ void FailCheck(std::int32_t line) {
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression, nullptr);
-        msvc6::String_Destroy(&file, nullptr);
+        msvc6::String_Destroy(&expression);
+        msvc6::String_Destroy(&file);
     } S3RE_END;
 }
 
@@ -120,19 +120,19 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
     const std::uint32_t length3 = TextLength(self, layout.text3, &third);
     const std::uint32_t pos = length3 + length2 + length1 + layout.fixedBytes;
     EraseAll(&third);
-    msvc6::String_Tidy(&third, nullptr, 1);
+    msvc6::String_Tidy(&third, 1);
     EraseAll(&second);
-    msvc6::String_Tidy(&second, nullptr, 1);
+    msvc6::String_Tidy(&second, 1);
     EraseAll(&first);
     if (first.ptr != nullptr) {
         msvc6::detail::Release(first.ptr);
     }
-    const std::uint32_t needed = layout.size(self, nullptr) + pos;
+    const std::uint32_t needed = layout.size(self) + pos;
     if (static_cast<std::int32_t>((self)->GetSize()) <
         static_cast<std::int32_t>(needed)) {
         FailCheck(layout.line);
     }
-    if (layout.size(self, nullptr) == 0) {
+    if (layout.size(self) == 0) {
         return 0;
     }
     return self->GetData()->CheckedAt(pos);
@@ -142,13 +142,13 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
 
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
-const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self) {
     return GetUserDescriptionData(self, UpdateGroupLayout());
 }
 
 // Purpose: The same for lobby message 33 (another group/user description
 // message, probably).
-const void* Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self) {
     return GetUserDescriptionData(self, Message33Layout());
 }
 

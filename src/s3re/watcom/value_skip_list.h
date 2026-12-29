@@ -41,7 +41,7 @@
 namespace s3re::watcom {
 
 // Our replacement called here.
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void* edx);  // list_iterators.cpp
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // list_iterators.cpp
 
 // A key and its value, in a node or in the dictionary. A class lies in it as
 // ObjectBytes: only the library's own functions build and destroy it.
@@ -193,7 +193,7 @@ struct WCSkipListIterBase : WCIterExcept {
     ~WCSkipListIterBase() noexcept(false) override {}
 
     // To the next entry (at first: the first); 0 past the last. (0x499df0)
-    std::uint32_t operator++() { return SkipListIter_Increment(Plain(), nullptr); }
+    std::uint32_t operator++() { return SkipListIter_Increment(Plain()); }
 
     // The same object as the plain struct.
     SkipListIterBase* Plain() { return SameContainer<SkipListIterBase>(this); }

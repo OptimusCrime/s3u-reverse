@@ -103,9 +103,9 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
+std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const s3re::msvc6::String* name,
                                            msvc6::String value,
                                            std::uint32_t expand);  // framework/win32_registry.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -141,7 +141,7 @@ void EraseAndFree(String* s) {
     s->Tidy(1);
 }
 void Assign(String* target, const String* source) {
-    msvc6::String_AssignSubstr(target, nullptr, source, 0, Npos());
+    msvc6::String_AssignSubstr(target, source, 0, Npos());
 }
 
 [[noreturn]] void Exit(int code) {
@@ -153,7 +153,7 @@ const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
 void SetString(framework::CRegistryKey* key, const String& name, const String& value) {
-    Win32_CRegistryKey_SetString(key, nullptr, ValueName(name), value, 0);
+    Win32_CRegistryKey_SetString(key, ValueName(name), value, 0);
 }
 void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
     String value{};
@@ -176,7 +176,7 @@ int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
 // _Tidy_free while it is erased: the original's unwind actions).
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
-    Win32_CRegistryKey_QueryString(key, nullptr, &temp, ValueName(name));
+    Win32_CRegistryKey_QueryString(key, &temp, ValueName(name));
     S3RE_TRY {
         if (target != nullptr) {
             Assign(target, &temp);
@@ -277,7 +277,7 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String temp{};
-    msvc6::String_FromText(&temp, nullptr, name, &allocator);
+    msvc6::String_FromText(&temp, name, &allocator);
     S3RE_TRY {
         Assign(&r->keyName, &temp);
     } S3RE_FINALLY {
@@ -511,7 +511,7 @@ void RunWithStrings(Runner* r) {
 // Update.exe, or FileConvert.exe when the registry asks for a graphics
 // conversion, and handles an update that failed; the game ends when one
 // is started.
-void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void*) {
+void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self) {
     Runner r{};
     r.self = self;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte

@@ -46,26 +46,26 @@
 
 // Our replacements called here.
 namespace s3re::game::ui {
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
                                  msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value,
+std::uint32_t LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, const s3re::game::lobby::Group* value,
                                     s3re::game::lobby::Group* result);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
 std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
-std::uint32_t LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self, void* edx,
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
+std::uint32_t LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self,
                                                        const lobby::Group* group,
                                                        const msvc6::String* text);  // game/net/lobby_chat_command.cpp
 }  // namespace s3re::game
@@ -116,7 +116,7 @@ bool IsCommand(Cleanups& c, SendChatFrame* frame, String* copy) {
     String* const upper = &frame->high;
     first->FromSubstr(copy, 0, 1, &frame->partAllocator);
     c.Push(&msvc6::String_Destroy, first);
-    const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(first, nullptr, upper);
+    const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(first, upper);
     c.Push(&msvc6::String_Destroy, upper);
     const bool command =
         made->CompareText(texts::kSlash.c_str()) == 0;
@@ -149,25 +149,25 @@ void ShortenSpaceRuns(Cleanups& c, SendChatFrame* frame, String* copy) {
 void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const lobby::Group* group, String* copy) {
     lobby::Group* const local = frame->group.get();
     framework::CLMGeneric* const message = frame->message.get();
-    watcom::LobbyGroupVector_Find(GroupsOf(session), nullptr, group, local);
+    watcom::LobbyGroupVector_Find(GroupsOf(session), group, local);
     auto* players =
         local->GetPlayers();
     for (std::uint32_t i = 0; i < players->length;
          ++i, players = local->GetPlayers()) {
         players = local->GetPlayers();
         const lobby::Player* const player =
-            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, nullptr, i)];
+            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, i)];
         if (static_cast<std::uint8_t>(
-                LobbyClient_CPlayer_IsSame(player, nullptr, session->ownPlayer)) != 0) {
+                LobbyClient_CPlayer_IsSame(player, session->ownPlayer)) != 0) {
             continue;
         }
         const std::uint32_t from = session->ownPlayer->GetId();
         framework::CLMGeneric* const made = Lobby_CLMChatMessage2_Construct(
-            message, nullptr, local->GetId(), from, copy, 0);
+            message, local->GetId(), from, copy, 0);
         c.Push(MessageUnwind(), message);
         players = local->GetPlayers();
         lobby::Player* const to =
-            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, nullptr, i)];
+            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, i)];
         lobby::SocketAddress* const address = to->GetAddress();
         session->connection->SendProtocolMessage(address, made, kSendDirect);
         c.Pop();
@@ -192,7 +192,7 @@ struct SendChatMessageArgs {
 
 void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
-std::uint32_t LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
+std::uint32_t LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, const lobby::Group* group,
                                                         const String* text) {
     RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
@@ -234,7 +234,7 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
         if (groups->length != 0) {
             if (groups->Find(group, kFindGroupExact, index) != 0) {
                 if (IsCommand(c, frame, copy)) {
-                    LobbyClient_CLobbySession_RunChatCommand(session, nullptr, group, copy);
+                    LobbyClient_CLobbySession_RunChatCommand(session, group, copy);
                 } else {
                     ShortenSpaceRuns(c, frame, copy);
                     SendToGroup(c, frame, session, group, copy);

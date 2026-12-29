@@ -51,7 +51,7 @@ constexpr std::uint32_t kTypeUser = 3;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 
 void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type) {
-    msvc6::String_AssignSubstr(&self->directory, nullptr, &name, 0, g_stringNpos.get());
+    msvc6::String_AssignSubstr(&self->directory, &name, 0, g_stringNpos.get());
     self->map_type = static_cast<std::int32_t>(type);
 }
 
@@ -61,14 +61,14 @@ bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, s3re::game::ui::CScreenElement* sender);
 
 S3RE_FUNCTION(0x00482fb0, CMapSelectDialog_OnTabButton);
 
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the
 // map list shows, refills the list and opens the selected map.
-std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
+std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, s3re::game::ui::CScreenElement* sender) {
     if (self->unk263c != 0) {
         return self->unk263c;
     }

@@ -43,11 +43,11 @@ constexpr Dword kNoLine = 0xffffffffu;
 void AssignText(String* text, const char* chars) {
     String held;
     StartEmpty(&held);
-    msvc6::String_AssignChars(&held, nullptr, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+    msvc6::String_AssignChars(&held, chars, static_cast<std::uint32_t>(std::strlen(chars)));
     framework::UndoOnUnwind(  // states 1..3
-        [&] { msvc6::String_AssignSubstr(text, nullptr, &held, 0, msvc6::detail::Npos()); },
-        [&] { msvc6::String_TidyFree(&held, nullptr); });
-    msvc6::String_Tidy(&held, nullptr, 1);
+        [&] { msvc6::String_AssignSubstr(text, &held, 0, msvc6::detail::Npos()); },
+        [&] { msvc6::String_TidyFree(&held); });
+    msvc6::String_Tidy(&held, 1);
 }
 
 }  // namespace
@@ -56,20 +56,20 @@ namespace {
 void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, String* text);
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
+std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, ui::CScreenElement* sender);
 
 S3RE_FUNCTION(0x00446270, CLobbyDialog_OnChatCommandButton);
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.
-std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
                             [&] { Destroy(&text); });
-    framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, nullptr, 0, msvc6::detail::Npos()); },  // state 4
-                            [&] { msvc6::String_TidyFree(&text, nullptr); });
-    msvc6::String_Tidy(&text, nullptr, 1);
+    framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, 0, msvc6::detail::Npos()); },  // state 4
+                            [&] { msvc6::String_TidyFree(&text); });
+    msvc6::String_Tidy(&text, 1);
     return 0;
 }
 

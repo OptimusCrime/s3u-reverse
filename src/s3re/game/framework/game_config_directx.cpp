@@ -50,7 +50,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self,
                                                 const framework::Guid* guid);            // framework/directx_input.cpp
 
 namespace {
@@ -87,8 +87,8 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
-        DirectX_CDirectDraw_Connect(draw, nullptr, nullptr);
-        DirectX_CDirectDraw_Disconnect(draw, nullptr);
+        DirectX_CDirectDraw_Connect(draw, nullptr);
+        DirectX_CDirectDraw_Disconnect(draw);
         self->has_direct_draw = 1;
     } S3RE_CATCH(Filter(S3RE_THROWN, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -149,7 +149,7 @@ public:
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
 // DirectPlay (its version) and DirectSound work, by creating and releasing
 // each once.
-void GameConfig_DetectDirectX(GameConfig* self, void*) {
+void GameConfig_DetectDirectX(GameConfig* self) {
     DirectXProbes probes;
     TryInput(self, probes.input.get());
     TryDraw(self, probes.draw.get());

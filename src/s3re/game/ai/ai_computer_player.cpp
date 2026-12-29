@@ -111,51 +111,51 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
 
 using namespace ai;
 
-void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
-void CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
-void CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* edx);
-void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
-void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
-std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, std::uint32_t id);
+std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, std::uint32_t id);
+std::uint32_t CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, std::uint32_t id);
+std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);
+void CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);
+void CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self);
+void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self);
+void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, std::uint32_t type);
+void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self);
+std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits);
+std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits);
+std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits);
+s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, std::uint32_t type);
 // Package A3: the note tree, the agents, destruction.
-std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
+std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note, std::uint32_t parent,
                                       const s3re::game::ai::BlackBoardAgent* requester);
-std::uint32_t CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note,
+std::uint32_t CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note,
                                            const s3re::game::ai::BlackBoardNote* parent, const s3re::game::ai::BlackBoardAgent* requester);
-std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
-void CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agent);
-void CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardAgent* agent);
-void CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);
-void CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* edx, const s3re::game::ai::BlackBoardNote* note);
-void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* edx);
-void CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);
-ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
-void CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* edx);
-void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result,
+std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, std::uint32_t id);
+void CComputerPlayer_AddAgent(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardAgent* agent);
+void CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardAgent* agent);
+void CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);
+void CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self);
+void CComputerPlayer_RunAgents(ai::ComputerPlayer* self);
+void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, const s3re::game::ai::BlackBoardNote* note);
+void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self);
+void CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self);
+void CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self);
+void CComputerPlayer_Shutdown(ai::ComputerPlayer* self);
+void CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self);
+ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, std::uint32_t flags);
+void CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self);
+void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, std::uint32_t result,
                                         std::uint32_t value);
-std::uint32_t BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
+std::uint32_t BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self);
 
 // ai_evaland.cpp, win32_classes.cpp
 std::uint32_t AI_CEvaLand_Release();
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
 
 // Our replacements called here.
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
@@ -189,7 +189,7 @@ S3RE_FUNCTION(0x005517f0, CComputerPlayer_AddRootNote);
 
 // Purpose: Records an note without a parent as one of the computer
 // player's root notes (its top-level goals, probably).
-void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     AddToList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
@@ -197,7 +197,7 @@ void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::u
 S3RE_FUNCTION(0x00551820, CComputerPlayer_RemoveRootNote);
 
 // Purpose: Forgets a root note (when it is deleted, 0x551330).
-void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     RemoveFromList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
@@ -206,7 +206,7 @@ S3RE_FUNCTION(0x00551850, CComputerPlayer_AddPendingNote);
 
 // Purpose: Queues a new note (note) for its handler, which 0x5514c0 calls
 // on the next step.
-std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     return AddToList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
@@ -214,7 +214,7 @@ std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, void* /*e
 S3RE_FUNCTION(0x00551880, CComputerPlayer_RemovePendingNote);
 
 // Purpose: Takes a note off the queue of new notes (handled or deleted).
-void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     RemoveFromList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
@@ -222,7 +222,7 @@ void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, 
 S3RE_FUNCTION(0x005518b0, CComputerPlayer_AddActiveNote);
 
 // Purpose: Adds an note to the computer player's active notes.
-void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     AddToList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
@@ -230,7 +230,7 @@ void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std:
 S3RE_FUNCTION(0x005518e0, CComputerPlayer_RemoveActiveNote);
 
 // Purpose: Removes an note from the active notes.
-void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     RemoveFromList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
@@ -239,7 +239,7 @@ S3RE_FUNCTION(0x00551940, CComputerPlayer_RemoveDoomedNote);
 
 // Purpose: Removes an id from the computer player's fourth id list (the one
 // CComputerPlayer_DoomNote fills; its meaning is not known yet).
-void CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     RemoveFromList(id, player->doomed_notes, kDoomedNoteSlots, player->doomed_note_count);
 }
@@ -250,38 +250,38 @@ S3RE_FUNCTION(0x005515e0, CComputerPlayer_ActivateNote);
 
 // Purpose: Makes an note active: listed among the active notes and
 // marked with the active flag.
-std::uint32_t CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, std::uint32_t id) {
     AI_SetCurrentPlayer(self);
-    CComputerPlayer_AddActiveNote(self, nullptr, id);
+    CComputerPlayer_AddActiveNote(self, id);
     BlackBoardNote* note = self->notes[id & 0xffff];
-    return BLACK_BOARD_NOTE_SetFlags(note, nullptr, kNoteActive);
+    return BLACK_BOARD_NOTE_SetFlags(note, kNoteActive);
 }
 
 S3RE_FUNCTION(0x005515c0, CComputerPlayer_ActivateNoteOf);
 
 // Purpose: ActivateNote for an note given by pointer.
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
-    return CComputerPlayer_ActivateNote(self, nullptr, note->id);
+std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note) {
+    return CComputerPlayer_ActivateNote(self, note->id);
 }
 
 S3RE_FUNCTION(0x00551630, CComputerPlayer_DeactivateNote);
 
 // Purpose: Makes an active note inactive again (nothing happens to an
 // inactive one).
-void CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+void CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, std::uint32_t id) {
     BlackBoardNote* note = self->notes[id & 0xffff];
-    if (BLACK_BOARD_NOTE_HasFlags(note, nullptr, kNoteActive) == 0) {
+    if (BLACK_BOARD_NOTE_HasFlags(note, kNoteActive) == 0) {
         return;
     }
-    CComputerPlayer_RemoveActiveNote(self, nullptr, id);
-    BLACK_BOARD_NOTE_ClearFlags(note, nullptr, kNoteActive);
+    CComputerPlayer_RemoveActiveNote(self, id);
+    BLACK_BOARD_NOTE_ClearFlags(note, kNoteActive);
 }
 
 S3RE_FUNCTION(0x00551610, CComputerPlayer_DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
-    CComputerPlayer_DeactivateNote(self, nullptr, note->id);
+void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note) {
+    CComputerPlayer_DeactivateNote(self, note->id);
 }
 
 // ---------------------------------------------------------------- build priorities
@@ -291,7 +291,7 @@ S3RE_FUNCTION(0x00551b10, CComputerPlayer_RaiseBuildPriorities);
 // Purpose: Lets every wanted building type become more urgent over time:
 // each non-zero build priority grows by its type's step until it nears the
 // type's cap (called at the end of 0x550f80 once its last counter wraps).
-void CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self) {
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         // 0x551b1d: the node pointer is read again for every type.
         auto* data = self->data;
@@ -313,7 +313,7 @@ S3RE_FUNCTION(0x00582400, BLACK_BOARD_NOTE_ResetLinks);
 
 // Purpose: Clears an note's flags and type and unlinks it (no id, parent,
 // sibling or children yet); part of setting up a new note.
-void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self) {
     BlackBoardNote* note = self;
     note->flags = 0;
     note->type = 0;
@@ -331,22 +331,22 @@ S3RE_FUNCTION(0x005823e0, BLACK_BOARD_NOTE_Init);
 
 // Purpose: Sets up a new note of a given type (called by the derived
 // notes' constructors).
-void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
-    BLACK_BOARD_NOTE_ResetLinks(self, nullptr);
+void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, std::uint32_t type) {
+    BLACK_BOARD_NOTE_ResetLinks(self);
     self->type = static_cast<std::uint16_t>(type);
 }
 
 S3RE_FUNCTION(0x00582430, BLACK_BOARD_NOTE_MarkDispatched);
 
 // Purpose: Marks a note as handed to its handler (0x551510).
-void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
-    BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
+void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self) {
+    BLACK_BOARD_NOTE_SetFlags(self, kNoteDispatched);
 }
 
 S3RE_FUNCTION(0x00582440, BLACK_BOARD_NOTE_SetFlags);
 
 // Purpose: Sets flag bits of an note.
-std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
+std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits) {
     const auto low = static_cast<std::uint16_t>(bits);
     self->flags |= low;
     return low;  // AX; the original keeps the caller's upper half of EAX
@@ -355,7 +355,7 @@ std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, vo
 S3RE_FUNCTION(0x00582450, BLACK_BOARD_NOTE_ClearFlags);
 
 // Purpose: Clears flag bits of an note.
-std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
+std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits) {
     self->flags &= static_cast<std::uint16_t>(~bits);
     return ~bits;
 }
@@ -363,7 +363,7 @@ std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, 
 S3RE_FUNCTION(0x00582460, BLACK_BOARD_NOTE_HasFlags);
 
 // Purpose: Whether all the given flag bits of an note are set.
-std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
+std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits) {
     const auto low = static_cast<std::uint16_t>(bits);
     return (self->flags & low) == low ? 1 : 0;
 }
@@ -372,7 +372,7 @@ S3RE_FUNCTION(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType);
 
 // Purpose: Finds a child note of a given type (e.g. whether a house
 // request already has a building order; callers 0x5656e0, 0x5789b0).
-s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t type) {
+s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, std::uint32_t type) {
     std::uint16_t child = self->first_child;
     if (child == kNoNote) {
         return 0;
@@ -402,7 +402,7 @@ std::uint32_t DeleteNoteObject(BlackBoardNote* note) {
 // out of the root notes.
 void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, std::uint32_t id) {
     if (note->parent == kNoNote) {
-        CComputerPlayer_RemoveRootNote(player, nullptr, id);
+        CComputerPlayer_RemoveRootNote(player, id);
         return;
     }
     const auto ownId = static_cast<std::uint16_t>(id);
@@ -444,7 +444,7 @@ S3RE_FUNCTION(0x00551270, CComputerPlayer_AddNote);
 // blackboard: gives it the first free id, hangs it below its parent note
 // (as the first child) or makes it a root note, remembers which agent asked
 // for it and queues it for its handler (DispatchPendingNotes, next step).
-std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* noteAddress,
+std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* noteAddress,
                                       std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
@@ -459,7 +459,7 @@ std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, s
     player->notes[id] = note;
     const auto parentId = static_cast<std::uint16_t>(parent);
     if (parentId == kNoNote) {
-        CComputerPlayer_AddRootNote(self, nullptr, id);
+        CComputerPlayer_AddRootNote(self, id);
     } else {
         // In front of the parent's other children (0x5512f2); the first
         // child keeps whatever next_sibling it had.
@@ -473,18 +473,18 @@ std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, s
     const auto* requester = requesterAddress;
     note->requester = requester != nullptr ? requester->kind : kNoAgent;
     note->flags = 0;
-    return CComputerPlayer_AddPendingNote(self, nullptr, id);
+    return CComputerPlayer_AddPendingNote(self, id);
 }
 
 S3RE_FUNCTION(0x00551230, CComputerPlayer_AddNoteUnder);
 
 // Purpose: AddNote with the parent given as a note (or none): how the
 // agents put their sub-requests on the blackboard (0x5654d0, 0x5787c0).
-std::uint32_t CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note,
+std::uint32_t CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note,
                                            const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester) {
     const auto* parent = parentAddress;
     const std::uint32_t parentId = parent != nullptr ? parent->id : kNoNote;
-    return CComputerPlayer_AddNote(self, nullptr, note, parentId, requester);
+    return CComputerPlayer_AddNote(self, note, parentId, requester);
 }
 
 S3RE_FUNCTION(0x00551330, CComputerPlayer_DeleteNote);
@@ -493,7 +493,7 @@ S3RE_FUNCTION(0x00551330, CComputerPlayer_DeleteNote);
 // it (a request that is done or given up, with its sub-requests): unlinks
 // it, deletes its children first, drops it from the pending and active
 // notes and destroys the object.
-std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, std::uint32_t id) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     BlackBoardNote*& slot = player->notes[id & 0xffff];
@@ -506,10 +506,10 @@ std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, void* /*edx*/
     // original pushes the child id with the upper half of the previous
     // call's EAX; every callee uses only the low word.
     while (note->first_child != kNoNote) {
-        CComputerPlayer_DeleteNote(self, nullptr, note->first_child);
+        CComputerPlayer_DeleteNote(self, note->first_child);
     }
-    CComputerPlayer_RemovePendingNote(self, nullptr, id);
-    CComputerPlayer_DeactivateNote(self, nullptr, id);
+    CComputerPlayer_RemovePendingNote(self, id);
+    CComputerPlayer_DeactivateNote(self, id);
     slot = nullptr;
     return DeleteNoteObject(note);
 }
@@ -519,7 +519,7 @@ S3RE_FUNCTION(0x00551400, CComputerPlayer_AddAgent);
 // Purpose: Gives the computer player one of its agents (from its
 // constructor 0x550a30, one per kind): stores it by kind and makes it the
 // handler of each note type it asks for that has none yet.
-void CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardAgent* agentAddress) {
+void CComputerPlayer_AddAgent(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardAgent* agentAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     auto* agent = agentAddress;
@@ -541,7 +541,7 @@ S3RE_FUNCTION(0x00551490, CComputerPlayer_DeleteAgent);
 
 // Purpose: Removes one of the computer player's agents and destroys it
 // (Shutdown, for each agent).
-void CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardAgent* agentAddress) {
+void CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardAgent* agentAddress) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     auto* agent = agentAddress;
@@ -553,15 +553,15 @@ S3RE_FUNCTION(0x00551510, CComputerPlayer_DispatchNote);
 
 // Purpose: Hands a new note to the agent that handles its type (agent
 // slot 3); a note that no agent handles is deleted.
-void CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* noteAddress) {
+void CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* noteAddress) {
     ComputerPlayer* player = self;
     auto* note = noteAddress;
     const std::uint16_t handler = player->handlers[note->type];
     if (handler == kNoAgent) {
-        CComputerPlayer_DeleteNote(self, nullptr, note->id);
+        CComputerPlayer_DeleteNote(self, note->id);
         return;
     }
-    BLACK_BOARD_NOTE_MarkDispatched(note, nullptr);
+    BLACK_BOARD_NOTE_MarkDispatched(note);
     // The original loops over one handler slot per type and stops early on
     // kAgentDone (0x551576), so it is one call.
     player->agents[handler]->TakeNote(note);
@@ -571,13 +571,13 @@ S3RE_FUNCTION(0x005514c0, CComputerPlayer_DispatchPendingNotes);
 
 // Purpose: Hands every note queued since the last step to its handler
 // (UpdateBlackboard, once per computer-player step).
-void CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     while (player->pending_notes[0] != kNoNote) {
         const std::uint16_t id = player->pending_notes[0];
-        CComputerPlayer_DispatchNote(self, nullptr, player->notes[id]);
-        CComputerPlayer_RemovePendingNote(self, nullptr, id);
+        CComputerPlayer_DispatchNote(self, player->notes[id]);
+        CComputerPlayer_RemovePendingNote(self, id);
     }
 }
 
@@ -585,7 +585,7 @@ S3RE_FUNCTION(0x00551590, CComputerPlayer_RunAgents);
 
 // Purpose: Lets each agent do its own work if it wants to (agent slots 7
 // and 8), once per computer-player step.
-void CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_RunAgents(ai::ComputerPlayer* self) {
     for (BlackBoardAgent* agent : self->agents) {
         if (agent != nullptr && agent->WantsToRun() != 0) {
             agent->Run();
@@ -599,7 +599,7 @@ S3RE_FUNCTION(0x005516e0, CComputerPlayer_WorkOnNote);
 // unless the agent says it is busy), then deletes the notes marked for
 // deletion. A note whose type has no handler is left alone, and the
 // deletions wait.
-void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, const s3re::game::ai::BlackBoardNote* noteAddress) {
+void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, const s3re::game::ai::BlackBoardNote* noteAddress) {
     ComputerPlayer* player = self;
     const auto* note = noteAddress;
     if (note != nullptr) {
@@ -613,14 +613,14 @@ void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, const s
             agent->WorkOnNote(const_cast<BlackBoardNote*>(note));
         }
     }
-    CComputerPlayer_DeleteDoomedNotes(self, nullptr);
+    CComputerPlayer_DeleteDoomedNotes(self);
 }
 
 S3RE_FUNCTION(0x00551670, CComputerPlayer_WorkOnNextActiveNote);
 
 // Purpose: Works on the active notes round robin, one per computer-player
 // step (UpdateBlackboard).
-void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     // The cursor is not range-checked: past the 100 slots the original reads
@@ -636,19 +636,19 @@ void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, void* /*edx*
         return;  // no active notes
     }
     player->active_cursor = static_cast<std::uint16_t>(cursor + 1);
-    CComputerPlayer_WorkOnNote(self, nullptr, player->notes[id]);
+    CComputerPlayer_WorkOnNote(self, player->notes[id]);
 }
 
 S3RE_FUNCTION(0x00551790, CComputerPlayer_DeleteDoomedNotes);
 
 // Purpose: Deletes the notes that were marked for deletion (CComputerPlayer_DoomNote,
 // e.g. by the agents' slot 3 through 0x551760) since the last time.
-void CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self) {
     ComputerPlayer* player = self;
     while (player->doomed_notes[0] != kNoNote) {
         const std::uint16_t id = player->doomed_notes[0];
-        CComputerPlayer_RemoveDoomedNote(self, nullptr, id);
-        CComputerPlayer_DeleteNote(self, nullptr, id);
+        CComputerPlayer_RemoveDoomedNote(self, id);
+        CComputerPlayer_DeleteNote(self, id);
     }
 }
 
@@ -657,10 +657,10 @@ S3RE_FUNCTION(0x005517d0, CComputerPlayer_UpdateBlackboard);
 // Purpose: The blackboard's part of a computer-player step (0x550f80):
 // the agents' own work, then the new notes to their handlers, then one
 // active note.
-void CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* /*edx*/) {
-    CComputerPlayer_RunAgents(self, nullptr);
-    CComputerPlayer_DispatchPendingNotes(self, nullptr);
-    CComputerPlayer_WorkOnNextActiveNote(self, nullptr);
+void CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self) {
+    CComputerPlayer_RunAgents(self);
+    CComputerPlayer_DispatchPendingNotes(self);
+    CComputerPlayer_WorkOnNextActiveNote(self);
 }
 
 // ---------------------------------------------------------------- destruction
@@ -670,15 +670,15 @@ S3RE_FUNCTION(0x00550f30, CComputerPlayer_Shutdown);
 // Purpose: Clears a computer player away (from its destructor): deletes
 // every note tree and every agent and lets go of the shared land
 // evaluation.
-void CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_Shutdown(ai::ComputerPlayer* self) {
     ComputerPlayer* player = self;
     AI_SetCurrentPlayer(self);
     while (player->root_notes[0] != kNoNote) {
-        CComputerPlayer_DeleteNote(self, nullptr, player->root_notes[0]);
+        CComputerPlayer_DeleteNote(self, player->root_notes[0]);
     }
     for (BlackBoardAgent* agent : player->agents) {
         if (agent != nullptr) {
-            CComputerPlayer_DeleteAgent(self, nullptr, agent);
+            CComputerPlayer_DeleteAgent(self, agent);
         }
     }
     AI_CEvaLand_Release();  // a tail call in the original
@@ -689,12 +689,12 @@ S3RE_FUNCTION(0x005509d0, CComputerPlayer_Destroy);
 ai::ComputerPlayer::~ComputerPlayer() noexcept(false) {
     world = nullptr;
     message_queue = nullptr;
-    CComputerPlayer_Shutdown(this, nullptr);
+    CComputerPlayer_Shutdown(this);
 }
 
 // Purpose: CComputerPlayer's destructor (a computer player leaves the
 // game, or the game ends).
-void CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_Destroy(ai::ComputerPlayer* self) {
     self->ComputerPlayer::~ComputerPlayer();
 }
 
@@ -702,8 +702,8 @@ S3RE_FUNCTION(0x005509b0, CComputerPlayer_DeletingDestroy);
 
 // Purpose: The compiler-generated "delete this computer player" entry of
 // its vtable: destroys it and frees it if asked to.
-ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t flags) {
-    CComputerPlayer_Destroy(self, nullptr);
+ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, std::uint32_t flags) {
+    CComputerPlayer_Destroy(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);  // the game's operator delete
     }
@@ -718,7 +718,7 @@ S3RE_FUNCTION(0x00551a70, CComputerPlayer_StartBestBuilding);
 // of this player, hands on the building type with the highest build
 // priority (0x58ecb0) to be built; when the economy lacks wood or stone,
 // only a type that helps against it (or a small tower).
-void CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self) {
     const ComputerPlayer* player = self;
     const auto playerNumber = static_cast<std::uint8_t>(player->player);
     // The original's upper half of this dword is the caller's EAX; 0x59dbb0
@@ -760,7 +760,7 @@ S3RE_FUNCTION(0x00582480, BLACK_BOARD_NOTE_ReportToRequester);
 // Purpose: A note reports back to the agent that asked for it (its slot 9,
 // with the parent note, the note, a result (0 or 100 at the callers) and a
 // value), e.g. when a house request's sub-request is done.
-void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t result,
+void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, std::uint32_t result,
                                         std::uint32_t value) {
     BlackBoardNote* note = self;
     if (note->requester == kNoAgent) {
@@ -780,7 +780,7 @@ S3RE_FUNCTION(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler);
 // HOUSE_REQUEST_AGENT's 0x5789b0 pass it down, and the ground request
 // agent's slot 10 0x576610 sends the PlaceBuilding command (0x576430). Was
 // CancelAtHandler until session 50. There is no check for a note nobody took.
-std::uint32_t BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
+std::uint32_t BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self) {
     ComputerPlayer* player = g_aiPlayer;
     return player->agents[self->handler]->Execute(self);
 }

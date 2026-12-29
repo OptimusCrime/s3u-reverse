@@ -41,40 +41,40 @@ constexpr std::uint32_t kAll = 0xFFFFFFFFu;  // GetText's literal length limit
 
 }  // namespace
 
-msvc6::String* CTextView_GetText(ui::CTextView* self, void* edx, msvc6::String* result);
-msvc6::WString* CEditControl_GetTextW(ui::CEditControl* self, void* edx, msvc6::WString* result);
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void* edx, msvc6::String* result);
+msvc6::String* CTextView_GetText(ui::CTextView* self, msvc6::String* result);
+msvc6::WString* CEditControl_GetTextW(ui::CEditControl* self, msvc6::WString* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 S3RE_FUNCTION(0x00420760, CTextView_GetText);
 S3RE_FUNCTION(0x00418bc0, CEditControl_GetTextW);
 S3RE_FUNCTION(0x00418a10, CEditControl_GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
-msvc6::String* CTextView_GetText(ui::CTextView* self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* CTextView_GetText(ui::CTextView* self, msvc6::String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
-    return msvc6::String_AssignSubstr(result, nullptr, &self->text, 0, kAll);
+    return msvc6::String_AssignSubstr(result, &self->text, 0, kAll);
 }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
-msvc6::WString* CEditControl_GetTextW(ui::CEditControl* self, void* /*edx*/, msvc6::WString* result) {
+msvc6::WString* CEditControl_GetTextW(ui::CEditControl* self, msvc6::WString* result) {
     const msvc6::WString* text = &self->text;
     result->allocator = text->allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    return msvc6::WString_AssignSubstr(result, nullptr, text, 0, g_wstringNpos);
+    return msvc6::WString_AssignSubstr(result, text, 0, g_wstringNpos);
 }
 
 // Purpose: Returns an edit field's text as an 8-bit string (player names,
 // chat lines, savegame names).
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result) {
     msvc6::String text;
     WideToNarrowString(&text, &self->text);  // WideToNarrowString (ours)
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_AssignSubstr(result, &text, 0, kAll);
+    msvc6::String_Destroy(&text);
     return result;
 }
 

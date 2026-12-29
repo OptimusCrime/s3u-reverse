@@ -63,7 +63,7 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
 std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
@@ -77,7 +77,7 @@ constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute'
 }  // namespace
 
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self);
 
 S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 S3RE_FUNCTION(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
@@ -92,7 +92,7 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (AI_CheckBasicEconomy(ai::LowWord(player), nullptr, data) != 0) {
+    if (AI_CheckBasicEconomy(ai::LowWord(player), data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
@@ -116,7 +116,7 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
 // Purpose: Places the building a computer player has found ground for, if
 // the place is still its own, a military site has no small tower of its own
 // near, and the type is allowed yet; 1 if the order went out.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self) {
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {

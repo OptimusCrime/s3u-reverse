@@ -54,28 +54,6 @@ ObjectBytes<T> BytesOf(const T& object) {
     return copy;
 }
 
-// A hooked constructor whose original stores the vtable after its last call
-// that can throw: `construct` (the placement new) runs, and when it throws
-// the vtable word gets back the value it had before, as in the original's
-// memory (a C++ constructor stores the vptr first). Injected-build
-// machinery like S3RE_ORIGINAL_VTABLE (docs/virtual_classes_plan.md, batch
-// vc6); the direct build just constructs.
-template <typename Construct>
-void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
-    static_cast<void>(memory);
-    construct();
-}
-
-// Runs `body` in a destructor. MSVC 6's frames destroy the bases for every
-// exception that unwinds through them, a Windows one (an access violation)
-// included; our compiler's (/EHsc) only for C++ exceptions. So when anything
-// but a C++ exception leaves `body`, `destroyBase` runs on the way out (for a
-// C++ exception the compiler's own frame destroys the base).
-template <typename Body, typename DestroyBase>
-void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) {
-    body();
-}
-
 }  // namespace s3re::msvc6
 
 #define S3RE_GAME_HEAP_OPERATORS                                                              \

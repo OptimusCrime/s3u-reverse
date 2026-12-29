@@ -41,7 +41,7 @@
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/lobby_manager_members.cpp
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -60,39 +60,39 @@ constexpr std::uint32_t kToUpperCopy = 0x00444580;   // Lobby_ToUpperCopy
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 
 msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
-    using Fn = msvc6::String* (*)(const msvc6::String*, void*, msvc6::String*);
-    return Lobby_ToUpperCopy(source, nullptr, result);
+    using Fn = msvc6::String* (*)(const msvc6::String*, msvc6::String*);
+    return Lobby_ToUpperCopy(source, result);
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
-    return msvc6::String_CompareString(self, nullptr, other);
+    return msvc6::String_CompareString(self, other);
 }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
-    using Fn = std::uint32_t (*)(const msvc6::String*, void*, const char*, std::uint32_t, std::uint32_t);
+    using Fn = std::uint32_t (*)(const msvc6::String*, const char*, std::uint32_t, std::uint32_t);
     return self->Find(s, pos, n);
 }
 
 // Releases a local the way the original's inlined destructor does
 // (erase(0, npos) 0x407b10, then _Tidy(1)).
 void EraseAndTidy(msvc6::String* s) {
-    msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Erase(s, 0, g_stringNpos.get());
+    msvc6::String_Tidy(s, 1);
 }
 
 // string pattern; if (text) pattern = string(string(text), 0, npos)
 // (0x45e03f..0x45e0d0 and 0x45e164..0x45e1f5).
 void CopyPattern(msvc6::String* pattern, const char* text) {
     const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
-    msvc6::String_Default(pattern, nullptr, &allocator);
+    msvc6::String_Default(pattern, &allocator);
     if (text != nullptr) {
         msvc6::String whole;
-        msvc6::String_FromText(&whole, nullptr, text, &allocator);
+        msvc6::String_FromText(&whole, text, &allocator);
         msvc6::String part;
-        msvc6::String_FromSubstr(&part, nullptr, &whole, 0, 0xffffffffu, &allocator);
-        msvc6::String_AssignSubstr(pattern, nullptr, &part, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&part, nullptr, 1);
-        msvc6::String_Tidy(&whole, nullptr, 1);
+        msvc6::String_FromSubstr(&part, &whole, 0, 0xffffffffu, &allocator);
+        msvc6::String_AssignSubstr(pattern, &part, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&part, 1);
+        msvc6::String_Tidy(&whole, 1);
     }
 }
 
@@ -101,12 +101,12 @@ bool MatchesExactly(const msvc6::String* mapName, const KnownMapEntry& entry, st
     msvc6::String upperName;
     ToUpperCopy(mapName, &upperName);
     msvc6::String text;
-    msvc6::String_FromChars(&text, nullptr, entry.name, 0xffffffffu);
+    msvc6::String_FromChars(&text, entry.name, 0xffffffffu);
     msvc6::String upperText;
     const bool equal = Compare(ToUpperCopy(&text, &upperText), &upperName) == 0;
-    msvc6::String_Destroy(&upperText, nullptr);
-    msvc6::String_Destroy(&text, nullptr);
-    msvc6::String_Destroy(&upperName, nullptr);
+    msvc6::String_Destroy(&upperText);
+    msvc6::String_Destroy(&text);
+    msvc6::String_Destroy(&upperName);
     if (!equal) {
         return false;
     }
@@ -127,18 +127,18 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
     CopyPattern(&pattern, entry.name);
     const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
     msvc6::String namePrefix;
-    msvc6::String_FromSubstr(&namePrefix, nullptr, mapName, 0, wildcard, &allocator);
+    msvc6::String_FromSubstr(&namePrefix, mapName, 0, wildcard, &allocator);
     msvc6::String upperName;
     const msvc6::String* upperNameResult = ToUpperCopy(&namePrefix, &upperName);
     msvc6::String patternPrefix;
-    msvc6::String_FromSubstr(&patternPrefix, nullptr, &pattern, 0, wildcard, &allocator);
+    msvc6::String_FromSubstr(&patternPrefix, &pattern, 0, wildcard, &allocator);
     msvc6::String upperPattern;
     const bool equal = Compare(ToUpperCopy(&patternPrefix, &upperPattern), upperNameResult) == 0;
     EraseAndTidy(&upperPattern);
     EraseAndTidy(&patternPrefix);
     EraseAndTidy(&upperName);
-    msvc6::String_Destroy(&namePrefix, nullptr);
-    msvc6::String_Destroy(&pattern, nullptr);
+    msvc6::String_Destroy(&namePrefix);
+    msvc6::String_Destroy(&pattern);
     return equal;
 }
 
@@ -147,7 +147,7 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
 // Purpose: Checks whether a map may be used in a network game: its name
 // matches one of the known folder patterns (kind 0) or a known map with the
 // expected checksum (kind 1).
-std::uint32_t CheckMapChecksum(void* /*self*/, void* /*edx*/, const msvc6::String* mapName,
+std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName,
                                std::uint32_t checksum, std::uint32_t kind) {
     bool found = false;
     for (std::size_t i = 0; !found && i < kKnownMapCount; ++i) {

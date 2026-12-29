@@ -68,8 +68,8 @@ std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 namespace s3re::game {
 
 // framework_helpers.cpp
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
+s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 // win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
@@ -97,30 +97,30 @@ int LogAndPass(const GameText& text) {
 
 }  // namespace
 
-std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* edx);
-std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n);
-void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
-std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
-std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
-std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
-void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* edx);
-void Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t header);
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self);
+std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, std::uint32_t n);
+void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, const framework::CMemoryBlock* other);
+std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, const void* p, std::uint32_t n);
+std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, std::uint32_t index);
+std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, const framework::CMemoryBlock* other);
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other);
+void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self);
+void Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, std::uint32_t header);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
+std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, const s3re::game::framework::CLMGeneric* other);
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 S3RE_FUNCTION(0x00601270, Lobby_MemoryBlock_Size);
 
 // Purpose: The number of bytes in a protocol buffer.
-std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/) {
+std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self) {
     return self->used;
 }
 
 // The same function (0x601270) under the lobby manager's type (S3RE_FOLDED,
 // game/call.h; the method CLobbyManager::GetState):
 // Purpose: The lobby manager's state (1..6, +0x0c).
-std::uint32_t CLobbyManager_GetState(const CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_GetState(const CLobbyManager* self) {
     return self->state;
 }
 
@@ -128,7 +128,7 @@ namespace {
 
 void Reserve(framework::CMemoryBlock* self, std::uint32_t n) {
     if (n == 0) {
-        Lobby_FreeBlock_601250(self, nullptr);
+        Lobby_FreeBlock_601250(self);
         return;
     }
     const std::uint32_t capacity = (((n - 1) >> 4) + 1) << 4;
@@ -151,7 +151,7 @@ void Reserve(framework::CMemoryBlock* self, std::uint32_t n) {
 
 void AppendBytes(framework::CMemoryBlock* self, const void* p, std::uint32_t n) {
     if (n != 0) {
-        Lobby_MemoryBlock_Reserve(self, nullptr, Block(self)->used + n);
+        Lobby_MemoryBlock_Reserve(self, Block(self)->used + n);
         std::memcpy(Block(self)->data + Block(self)->used, p, n);
         Block(self)->used += n;
     }
@@ -163,7 +163,7 @@ S3RE_FUNCTION(0x00601280, Lobby_MemoryBlock_Reserve);
 
 // Purpose: Makes a protocol buffer big enough for n bytes (moving the data
 // to a new block), or frees it for 0.
-std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, std::uint32_t n) {
     S3RE_TRY {
         Reserve(self, n);
     } S3RE_FINALLY {
@@ -177,10 +177,10 @@ std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* /*e
 S3RE_FUNCTION(0x00601170, Lobby_MemoryBlock_Append);
 
 // Purpose: Appends the bytes of another protocol buffer.
-void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
+void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, const framework::CMemoryBlock* other) {
     const std::uint32_t n = other->used;
     if (n != 0) {
-        Lobby_MemoryBlock_Reserve(self, nullptr, self->used + n);
+        Lobby_MemoryBlock_Reserve(self, self->used + n);
         std::memcpy(self->data + self->used, other->data, n);
         self->used += n;
     }
@@ -189,7 +189,7 @@ void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, cons
 S3RE_FUNCTION(0x006011c0, Lobby_MemoryBlock_AppendBytes);
 
 // Purpose: Appends n bytes to a protocol buffer (building a message).
-std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* /*edx*/, const void* p, std::uint32_t n) {
+std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, const void* p, std::uint32_t n) {
     S3RE_TRY {
         AppendBytes(self, p, n);
     } S3RE_FINALLY {
@@ -204,10 +204,10 @@ S3RE_FUNCTION(0x00600ee0, Lobby_MemoryBlock_At);
 
 // Purpose: The address of byte `index` of a protocol buffer; writing just
 // past the end grows it by one byte.
-std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t index) {
+std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, std::uint32_t index) {
     const std::uint32_t used = self->used;
     if (index == used) {
-        Lobby_MemoryBlock_Reserve(self, nullptr, used + 1);
+        Lobby_MemoryBlock_Reserve(self, used + 1);
         self->used = used + 1;
     }
     return self->data + index;
@@ -216,7 +216,7 @@ std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* /*edx*/,
 S3RE_FUNCTION(0x00600ea0, Lobby_MemoryBlock_Equal);
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
-std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
+std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, const framework::CMemoryBlock* other) {
     const std::uint32_t n = self->used;
     if (n != other->used) {
         return msvc6::ByteOverLeftover(self, 0);
@@ -230,7 +230,7 @@ std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx
 S3RE_FUNCTION(0x00600e40, Lobby_MemoryBlock_Copy);
 
 // Purpose: Copy constructor of a protocol buffer.
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other) {
     return ::new (self) CMemoryBlock(*other);
 }
 
@@ -238,32 +238,32 @@ framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     data = nullptr;
     reserved = 0;
     used = 0;
-    Lobby_MemoryBlock_Append(this, nullptr, &other);
+    Lobby_MemoryBlock_Append(this, &other);
 }
 
 S3RE_FUNCTION(0x00600e70, Lobby_MemoryBlock_Destroy);
 
 // Purpose: Destructor of a protocol buffer (frees its data).
-void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
+void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self) {
     self->CMemoryBlock::~CMemoryBlock();
 }
 
 framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
-    Lobby_FreeBlock_601250(this, nullptr);
+    Lobby_FreeBlock_601250(this);
 }
 
 S3RE_FUNCTION(0x00603270, Lobby_CLMGeneric_SetHeader);
 
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
-void Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t header) {
+void Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, std::uint32_t header) {
     framework::CMemoryBlock* block = self->block.get();
-    if (Lobby_MemoryBlock_Size(block, nullptr) == 0) {
-        Lobby_MemoryBlock_AppendBytes(block, nullptr, &header, 4);
+    if (Lobby_MemoryBlock_Size(block) == 0) {
+        Lobby_MemoryBlock_AppendBytes(block, &header, 4);
         return;
     }
     for (std::uint32_t i = 0; i < 4; ++i) {
-        *Lobby_MemoryBlock_At(block, nullptr, i) = static_cast<std::uint8_t>(header >> (8 * i));
+        *Lobby_MemoryBlock_At(block, i) = static_cast<std::uint8_t>(header >> (8 * i));
     }
 }
 
@@ -271,32 +271,32 @@ S3RE_FUNCTION(0x00601e80, Lobby_CLMGeneric_Construct);
 
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* /*edx*/, std::uint32_t id) {
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id) {
     return ::new (self) CLMGeneric(id);
 }
 
 framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
-    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
+    Lobby_CMemoryBlock_Construct(block.get());
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
-    Lobby_CLMGeneric_SetHeader(this, nullptr, header);
+    Lobby_CLMGeneric_SetHeader(this, header);
 }
 
 S3RE_FUNCTION(0x006027d0, Lobby_CLMGeneric_Equal);
 
 // Purpose: Compares two protocol messages byte by byte.
-std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
-    return Lobby_MemoryBlock_Equal(self->block.get(), nullptr, other->block.get());
+std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, const s3re::game::framework::CLMGeneric* other) {
+    return Lobby_MemoryBlock_Equal(self->block.get(), other->block.get());
 }
 
 S3RE_FUNCTION(0x00602190, Lobby_CLMGeneric_Destroy);
 
 // Purpose: Destructor of a protocol message.
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self) {
     self->CLMGeneric::~CLMGeneric();
 }
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) {
-    Lobby_MemoryBlock_Destroy(block.get(), nullptr);
+    Lobby_MemoryBlock_Destroy(block.get());
 }
 
 }  // namespace s3re::game

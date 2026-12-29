@@ -104,7 +104,7 @@ struct CLobbyManager {
     std::uint32_t TakeSelectionChanged();
     std::uint32_t TakeStatusMessage(s3re::game::lobby::StatusMessage* message);
     void UnlinkGameGroups(std::uint32_t unused);
-    std::uint32_t Update(std::uint32_t arg2);
+    std::uint32_t Update(std::uint32_t arg1);
     void UpdateGameGroup(const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c);
     std::uint32_t GetState() const;
     // </generated methods>

@@ -64,7 +64,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::gfx::Point16* Point16_Add(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* otherAddress);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* Point16_Add(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* otherAddress);  // graphics/gfx_images.cpp
 void SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 void ShadowSpan_Dither(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
 void ShadowSpan_Halve(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
@@ -72,11 +72,11 @@ void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::ui
 void ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst);  // graphics/gfx_rle.cpp
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // graphics/gfx_rle.cpp
-s3re::game::gfx::Point16* GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
-s3re::game::gfx::Point16* GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void*);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
+const std::uint8_t* GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
+s3re::game::gfx::Point16* GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
+const std::uint8_t* GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
+const std::uint8_t* GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
 
 // The blitters the Draw methods choose from (graphics/gfx_rle.cpp and below).
 void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
@@ -204,13 +204,13 @@ bool OverlapsClip(std::int32_t x, std::int32_t y, std::int32_t width, std::int32
 // Draw methods
 // ---------------------------------------------------------------------------
 
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                          const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                            ClipRect clip, std::uint32_t brightness);
-void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc,
+void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc,
                                const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette);
-void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                          const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
 
 S3RE_FUNCTION(0x005fadb0, GfxDword_DrawSprite);
@@ -218,7 +218,7 @@ S3RE_FUNCTION(0x005fadb0, GfxDword_DrawSprite);
 // Purpose: draws a 16-bit sprite (buildings, settlers, objects) at a
 // position and brightness, clipped, optionally only partly (a building
 // under construction rising from the ground).
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                          const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
     SelectBrightnessSpans(brightness);
     const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
@@ -263,7 +263,7 @@ S3RE_FUNCTION(0x005f64c0, GfxDword_DrawGuiImage);
 
 // Purpose: draws a GUI image (menus, buttons, panels) at a position and
 // brightness, clipped.
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                            ClipRect clip, std::uint32_t brightness) {
     MakePoint(0, 0);
     gfx::Point16 offset;
@@ -296,7 +296,7 @@ S3RE_FUNCTION(0x005fc5f0, GfxDword_DrawColorIndexed);
 
 // Purpose: draws the player-colour layer of a sprite (8-bit indexes into a
 // palette of the player's colours).
-void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc,
+void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc,
                                const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette) {
     MakePoint(0, 0);
     const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
@@ -325,7 +325,7 @@ S3RE_FUNCTION(0x005fcdc0, GfxDword_DrawShadow);
 
 // Purpose: draws a sprite's shadow (darkens what is below it), clipped,
 // optionally only its bottom part (construction).
-void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                          const ClipRect* clip, std::int32_t shift, std::uint32_t fraction) {
     MakePoint(0, 0);
     MakePoint(0, 0);

@@ -42,7 +42,7 @@ void AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
+std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here.
 // fileformats/map_file.cpp
@@ -64,7 +64,7 @@ constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
 
 std::int32_t Selection(CDropdown* combo) {
-    return static_cast<std::int32_t>(CDropdown_GetSelection(combo, nullptr));
+    return static_cast<std::int32_t>(CDropdown_GetSelection(combo));
 }
 
 }  // namespace
@@ -72,7 +72,7 @@ std::int32_t Selection(CDropdown* combo) {
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
+void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, String* directory, String* name,
                                      std::uint8_t* isType1, fileformats::CMapFile** map) {
     auto* dialog = self;
     if (dialog->use_map2654 != 0) {
@@ -80,8 +80,8 @@ void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* dire
         dialog->map2654 = nullptr;
         return;
     }
-    msvc6::String_AssignSubstr(directory, nullptr, &dialog->directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(name, nullptr, &dialog->map_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(directory, &dialog->directory, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(name, &dialog->map_name, 0, msvc6::detail::Npos());
     if (dialog->map_info.kind == kMapTypeRandom) {
         fileformats::RandomMapChunk& chunk = dialog->random_chunk;
         chunk.key = kRandomMapChunk;  // index 0
@@ -92,7 +92,7 @@ void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* dire
         String text;
         dialog->seed_edit.GetText(&text);
         chunk.seed = msvc6::Crt_atoi(msvc6::detail::CStr(&text));
-        msvc6::String_Destroy(&text, nullptr);
+        msvc6::String_Destroy(&text);
         dialog->map_file
             ->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;

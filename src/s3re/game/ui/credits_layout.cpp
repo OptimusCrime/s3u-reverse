@@ -1,7 +1,6 @@
 // The credits screen's text layout (Blue Byte's Credits\cmy_scanning.cpp,
 // cpp_exo_text.cpp and cpp_exo_text__diverses.h; libs-r11). Structures in
-// ui/credits_text.h. All thiscall unless noted (ours __fastcall with the
-// dummy EDX).
+// ui/credits_text.h.
 //
 // Scanner (cmy_scanning.cpp):
 //   0x0059fee0 Scanner(FileData** source) ret 4: takes the data (*source =
@@ -93,9 +92,9 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
+credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 // ui/credits_debug.cpp
-cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, void*, credits::Taktbar* owner);
+cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, credits::Taktbar* owner);
 void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
 void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
@@ -103,15 +102,15 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 namespace s3re::game::credits {
 // Our replacements called here.
 // ui/credits_fonts.cpp
-void Credits_TextStueck_Measure(TextPiece* self, void*, void* dc);
+void Credits_TextStueck_Measure(TextPiece* self, void* dc);
 // ui/credits_layout.cpp
 char Credits_DecodeEntity(const char* token, std::uint32_t length);
-void Credits_TextLayout_AlignBaseline(TextLayout* self, void*);
-void Credits_TextLayout_AppendPiece(TextLayout* self, void*, TextPiece** owned);
-void Credits_TextLayout_NewLine(TextLayout* self, void*);
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void*);
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void*, std::uint32_t flags);
-void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
+void Credits_TextLayout_AlignBaseline(TextLayout* self);
+void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned);
+void Credits_TextLayout_NewLine(TextLayout* self);
+void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
+TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
+void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
@@ -152,7 +151,7 @@ void Free(char* block) { msvc6::HostCrt_Free(block); }
 
 // A piece that is not kept: its chain (none) and text go, then the piece.
 void DeletePiece(TextPiece* piece) {
-    Credits_TextStueck_Destroy(piece, nullptr);
+    Credits_TextStueck_Destroy(piece);
     msvc6::GameOperatorDelete(piece);
 }
 
@@ -164,22 +163,22 @@ bool Is(const char* token, std::uint32_t length, const GameText& tag) {
 
 }  // namespace
 
-Scanner* Credits_Scanner_Construct(Scanner* self, void* edx, FileData** source);
-std::uint32_t Credits_Scanner_NextToken(Scanner* self, void* edx);
+Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source);
+std::uint32_t Credits_Scanner_NextToken(Scanner* self);
 char Credits_DecodeEntity(const char* token, std::uint32_t length);
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, void* edx, const TextStyle* other);
-void Credits_TextLayout_AppendPiece(TextLayout* self, void* edx, TextPiece** owned);
-void Credits_TextLayout_NewLine(TextLayout* self, void* edx);
-void Credits_TextLayout_AlignBaseline(TextLayout* self, void* edx);
-void Credits_TextLayout_AddToken(TextLayout* self, void* edx, const char* token, std::uint32_t length,
+std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
+void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned);
+void Credits_TextLayout_NewLine(TextLayout* self);
+void Credits_TextLayout_AlignBaseline(TextLayout* self);
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length,
                                  void* dc, std::int32_t width, std::int32_t height);
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
-void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
-void* Credits_FontCache_Destroy(TextStyle** self, void* edx);
-Scroller* Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
-void Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
-void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void* edx);
+void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
+void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
+TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
+void* Credits_FontCache_Destroy(TextStyle** self);
+Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout, std::int32_t interval);
+void Credits_Scroller_Tick(Scroller* self, std::int32_t now);
+void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
 
 S3RE_FUNCTION(0x0059fee0, Credits_Scanner_Construct);
 S3RE_FUNCTION(0x0059fe00, Credits_Scanner_NextToken);
@@ -201,7 +200,7 @@ S3RE_FUNCTION(0x005a4220, Credits_CreditsView_ClearSurface);
 
 // Purpose: Starts reading the credits text: the scanner takes over the
 // loaded file.
-Scanner* Credits_Scanner_Construct(Scanner* self, void* /*edx*/, FileData** source) {
+Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source) {
     self->data = *source;
     *source = nullptr;
     self->cursor = self->data->bytes;
@@ -211,7 +210,7 @@ Scanner* Credits_Scanner_Construct(Scanner* self, void* /*edx*/, FileData** sour
 
 // Purpose: Cuts the next blank run and token (word, tag, entity or line
 // break) out of the credits text.
-std::uint32_t Credits_Scanner_NextToken(Scanner* self, void* /*edx*/) {
+std::uint32_t Credits_Scanner_NextToken(Scanner* self) {
     const char* const end = self->end;
     self->blank = self->cursor;
     while (self->cursor != end && static_cast<std::uint8_t>(*self->cursor) <= ' ' && *self->cursor != '\n') {
@@ -277,13 +276,13 @@ char Credits_DecodeEntity(const char* token, std::uint32_t length) {
 }
 
 // Purpose: Whether two text styles need the same font (face, flags, height).
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, void* /*edx*/, const TextStyle* other) {
+std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other) {
     return self->face == other->face && self->flags == other->flags && self->height == other->height ? 1 : 0;
 }
 
 // Purpose: Adds a measured piece to the text: joined to the last piece if
 // it continues it in the same font, otherwise linked after it.
-void Credits_TextLayout_AppendPiece(TextLayout* self, void* /*edx*/, TextPiece** owned) {
+void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned) {
     TextPiece* const tail = self->tail;
     TextPiece* const piece = *owned;
     if (self->noMerge == 0 && tail->y == piece->y && tail->style.face == piece->style.face &&
@@ -312,11 +311,11 @@ void Credits_TextLayout_AppendPiece(TextLayout* self, void* /*edx*/, TextPiece**
 
 // Purpose: Ends the current line of the credits text (unless centering):
 // aligns it on its baseline and moves the pen to the next line.
-void Credits_TextLayout_NewLine(TextLayout* self, void* /*edx*/) {
+void Credits_TextLayout_NewLine(TextLayout* self) {
     if (self->centering != 0) {
         return;
     }
-    Credits_TextLayout_AlignBaseline(self, nullptr);
+    Credits_TextLayout_AlignBaseline(self);
     self->y += self->lineHeight;
     self->x = self->indent;
     self->lineHeight = 0;
@@ -325,7 +324,7 @@ void Credits_TextLayout_NewLine(TextLayout* self, void* /*edx*/) {
 }
 
 // Purpose: Puts the pieces of the current line on a common baseline.
-void Credits_TextLayout_AlignBaseline(TextLayout* self, void* /*edx*/) {
+void Credits_TextLayout_AlignBaseline(TextLayout* self) {
     for (TextPiece* piece = self->lineStart->next; piece != nullptr; piece = piece->next) {
         piece->y = self->lineAscent - piece->ascent + self->y;
     }
@@ -333,7 +332,7 @@ void Credits_TextLayout_AlignBaseline(TextLayout* self, void* /*edx*/) {
 
 namespace {
 
-void NewLine(TextLayout* layout) { Credits_TextLayout_NewLine(layout, nullptr); }
+void NewLine(TextLayout* layout) { Credits_TextLayout_NewLine(layout); }
 
 // The style and position tags of AddToken (0x5a0e21..0x5a17a0); false if
 // the token is none of them.
@@ -456,10 +455,9 @@ void PlacePiece(TextLayout* layout, TextPiece** owned, void* dc) {
     piece->style = layout->current;
     piece->x = layout->x;
     piece->y = layout->y;
-    Credits_TextStueck_Measure(piece, nullptr,
+    Credits_TextStueck_Measure(piece,
                                dc);
     Credits_TextLayout_AppendPiece(layout,
-                                   nullptr,
                                    owned);
     layout->x += piece->width;
     if (layout->lineHeight <= piece->height) {
@@ -520,7 +518,7 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
     *owned = nullptr;
     if (unused != nullptr) {
         Credits_TextStueck_DeletingDestroy(
-            unused, nullptr, 1);
+            unused, 1);
     }
 }
 
@@ -528,13 +526,13 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
 
 // Purpose: Interprets one token of the credits text: a word becomes a
 // measured piece at the pen, a tag changes the style or the position.
-void Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, const char* token, std::uint32_t length,
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length,
                                  void* dc, std::int32_t width, std::int32_t /*height*/) {
     TextPiece* piece = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
     if (piece != nullptr) {
         piece->next = nullptr;
         piece->text = nullptr;
-        Credits_TextStyle_Construct(&piece->style, nullptr);
+        Credits_TextStyle_Construct(&piece->style);
     }
     TextPiece* owned = piece;
     S3RE_TRY {
@@ -555,17 +553,17 @@ void Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, const char* to
 
 // Purpose: Sets up the credits text layout: an empty chain, the pen at
 // the bottom of a 480-line screen, the default style.
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* /*edx*/) {
+void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self) {
     TextLayout* const layout = self;
     layout->head = nullptr;
-    Credits_TextStyle_Construct(&layout->current, nullptr);
-    Credits_TextStyle_Construct(&layout->defaults, nullptr);
+    Credits_TextStyle_Construct(&layout->current);
+    Credits_TextStyle_Construct(&layout->defaults);
     layout->inBody = 0;
     TextPiece* head = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
     if (head != nullptr) {
         head->next = nullptr;
         head->text = nullptr;
-        Credits_TextStyle_Construct(&head->style, nullptr);
+        Credits_TextStyle_Construct(&head->style);
     }
     layout->head = head;
     layout->tail = head;
@@ -589,7 +587,7 @@ void DeleteFollowing(TextPiece* piece) {
     while (TextPiece* following = piece->next) {
         piece->next = following->next;
         following->next = nullptr;
-        Credits_TextStueck_Destroy(following, nullptr);
+        Credits_TextStueck_Destroy(following);
         msvc6::GameOperatorDelete(following);
     }
 }
@@ -601,7 +599,7 @@ void DeleteFollowing(TextPiece* piece) {
 // rethrows (0x5a19f8): ours through msvc6::CatchAllCleanUpRethrow (the
 // inner frames unwind, then the report, then the same exception goes on;
 // b2-part4, was a __finally after a noting filter).
-void* Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
+void* Credits_TextStueck_Destroy(TextPiece* piece) {
     if (piece->next != nullptr) {
         msvc6::CatchAllCleanUpRethrow([&] { DeleteFollowing(piece); },
                                       [] {
@@ -615,8 +613,8 @@ void* Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
 }
 
 // Purpose: Destroys a text piece and frees it if asked (delete).
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, std::uint32_t flags) {
-    Credits_TextStueck_Destroy(self, nullptr);
+TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags) {
+    Credits_TextStueck_Destroy(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -625,7 +623,7 @@ TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, st
 
 // Purpose: Frees the credits' font cache at the program's end: every font,
 // its holder and its entry.
-void* Credits_FontCache_Destroy(TextStyle** self, void* /*edx*/) {
+void* Credits_FontCache_Destroy(TextStyle** self) {
     TextStyle* entry = *self;
     while (entry != nullptr) {
         TextStyle* const next = entry->next;
@@ -646,13 +644,13 @@ void* Credits_FontCache_Destroy(TextStyle** self, void* /*edx*/) {
 Taktbar::Taktbar() {}
 
 Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
-    cmy_impuls_Timer_Construct(&timer, nullptr, this);
+    cmy_impuls_Timer_Construct(&timer, this);
     timer.interval = interval;
 }
 
 // Purpose: Sets up the credits scroller: it moves the text up by one pixel
 // per tick of its timer.
-Scroller* Credits_Scroller_Construct(Scroller* self, void* /*edx*/, TextLayout* layout,
+Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout,
                                      std::int32_t interval) {
     return ::new (self) Scroller(layout, interval);
 }
@@ -669,16 +667,16 @@ void Scroller::Tick(std::int32_t /*now*/) {
 
 // Purpose: One step of the credits' scrolling: up by the speed until the
 // whole text has passed, then back to the start.
-void Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_t now) { self->Scroller::Tick(now); }
+void Credits_Scroller_Tick(Scroller* self, std::int32_t now) { self->Scroller::Tick(now); }
 
 CreditsView::CreditsView() {
     text.notLoaded = 1;
-    Credits_TextLayout_Construct(&text.layout, nullptr);  // TextLayout::TextLayout
+    Credits_TextLayout_Construct(&text.layout);  // TextLayout::TextLayout
     text.scroller = nullptr;
 }
 
 // Purpose: Forgets the credits view's surface (the dialog's destructor).
-void* Credits_CreditsView_ClearSurface(CreditsView* self, void* /*edx*/) {
+void* Credits_CreditsView_ClearSurface(CreditsView* self) {
     self->surface = nullptr;
     return nullptr;
 }

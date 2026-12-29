@@ -56,7 +56,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
@@ -79,7 +79,7 @@ void Leave(const MessageQueue* queue) {
 // The empty string of the compiler: allocator byte, _Tidy(false).
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
@@ -92,14 +92,14 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         String fromText;
         MakeEmpty(&fromText, allocator);
         const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&fromText, nullptr, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+        msvc6::String_AssignChars(&fromText, empty, static_cast<std::uint32_t>(std::strlen(empty)));
         String copy;
         MakeEmpty(&copy, allocator);
-        msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, kStringNpos);
-        msvc6::String_AssignSubstr(&text, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
-        CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
+        msvc6::String_AssignSubstr(&copy, &fromText, 0, kStringNpos);
+        msvc6::String_AssignSubstr(&text, &copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&copy, 1);
+        msvc6::String_Tidy(&fromText, 1);
+        CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), &text, kOverflowFlag);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
     S3RE_UNREACHABLE();
@@ -115,12 +115,12 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
     String fromText;
     MakeEmpty(&fromText, signal);
     const char* empty = texts::kEmpty.c_str();
-    msvc6::String_AssignChars(&fromText, nullptr, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+    msvc6::String_AssignChars(&fromText, empty, static_cast<std::uint32_t>(std::strlen(empty)));
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, kStringNpos, &signal);
-    msvc6::String_AssignSubstr(&location, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_FromSubstr(&copy, &fromText, 0, kStringNpos, &signal);
+    msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
                              texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
@@ -138,7 +138,7 @@ S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
 
 // Purpose: takes the next dword out of a logic/network message queue (the
 // caller reads it through the returned address).
-std::uint32_t* MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
+std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
     Enter(self);
     const std::uint32_t index = self->read;
     self->read = (self->capacity - 1) & (index + 1);
@@ -149,7 +149,7 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
 
 // Purpose: appends a message (a few dwords) to a logic/network message
 // queue and, if asked, wakes the thread waiting for it.
-void MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std::int32_t count,
+void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
                        std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
@@ -183,13 +183,13 @@ void MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std:
 // with the flag clear it doesn't wait at all.
 // ---------------------------------------------------------------------------
 
-std::int32_t CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+std::int32_t CEventQueue_Wait(MessageQueue* self, std::uint32_t timeout, std::uint32_t flag);
 
 S3RE_FUNCTION(0x00430ca0, CEventQueue_Wait);
 
 // Purpose: blocks until a message queue holds something (the logic and
 // network threads wait on their queues this way).
-std::int32_t CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
+std::int32_t CEventQueue_Wait(MessageQueue* self, std::uint32_t timeout,
                               std::uint32_t flag) {
     return self->MessageQueue::WaitForMessage(timeout, flag);
 }

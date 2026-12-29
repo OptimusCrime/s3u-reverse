@@ -48,11 +48,11 @@ namespace s3re::game {
 
 namespace {
 
-using StepFn = void (*)(CLogicThread* self, void* edx);
+using StepFn = void (*)(CLogicThread* self);
 
 }  // namespace
 
-void Hooked_CLogicThread_Step(CLogicThread* self, void* edx);
+void Hooked_CLogicThread_Step(CLogicThread* self);
 
 namespace {
 
@@ -115,10 +115,10 @@ void LogX87ControlWord(bool first) {
 
 // (the hooked function adds the tooling around the step, CLogicThread_Step_Impl)
 void CLogicThread::Step() {
-    S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this, nullptr);
+    S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this);
 }
 
-void Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
+void Hooked_CLogicThread_Step(CLogicThread* self) {
     replay::SetLogicThread(self);
     const bool first = !g_loggedFirstStep.exchange(true);
     if (first) {
@@ -131,7 +131,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
 #ifdef S3RE_PORTABLE
     tooling::DragMouseIfDue(self);
 #endif
-    CLogicThread_Step_Impl(self, edx);
+    CLogicThread_Step_Impl(self);
     // The tooling first, then the trace: a tooling step that changes the
     // world (the spell test's priests and catapults draw random numbers)
     // belongs to this step's trace row. With the trace first, its changes

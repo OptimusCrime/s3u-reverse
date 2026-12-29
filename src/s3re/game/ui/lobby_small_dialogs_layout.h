@@ -63,8 +63,8 @@ struct CLogonDialog : ui::CDialog {
     s3re::game::CLogonDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
     void Destroy();
     void LogOn(s3re::game::ui::CScreenElement* sender);
-    void OnCancel(std::uintptr_t arg2);
-    void OnPoll(std::uintptr_t arg2);
+    void OnCancel(std::uintptr_t arg1);
+    void OnPoll(std::uintptr_t arg1);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
@@ -105,7 +105,7 @@ struct CLogonStatusDialog : ui::CDialog {
     std::uint32_t Close(std::uint32_t command);
     s3re::game::CLogonStatusDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
     void Destroy();
-    void OnCancel(std::uintptr_t arg2);
+    void OnCancel(std::uintptr_t arg1);
     std::uint32_t OnPoll(std::uintptr_t unused);
     void RunDownloadDialog();
     // </generated methods>
@@ -132,10 +132,10 @@ struct CDownloadDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Cancel(std::uintptr_t arg2);
+    std::uint32_t Cancel(std::uintptr_t arg1);
     s3re::game::CDownloadDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t OnPoll(std::uintptr_t arg2);
+    std::uint32_t OnPoll(std::uintptr_t arg1);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
@@ -163,7 +163,7 @@ struct CCreatePlayerDialog : ui::CDialog {
     s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
-    void OnConfirm(std::uintptr_t arg2);
+    void OnConfirm(std::uintptr_t arg1);
     void SetNameText(const s3re::msvc6::String* text);
     // </generated methods>
 };
@@ -197,8 +197,8 @@ struct CCreateGroupDialog : ui::CDialog {
     s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
-    void OnConfirm(std::uintptr_t arg2);
-    const s3re::game::gfx::GfxDword* OnThirdButton(std::uintptr_t arg2);
+    void OnConfirm(std::uintptr_t arg1);
+    const s3re::game::gfx::GfxDword* OnThirdButton(std::uintptr_t arg1);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);

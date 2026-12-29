@@ -88,40 +88,36 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 std::uint32_t CNetThread_CorrectExecuteTo(
-    net::NetThread* self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
+    net::NetThread* self, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
 void CNetThread_SendToPlayerMask(
-    net::NetThread* self, void* edx, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
+    net::NetThread* self, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
 void CNetThread_OnLogicCurrentStep(
-    net::NetThread* self, void* edx, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void*,
+    net::NetThread* self, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
                                        const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self,
-                                               void*);  // game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
-void CNetThread_ReceivePackets(net::NetThread* self, void*);  // game/net/net_thread_step.cpp
-void CNetThread_ProcessLogicMessages(net::NetThread* self,
-                                                         void*);           // game/net/net_thread_step.cpp
-void CNetThread_PlayEventsFromFile(net::NetThread* self, void*);  // game/net/net_thread_play_events.cpp
-void CNetThread_ReportSilentPlayers(net::NetThread* self,
-                                                        void*);  // game/net/net_thread_timeouts.cpp
-void CNetThread_SendStepMessages(net::NetThread* self,
-                                                     void*);  // game/net/net_thread_send_steps.cpp
-std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data,
+void CNetThread_ReceivePackets(net::NetThread* self);  // game/net/net_thread_step.cpp
+void CNetThread_ProcessLogicMessages(net::NetThread* self);           // game/net/net_thread_step.cpp
+void CNetThread_PlayEventsFromFile(net::NetThread* self);  // game/net/net_thread_play_events.cpp
+void CNetThread_ReportSilentPlayers(net::NetThread* self);  // game/net/net_thread_timeouts.cpp
+void CNetThread_SendStepMessages(net::NetThread* self);  // game/net/net_thread_send_steps.cpp
+std::uint32_t CNetThread_Crc32(net::NetThread* self, const void* data,
                                std::int32_t dwords);  // game/net/net_small.cpp
-void CNetThread_ReportBadPacket(net::NetThread* self, void*,
+void CNetThread_ReportBadPacket(net::NetThread* self,
                                                     std::uint32_t index);  // game/net/net_thread_step.cpp
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
-std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self, void* edx,
+std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self,
                                         const std::uint8_t* message);  // tooling/net_schedule.cpp
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
                                       const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
 namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -168,17 +164,17 @@ constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
 // Purpose: The ignored net message's handler (NoOp_ret8 0x45c380 in the
 // table) under this type. Does nothing.
-void NetThread_IgnoreMessage(const net::NetThread* /*self*/, void* /*edx*/,
+void NetThread_IgnoreMessage(const net::NetThread* /*self*/,
                              const std::uint8_t* /*message*/, std::uint32_t /*sender*/) {}
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(net::NetThread* self, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw on a timeout): the
 // object that was signalled.
-using BagWaitForFn = framework::CWin32Waitable* (*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+using BagWaitForFn = framework::CWin32Waitable* (*)(framework::CWaitableBag* self, std::uint32_t timeout,
                                                         std::uint32_t throwOnTimeout);
 
 // A message from the logic thread, popped as dwords.
@@ -207,9 +203,9 @@ int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 &&
         static_cast<std::uint8_t>(
-            DirectX_CLocalPlayer_HasMessages(thread->local_player, nullptr)) != 1) {
+            DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
-        S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread->waits.get(), nullptr,
+        S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread->waits.get(),
                                                                                      timeout, 0);
     }
 }
@@ -257,15 +253,15 @@ void StepBody(NetThread* thread) {
 
 // Purpose: Handles the messages the logic thread sent to the network
 // thread (commands to send, player changes).
-void CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
+void CNetThread_ProcessLogicMessages(net::NetThread* self) {
     LogicMessageBuffer message;
     while (self->to_net_queue->count != 0) {
         message.dwords[0] = *MessageQueue_Pop(
-            self->to_net_queue, nullptr);
+            self->to_net_queue);
         const std::uint32_t dwords = message.bytes[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
             message.dwords[i] = *MessageQueue_Pop(
-                self->to_net_queue, nullptr);
+                self->to_net_queue);
         }
         const std::uint8_t type = message.bytes[0];
         switch (static_cast<LogicMessage>(type)) {
@@ -273,14 +269,14 @@ void CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
                 self->MarkPlayerAndUpdate(message.bytes);
                 break;
             case LogicMessage::Type6:
-                CNetThread_SendToPlayerMask(self, nullptr, &message.toPlayers);
+                CNetThread_SendToPlayerMask(self, &message.toPlayers);
                 break;
             case LogicMessage::Type32:
-                CNetThread_OnLogicCurrentStep(self, nullptr, &message.step);
+                CNetThread_OnLogicCurrentStep(self, &message.step);
                 break;
             case LogicMessage::Type33:
                 tooling::OnLogicRequestWithTooling(
-                    self, nullptr, message.bytes);
+                    self, message.bytes);
                 break;
             default:
                 Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage,
@@ -303,14 +299,14 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->PassToLogic(message, sender);
                 break;
             case NetMessage::Ignored:
-                NetThread_IgnoreMessage(self, nullptr, message, sender);
+                NetThread_IgnoreMessage(self, message, sender);
                 break;
             case NetMessage::Type17:
                 self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message));
                 break;
             case NetMessage::Announce:
                 S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-                    self, nullptr,
+                    self,
                     message);
                 break;
             case NetMessage::Type19:
@@ -324,14 +320,14 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->OnMaxExecuteTo(MessageAs<net::MaxExecuteToMessage>(message), sender);
                 break;
             case NetMessage::CorrectExecuteTo:
-                CNetThread_CorrectExecuteTo(self, nullptr, MessageAs<net::ExecuteToMessage>(message));
+                CNetThread_CorrectExecuteTo(self, MessageAs<net::ExecuteToMessage>(message));
                 break;
             case NetMessage::CurrentStep:
                 self->OnNetCurrentStep(MessageAs<net::CurrentStepMessage>(message), sender);
                 break;
             case NetMessage::Type33:
                 tooling::OnNetRequestWithTooling(
-                    self, nullptr,
+                    self,
                     message, sender);
                 break;
             case NetMessage::Status:
@@ -349,7 +345,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
 
 // Purpose: Receives the packets the other players sent, checks them and
 // hands their messages to the handlers.
-void CNetThread_ReceivePackets(net::NetThread* self, void*) {
+void CNetThread_ReceivePackets(net::NetThread* self) {
     std::uint8_t packet[kPacketBufferBytes];
     while (self->local_player->GetMessageCount() != 0) {
         std::uint32_t size = kPacketBufferBytes;
@@ -387,19 +383,19 @@ void CNetThread_ReceivePackets(net::NetThread* self, void*) {
 
 // Purpose: Tells the logic thread (at most every 30 seconds per player)
 // that a player's packet arrived damaged.
-void CNetThread_ReportBadPacket(net::NetThread* self, void*, std::uint32_t index) {
+void CNetThread_ReportBadPacket(net::NetThread* self, std::uint32_t index) {
     const std::uint8_t message[8] = {kMessageBadPacket, 0, 8, 1, static_cast<std::uint8_t>(index), 0, 0, 0};
     if (static_cast<std::int32_t>(self->now - self->bad_packet_times[index]) < kBadPacketIntervalMs) {
         return;
     }
     self->bad_packet_times[index] = self->now;
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
-        self->from_net_queue, nullptr, message, sizeof(message) / 4, 0);
+        self->from_net_queue, message, sizeof(message) / 4, 0);
 }
 
 // Purpose: Fills the ping-information message (each player's step and the
 // time since its last packet) for the other players.
-void CNetThread_FillPingInfo(net::NetThread* self, void*, net::PingInfoMessage* message) {
+void CNetThread_FillPingInfo(net::NetThread* self, net::PingInfoMessage* message) {
     // An unused local Watcom vector of 10 ints: only its allocation is left
     // (its vtables on the stack are not stored).
     struct {

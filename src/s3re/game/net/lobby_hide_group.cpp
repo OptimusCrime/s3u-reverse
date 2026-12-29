@@ -39,7 +39,7 @@ void Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6
                           std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t GroupVector_RemoveAt(::s3re::watcom::VectorBase* self,
                                    std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
@@ -63,18 +63,18 @@ std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::in
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text, std::uint8_t allocator) {
     target->allocator = allocator;
-    msvc6::String_Tidy(target, nullptr, 0);
+    msvc6::String_Tidy(target, 0);
     String fromText{};
     fromText.allocator = allocator;
-    msvc6::String_Tidy(&fromText, nullptr, 0);
-    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(&fromText, 0);
+    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;  // the original's is an uninitialized stack byte (a temporary)
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
-    msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 // The failed check: builds the strings and throws; the unwinding destroys
@@ -87,8 +87,8 @@ void FailContains(std::uint8_t allocator) {
     S3RE_TRY {
         Lobby_ThrowSyncError(&expression, &file, kLineContains);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression, nullptr);
-        msvc6::String_Destroy(&file, nullptr);
+        msvc6::String_Destroy(&expression);
+        msvc6::String_Destroy(&file);
     } S3RE_END;
 }
 
@@ -96,7 +96,7 @@ void FailContains(std::uint8_t allocator) {
 
 // Purpose: Removes a group (a lobby chat/game group, probably) from the
 // client's visible groups; it must be among them.
-void Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, lobby::Group* group) {
+void Lobby_HideGroup(s3re::game::lobby::Group* self, lobby::Group* group) {
     VectorBase* const groups = &self->groups;
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
@@ -104,7 +104,7 @@ void Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, lobby::Group
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {
-        watcom::GroupVector_RemoveAt(groups, nullptr, index);
+        watcom::GroupVector_RemoveAt(groups, index);
     }
 }
 

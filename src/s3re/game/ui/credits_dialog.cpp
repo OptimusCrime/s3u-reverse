@@ -39,7 +39,7 @@
 
 namespace s3re::game::credits {
 // Our replacement called here.
-void Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);  // ui/credits_view.cpp
+void Credits_CreditsView_Init(CreditsView* self, game::framework::CSurface* surface);  // ui/credits_view.cpp
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
@@ -56,11 +56,9 @@ constexpr std::uint32_t kTrackDefault = 12;
 }  // namespace
 
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreditsDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreditsDialog))),
-      CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
+    : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
-    credits::Credits_CreditsView_Init(&view, nullptr, Dialog_Surface());
+    credits::Credits_CreditsView_Init(&view, Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);
     SetCancelButton(&close_button);
@@ -77,11 +75,9 @@ S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphics
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that
 // closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreditsDialog_ConstructPart(dialog, graphics, mostDerived);
-    });
+    return CCreditsDialog_ConstructPart(dialog, graphics, mostDerived);
 }
 
 S3RE_FUNCTION(0x004923d0, CCreditsDialog_Construct);

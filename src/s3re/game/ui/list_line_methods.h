@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::ListLine* CLine_Assign(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
-s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
-s3re::game::ListLine* CLine_CopyConstruct(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
-void CLine_Destroy(s3re::game::ListLine* self, void* edx);
+s3re::game::ListLine* CLine_Assign(s3re::game::ListLine* self, s3re::game::ListLine* other);
+s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self);
+s3re::game::ListLine* CLine_CopyConstruct(s3re::game::ListLine* self, s3re::game::ListLine* other);
+void CLine_Destroy(s3re::game::ListLine* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline s3re::game::ListLine* ListLine::Assign(s3re::game::ListLine* other) {
-    return CLine_Assign(this, nullptr, other);
+    return CLine_Assign(this, other);
 }
 __forceinline s3re::game::ListLine* ListLine::ConstructDefault() {
-    return CLine_ConstructDefault(this, nullptr);
+    return CLine_ConstructDefault(this);
 }
 __forceinline s3re::game::ListLine* ListLine::CopyConstruct(s3re::game::ListLine* other) {
-    return CLine_CopyConstruct(this, nullptr, other);
+    return CLine_CopyConstruct(this, other);
 }
 __forceinline void ListLine::Destroy() {
-    return CLine_Destroy(this, nullptr);
+    return CLine_Destroy(this);
 }
 
 }  // namespace s3re::game

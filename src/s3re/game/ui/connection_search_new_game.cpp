@@ -62,16 +62,16 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/string_members.cpp
-void SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
+void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String* x);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
-std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
+std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, std::uint32_t providerIndex,
                                                     const msvc6::String* address);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -115,7 +115,7 @@ void WithText(ui::CEditControl* edit, String* text, F&& body) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(text, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(text, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(text);
@@ -132,23 +132,23 @@ void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         String address;
         WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-        msvc6::String_Tidy(&address, nullptr, 1);
+        msvc6::String_Tidy(&address, 1);
     }
     String name;
     WithText(self->name_edit, &name,
              [&] { g_config->SetPlayerName(&name); });
-    msvc6::String_Tidy(&name, nullptr, 1);
+    msvc6::String_Tidy(&name, 1);
     String again;
     WithText(self->name_edit, &again,
-             [&] { msvc6::String_AssignSubstr(&self->shared->player_name, nullptr, &again, 0, g_stringNpos.get()); });
-    msvc6::String_Tidy(&again, nullptr, 1);
+             [&] { msvc6::String_AssignSubstr(&self->shared->player_name, &again, 0, g_stringNpos.get()); });
+    msvc6::String_Tidy(&again, 1);
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }
 
 }  // namespace
 
-void CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uintptr_t sender);
-void CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uintptr_t sender);
+void CConnectionDialog_OnSearchGames(CConnectionDialog* self, std::uintptr_t sender);
+void CConnectionDialog_OnNewGame(CConnectionDialog* self, std::uintptr_t sender);
 
 S3RE_FUNCTION(0x0047df70, CConnectionDialog_OnSearchGames);
 S3RE_FUNCTION(0x0047efd0, CConnectionDialog_OnNewGame);
@@ -156,7 +156,7 @@ S3RE_FUNCTION(0x0047efd0, CConnectionDialog_OnNewGame);
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be
 // listed; refused while another network task runs or without a connection.
-void CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uintptr_t) {
+void CConnectionDialog_OnSearchGames(CConnectionDialog* self, std::uintptr_t) {
     if (Busy(self)) {
         MessageForm form;
         form.end = End::kRelease;
@@ -178,7 +178,7 @@ void CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uintpt
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
-void CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uintptr_t) {
+void CConnectionDialog_OnNewGame(CConnectionDialog* self, std::uintptr_t) {
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
@@ -195,7 +195,7 @@ void CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uintptr_t)
     bool empty = false;
     WithText(self->name_edit, &name,
              [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
-    msvc6::String_Tidy(&name, nullptr, 1);
+    msvc6::String_Tidy(&name, 1);
     if (empty) {
         ShowText(self, kTextNoName, kAnyRace, form);
         return;

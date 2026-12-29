@@ -57,17 +57,17 @@
 
 // Our replacements called here.
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
-::s3re::msvc6::String* Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // game/framework/framework_helpers.cpp
+::s3re::msvc6::String* Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self,
                                                   ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                         const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
-std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* edx,
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self,
                                         const VectorBase* from);  // watcom/lobby_image_vectors.cpp
-void StringVector_BaseCopy(VectorBase* self, void* edx, const VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+void StringVector_BaseCopy(VectorBase* self, const VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
@@ -87,13 +87,13 @@ using TextVector = watcom::WCValOrderedVector<String>;
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // erase(0, npos) and _Tidy(true), both inlined.
 void DestroyInline(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // The result: constructed empty, a copy of `list`'s elements (`copy`: the
@@ -101,7 +101,7 @@ void DestroyInline(String* s) {
 template <typename Vector, typename Copy>
 void CopyResult(Vector* result, const Vector& list, Copy copy) {
     ::new (result) Vector(0, 0);
-    copy(result->Plain(), nullptr, list.Plain());
+    copy(result->Plain(), list.Plain());
     result->grow = list.grow;
     result->length = result->data != nullptr ? list.length : 0;
 }
@@ -121,14 +121,14 @@ void FixAllocators(Vector* result, const char* returnSlot) {
 
 }  // namespace
 
-VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
-VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
+VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result);
+VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, VectorBase* result);
 S3RE_FUNCTION(0x005ec000, Lobby_CLMImageList_GetImageList);
 S3RE_FUNCTION(0x005ea0f0, Lobby_CLMTextList_GetTextList);
 
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.
-VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
     ImageVector* const images = watcom::VectorOf<ImageVector>(result);
     const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ImageVector list;
@@ -137,7 +137,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
     bool tempLive = false;
     bool resultBegun = false;
     std::int32_t cursor = kFirstField;
-    Lobby_CImageDescription_Construct(&image, nullptr);
+    Lobby_CImageDescription_Construct(&image);
     framework::UndoOnUnwind(
         [&] {
             const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
@@ -146,11 +146,11 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
                 image.second = self->ReadDword(&cursor);
                 tempLive = true;
                 const String* read = self->ReadString(&temp, &cursor);
-                msvc6::String_AssignSubstr(&image.name, nullptr, read, 0, msvc6::detail::Npos());
+                msvc6::String_AssignSubstr(&image.name, read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
                 watcom::LobbyImageVector_InsertAt(
-                    list.Plain(), nullptr, static_cast<std::int32_t>(list.length), &image);
+                    list.Plain(), static_cast<std::int32_t>(list.length), &image);
             }
             resultBegun = true;
             CopyResult(images, list, &watcom::LobbyImageVector_CopyPart);
@@ -158,7 +158,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
         },
         [&] {
             if (tempLive) {
-                msvc6::String_Destroy(&temp, nullptr);
+                msvc6::String_Destroy(&temp);
             }
             if (resultBegun) {
                 watcom::DestroyInPlace(images);
@@ -171,7 +171,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
 
 // Purpose: Reads a list of texts out of a lobby server message (after its
 // first text, which is skipped).
-VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
     TextVector* const texts = watcom::VectorOf<TextVector>(result);
     const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     TextVector list;
@@ -182,7 +182,7 @@ VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* sel
         [&] {
             std::int32_t cursor = kFirstField;
             tempLive = true;
-            const String* first = Lobby_CLMMessage21_GetText(self, nullptr, &temp);
+            const String* first = Lobby_CLMMessage21_GetText(self, &temp);
             cursor += first->len + 1;
             tempLive = false;
             DestroyWithCall(&temp);
@@ -191,7 +191,7 @@ VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* sel
                 tempLive = true;
                 const String* read = self->ReadString(&temp, &cursor);
                 watcom::StringVector_InsertAt(
-                    list.Plain(), nullptr, static_cast<std::int32_t>(list.length), read);
+                    list.Plain(), static_cast<std::int32_t>(list.length), read);
                 tempLive = false;
                 DestroyInline(&temp);
             }
@@ -201,7 +201,7 @@ VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* sel
         },
         [&] {
             if (tempLive) {
-                msvc6::String_Destroy(&temp, nullptr);
+                msvc6::String_Destroy(&temp);
             }
             if (resultBegun) {
                 watcom::DestroyInPlace(texts);

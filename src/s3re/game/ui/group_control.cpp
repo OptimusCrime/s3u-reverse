@@ -36,13 +36,11 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
+std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self);
 
 // Builds a control that is also a group.
 ui::CGroupControl::CGroupControl(PixelRect place)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCGroupControl_group),
-                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCGroupControl)),
-                     &place),
+    : CScreenElement(&place),
       CControl(place),
       CScreenGroup(&place) {
 }
@@ -51,18 +49,16 @@ S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect pl
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGroupControl_ConstructPart(control, rect, mostDerived);
-    });
+s3re::game::ui::CGroupControl* CGroupControl_Construct(ui::CGroupControl* control, PixelRect rect, std::uint32_t mostDerived) {
+    return CGroupControl_ConstructPart(control, rect, mostDerived);
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
+std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
-    CScreenElement_AcceptsFocus(control->Element(), nullptr);
+    CScreenElement_AcceptsFocus(control->Element());
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
     return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);

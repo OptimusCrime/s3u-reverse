@@ -69,7 +69,7 @@ std::uint32_t DeleteGdiObject(void* handle) {
 }  // namespace
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/, void* /*edx*/) {
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/) {
     FontVector* fonts = Fonts();
     for (std::uint32_t i = 0; i < fonts->length; ++i) {
         const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));

@@ -117,12 +117,12 @@ static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
 
 using OperatorNewFn = void* (*)(std::uint32_t size);
-using MapFileCtorFn = void (*)(CMapFile* self, void* edx, std::uint32_t mode);
-using MapFileMemoryOnlyFn = void (*)(CMapFile* self, void* edx);
-using MapFileAddChunkFn = void (*)(CMapFile* self, void* edx, std::uint32_t type,
+using MapFileCtorFn = void (*)(CMapFile* self, std::uint32_t mode);
+using MapFileMemoryOnlyFn = void (*)(CMapFile* self);
+using MapFileAddChunkFn = void (*)(CMapFile* self, std::uint32_t type,
                                    std::uint32_t subIndex, const void* data);
 
-void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
+void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
                                  std::uint32_t a2, std::uint32_t a3,
                                  WCIntVector* playersPerParty,
                                  WCIntVector* computersPerParty, CMapFile* mapFile,
@@ -218,19 +218,19 @@ CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
     }
     std::memset(memory, 0, kMapFileSize);
     CMapFile* file = static_cast<CMapFile*>(memory);
-    MapFile_Construct(file, nullptr, 0);
-    MapFile_SetMemoryOnly(file, nullptr);
+    MapFile_Construct(file, 0);
+    MapFile_SetMemoryOnly(file);
 
     RandomMapChunk random;
     random.mapSize = params.size;
     random.field0c = params.field0c;
     random.symmetry = params.symmetry;
     random.seed = params.mapSeed;
-    MapFile_AddChunk(file, nullptr, 5, 0, &random);
+    MapFile_AddChunk(file, 5, 0, &random);
 
     MapInfoChunk info;
     info.startPositions = StartPositions(params.size);
-    MapFile_AddChunk(file, nullptr, 1, 0, &info);
+    MapFile_AddChunk(file, 1, 0, &info);
     return file;
 }
 
@@ -288,7 +288,7 @@ std::uint32_t g_computerRaceDuringNewGame = recording::kRandomRace;
 recording::GameSetup g_applied;
 std::atomic<bool> g_appliedReady{false};
 
-void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
+void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
                                  std::uint32_t a2, std::uint32_t a3,
                                  WCIntVector* playersPerParty,
                                  WCIntVector* computersPerParty, CMapFile* mapFile,
@@ -355,7 +355,7 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a
             applied = true;
         }
     }
-    game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), edx, a1, a2, a3,
+    game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), a1, a2, a3,
                                reinterpret_cast<watcom::VectorBase*>(playersPerParty),
                                reinterpret_cast<watcom::VectorBase*>(computersPerParty),
                                reinterpret_cast<game::fileformats::CMapFile*>(mapFile),

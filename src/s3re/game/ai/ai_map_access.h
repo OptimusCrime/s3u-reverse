@@ -13,8 +13,8 @@ namespace s3re::game {
 layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t AI_SiteKindOf(std::uint32_t type);
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);
-std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 }  // namespace s3re::game
 
@@ -53,13 +53,13 @@ inline std::uint8_t SiteKindOf(std::uint32_t type) {
 // The owner of the tile in the middle of a cell of the land evaluation's grid.
 // The original calls this and CellCentre on the evaluation, which neither uses.
 inline std::uint16_t CellCentreOwner(AiLandEvaluation* land, std::uint32_t cellX, std::uint32_t cellY) {
-    return static_cast<std::uint16_t>(AI_CellCentreOwner(land, nullptr, cellX, cellY));
+    return static_cast<std::uint16_t>(AI_CellCentreOwner(land, cellX, cellY));
 }
 
 // The tile in the middle of a cell.
 inline void CellCentre(AiLandEvaluation* land, std::uint32_t cellX, std::uint32_t cellY, std::uint16_t* x,
                        std::uint16_t* y) {
-    AI_TileCentre_554880(land, nullptr, cellX, cellY, x, y);
+    AI_TileCentre_554880(land, cellX, cellY, x, y);
 }
 
 }  // namespace s3re::game::ai

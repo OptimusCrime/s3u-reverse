@@ -68,7 +68,7 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
 // ui/menu_drawer_cursor.cpp
-std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
+std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, std::int32_t cursor);
 
 namespace {
 
@@ -116,12 +116,12 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
         String fromText;
         framework::MakeEmpty(&fromText, kAllocator);
         const char* const text = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+        msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
         String copy;
-        msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xffffffffu, &kAllocator);
-        msvc6::String_AssignSubstr(&location, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
+        msvc6::String_FromSubstr(&copy, &fromText, 0, 0xffffffffu, &kAllocator);
+        msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&copy, 1);
+        msvc6::String_Tidy(&fromText, 1);
     }
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
@@ -152,7 +152,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // releases the drawer's surfaces, hides the cursor, opens the AVI file
 // through MCI in a window placed over the menu window and starts it; the
 // window is notified when it ends (then StopVideo runs).
-std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* file) {
+std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, const String* file) {
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
     self->ReleaseSurfaces(kKeepGraphics);

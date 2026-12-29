@@ -55,7 +55,7 @@ namespace s3re::game {
 // Our replacements called here.
 // logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
-layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self, void*);
+layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);
 
 namespace {
 
@@ -146,7 +146,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 }  // namespace
 
 CGameData::CGameData() {
-    MapEffects_Construct(&map_effects, nullptr);
+    MapEffects_Construct(&map_effects);
     GameDebugLog(texts::kInitialisingGlobals);
     pending_event_index = {0, 0};
     event_index = {0, 0};
@@ -196,7 +196,7 @@ CGameData::CGameData() {
 // Purpose: Builds an empty world: every table cleared and its records
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
-CGameData* CGameData_Construct(CGameData* self, void*) {
+CGameData* CGameData_Construct(CGameData* self) {
     return ::new (self) CGameData();
 }
 

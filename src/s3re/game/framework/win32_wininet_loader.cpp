@@ -63,7 +63,7 @@ void MarkFailed(const GameText& message) {
 
 // Purpose: Loads wininet.dll and its functions the first time an Internet
 // handle is made (for the lobby's Internet code); logs what is missing.
-framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self, void*) {
+framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self) {
     if (g_wininetLoadTried.get() != 0) {
         return self;
     }

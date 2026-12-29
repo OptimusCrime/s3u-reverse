@@ -322,7 +322,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 // graphics file is there; if not, asks for the CD, copies the file and
 // starts Update.exe (with FileConvert.exe) to convert it, then ends the
 // game.
-void CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
+void CConsoleThread_InstallMissionCDGraphics(void* /*self*/) {
     if (!AlOf(g_config.get().HasMissionCD())) {
         return;
     }

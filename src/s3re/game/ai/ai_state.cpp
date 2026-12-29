@@ -61,9 +61,9 @@ using namespace ai;
 // Our replacements called here.
 std::uint32_t AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
 std::uint32_t AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);  // ai/ai_army.cpp
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -84,8 +84,8 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 
 }  // namespace
 
-void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* edx);
-std::uint32_t AI_SaveState(CMapFile* file, void* edx);
+void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self);
+std::uint32_t AI_SaveState(CMapFile* file);
 
 S3RE_FUNCTION(0x00551b80, CComputerPlayer_InitAiGlobals);
 S3RE_FUNCTION(0x00596330, AI_SaveState);
@@ -93,7 +93,7 @@ S3RE_FUNCTION(0x00596330, AI_SaveState);
 // Purpose: Points the computer players' globals at the game's world when a
 // computer player is made (map size, no current player or land evaluation
 // yet) and resets the shared land evaluation's bookkeeping.
-void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self) {
     const auto* computer = self;
     g_aiWorld = computer->world;
     const auto size = static_cast<std::uint16_t>(computer->world->map_size);
@@ -110,7 +110,7 @@ void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*edx*/) {
 
 // Purpose: Writes the computer players' military orders, census and army
 // state into a savegame.
-std::uint32_t AI_SaveState(CMapFile* file, void* /*edx*/) {
+std::uint32_t AI_SaveState(CMapFile* file) {
     static_assert(sizeof(AiGroupOrders) == kGroupOrdersBytes && sizeof(AiAgentData) == kCensusBytes &&
                   sizeof(AiArmyState) == kArmyStateBytes);
     WriteChunk(file, kChunkGroupOrders, kGroupOrdersBytes, &g_aiGroupOrders.get());
@@ -138,9 +138,9 @@ void EmptyMilitaryVectors() {
 
 }  // namespace
 
-std::uint32_t AI_LoadState(CMapFile* file, void* edx);
-std::uint32_t AI_LoadGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
-std::uint32_t AI_SaveGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
+std::uint32_t AI_LoadState(CMapFile* file);
+std::uint32_t AI_LoadGlobals(ComputerPlayer* self, CMapFile* file);
+std::uint32_t AI_SaveGlobals(ComputerPlayer* self, CMapFile* file);
 
 S3RE_FUNCTION(0x00596380, AI_LoadState);
 S3RE_FUNCTION(0x00551210, AI_LoadGlobals);
@@ -148,14 +148,14 @@ S3RE_FUNCTION(0x00551220, AI_SaveGlobals);
 
 // Purpose: Restores the computer players' military orders, census and
 // army state from a savegame, or resets them for a new game.
-std::uint32_t AI_LoadState(CMapFile* file, void* /*edx*/) {
+std::uint32_t AI_LoadState(CMapFile* file) {
     const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
-        AI_Army_Reset(&g_aiGroupOrders.get(), nullptr);
-        AI_ArmyState_Reset(&g_aiArmyState.get(), nullptr);
-        AI_ResetAgentData(&g_aiCensus.get(), nullptr);
+        AI_Army_Reset(&g_aiGroupOrders.get());
+        AI_ArmyState_Reset(&g_aiArmyState.get());
+        AI_ResetAgentData(&g_aiCensus.get());
         g_aiCommandSender->InitBattleSpellSlots();
         eax = msvc6::ByteOverLeftover(g_aiCatapultVectors[layout::kPlayers - 1].end, 0);  // (the leftover pointer's bytes)
         EmptyMilitaryVectors();
@@ -176,14 +176,14 @@ std::uint32_t AI_LoadState(CMapFile* file, void* /*edx*/) {
 
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
-std::uint32_t AI_LoadGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
-    return AI_LoadState(file, nullptr);
+std::uint32_t AI_LoadGlobals(ComputerPlayer* /*self*/, CMapFile* file) {
+    return AI_LoadState(file);
 }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
-std::uint32_t AI_SaveGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
-    return AI_SaveState(file, nullptr);
+std::uint32_t AI_SaveGlobals(ComputerPlayer* /*self*/, CMapFile* file) {
+    return AI_SaveState(file);
 }
 
 }  // namespace s3re::game

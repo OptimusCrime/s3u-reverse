@@ -23,9 +23,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t MapEffect_Reset(layout::MapEffect* self, void*);  // environment/map_effect_spawns.cpp
+std::uint32_t MapEffect_Reset(layout::MapEffect* self);  // environment/map_effect_spawns.cpp
 // environment/map_effect_spawns.cpp
-std::uint32_t MapEffects_Unlink(layout::MapEffectTable* self, void*, std::uint32_t slot);
+std::uint32_t MapEffects_Unlink(layout::MapEffectTable* self, std::uint32_t slot);
 
 namespace {
 
@@ -35,7 +35,7 @@ using layout::MapEffectTable;
 }  // namespace
 
 // Purpose: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
-std::uint32_t MapEffect_IsExpired(MapEffect* self, void*, std::uint32_t tick) {
+std::uint32_t MapEffect_IsExpired(MapEffect* self, std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<std::int32_t>(tick);
     if (self->duration != -1) {
@@ -46,7 +46,7 @@ std::uint32_t MapEffect_IsExpired(MapEffect* self, void*, std::uint32_t tick) {
 }
 
 // Purpose: Removes finished map effects, checking a sixteenth of the map's blocks per step.
-void MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
+void MapEffects_ExpireSome(MapEffectTable* self, std::uint32_t tick) {
     const auto isExpired = &MapEffect_IsExpired;
     const auto unlink = &MapEffects_Unlink;
     const auto reset = &MapEffect_Reset;
@@ -59,10 +59,10 @@ void MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
         std::uint32_t slot = self->cell_heads[self->expire_cursor];
         while (slot != 0) {
             MapEffect& record = self->records[slot];
-            if ((isExpired(&record, nullptr, tick) & 0xff) != 0) {
+            if ((isExpired(&record, tick) & 0xff) != 0) {
                 const std::uint32_t next = record.next;
-                unlink(self, nullptr, slot);
-                reset(&record, nullptr);
+                unlink(self, slot);
+                reset(&record);
                 slot = next;
             } else {
                 slot = record.next;

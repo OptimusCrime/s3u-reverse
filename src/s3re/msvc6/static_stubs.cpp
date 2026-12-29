@@ -28,8 +28,8 @@ std::uint32_t RegisterAtexit(std::uintptr_t function) {
 }
 
 std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self) {
-    using ThisFn = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t edx);
-    return reinterpret_cast<ThisFn>(function)(self, 0);
+    using ThisFn = std::uint32_t (*)(std::uintptr_t self);
+    return reinterpret_cast<ThisFn>(function)(self);
 }
 
 std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self) {
@@ -37,8 +37,8 @@ std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self) {
 }
 
 std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::uintptr_t a1, std::uint32_t a2) {
-    using ThisFn = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t edx, std::uintptr_t, std::uint32_t);
-    return reinterpret_cast<ThisFn>(function)(self, 0, a1, a2);
+    using ThisFn = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t, std::uint32_t);
+    return reinterpret_cast<ThisFn>(function)(self, a1, a2);
 }
 
 std::uint32_t StringFromChars(std::uintptr_t self, std::uintptr_t text) {

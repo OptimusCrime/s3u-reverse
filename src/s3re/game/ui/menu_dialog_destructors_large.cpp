@@ -86,7 +86,7 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
 // ui/briefing_audio.cpp
-void Menus_StopBriefingAudio(menus::CDrawThread*, void*);
+void Menus_StopBriefingAudio(menus::CDrawThread*);
 
 using namespace ui;
 
@@ -99,10 +99,10 @@ constexpr std::int32_t kSecondCampaignStart = 48;
 
 CCampaignDialog::~CCampaignDialog() noexcept(false) {
     if (mission >= 0 && mission < kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread, nullptr);
+        Menus_StopBriefingAudio(draw_thread);
     }
     if (mission >= kSecondCampaignStart && mission < kSecondCampaignStart + kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread, nullptr);
+        Menus_StopBriefingAudio(draw_thread);
     }
 }
 
@@ -110,7 +110,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CCampaignDialog>, CCampaignDialog_DestroyPart)
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
-void CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, void*) {
+void CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self) {
     CCampaignDialog_DestroyPart(self);
 }
 
@@ -123,7 +123,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CMapSelectDialog>, CMapSelectDialog_DestroyPar
 
 // Purpose: Destroys the map selection dialog: its map files, texts, name
 // lists and controls.
-void CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self, void*) {
+void CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self) {
     CMapSelectDialog_DestroyPart(self);
 }
 
@@ -136,7 +136,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CGameSetupDialog>, CGameSetupDialog_DestroyPar
 
 // Purpose: Destroys the game setup dialog: its map file, the map's team
 // setups, texts and lists, then its controls.
-void CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self, void*) {
+void CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self) {
     CGameSetupDialog_DestroyPart(self);
 }
 
@@ -146,7 +146,7 @@ CMainMenu::~CMainMenu() noexcept(false) {
 S3RE_DESTROY_PART(ui::ElementThis<CMainMenu>, CMainMenu_DestroyPart);
 
 // Purpose: Destroys the main menu's buttons and texts.
-void CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self, void*) {
+void CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self) {
     CMainMenu_DestroyPart(self);
 }
 
@@ -156,7 +156,7 @@ CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
 S3RE_DESTROY_PART(ui::ElementThis<CNationSelectDialog>, CNationSelectDialog_DestroyPart);
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
-void CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self, void*) {
+void CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self) {
     CNationSelectDialog_DestroyPart(self);
 }
 
@@ -167,7 +167,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CGameLaunchDialog>, CGameLaunchDialog_DestroyP
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
-void CGameLaunchDialog_Destroy(ui::ElementThis<CGameLaunchDialog>* self, void*) {
+void CGameLaunchDialog_Destroy(ui::ElementThis<CGameLaunchDialog>* self) {
     CGameLaunchDialog_DestroyPart(self);
 }
 
@@ -209,7 +209,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CConnectionDialog>, CConnectionDialog_DestroyP
 // Purpose: Destroys the network connection dialog: its controls, sends the
 // net thread back to idle unless a game is being joined or hosted, then
 // frees the session list and its texts.
-void CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self, void*) {
+void CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self) {
     CConnectionDialog_DestroyPart(self);
 }
 

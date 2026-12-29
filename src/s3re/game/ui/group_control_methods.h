@@ -10,79 +10,79 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CGroupControl* CGroupControl_Construct(s3re::game::ui::CGroupControl* self, void* edx, s3re::PixelRect rect, std::uint32_t mostDerived);
-void CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx);
-std::uint32_t CGroupControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
-std::uint32_t CGroupControl_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-std::uint32_t CGroupControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t CGroupControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t CGroupControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t CGroupControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t CGroupControl_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
-std::uint32_t CGroupControl_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, std::uint32_t attached);
-std::uint32_t CGroupControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, std::uint32_t shown);
-std::uint32_t CGroupControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx);
-std::uint32_t CGroupControl_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::Message message);
-void CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void* edx, std::uint32_t enabled);
-std::uint32_t CGroupControl_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, std::uint32_t argument);
-std::uint32_t CGroupControl_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, s3re::game::ui::CScreenElement* child);
-std::uint32_t CGroupControl_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void* edx, const s3re::game::ui::Message* message);
+s3re::game::ui::CGroupControl* CGroupControl_Construct(s3re::game::ui::CGroupControl* self, s3re::PixelRect rect, std::uint32_t mostDerived);
+void CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self);
+std::uint32_t CGroupControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
+std::uint32_t CGroupControl_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
+std::uint32_t CGroupControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::Message message);
+std::uint32_t CGroupControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::Message message);
+std::uint32_t CGroupControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::Message message);
+std::uint32_t CGroupControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::Message message);
+std::uint32_t CGroupControl_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
+std::uint32_t CGroupControl_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, std::uint32_t attached);
+std::uint32_t CGroupControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, std::uint32_t shown);
+std::uint32_t CGroupControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self);
+std::uint32_t CGroupControl_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::Message message);
+void CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, std::uint32_t enabled);
+std::uint32_t CGroupControl_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, std::uint32_t argument);
+std::uint32_t CGroupControl_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::ui::CScreenElement* child);
+std::uint32_t CGroupControl_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, const s3re::game::ui::Message* message);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CGroupControl* CGroupControl::Construct(s3re::PixelRect rect, std::uint32_t mostDerived) {
-    return s3re::game::CGroupControl_Construct(this, nullptr, rect, mostDerived);
+    return s3re::game::CGroupControl_Construct(this, rect, mostDerived);
 }
 __forceinline void CGroupControl::Destroy() {
-    return s3re::game::CGroupControl_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CGroupControl_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CGroupControl::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB) {
-    return s3re::game::CGroupControl_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, rectA, rectB);
+    return s3re::game::CGroupControl_Draw(s3re::game::ui::ElementPlace(this), surface, rectA, rectB);
 }
 __forceinline std::uint32_t CGroupControl::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
-    return s3re::game::CGroupControl_FillBackground(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
+    return s3re::game::CGroupControl_FillBackground(s3re::game::ui::ElementPlace(this), surface, rect);
 }
 __forceinline std::uint32_t CGroupControl::OnLButtonDown(s3re::game::ui::Message message) {
-    return s3re::game::CGroupControl_OnLButtonDown(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline std::uint32_t CGroupControl::OnMouseEnter(s3re::game::ui::Message message) {
-    return s3re::game::CGroupControl_OnMouseEnter(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_OnMouseEnter(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline std::uint32_t CGroupControl::OnMouseLeave(s3re::game::ui::Message message) {
-    return s3re::game::CGroupControl_OnMouseLeave(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline std::uint32_t CGroupControl::OnMouseMove(s3re::game::ui::Message message) {
-    return s3re::game::CGroupControl_OnMouseMove(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_OnMouseMove(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline std::uint32_t CGroupControl::OnMoved(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return s3re::game::CGroupControl_OnMoved(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
+    return s3re::game::CGroupControl_OnMoved(s3re::game::ui::ElementPlace(this), rect, delta);
 }
 __forceinline std::uint32_t CGroupControl::OnParentChanged(std::uint32_t attached) {
-    return s3re::game::CGroupControl_OnParentChanged(s3re::game::ui::ElementPlace(this), nullptr, attached);
+    return s3re::game::CGroupControl_OnParentChanged(s3re::game::ui::ElementPlace(this), attached);
 }
 __forceinline std::uint32_t CGroupControl::OnShow(std::uint32_t shown) {
-    return s3re::game::CGroupControl_OnShow(s3re::game::ui::ElementPlace(this), nullptr, shown);
+    return s3re::game::CGroupControl_OnShow(s3re::game::ui::ElementPlace(this), shown);
 }
 __forceinline std::uint32_t CGroupControl::OnTimer() {
-    return s3re::game::CGroupControl_OnTimer(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CGroupControl_OnTimer(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CGroupControl::RouteMessage(s3re::game::ui::Message message) {
-    return s3re::game::CGroupControl_RouteMessage(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_RouteMessage(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline std::uint32_t CGroupControl::SetEnabled(std::uint32_t enabled) {
-    s3re::game::CGroupControl_SetEnabled(this, nullptr, enabled);
+    s3re::game::CGroupControl_SetEnabled(this, enabled);
     return 0;
 }
 __forceinline std::uint32_t CGroupControl::SetFlag1F(std::uint32_t argument) {
-    return s3re::game::CGroupControl_SetFlag1F(s3re::game::ui::ElementPlace(this), nullptr, argument);
+    return s3re::game::CGroupControl_SetFlag1F(s3re::game::ui::ElementPlace(this), argument);
 }
 __forceinline std::uint32_t CGroupControl::SetFocus(s3re::game::ui::CScreenElement* child) {
-    return s3re::game::CGroupControl_SetFocus(s3re::game::ui::ElementPlace(this), nullptr, child);
+    return s3re::game::CGroupControl_SetFocus(s3re::game::ui::ElementPlace(this), child);
 }
 __forceinline std::uint32_t CGroupControl::WantsMessage(const s3re::game::ui::Message* message) {
-    return s3re::game::CGroupControl_WantsMessage(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CGroupControl_WantsMessage(s3re::game::ui::ElementPlace(this), message);
 }
 
 }  // namespace s3re::game::ui

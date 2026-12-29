@@ -54,8 +54,8 @@
 // The functions called here.
 namespace s3re::game {
 struct ListLine;
-s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, void*, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
-std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);  // 0x429b50
+s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -65,11 +65,11 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_group_members.cpp
-void CLine_Destroy(s3re::game::ListLine* self, void*);
+void CLine_Destroy(s3re::game::ListLine* self);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
-std::uint32_t CListView_LayoutLines(ui::CListView* self, void*);
+std::uint32_t CListView_LayoutLines(ui::CListView* self);
 // ui/ui_list_view_setters.cpp
 
 namespace {
@@ -93,7 +93,7 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 // Purpose: Places the lines of a list view from its top line down, shows
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
-std::uint32_t CListView_LayoutLines(ui::CListView* self, void*) {
+std::uint32_t CListView_LayoutLines(ui::CListView* self) {
     PixelRect& client = self->client;
     if (self->headers_shown != 0) {
         client.top = self->Element()->rect.top + static_cast<std::int32_t>(self->header_height) + kClientInset;
@@ -151,14 +151,14 @@ std::uint32_t CListView_LayoutLines(ui::CListView* self, void*) {
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
 // lays the view out again.
-void CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
+void CListView_AddLine(ui::CListView* self, std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = self->default_line_height;
     }
     const std::uint32_t newLine = self->lines.length;
     ListLine temporary;  // built by CLine's constructor
     ListLine* const added = &temporary;
-    CListView_CLine_CLine(added, nullptr, newLine, height, flag);
+    CListView_CLine_CLine(added, newLine, height, flag);
 
     LineVector& lines = self->lines;
     auto index = static_cast<std::int32_t>(lines.length);
@@ -169,7 +169,7 @@ void CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::ui
     if (lines.length == lines.capacity) {
         const std::uint32_t step = self->lines.grow;
         const std::uint32_t capacity = step + lines.capacity;
-        room = step != 0 && WCBareVectorBase_CLine_resize(&lines, nullptr, capacity) != 0;
+        room = step != 0 && WCBareVectorBase_CLine_resize(&lines, capacity) != 0;
         if (room && lines.length > capacity) {
             lines.length = capacity;
         }

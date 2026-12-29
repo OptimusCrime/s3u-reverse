@@ -4,10 +4,7 @@
 // Lobby::CLMGeneric and its message classes and of Lobby::CLMMessageBlock
 // that are ours (protocol_messages.cpp), plus the protocol's assertion
 // helpers (a failed check throws the lobby's CDataError naming the source
-// file and line). All members are thiscall, written as __fastcall with the
-// dummy EDX; callers of these go through the S3.EXE addresses where the
-// original calls them (see the constants), so the tests can tell them
-// apart.
+// file and line).
 
 #include "game/call.h"
 #include "game/global_access.h"

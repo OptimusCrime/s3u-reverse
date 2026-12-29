@@ -142,39 +142,33 @@ struct TypeDescriptor;
 }  // namespace rtti
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void* Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
+void* Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self,
                                                            const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
+std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 void* Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 void Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
+    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
+std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
-    void*, void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
+    void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
                                             std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-::s3re::watcom::VectorBase* VectorConstructor_609f50(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+::s3re::watcom::VectorBase* VectorConstructor_609f50(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self,
                                             const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_5de270(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
-std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_5de270(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
+std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -227,7 +221,7 @@ lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, l
 // &vMsgs[i]: the index check, then the element (the block re-read).
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = watcom::LobbyMessageVector_IndexCheck(
-        messages->Plain(), nullptr, i);
+        messages->Plain(), i);
     return &(*messages)[index];
 }
 
@@ -241,15 +235,15 @@ void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
     const auto* result =
         msg->GetMessages(temporary->Plain());
     S3RE_TRY {
-        Lobby_MessageVector_Assign_60a2f0(messages->Plain(), nullptr, result);
+        Lobby_MessageVector_Assign_60a2f0(messages->Plain(), result);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             watcom::ElementVectorDestructor_609940(
-                temporary->Plain(), nullptr);
+                temporary->Plain());
         }
     } S3RE_END;
     watcom::ElementVectorDestructor_60a630(
-        temporary->Plain(), nullptr);
+        temporary->Plain());
 }
 
 // 0x608627..0x6086b3: an acknowledgement's id list, read and dropped.
@@ -261,20 +255,20 @@ void ReadIdList(framework::CLMGeneric* message) {
         const VectorBase* const result = message->ReadDwordList(read->Plain());
         S3RE_TRY {
             watcom::DwordVector_AssignFull_5de1a0(
-                ids->Plain(), nullptr, result);
+                ids->Plain(), result);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 watcom::VectorDestructor_457a10(
-                    read->Plain(), nullptr);
+                    read->Plain());
             }
         } S3RE_END;
-        watcom::VectorDestructor_5de2d0(read->Plain(), nullptr);
+        watcom::VectorDestructor_5de2d0(read->Plain());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            watcom::VectorDestructor_457a10(ids->Plain(), nullptr);
+            watcom::VectorDestructor_457a10(ids->Plain());
         }
     } S3RE_END;
-    watcom::VectorDestructor_5de270(ids->Plain(), nullptr);
+    watcom::VectorDestructor_5de270(ids->Plain());
 }
 
 }  // namespace
@@ -284,7 +278,7 @@ void ReadIdList(framework::CLMGeneric* message) {
 // accept the block and each message, and a player without a protocol may
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
-void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
                                                                   framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages) {
     const auto* const p = self;
     if (HasPlayer(self, key) &&
@@ -329,24 +323,24 @@ void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
         msg->GetMessages(temporary->Plain());
     S3RE_TRY {
         if (messages->Plain() != result) {
-            Lobby_MessageVector_Resize_60b1c0(messages->Plain(), nullptr, 0);
-            Lobby_MessageVector_CopyContents_60a350(messages->Plain(), nullptr, result);
+            Lobby_MessageVector_Resize_60b1c0(messages->Plain(), 0);
+            Lobby_MessageVector_CopyContents_60a350(messages->Plain(), result);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             watcom::ElementVectorDestructor_609940(
-                temporary->Plain(), nullptr);
+                temporary->Plain());
         }
     } S3RE_END;
     watcom::ElementVectorDestructor_60a590(
-        temporary->Plain(), nullptr);
+        temporary->Plain());
 }
 
 // 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
 framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = watcom::CheckedIndex(messages->Plain(), static_cast<std::int32_t>(i), [messages] {
         return watcom::LobbyMessageVector_BareResize(
-            messages->Plain(), nullptr, 1);
+            messages->Plain(), 1);
     });
     return &(*messages)[index];
 }
@@ -357,7 +351,7 @@ framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t 
 // the protocol (acknowledgements, close and open requests) or, when
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
-void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
                                                                   s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
@@ -380,7 +374,7 @@ void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* sel
             break;
         case kIdAcknowledge:
             Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-                self, nullptr, key, MessageAt(messages, *index));
+                self, key, MessageAt(messages, *index));
             break;
         case kIdCloseConnection:
             if (delivering) {
@@ -502,7 +496,7 @@ void ReceiveOnce(ReceiveFrame* f) {
     f->self
         ->FilterReceivedBlock(f->key, f->block, f->messages);
     const auto onlyAcks = static_cast<std::uint8_t>(
-        Lobby_MessagesHaveOnlyIds0And1(f->self, nullptr, f->messages));
+        Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages));
     const bool takeSequence = !HasPlayer(f->self, f->key) && onlyAcks == 0;
     std::uint8_t deliver = 1;
     if (HasPlayer(f->self, f->key)) {
@@ -588,7 +582,7 @@ void RunReceive(ReceiveFrame* f) {
             // The original's unwinding: the blocks, then vMsgs (0x609940).
             f->held->Destroy();
             f->block->Destroy();
-            watcom::ElementVectorDestructor_609940(f->messages->Plain(), nullptr);
+            watcom::ElementVectorDestructor_609940(f->messages->Plain());
         }
     } S3RE_END;
     DestroyLocals(f);
@@ -600,7 +594,7 @@ void RunReceive(ReceiveFrame* f) {
 // checked and handed out (held-back blocks first when the player's protocol
 // has them); a data error closes the player's protocol, a sync error holds
 // the block back or closes it, and a reparse request runs it again.
-void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
                                                           const void* data, std::uint32_t size) {
     msvc6::ObjectBytes<MessageVector> messages;
     ::new (messages.get()) MessageVector(kMessagesCapacity, kMessagesGrow);
@@ -618,7 +612,7 @@ void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void*
         } S3RE_END;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            watcom::ElementVectorDestructor_609940(messages->Plain(), nullptr);
+            watcom::ElementVectorDestructor_609940(messages->Plain());
         }
     } S3RE_END;
     RunReceive(&frame);

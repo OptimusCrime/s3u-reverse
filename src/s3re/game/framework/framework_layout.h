@@ -259,8 +259,8 @@ static_assert(sizeof(void*) != 4 || offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
 struct CSurface : CSimpleSurface {
-    // 0x5bf200. The argument has a value only as a virtual base (msvc6/virtual_base.h).
-    explicit CSurface(msvc6::FromMostDerived = {});
+    // 0x5bf200
+    CSurface();
     virtual ~CSurface() noexcept(false);     // 0x5bf240; slot 0: 0x5bf220
     virtual std::uint32_t Release();         // slot 1: 0x5bf2c0
     virtual std::uint32_t RestoreIfLost();   // slot 2: 0x5bf390
@@ -587,7 +587,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CSoundEffectBuffer) == 0x10);
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, void* edx);  // framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self);  // framework/directx_sound.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
@@ -609,7 +609,7 @@ struct CDirectPlay {
 
     // Releases the IDirectPlay4A. (The linker folded it into
     // CDirectSoundBuffer::Release, the same code: an interface at +4.)
-    std::uint32_t DPDisconnect() { return DirectX_CDirectPlay_DPDisconnect(this, nullptr); }
+    std::uint32_t DPDisconnect() { return DirectX_CDirectPlay_DPDisconnect(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect();

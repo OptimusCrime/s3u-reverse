@@ -39,7 +39,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1, std::uint32_t a2,
+DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
 // environment/map_effects.cpp
@@ -61,7 +61,7 @@ std::int32_t Plus(std::int32_t a, std::int32_t b) {
 }  // namespace
 
 // Purpose: Creates the empty map effect table when a world is built.
-MapEffectTable* MapEffects_Construct(MapEffectTable* self, void*) {
+MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
     for (MapEffect& record : self->records) {
         record.DefaultConstruct();
     }
@@ -79,7 +79,7 @@ MapEffectTable* MapEffects_Construct(MapEffectTable* self, void*) {
 // Purpose: Which tile a moving map effect (probably a flying stone or a
 // spell) is over at a given tick, e.g. to check whether it is in view or
 // under fog.
-std::int32_t MapEffect_TileAt(MapEffect* self, void*, std::uint32_t tick, std::int32_t* x,
+std::int32_t MapEffect_TileAt(MapEffect* self, std::uint32_t tick, std::int32_t* x,
                               std::int32_t* y) {
     // The ticks left (start + duration - tick) are computed once; start and
     // duration are read again after the store to *x (which may alias them),
@@ -97,7 +97,7 @@ std::int32_t MapEffect_TileAt(MapEffect* self, void*, std::uint32_t tick, std::i
 
 // Purpose: Whether a map effect exists at a tick and is (nearly) inside the
 // visible part of the map, so the draw data must include it.
-bool MapEffect_IsVisibleIn(MapEffect* self, void*, std::int32_t tick, std::int32_t left, std::int32_t top,
+bool MapEffect_IsVisibleIn(MapEffect* self, std::int32_t tick, std::int32_t left, std::int32_t top,
                            std::int32_t right, std::int32_t bottom) {
     const auto start = static_cast<std::int32_t>(self->start_tick);
     if (tick < start) {
@@ -134,7 +134,7 @@ using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
 
 // Purpose: Describes a visible map effect for the draw thread (where to draw
 // which frame of its graphic, how bright).
-DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawRecord* out, std::int32_t tick,
+DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int32_t tick,
                                      std::uint32_t brightness) {
     std::int32_t pixelX = 0, pixelY = 0, tileX = 0, tileY = 0;
     self->PositionAt(tick, &pixelX, &pixelY);
@@ -155,7 +155,7 @@ DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawRecord* out, st
     const std::uint32_t shade = self->brightness != 0 ? self->brightness : brightness;
     DrawRecord record;
     const DrawRecord* built = DrawExtraSprite_Construct_args(
-        &record, nullptr, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
+        &record, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
         static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic, static_cast<std::uint32_t>(frame),
         self->colour, shade, self->sound);
     *out = *built;
@@ -190,7 +190,7 @@ std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
 
 }  // namespace
 
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void* edx, CGameData* world, std::int32_t tick,
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
                                        std::int32_t left, std::int32_t top, std::int32_t right,
                                        std::int32_t bottom, DrawRecord* out, std::int32_t max);
 S3RE_FUNCTION(0x00544390, MapEffects_CollectVisible);
@@ -198,7 +198,7 @@ S3RE_FUNCTION(0x00544390, MapEffects_CollectVisible);
 // Purpose: Collects the draw records of the map effects (flying stones,
 // spell effects...) in and near the visible part of the map for the draw
 // thread.
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
                                        std::int32_t left, std::int32_t top, std::int32_t right,
                                        std::int32_t bottom, DrawRecord* out, std::int32_t max) {
     left = left > 0 ? left : 0;
@@ -231,7 +231,7 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* w
                     }
                     DrawRecord record;
                     const DrawRecord* made = MapEffect_MakeDrawRecord(
-                        &effect, nullptr, &record, tick, brightness);
+                        &effect, &record, tick, brightness);
                     out[count] = *made;
                     ++count;
                 }

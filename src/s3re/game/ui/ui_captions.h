@@ -19,7 +19,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -27,7 +27,7 @@ namespace s3re::game::ui {
 inline msvc6::String EmptyCaptionString(std::uint32_t allocatorFrom) {
     msvc6::String s{};
     s.allocator = static_cast<std::uint8_t>(allocatorFrom);
-    msvc6::String_Tidy(&s, nullptr, 0);
+    msvc6::String_Tidy(&s, 0);
     return s;
 }
 
@@ -35,12 +35,12 @@ inline void MakeCaption(msvc6::String* caption, std::uint32_t allocatorFrom) {
     constexpr std::uint32_t kWhole = 0xffffffffu;
     *caption = EmptyCaptionString(allocatorFrom);
     msvc6::String empty = EmptyCaptionString(allocatorFrom);
-    msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+    msvc6::String_AssignChars(&empty, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     msvc6::String copy = EmptyCaptionString(allocatorFrom);
     copy.AssignSubstr(&empty, 0, kWhole);
-    msvc6::String_AssignSubstr(caption, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&empty, nullptr, 1);
+    msvc6::String_AssignSubstr(caption, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&empty, 1);
 }
 
 inline void DestroyCaption(msvc6::String* caption) {

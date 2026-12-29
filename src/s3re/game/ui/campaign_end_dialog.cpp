@@ -44,9 +44,7 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 
 CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
                                        std::int32_t pictureNumber)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignEndDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignEndDialog))),
-      CDialog(kScreen, gfx::GfxDword{}),
+    : CDialog(kScreen, gfx::GfxDword{}),
       picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
       close_button(kScreen, 0) {
     close_button.command_id = kCloseResult;
@@ -63,11 +61,9 @@ S3RE_CONSTRUCT_PART(CCampaignEndDialog, CCampaignEndDialog_ConstructPart, gfx::C
 // picture (chosen by `picture` / 8) covered by one invisible button that
 // closes the dialog.
 s3re::game::CCampaignEndDialog* CCampaignEndDialog_Construct(
-    CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+    CCampaignEndDialog* dialog, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
     std::int32_t picture, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignEndDialog_ConstructPart(dialog, graphicsData, drawThread, picture, mostDerived);
-    });
+    return CCampaignEndDialog_ConstructPart(dialog, graphicsData, drawThread, picture, mostDerived);
 }
 
 S3RE_FUNCTION(0x00476d60, CCampaignEndDialog_Construct);

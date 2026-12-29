@@ -49,21 +49,21 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self,
                                                                        std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct IsvSList;
 struct SkipListIterBase;
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // watcom/list_iterators.cpp
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(
-    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // game/framework/win32_app_destructors.cpp
-void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
+    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);  // game/framework/win32_app_destructors.cpp
+void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -87,7 +87,7 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
 
 // resize(0), then the length 0 (after every element loop).
 template <typename Vector>
@@ -103,11 +103,11 @@ void DeleteExecuteTypes(NetThread* thread) {
     while (++iterator != 0) {
         msvc6::ObjectBytes<net::ExecuteTypes> copy;
         auto* const types = watcom::VectorOf<net::ExecuteTypes>(
-            watcom::SkipIterValue_472ef0(iterator.Plain(), nullptr, copy->Plain()));
+            watcom::SkipIterValue_472ef0(iterator.Plain(), copy->Plain()));
         for (std::uint32_t i = 0; i < types->length; ++i) {
             net::CExecuteType* const type = types->At(i);
             if (type != nullptr) {
-                CExecuteType_Destroy(type, nullptr);
+                CExecuteType_Destroy(type);
                 msvc6::GameOperatorDelete(type);
             }
         }
@@ -119,7 +119,7 @@ void DeleteExecuteTypes(NetThread* thread) {
 }  // namespace
 
 net::ThreadWaits::~ThreadWaits() noexcept(false) {
-    Win32_CWin32WaitableBag_Waitable_Destructor(bag.get(), nullptr);
+    Win32_CWin32WaitableBag_Waitable_Destructor(bag.get());
 }
 
 net::NetThread::~NetThread() noexcept(false) {
@@ -139,7 +139,7 @@ net::NetThread::~NetThread() noexcept(false) {
     Empty(&pending);
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
         if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
-            msvc6::ScalarDeletingDestructor_46db20(acknowledge, nullptr,
+            msvc6::ScalarDeletingDestructor_46db20(acknowledge,
                                                    kDeleteFlag);
         }
     }

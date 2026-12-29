@@ -118,7 +118,7 @@ void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, co
 
 }  // namespace
 
-void CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
+void CGameData_DumpTableToFile(CGameData* world, const std::uint8_t* start,
                                const std::uint8_t* end, std::uint32_t kind);
 
 S3RE_FUNCTION(0x004ff6d0, CGameData_DumpTableToFile);
@@ -126,7 +126,7 @@ S3RE_FUNCTION(0x004ff6d0, CGameData_DumpTableToFile);
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find
 // out why the players' games went out of sync.
-void CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const std::uint8_t* start,
+void CGameData_DumpTableToFile(CGameData* world, const std::uint8_t* start,
                                const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];

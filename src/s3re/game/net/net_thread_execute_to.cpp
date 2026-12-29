@@ -43,9 +43,9 @@
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
+std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* self,
                                     std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -92,14 +92,14 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
 
 }  // namespace
 
-void CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
+void CNetThread_OnNetExecuteTo(NetThread* self, const net::ExecuteToMessage* message);
 
 S3RE_FUNCTION(0x0046d370, CNetThread_OnNetExecuteTo);
 
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-void CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessage* message) {
+void CNetThread_OnNetExecuteTo(NetThread* self, const net::ExecuteToMessage* message) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
@@ -126,10 +126,10 @@ void CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessa
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            Net_PtrVectorRemoveAt(executes->Plain(), nullptr, i);
+            Net_PtrVectorRemoveAt(executes->Plain(), i);
         }
         if (entry != nullptr) {
-            CExecuteType_Destroy(entry, nullptr);
+            CExecuteType_Destroy(entry);
             msvc6::GameOperatorDelete(entry);
         }
     }

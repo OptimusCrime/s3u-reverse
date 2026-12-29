@@ -51,7 +51,7 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
                               std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
@@ -132,7 +132,7 @@ bool IsMilitaryBuilding(BuildingType type) {
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, message,
+    replay::Hooked_MessageQueue_Push(thread->toNet, message,
                                      static_cast<std::int32_t>(dwordCount), 1);
 }
 
@@ -669,7 +669,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     MessageQueue* queue = thread->fromNet;
     queue->WaitForMessage(timeout, 1);
 
-    const auto pop = [&] { return *MessageQueue_Pop(thread->fromNet, nullptr); };
+    const auto pop = [&] { return *MessageQueue_Pop(thread->fromNet); };
     frame.message.dwords[0] = pop();
     // Byte 2 of the first dword is the size in bytes (re-read per dword, it doesn't change).
     for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {
@@ -839,7 +839,7 @@ bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint3
 // Purpose: runs the commands of the next lockstep step (all players' input
 // and the computer players' decisions) and asks the network thread for the
 // step after it; returns 1 when the logic may run a step.
-std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self, void*) {
+std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self) {
     commands::FrameLocals frame;
     // 0x5359b3..0x5359e1: the outgoing messages the frame keeps.
     constexpr std::uint8_t kStepMessage[8] = {Value(NetMessage::StepRequest), 0, 8, 0, 0, 0, 0, 0};

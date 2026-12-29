@@ -41,9 +41,9 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 std::uint32_t Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
+    s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
@@ -66,7 +66,7 @@ struct S3RE_NO_VTABLE NetThreadBasePart : NetThreadBase {
 }  // namespace
 
 // Purpose: Builds the common part of the in-game network threads.
-NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self, void*) {
+NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self) {
     return ::new (self) NetThreadBasePart;
 }
 
@@ -75,7 +75,7 @@ net::NetThreadBase::NetThreadBase() {
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
-void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part) {
     framework::ObjectOfHandle<NetThreadBase>(part)->NetThreadBase::~NetThreadBase();
 }
 
@@ -84,8 +84,8 @@ net::NetThreadBase::~NetThreadBase() noexcept(false) {
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.
-NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    CNetThreadBase_Destroy(part, nullptr);
+NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, std::uint32_t flags) {
+    CNetThreadBase_Destroy(part);
     NetThreadBase* self = framework::ObjectOfHandle<NetThreadBase>(part);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -95,7 +95,7 @@ NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CW
 
 // Purpose: Hands a network thread the session and the message queues it
 // connects (set when a game starts).
-void CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::NetSession* session,
+void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session,
                                    s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
                                    std::uint32_t gameCounter) {
     self->session = session;
@@ -106,12 +106,12 @@ void CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::NetSession* 
 
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
-void CNetThreadBase_OnStart(NetThreadBase* self, void*) {
+void CNetThreadBase_OnStart(NetThreadBase* self) {
     self->NetThreadBase::OnStart();
 }
 
 void net::NetThreadBase::OnStart() {
-    DirectX_CGameThread_OnStart(this, nullptr);
+    DirectX_CGameThread_OnStart(this);
     SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);

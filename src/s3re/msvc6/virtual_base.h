@@ -1,57 +1,15 @@
 #pragma once
 
-// Real C++ classes with virtual bases (standalone stage 4, sweep 10,
-// docs/virtual_bases_plan.md), on top of msvc6/virtual_class.h.
+// Building and destroying the game's classes that have virtual bases.
 //
-// MSVC 6 and today's compiler lay such classes out alike and give their
-// constructors the same hidden last argument, "most derived": not 0 builds
-// the whole object (the vbptrs, the virtual bases, then the class's own
-// part), 0 builds only the class's own part inside a derived object, whose
-// constructor has already set the vbptrs and built the virtual bases. Their
-// destructors destroy the own part only; the compiler makes another
-// function that also destroys the virtual bases. C++ has no way to write a
-// call of a constructor with 0, or of the destructor alone. Two helpers:
+// The original's constructors take a hidden last argument, "most derived": 0 builds only the class's own part,
+// inside a derived object. Our derived classes are C++ classes that build their parts themselves, so every call
+// builds a whole object:
 //
-// - S3RE_PART_FUNCTION(X_ConstructPart, 16) inside the body of a
-//   constructor or destructor gives that very function a second name for
-//   the linker, which is declared as an ordinary function:
-//       S3RE_CONSTRUCT_PART(X, X_ConstructPart, int argument, std::uint32_t mostDerived);
-//       S3RE_DESTROY_PART(X, X_DestroyPart);
-//   (the X or whatever its `self` points at, the name, the arguments after EDX).
-//   Their `noexcept(false)` is needed: we build with /EHsc, where the compiler takes
-//   an extern "C" function to throw nothing and, with /O2, drops the cleanup
-//   and the catch blocks of everything that calls it (the program dies when a
-//   constructor throws). tools/typed_access_lint.py checks that no part is
-//   declared any other way.
-//   The number is the bytes of the declared function's arguments, ECX and
-//   EDX included, part of its 32-bit decorated name. A wrong one fails
-//   to link, and so does a body inline in the class that nobody calls (it is
-//   never compiled). The hooked constructor passes its arguments on, the flag too.
-//   S3RE_PART_EDX(void* edx), in the declaration and as S3RE_PART_EDX(nullptr)
-//   in a call, is the unused EDX between ECX and the stack arguments. A 64-bit
-//   constructor has no such place: its first argument is in RDX, and the
-//   macro leaves the parameter out. (Hooked functions keep a plain `edx`:
-//   they are functions of their own, called with the same parameters.)
-//   A destructor's `self` is where the compiler puts it: the start of the
-//   virtual base whose virtual destructor it overrides, or the object when
-//   no virtual base has one.
-// - S3RE_ORIGINAL_VBTABLE(this, offset, kX) as the argument of the virtual
-//   base's initializer: in the injected build the vbptr at `offset` then
-//   holds S3.EXE's table (vbtables::kX). That initializer runs only when the
-//   class is the most derived one, after the compiler's own vbptr stores and
-//   before the virtual base's constructor: where the original stores its
-//   vbptrs. In the constructor's body it would be wrong: that also runs
-//   with flag 0 and would replace the derived class's table. In the direct
-//   build it stores nothing.
+//   S3RE_CONSTRUCT_PART(X, X_ConstructPart, int argument, std::uint32_t mostDerived);  // X_ConstructPart(self, 5, 1)
+//   S3RE_DESTROY_PART(X, X_DestroyPart);
 //
-//       COldStream::COldStream(Buffer* buffer)
-//           : CIos(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {
-//           S3RE_PART_FUNCTION(COldStream_ConstructPart, 16);
-//           S3RE_ORIGINAL_VTABLE(static_cast<CIos*>(this), kOldOstream);
-//           ...
-//
-//   A class with several vbptrs uses the comma operator:
-//       CIos((S3RE_ORIGINAL_VBTABLE(this, 0, kA), S3RE_ORIGINAL_VBTABLE(this, 0xc, kA_part)))
+// A call with 0, or of a destructor for the own part alone, ends the program.
 
 #include "common/word_size.h"
 #include "game/vtables.h"
@@ -64,20 +22,6 @@
 #include <type_traits>
 #include <utility>
 
-namespace s3re::msvc6 {
-
-// What S3RE_ORIGINAL_VBTABLE gives: the first parameter of a virtual base's
-// constructors, so that every most derived class has a place for it.
-struct FromMostDerived {};
-
-}  // namespace s3re::msvc6
-
-#define S3RE_ORIGINAL_VBTABLE(object, vbptrOffset, constant) ::s3re::msvc6::FromMostDerived{}
-
-// The 64-bit build runs none of the original's constructors, so every call
-// builds a whole object, which `new` does, and nothing destroys an own part
-// alone: OwnPartDestroyed ends the program, and is not in the linked one as
-// long as nothing used calls it (the linker leaves it out; see s3re.map).
 namespace s3re::msvc6 {
 
 [[noreturn]] void BuiltAsPartOfAnotherObject(const char* part);  // msvc6/virtual_base.cpp

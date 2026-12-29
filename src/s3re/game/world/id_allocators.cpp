@@ -62,18 +62,18 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 // Purpose: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used
 // when regions are created.
-std::uint32_t CGameData_FindFreeId256(CGameData* world, void*) {
+std::uint32_t CGameData_FindFreeId256(CGameData* world) {
     return FindFreeId(world, kIds256);
 }
 
 // Purpose: Finds an unused number in a table of 4,096 ids (what the ids are for is not known yet).
-std::uint32_t CGameData_FindFreeId4096(CGameData* world, void*) {
+std::uint32_t CGameData_FindFreeId4096(CGameData* world) {
     return FindFreeId(world, kIds4096);
 }
 
 // Purpose: Finds an unused number in a table of 8,192 ids, used for the word-16 regions (probably connected
 // walkable land).
-std::uint32_t CGameData_FindFreeId8192(CGameData* world, void*) {
+std::uint32_t CGameData_FindFreeId8192(CGameData* world) {
     return FindFreeId(world, kIds8192);
 }
 

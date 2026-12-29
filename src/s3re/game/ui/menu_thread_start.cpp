@@ -93,14 +93,14 @@ std::int32_t HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
+void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
 // framework/framework_small.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 // framework/game_config.cpp
 // framework/game_config_fields.cpp
 // framework/win32_errors.cpp
@@ -108,14 +108,14 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // graphics/gfx_loader.cpp
 // net/net_player_setup.cpp
 // net/net_small.cpp
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);
+s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
-s3re::game::CGameStatsDialog* CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CGameStatsDialog* CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
 // ui/main_menu_construct.cpp
-s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
 // ui/ui_dialog_setters.cpp
@@ -182,11 +182,11 @@ bool HasStartupMap() {
         if (S3RE_UNWINDING) {
             // EH state 4 (0x493436): the unwind action 0x63fe51 destroys
             // the temporary with ~string 0x401b60.
-            msvc6::String_Destroy(&map, nullptr);
+            msvc6::String_Destroy(&map);
         }
     } S3RE_END;
     msvc6::detail::Erase(&map, 0, msvc6::detail::Npos());  // the inlined erase
-    msvc6::String_Tidy(&map, nullptr, 1);
+    msvc6::String_Tidy(&map, 1);
     return differs;
 }
 
@@ -221,7 +221,7 @@ void AddWaitables(CDrawThread* thread) {
     void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
-        Net_LinkInit(link, nullptr, &timer);
+        Net_LinkInit(link, &timer);
     }
     framework::AppendLink(list, link);
     MessageQueue* const queue = thread->event_queue;
@@ -245,7 +245,7 @@ void AddWaitables(CDrawThread* thread) {
 // Purpose: start-up of the menu thread: loads the graphics and sound data,
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
-void MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
+void MenuDrawThread_OnStart(CDrawThread* self) {
     msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
     self->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
@@ -253,7 +253,7 @@ void MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     self->sound =
         NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
     VerifyThere(self->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
-    DirectX_CGameDrawThread_OnStart(self, nullptr);
+    DirectX_CGameDrawThread_OnStart(self);
     gfx::CGraphicsData* const graphics = self->graphics;
     self->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
@@ -262,8 +262,8 @@ void MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     self->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
-    Win32_CTimer_Create(timer, nullptr, 0, 0, 0);
-    Win32_CTimer_StartPeriodic(timer, nullptr, kTimerPeriod);
+    Win32_CTimer_Create(timer, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
     AddWaitables(self);
 
     auto* drawer =

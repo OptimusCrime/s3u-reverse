@@ -98,11 +98,11 @@ struct SLink;
 struct IsvSList;
 struct IsvSListIter;
 struct SkipListIterBase;
-SLink* WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
+SLink* WCIsvSListIter_Advance(IsvSListIter* self,
                               std::int32_t steps);  // ../watcom/isv_slist.cpp
-SLink* WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
+SLink* WCPtrListBase_NewLink(IsvSList* self,
                              void* const* value);  // ../watcom/isv_slist.cpp
-SLink* WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
@@ -113,13 +113,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self,
-                                  void* /*edx*/);  // framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* /*edx*/,
+void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self);  // framework/directx_com_start.cpp
+std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self,
                                              std::uint32_t active);  // framework/directx_com_start.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);                        // framework/framework_small.cpp
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -143,7 +142,7 @@ constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 
 std::uint32_t IsActive(framework::CGameApp* app) {
-    return DirectX_CApplication_IsActive(app, nullptr);
+    return DirectX_CApplication_IsActive(app);
 }
 std::uint32_t SetThreadActive(framework::CGameThread* thread, std::uint32_t active) {
     return thread->SetActive(active);
@@ -158,16 +157,16 @@ watcom::IsvSList* ThreadList(framework::CGameApp* app) {
 
 }  // namespace
 
-void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self, void* edx);
-void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* edx);
-std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self, void* edx);
-std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self, void* edx);
-std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, void* edx, std::uint32_t active);
-std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, void* edx, s3re::game::framework::CGameThread* thread);
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self, void* edx);
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* edx);
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* edx);
-std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self, void* edx);
+void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self);
+void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);
+std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self);
+std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self);
+std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, std::uint32_t active);
+std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread);
+void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);
+std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self);
+std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);
+std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self);
 
 S3RE_FUNCTION(0x005b5510, DirectX_CGameApp_OnStart);
 S3RE_FUNCTION(0x005b5530, DirectX_CGameApp_OnExit);
@@ -183,32 +182,31 @@ S3RE_FUNCTION(0x005b5a40, DirectX_CGameAppDraw_Initialize);
 // Purpose: end of the application's (main) thread: COM is released. (The
 // original's one instruction, jmp [CoUninitialize], is also the import's
 // thunk.)
-void DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirectXApplication>* /*self*/,
-                                 void* /*edx*/) {
+void DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirectXApplication>* /*self*/) {
     StopComponents();
 }
 
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
-void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/) {
+void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self) {
     framework::CGameApp* const app = framework::ObjectFromThread(self);
     DirectX_CApplication_OnStart(
-        framework::ThreadOverridePlace<framework::CDirectXApplication>(app), nullptr);
+        framework::ThreadOverridePlace<framework::CDirectXApplication>(app));
     app->Initialize();
 }
 
 // Purpose: end of the game application's thread: the application's
 // Shutdown, then COM is released.
-void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/) {
+void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self) {
     framework::CGameApp* const app = framework::ObjectFromThread(self);
     app->Shutdown();
     DirectX_CApplication_OnExit(
-        framework::ThreadOverridePlace<framework::CDirectXApplication>(app), nullptr);
+        framework::ThreadOverridePlace<framework::CDirectXApplication>(app));
 }
 
 // Purpose: tells every game thread whether the application is active (at
 // start-up).
-std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self, void* /*edx*/) {
+std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self) {
     ThreadIter iterator(ThreadList(self));
     while (iterator.Advance(1) != nullptr) {
         framework::CGameThread* const thread = iterator.Current();
@@ -218,26 +216,26 @@ std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self, void* /*edx
 }
 
 // Purpose: shuts the game application down: stops its threads.
-std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self, void* /*edx*/) {
+std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self) {
     return self->StopThreads();
 }
 
 // Purpose: the game was (de)activated (WM_ACTIVATEAPP): every game thread
 // and the application's own flag learn it.
-std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, void* /*edx*/, std::uint32_t active) {
+std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, std::uint32_t active) {
     ThreadIter iterator(ThreadList(self));
     while (iterator.Advance(1) != nullptr) {
         SetThreadActive(iterator.Current(), active);
     }
-    return DirectX_CApplication_SetActive(self, nullptr, active);
+    return DirectX_CApplication_SetActive(self, active);
 }
 
 // Purpose: adds a started game thread (logic, drawing, network) to the
 // application's list, so that activation and shutdown reach it.
-std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, void* /*edx*/, s3re::game::framework::CGameThread* thread) {
+std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
     watcom::IsvSList* const list = &self->threads;
     void* const element = thread;
-    Link* const link = watcom::WCPtrListBase_NewLink(list, nullptr, &element);
+    Link* const link = watcom::WCPtrListBase_NewLink(list, &element);
     if (link != nullptr) {
         list->Insert(link);
         list->last = link;  // (insert puts it first; the new last link makes it an append)
@@ -249,17 +247,16 @@ std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, void* /*edx*
 
 // Purpose: start-up of the drawing application's thread: no main window of
 // its own yet (Initialize decides); then CGameApp's start-up.
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self, void* /*edx*/) {
+void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self) {
     CGameAppDraw* const app = framework::ObjectFromThread(self);
     app->ownsWindow = 0;  // (Initialize sets it)
-    DirectX_CGameApp_OnStart(framework::ThreadOverridePlace<framework::CGameApp>(app),
-                             nullptr);
+    DirectX_CGameApp_OnStart(framework::ThreadOverridePlace<framework::CGameApp>(app));
 }
 
 // Purpose: shuts the drawing application down: stops the threads, then
 // destroys and deletes the main window if it is the application's own.
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* /*edx*/) {
-    const std::uint32_t eax = DirectX_CGameApp_Shutdown(self, nullptr);
+std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self) {
+    const std::uint32_t eax = DirectX_CGameApp_Shutdown(self);
     CGameAppDraw* const app = self;
     if (app->ownsWindow != 0 && app->mainWindow != nullptr) {
         app->mainWindow->Destroy();
@@ -296,7 +293,7 @@ bool WaitForThreadGuarded(ThreadIter* iterator, framework::CException** caught) 
 // Purpose: stops every game thread (asks each to quit, waits for each, a
 // wait that times out is logged and ignored) and deletes them; used when
 // the game window closes and at shutdown.
-std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self, void* /*edx*/) {
+std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
     framework::CGameApp* const app = self;
     watcom::WCPtrConstSListIter<framework::CGameThread> iterator(ThreadList(app));
     if (g_stoppingThreads != 0) {
@@ -339,7 +336,7 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self, void* /*ed
 // Purpose: start-up of the drawing application: gets (and if it is its
 // own, creates) the main window, shows it, starts the draw thread on it,
 // and adds the thread to the application's threads.
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/) {
+std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self) {
     CGameAppDraw* const app = self;
     if (app->mainWindow == nullptr) {
         app->mainWindow = self->CreateMainWindow(&app->ownsWindow);
@@ -359,34 +356,34 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
         framework::MakeEmpty(&title, allocator);
         framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str(), allocator);
         app->mainWindow->Create(&title);
-        msvc6::String_Split(&title, nullptr);
+        msvc6::String_Split(&title);
         framework::EraseAndFree(&title);
     }
     app->mainWindow->Show();
     drawThread->StartWithWindow(app->mainWindow->GetHandle());
     DirectX_CGameApp_AddThread(
-        self, nullptr, drawThread);
-    return DirectX_CGameApp_Initialize(self, nullptr);
+        self, drawThread);
+    return DirectX_CGameApp_Initialize(self);
 }
 
 // The classes' virtual functions: the functions above, as the vtables of a
 // program without S3.EXE's call them.
 namespace framework {
 
-void CDirectXApplication::OnExit() { DirectX_CApplication_OnExit(ThreadOverridePlace(this), nullptr); }
+void CDirectXApplication::OnExit() { DirectX_CApplication_OnExit(ThreadOverridePlace(this)); }
 
-void CGameApp::OnStart() { DirectX_CGameApp_OnStart(ThreadOverridePlace(this), nullptr); }
-void CGameApp::OnExit() { DirectX_CGameApp_OnExit(ThreadOverridePlace(this), nullptr); }
+void CGameApp::OnStart() { DirectX_CGameApp_OnStart(ThreadOverridePlace(this)); }
+void CGameApp::OnExit() { DirectX_CGameApp_OnExit(ThreadOverridePlace(this)); }
 std::uint32_t CGameApp::SetActive(std::uint32_t nowActive) {
-    return DirectX_CGameApp_SetActive(this, nullptr, nowActive);
+    return DirectX_CGameApp_SetActive(this, nowActive);
 }
-std::uint32_t CGameApp::StopThreads() { return DirectX_CGameApp_StopThreads(this, nullptr); }
-std::uint32_t CGameApp::Initialize() { return DirectX_CGameApp_Initialize(this, nullptr); }
-std::uint32_t CGameApp::Shutdown() { return DirectX_CGameApp_Shutdown(this, nullptr); }
+std::uint32_t CGameApp::StopThreads() { return DirectX_CGameApp_StopThreads(this); }
+std::uint32_t CGameApp::Initialize() { return DirectX_CGameApp_Initialize(this); }
+std::uint32_t CGameApp::Shutdown() { return DirectX_CGameApp_Shutdown(this); }
 
-void CGameAppDraw::OnStart() { DirectX_CGameAppDraw_OnStart(ThreadOverridePlace(this), nullptr); }
-std::uint32_t CGameAppDraw::Initialize() { return DirectX_CGameAppDraw_Initialize(this, nullptr); }
-std::uint32_t CGameAppDraw::Shutdown() { return DirectX_CGameAppDraw_Shutdown(this, nullptr); }
+void CGameAppDraw::OnStart() { DirectX_CGameAppDraw_OnStart(ThreadOverridePlace(this)); }
+std::uint32_t CGameAppDraw::Initialize() { return DirectX_CGameAppDraw_Initialize(this); }
+std::uint32_t CGameAppDraw::Shutdown() { return DirectX_CGameAppDraw_Shutdown(this); }
 
 }  // namespace framework
 

@@ -35,17 +35,15 @@ void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6
                           std::int32_t line);               // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t DwordSortedVectorInsert(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t DwordSortedVectorInsert(::s3re::watcom::VectorBase* self,
                                       const std::uint32_t* value);  // watcom/vector_insert.cpp
 ::s3re::watcom::VectorBase* VectorCopy_5f3cc0(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -73,14 +71,14 @@ std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
 void BuildCheckString(String* target, const char* text) {
     const std::uint8_t allocator = 0;
     target->allocator = allocator;
-    msvc6::String_Tidy(target, nullptr, 0);
+    msvc6::String_Tidy(target, 0);
     String fromText{};
     String copy{};
     const String* made = fromText.FromText(text, &allocator);
     made = copy.FromSubstr(made, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(target, nullptr, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 void FailCheck(const GameText& expressionText, std::int32_t line) {
@@ -91,8 +89,8 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression, nullptr);
-        msvc6::String_Destroy(&file, nullptr);
+        msvc6::String_Destroy(&expression);
+        msvc6::String_Destroy(&file);
     } S3RE_END;
 }
 
@@ -100,7 +98,7 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
 
 // Purpose: Reads the ids listed in a lobby server message into a sorted
 // vector (which list this message carries is not known yet).
-VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, VectorBase* result) {
     VectorBase list;
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
@@ -116,19 +114,18 @@ VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void* /*edx*/, V
         for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
             std::uint32_t value = DwordAt(self, offset);
             watcom::DwordSortedVectorInsert(
-                &list, nullptr,
+                &list,
                 &value);
             offset += 4;
         }
-        watcom::VectorCopy_5f3cc0(result, nullptr,
+        watcom::VectorCopy_5f3cc0(result,
                                   &list);
         done = true;
     } S3RE_FINALLY {
         if (done) {
             watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
-            watcom::VectorDestructor_457a10(&list,
-                                            nullptr);
+            watcom::VectorDestructor_457a10(&list);
         }
     } S3RE_END;
     return result;

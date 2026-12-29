@@ -232,9 +232,7 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
 
 CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    MenuSharedData* sharedData, std::uint32_t singlePlayer)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCGameSetupDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCGameSetupDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),
@@ -340,13 +338,11 @@ S3RE_CONSTRUCT_PART(CGameSetupDialog, CGameSetupDialog_ConstructPart, gfx::CGrap
 // game name, map choice, goods, timeout, team setup, team counts, the
 // game type and Amazons buttons and the team list, then applies
 // the default team setup and updates the controls.
-CGameSetupDialog* CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+CGameSetupDialog* CGameSetupDialog_Construct(CGameSetupDialog* dialog, gfx::CGraphicsData* graphicsData,
                                              menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                              std::uint32_t singlePlayer, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameSetupDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, singlePlayer,
-                                              mostDerived);
-    });
+    return CGameSetupDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, singlePlayer,
+                                          mostDerived);
 }
 
 S3RE_FUNCTION(0x00484410, CGameSetupDialog_Construct);

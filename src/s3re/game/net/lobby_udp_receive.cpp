@@ -56,7 +56,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
@@ -127,7 +127,7 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
 // Purpose: Receives one datagram on the lobby's UDP socket and returns the
 // sender's address object (added to the session's sender list the first
 // time it is seen).
-std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* /*edx*/, char* buffer, std::uint32_t length,
+std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, char* buffer, std::uint32_t length,
                                         s3re::game::lobby::SocketAddress** lplpFrom) {
     // `from` at an address with the original's low byte (the constructor
     // stores it as the address string's allocator byte).

@@ -364,7 +364,7 @@ void PanelDrawer::DrawTradePage() {
             if (count == kTradeArrow) {
                 msvc6::String arrow{};
                 arrow.FromChars(texts::kArrow.c_str(), kAllChars);
-                game::CTextSurface_DrawText(self_->text_surface, nullptr, &result, 1, &rect,
+                game::CTextSurface_DrawText(self_->text_surface, &result, 1, &rect,
                                             kCentered, &arrow);
                 arrow.Destroy();
             } else {

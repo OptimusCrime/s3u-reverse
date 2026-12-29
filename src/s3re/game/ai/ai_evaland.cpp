@@ -29,27 +29,27 @@ namespace s3re::game {
 
 using namespace ai;
 
-void AI_AreaList_Destruct(AiList* self, void* edx);  // ai/ai_area_records.cpp
+void AI_AreaList_Destruct(AiList* self);  // ai/ai_area_records.cpp
 
 namespace {
 
 // std::list<Area>::~list as the array iterator takes it.
-void DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
+void DestroyList(void* element) { AI_AreaList_Destruct(static_cast<AiList*>(element)); }
 
 }  // namespace
 
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self);
 
-void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self);
 std::uint32_t AI_CEvaLand_Release();
 
 S3RE_FUNCTION(0x00553fe0, AI_CEvaLand_Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
-void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
-    AI_CEvaLand_FreeGrid(self, nullptr);
+void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self) {
+    AI_CEvaLand_FreeGrid(self);
     g_aiLandEvaluation = nullptr;
     msvc6::EhDestroyObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
                             &DestroyList);
@@ -67,7 +67,7 @@ std::uint32_t AI_CEvaLand_Release() {
     std::uint32_t result = 0;
     void* instance = g_aiEvaLand.get();
     if (instance != nullptr) {
-        AI_CEvaLand_Destroy(static_cast<s3re::game::ai::AiLandEvaluation*>(instance), nullptr);
+        AI_CEvaLand_Destroy(static_cast<s3re::game::ai::AiLandEvaluation*>(instance));
         result = msvc6::GameOperatorDelete(instance);
     }
     g_aiEvaLand = nullptr;

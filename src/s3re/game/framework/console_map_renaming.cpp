@@ -99,7 +99,7 @@ void BuildFolder(String* folder) {
 void BuildNames(String* names, int* built) {
     const std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
     for (int i = 0; i < kNamesBuiltByDefault; ++i) {
-        msvc6::String_Default(&names[i], nullptr, &allocator);
+        msvc6::String_Default(&names[i], &allocator);
         ++*built;
         framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
     }
@@ -163,7 +163,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // Purpose: At startup, renames the multiplayer maps of an installation
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
-void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
+void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/) {
     String folder{};
     BuildFolder(&folder);
     String names[kNames] = {};

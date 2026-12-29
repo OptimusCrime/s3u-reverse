@@ -62,9 +62,9 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t LobbyPrivateChatVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyPrivateChatVector_BareResize(VectorBase* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -76,12 +76,12 @@ constexpr std::uint32_t kStopTimeout = 5000;
 // Step 2.
 void EmptyLists(CLobbyDialog* dialog) {
     for (auto* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
-        watcom::LobbyGroupVector_BareResize(groups->Plain(), nullptr, 0);
+        watcom::LobbyGroupVector_BareResize(groups->Plain(), 0);
         groups->length = 0;
     }
-    watcom::LobbyPlayerVector_BareResize(dialog->players.Plain(), nullptr, 0);
+    watcom::LobbyPlayerVector_BareResize(dialog->players.Plain(), 0);
     dialog->players.length = 0;
-    watcom::LobbyPrivateChatVector_BareResize(dialog->private_chats.Plain(), nullptr, 0);
+    watcom::LobbyPrivateChatVector_BareResize(dialog->private_chats.Plain(), 0);
     dialog->private_chats.length = 0;
 }
 
@@ -134,7 +134,7 @@ S3RE_DESTROY_PART(ui::ElementThis<CLobbyDialog>, CLobbyDialog_DestroyPart);
 // Purpose: Destroys the lobby's main screen: empties the lobby lists, hides
 // its sub-dialogs, logs off the lobby (clearing the stored login) when
 // logged on, closes a running transfer, then destroys its controls.
-void CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void*) {
+void CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self) {
     CLobbyDialog_DestroyPart(self);
 }
 S3RE_FUNCTION(0x00441850, CLobbyDialog_Destroy);

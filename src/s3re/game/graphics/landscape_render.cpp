@@ -643,14 +643,14 @@ void DrawRowsUnlockingOnException(const Frame& f) {
 
 }  // namespace
 
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* edx, const DrawDataView* data);
+void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data);
 
 S3RE_FUNCTION(0x0054cbd0, CLandscapeSurface_RenderTerrain);
 
 // Purpose: draws the map's terrain (textured, lit triangles between the
 // cell heights) into the landscape surface: the parts that scrolled into
 // view and the cells that changed.
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
+void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data) {
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
     self->Lock(nullptr, &desc, kLockFlags);

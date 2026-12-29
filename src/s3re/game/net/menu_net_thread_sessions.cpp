@@ -77,19 +77,19 @@
 // Our replacements called here.
 namespace s3re::game {
 ::s3re::watcom::VectorBase* DirectX_CDirectPlay_EnumSessions(
-    framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
+    framework::CDirectPlay* self, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
                                       const char* where);  // game/graphics/directx_surface.cpp
-std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
+std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self,
                                           std::uint32_t n);  // game/net/net_small.cpp
-void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
+void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self,
                                                      const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
@@ -113,8 +113,8 @@ using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::SessionDescription;
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // The shared data's lock for a scope (CLock on GetLock's object).
@@ -151,10 +151,10 @@ void DropDescription(framework::CException* caught) {
     String message{};
     const String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-    msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&message, nullptr, 1);
-    msvc6::String_Erase(&described, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&described, nullptr, 1);
+    msvc6::String_Erase(&message, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&message, 1);
+    msvc6::String_Erase(&described, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&described, 1);
 }
 
 // 0x461fe4..0x46209d: the enumeration (the try block); hr from the catch.
@@ -168,10 +168,10 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     S3RE_TRY_CATCH {
         msvc6::ObjectBytes<SessionVector> result{};  // built by the callee
         const VectorBase* const found = DirectX_CDirectPlay_EnumSessions(
-            thread->session, nullptr, result->Plain(), *desc, kEnumFlags);
+            thread->session, result->Plain(), *desc, kEnumFlags);
         if (found != list->Plain()) {
-            RunningSessionVector_Resize(list->Plain(), nullptr, 0);
-            RunningSessionVector_Assign(list->Plain(), nullptr, found);
+            RunningSessionVector_Resize(list->Plain(), 0);
+            RunningSessionVector_Assign(list->Plain(), found);
         }
         watcom::DestroyInPlace(result.get());
         return 0;
@@ -187,9 +187,9 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
 void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
     fresh->ConstructEmpty();
     shared->session.desc = fresh->desc;
-    msvc6::String_AssignSubstr(&shared->session.name, nullptr, &fresh->name, 0, msvc6::detail::Npos());
-    msvc6::String_Erase(&fresh->name, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&fresh->name, nullptr, 1);
+    msvc6::String_AssignSubstr(&shared->session.name, &fresh->name, 0, msvc6::detail::Npos());
+    msvc6::String_Erase(&fresh->name, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&fresh->name, 1);
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     shared->last_error = kSessionLost;
     shared->status_text = kStatusSessionLost;
@@ -235,7 +235,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
     {
         SharedLock lock(thread);
         copy.desc = thread->shared->session.desc;
-        msvc6::String_AssignSubstr(&copy.name, nullptr, &thread->shared->session.name, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&copy.name, &thread->shared->session.name, 0, msvc6::detail::Npos());
     }
     FetchSelectedPlayers(thread, &players, &copy, &hr);
     {
@@ -253,8 +253,8 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
             ResetSelectedSession(shared, second);
         }
     }
-    msvc6::String_Erase(&copy.name, nullptr, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy.name, nullptr, 1);
+    msvc6::String_Erase(&copy.name, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy.name, 1);
 }
 
 }  // namespace
@@ -269,14 +269,14 @@ union DescriptionFrame {
 };
 static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
-void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
+void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self);
 
 S3RE_FUNCTION(0x00461f60, MenuCNetThread_RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
-void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
+void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self) {
     const menus::CNetThread* const thread = self;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
@@ -310,8 +310,8 @@ void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
         }
         SessionVector* const sessions = thread->shared->sessions.get();
         if (sessions != &list) {
-            RunningSessionVector_Resize(sessions->Plain(), nullptr, 0);
-            RunningSessionVector_Assign(sessions->Plain(), nullptr, list.Plain());
+            RunningSessionVector_Resize(sessions->Plain(), 0);
+            RunningSessionVector_Assign(sessions->Plain(), list.Plain());
         }
     }
     {

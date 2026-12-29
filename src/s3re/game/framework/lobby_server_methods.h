@@ -10,30 +10,30 @@
 
 namespace s3re::game {
 
-void* LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* edx);
-s3re::game::framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* edx, const s3re::msvc6::String* first, const s3re::msvc6::String* second);
-void LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* edx);
-s3re::msvc6::String* LobbyClient_CLobbyServer_GetSecond(s3re::game::framework::CLobbyServer* self, void* edx);
-std::uint32_t LobbyClient_CLobbyServer_Less(s3re::game::framework::CLobbyServer* self, void* edx, const s3re::game::framework::CLobbyServer* other);
+void* LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self);
+s3re::game::framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, const s3re::msvc6::String* first, const s3re::msvc6::String* second);
+void LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self);
+s3re::msvc6::String* LobbyClient_CLobbyServer_GetSecond(s3re::game::framework::CLobbyServer* self);
+std::uint32_t LobbyClient_CLobbyServer_Less(s3re::game::framework::CLobbyServer* self, const s3re::game::framework::CLobbyServer* other);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline void* CLobbyServer::Construct() {
-    return s3re::game::LobbyClient_CLobbyServer_Construct(this, nullptr);
+    return s3re::game::LobbyClient_CLobbyServer_Construct(this);
 }
 __forceinline s3re::game::framework::CLobbyServer* CLobbyServer::ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second) {
-    return s3re::game::LobbyClient_CLobbyServer_ConstructFrom(this, nullptr, first, second);
+    return s3re::game::LobbyClient_CLobbyServer_ConstructFrom(this, first, second);
 }
 __forceinline void CLobbyServer::Destroy() {
-    return s3re::game::LobbyClient_CLobbyServer_Destroy(this, nullptr);
+    return s3re::game::LobbyClient_CLobbyServer_Destroy(this);
 }
 __forceinline s3re::msvc6::String* CLobbyServer::GetSecond() {
-    return s3re::game::LobbyClient_CLobbyServer_GetSecond(this, nullptr);
+    return s3re::game::LobbyClient_CLobbyServer_GetSecond(this);
 }
 __forceinline std::uint32_t CLobbyServer::Less(const s3re::game::framework::CLobbyServer* other) {
-    return s3re::game::LobbyClient_CLobbyServer_Less(this, nullptr, other);
+    return s3re::game::LobbyClient_CLobbyServer_Less(this, other);
 }
 
 }  // namespace s3re::game::framework

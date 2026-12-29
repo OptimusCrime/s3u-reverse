@@ -98,13 +98,13 @@ std::string SaveFolder() {
 bool g_done = false;  // only touched by the logic thread
 
 void MakeString(String* self, const char* text) {
-    using Fn = String* (*)(String*, void*, const char*, U);
-    reinterpret_cast<Fn>(kStringFromChars)(self, nullptr, text, static_cast<U>(std::strlen(text)));
+    using Fn = String* (*)(String*, const char*, U);
+    reinterpret_cast<Fn>(kStringFromChars)(self, text, static_cast<U>(std::strlen(text)));
 }
 
 void DestroyString(String* self) {
-    using Fn = void (*)(String*, void*);
-    reinterpret_cast<Fn>(kStringDestroy)(self, nullptr);
+    using Fn = void (*)(String*);
+    reinterpret_cast<Fn>(kStringDestroy)(self);
 }
 
 const char* Text(const String& s) {
@@ -134,23 +134,23 @@ U Low8(U value) {
 }
 
 U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
-    using Fn = U (*)(game::CLogicThread*, void*, U, U);
-    return Low8(reinterpret_cast<Fn>(kSaveGameToSlot)(self, nullptr, multiplayer, slot));
+    using Fn = U (*)(game::CLogicThread*, U, U);
+    return Low8(reinterpret_cast<Fn>(kSaveGameToSlot)(self, multiplayer, slot));
 }
 
 U CallNoArgs(game::CLogicThread* self, std::uintptr_t address) {
-    using Fn = U (*)(game::CLogicThread*, void*);
-    return Low8(reinterpret_cast<Fn>(address)(self, nullptr));
+    using Fn = U (*)(game::CLogicThread*);
+    return Low8(reinterpret_cast<Fn>(address)(self));
 }
 
 void LogSlotInfos(game::CLogicThread* self) {
-    using Fn = U (*)(game::CLogicThread*, void*, U, U, String*, String*, String*);
+    using Fn = U (*)(game::CLogicThread*, U, U, String*, String*, String*);
     for (U slot = 1; slot <= kSlots; ++slot) {
         String label{}, race{}, date{};
         MakeString(&label, "");
         MakeString(&race, "");
         MakeString(&date, "");
-        const U valid = Low8(reinterpret_cast<Fn>(kReadSaveSlotInfo)(self, nullptr, slot, 0, &label, &race, &date));
+        const U valid = Low8(reinterpret_cast<Fn>(kReadSaveSlotInfo)(self, slot, 0, &label, &race, &date));
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
         DestroyString(&date);

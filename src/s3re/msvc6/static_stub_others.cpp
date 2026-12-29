@@ -180,8 +180,8 @@ S3RE_FUNCTION(0x0058f970, StaticDtor_at_58f970);
 // above pass it): destroys the name string. The original has
 // std::string::~string 0x401b60 inlined, instruction for instruction; EAX
 // is a leftover nobody reads.
-void PlayerInfo_Destroy(game::PlayerInfo* self, void* /*edx*/) {
-    String_Destroy(&self->name, nullptr);
+void PlayerInfo_Destroy(game::PlayerInfo* self) {
+    String_Destroy(&self->name);
 }
 S3RE_FUNCTION(0x005469c0, PlayerInfo_Destroy);
 
@@ -249,7 +249,7 @@ S3RE_FUNCTION(0x0061e6a0, StaticInitEntry_at_61e6a0);
 // Purpose: Runs a thread object's Win32::CThread::Execute 0x60e2d0 from a
 // pointer to its derived part: this - 12 holds the vbtable, whose second
 // entry is the offset of the CThread virtual base (WinMain calls it).
-std::uint32_t CThread_ExecuteVbase([[maybe_unused]] std::uint8_t* self, void* /*edx*/) {
+std::uint32_t CThread_ExecuteVbase([[maybe_unused]] std::uint8_t* self) {
     NotIn64Bit("CThread_ExecuteVbase");  // (WinMain's 64-bit version calls Execute itself)
 }
 S3RE_FUNCTION(0x0060f000, CThread_ExecuteVbase);

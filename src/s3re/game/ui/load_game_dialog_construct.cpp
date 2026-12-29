@@ -75,9 +75,7 @@ constexpr std::uint32_t kDefaultLineHeight = 0xffffffffu;
 }  // namespace
 
 CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLoadGameDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLoadGameDialog))),
-      CDialog(Scaled(0, 0, 200, 150), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(0, 0, 200, 150), build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       campaign_tab(0),
@@ -113,11 +111,9 @@ S3RE_CONSTRUCT_PART(CLoadGameDialog, CLoadGameDialog_ConstructPart, gfx::CGraphi
 
 // Purpose: Builds the "load game" screen: a list of savegames or campaigns
 // with two tab buttons to switch between them and a load button.
-CLoadGameDialog* CLoadGameDialog_Construct(CLoadGameDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+CLoadGameDialog* CLoadGameDialog_Construct(CLoadGameDialog* dialog, gfx::CGraphicsData* graphicsData,
                                            menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLoadGameDialog_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
-    });
+    return CLoadGameDialog_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
 }
 
 S3RE_FUNCTION(0x0047a320, CLoadGameDialog_Construct);

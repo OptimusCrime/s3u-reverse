@@ -85,9 +85,7 @@ void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line)
 
 CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* callersText,
                          std::uint32_t flags)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMessageBox_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMessageBox))),
-      CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
+    : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
       text(callersText),
       text_control(nullptr),
       ok_button(nullptr),
@@ -140,12 +138,10 @@ S3RE_CONSTRUCT_PART(CMessageBox, CMessageBox_ConstructPart, gfx::CGraphicsData* 
 // Purpose: Builds the menus' message box: a title text, optionally an OK
 // and a Cancel button and an input field whose text OK writes back into
 // the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, gfx::CGraphicsData* graphics,
                                                 const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMessageBox_ConstructPart(dialog, graphics, title, text, flags, mostDerived);
-    });
+    return CMessageBox_ConstructPart(dialog, graphics, title, text, flags, mostDerived);
 }
 
 S3RE_FUNCTION(0x004927e0, CMessageBox_Construct);

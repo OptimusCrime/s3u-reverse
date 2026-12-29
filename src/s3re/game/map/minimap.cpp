@@ -80,7 +80,7 @@ U Pack(U esi, U edi, U ebx) {
 
 // Purpose: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by
 // the fog of war, with settlers, borders and buildings marked depending on the minimap options.
-U CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, std::int32_t y0, std::int32_t x1,
+U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std::int32_t x1,
                          std::int32_t y1) {
     U esi = 0;
     U edi = 0;
@@ -245,7 +245,7 @@ U CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, std::int32_t 
 }
 
 // Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
-void CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
+void CGameData_UpdateMinimapSlice(CGameData* world, U slice) {
     const auto pixel = &CGameData_MinimapPixel;
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / static_cast<std::int32_t>(width()));
@@ -255,7 +255,7 @@ void CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
     U w = width();
     for (U r = (order >> 3) & 7, ry = r * scale; r < w; r += 8, ry += scale * 8) {
         for (U c = order & 7, cx = c * scale; c < w; c += 8, cx += scale * 8) {
-            const U value = pixel(world, nullptr, static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
+            const U value = pixel(world, static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
                                   static_cast<std::int32_t>((cx + scale - 0x100) >> 8),
                                   static_cast<std::int32_t>((ry + scale - 0x100) >> 8));
             world->minimap[width() * r + c] = static_cast<std::uint16_t>(value);
@@ -286,7 +286,7 @@ std::int32_t Shift8(U value) {
 }  // namespace
 
 // Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
-U CGameData_BuildMinimap(CGameData* world, void*) {
+U CGameData_BuildMinimap(CGameData* world) {
     const auto pixel = &CGameData_MinimapPixel;
     const auto rows = static_cast<std::int32_t>(g_minimapWidth);
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / rows);
@@ -301,7 +301,7 @@ U CGameData_BuildMinimap(CGameData* world, void*) {
         const std::int32_t bottom = Shift8(ry + scale - 0x100);
         U cx = 0;
         for (std::int32_t c = 0; c < static_cast<std::int32_t>(g_minimapWidth); ++c, cx += scale) {
-            const U value = pixel(world, nullptr, Shift8(cx), top, Shift8(cx + scale - 0x100), bottom);
+            const U value = pixel(world, Shift8(cx), top, Shift8(cx + scale - 0x100), bottom);
             world->minimap[static_cast<U>(g_minimapWidth) * static_cast<U>(r) + static_cast<U>(c)] =
                 static_cast<std::uint16_t>(value);
         }

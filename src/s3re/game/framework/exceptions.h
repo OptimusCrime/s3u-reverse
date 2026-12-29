@@ -24,7 +24,7 @@ namespace s3re::game::framework {
 // base of the exceptions, without a vtable. It lies at the object's end and
 // takes no room. Not copied with an object: a copy builds its own.
 struct CTrace {
-    explicit CTrace(msvc6::FromMostDerived) {}
+    CTrace() {}
     CTrace(const CTrace&) = delete;
     CTrace& operator=(const CTrace&) = delete;
 };

@@ -69,14 +69,14 @@ std::uint32_t FirstPendingValue(net::NetThread* thread) {
 
 }  // namespace
 
-void CNetThread_SendStepMessages(net::NetThread* self, void* edx);
+void CNetThread_SendStepMessages(net::NetThread* self);
 
 S3RE_FUNCTION(0x0046b270, CNetThread_SendStepMessages);
 
 // Purpose: Probably the net thread's regular send: the host tells every
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
-void CNetThread_SendStepMessages(net::NetThread* self, void*) {
+void CNetThread_SendStepMessages(net::NetThread* self) {
     watcom::WCValSortedVector<int> ids;
     StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
     alignas(4) net::PingInfoMessage status;

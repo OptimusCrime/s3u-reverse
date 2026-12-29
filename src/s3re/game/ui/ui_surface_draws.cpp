@@ -56,7 +56,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // Our replacement called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -64,9 +64,9 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // framework/framework_small.cpp
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
+std::uint32_t GfxDword_IsValid(s3re::game::gfx::GfxDword* self);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 
@@ -148,7 +148,7 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, framework::CSurface* surface, const PixelRect* clip,
                               const PixelRect* rect) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const PixelRect thumb = ThumbRect(*bar);
@@ -171,7 +171,7 @@ std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framewo
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
+std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, framework::CSurface* surface,
                                      const PixelRect* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const std::int32_t top = dialog->Element()->Rect()->top;

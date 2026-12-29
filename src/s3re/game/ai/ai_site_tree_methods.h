@@ -10,58 +10,58 @@
 
 namespace s3re::game {
 
-s3re::game::ai::SiteTree* AI_SiteTree_Construct(s3re::game::ai::SiteTree* self, void* edx, const std::uint8_t* pred, const std::uint8_t* alloc);
-void AI_SiteTree_Copy(s3re::game::ai::SiteTree* self, void* edx, const s3re::game::ai::SiteTree* other);
-s3re::game::ai::SiteTree* AI_SiteTree_CopyConstruct(s3re::game::ai::SiteTree* self, void* edx, const s3re::game::ai::SiteTree* other);
-s3re::game::ai::SiteTreeNode* AI_SiteTree_CopySubtree(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);
-void AI_SiteTree_Destruct(s3re::game::ai::SiteTree* self, void* edx);
-s3re::game::ai::SiteTreeNode** AI_SiteTree_EraseIterator(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
-void AI_SiteTree_EraseSubtree(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode* node);
-void AI_SiteTree_Init(s3re::game::ai::SiteTree* self, void* edx);
-s3re::game::ai::SiteTreeNode** AI_SiteTree_begin(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out);
-s3re::game::ai::SiteTreeNode** AI_SiteTree_clear(s3re::game::ai::SiteTree* self, void* edx);
-s3re::game::ai::SiteTreeNode** AI_SiteTree_erase(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
-s3re::game::ai::SiteTreeNode** AI_SiteTree_erase_range(s3re::game::ai::SiteTree* self, void* edx, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
+s3re::game::ai::SiteTree* AI_SiteTree_Construct(s3re::game::ai::SiteTree* self, const std::uint8_t* pred, const std::uint8_t* alloc);
+void AI_SiteTree_Copy(s3re::game::ai::SiteTree* self, const s3re::game::ai::SiteTree* other);
+s3re::game::ai::SiteTree* AI_SiteTree_CopyConstruct(s3re::game::ai::SiteTree* self, const s3re::game::ai::SiteTree* other);
+s3re::game::ai::SiteTreeNode* AI_SiteTree_CopySubtree(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);
+void AI_SiteTree_Destruct(s3re::game::ai::SiteTree* self);
+s3re::game::ai::SiteTreeNode** AI_SiteTree_EraseIterator(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
+void AI_SiteTree_EraseSubtree(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode* node);
+void AI_SiteTree_Init(s3re::game::ai::SiteTree* self);
+s3re::game::ai::SiteTreeNode** AI_SiteTree_begin(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode** out);
+s3re::game::ai::SiteTreeNode** AI_SiteTree_clear(s3re::game::ai::SiteTree* self);
+s3re::game::ai::SiteTreeNode** AI_SiteTree_erase(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
+s3re::game::ai::SiteTreeNode** AI_SiteTree_erase_range(s3re::game::ai::SiteTree* self, s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
 
 __forceinline s3re::game::ai::SiteTree* SiteTree::Construct(const std::uint8_t* pred, const std::uint8_t* alloc) {
-    return s3re::game::AI_SiteTree_Construct(this, nullptr, pred, alloc);
+    return s3re::game::AI_SiteTree_Construct(this, pred, alloc);
 }
 __forceinline void SiteTree::Copy(const s3re::game::ai::SiteTree* other) {
-    return s3re::game::AI_SiteTree_Copy(this, nullptr, other);
+    return s3re::game::AI_SiteTree_Copy(this, other);
 }
 __forceinline s3re::game::ai::SiteTree* SiteTree::CopyConstruct(const s3re::game::ai::SiteTree* other) {
-    return s3re::game::AI_SiteTree_CopyConstruct(this, nullptr, other);
+    return s3re::game::AI_SiteTree_CopyConstruct(this, other);
 }
 __forceinline s3re::game::ai::SiteTreeNode* SiteTree::CopySubtree(s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent) {
-    return s3re::game::AI_SiteTree_CopySubtree(this, nullptr, node, parent);
+    return s3re::game::AI_SiteTree_CopySubtree(this, node, parent);
 }
 __forceinline void SiteTree::Destruct() {
-    return s3re::game::AI_SiteTree_Destruct(this, nullptr);
+    return s3re::game::AI_SiteTree_Destruct(this);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::EraseIterator(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where) {
-    return s3re::game::AI_SiteTree_EraseIterator(this, nullptr, out, where);
+    return s3re::game::AI_SiteTree_EraseIterator(this, out, where);
 }
 __forceinline void SiteTree::EraseSubtree(s3re::game::ai::SiteTreeNode* node) {
-    return s3re::game::AI_SiteTree_EraseSubtree(this, nullptr, node);
+    return s3re::game::AI_SiteTree_EraseSubtree(this, node);
 }
 __forceinline void SiteTree::Init() {
-    return s3re::game::AI_SiteTree_Init(this, nullptr);
+    return s3re::game::AI_SiteTree_Init(this);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::begin(s3re::game::ai::SiteTreeNode** out) {
-    return s3re::game::AI_SiteTree_begin(this, nullptr, out);
+    return s3re::game::AI_SiteTree_begin(this, out);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::clear() {
-    return s3re::game::AI_SiteTree_clear(this, nullptr);
+    return s3re::game::AI_SiteTree_clear(this);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::erase(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where) {
-    return s3re::game::AI_SiteTree_erase(this, nullptr, out, where);
+    return s3re::game::AI_SiteTree_erase(this, out, where);
 }
 __forceinline s3re::game::ai::SiteTreeNode** SiteTree::erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last) {
-    return s3re::game::AI_SiteTree_erase_range(this, nullptr, out, first, last);
+    return s3re::game::AI_SiteTree_erase_range(this, out, first, last);
 }
 
 }  // namespace s3re::game::ai

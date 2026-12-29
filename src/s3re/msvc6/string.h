@@ -10,9 +10,7 @@
 // bytes: count byte, characters, terminating zero.
 //
 // The functions below are the out-of-line members S3.EXE contains (MSVC 6.0
-// inlined most of the others into their callers). Member functions are
-// __thiscall in the original; they are written as __fastcall with a dummy EDX
-// parameter (see registration.h). Arguments the original reads as bool are passed as
+// inlined most of the others into their callers). Arguments the original reads as bool are passed as
 // dwords; only the low byte counts.
 //
 // Exceptions: where the original calls std::_Xlen (0x61e4fa, "string too
@@ -85,43 +83,43 @@ struct String {
 static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6.0 layout");
 
 // _Eos(n): set the length to n and write the terminating zero (0x00401f60).
-void String_Eos(String* self, void* edx, std::uint32_t n);
+void String_Eos(String* self, std::uint32_t n);
 
 // _Tidy(built) (0x00402170): release the buffer if `built`, then empty.
-void String_Tidy(String* self, void* edx, std::uint32_t built);
+void String_Tidy(String* self, std::uint32_t built);
 
 // _Tidy(true) without the argument (0x00401d20).
-void String_TidyFree(String* self, void* edx);
+void String_TidyFree(String* self);
 
 // max_size() (0x00402260): 0xFFFFFFFD.
-std::uint32_t String_MaxSize(const String* self, void* edx);
+std::uint32_t String_MaxSize(const String* self);
 
 // _Copy(n) (0x00402270): move the text into a new, unshared buffer of
 // capacity n | 31.
-void String_Copy(String* self, void* edx, std::uint32_t n);
+void String_Copy(String* self, std::uint32_t n);
 
 // _Grow(n, trim) (0x00401f80): make room for n characters in an unshared
 // buffer; false if the string is empty afterwards (n == 0).
-bool String_Grow(String* self, void* edx, std::uint32_t n, std::uint32_t trim);
+bool String_Grow(String* self, std::uint32_t n, std::uint32_t trim);
 
 // _Split() (0x004020a0): give a shared string its own copy of the text.
-void String_Split(String* self, void* edx);
+void String_Split(String* self);
 
 // assign(const char* s, n) (0x004021c0).
-String* String_AssignChars(String* self, void* edx, const char* s, std::uint32_t n);
+String* String_AssignChars(String* self, const char* s, std::uint32_t n);
 
 // assign(const string& x, pos, n) (0x00401d60).
-String* String_AssignSubstr(String* self, void* edx, const String* x, std::uint32_t pos,
+String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos,
                             std::uint32_t n);
 
 // The destructor (0x00401b60): erase(), then _Tidy(true).
-void String_Destroy(String* self, void* edx);
+void String_Destroy(String* self);
 
 // Constructor from (const char* s, n) (0x00401a10).
-String* String_FromChars(String* self, void* edx, const char* s, std::uint32_t n);
+String* String_FromChars(String* self, const char* s, std::uint32_t n);
 
 // Default constructor with an allocator (0x00407880).
-String* String_Default(String* self, void* edx, const std::uint8_t* allocator);
+String* String_Default(String* self, const std::uint8_t* allocator);
 
 // operator+(const string& left, const char* right) (0x00402380), __cdecl
 // with the result object as hidden first argument.
@@ -138,48 +136,48 @@ String* String_ConcatChars2(String* self, const String* left, const char* right)
 // --- Batch 22: the other out-of-line members ------------------------------
 
 // string(const string& x, pos, n, const allocator&) (0x004078a0).
-String* String_FromSubstr(String* self, void* edx, const String* x, std::uint32_t pos,
+String* String_FromSubstr(String* self, const String* x, std::uint32_t pos,
                           std::uint32_t n, const std::uint8_t* allocator);
 
 // string(const string& x, pos, n) with the default allocator (0x00408cc0):
 // the same as String_FromSubstr, but the allocator byte is the low byte of
 // x's address (the compiler let the empty allocator argument share the
 // stack slot of x). thiscall, ret 0Ch.
-String* String_FromSubstrDefault(String* self, void* edx, const String* x, std::uint32_t pos,
+String* String_FromSubstrDefault(String* self, const String* x, std::uint32_t pos,
                                  std::uint32_t n);
 
 // string(const char* s, const allocator&) (0x00407a50).
-String* String_FromText(String* self, void* edx, const char* s,
+String* String_FromText(String* self, const char* s,
                         const std::uint8_t* allocator);
 
 // string(n, c, const allocator&) (0x005f3bf0).
-String* String_FromRepeat(String* self, void* edx, std::uint32_t n, std::uint32_t c,
+String* String_FromRepeat(String* self, std::uint32_t n, std::uint32_t c,
                           const std::uint8_t* allocator);
 
 // erase(pos, n) (0x00407b10).
-String* String_Erase(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
+String* String_Erase(String* self, std::uint32_t pos, std::uint32_t n);
 
 // operator=(const char* s) (0x00409a90).
-String* String_AssignText(String* self, void* edx, const char* s);
+String* String_AssignText(String* self, const char* s);
 
 // assign(n, c) (0x0041f430).
-String* String_AssignRepeat(String* self, void* edx, std::uint32_t n, std::uint32_t c);
+String* String_AssignRepeat(String* self, std::uint32_t n, std::uint32_t c);
 
 // Assigns s, or the empty text at 0x7a7868 when s is null (0x00413d70).
-String* String_AssignTextOrEmpty(String* self, void* edx, const char* s);
+String* String_AssignTextOrEmpty(String* self, const char* s);
 
 // operator[](pos), the non-const one that freezes the buffer (0x004142d0).
-char* String_At(String* self, void* edx, std::uint32_t pos);
+char* String_At(String* self, std::uint32_t pos);
 
 // operator[](pos) const (0x00414370): c_str() + pos when there is a buffer,
 // else the static empty string (pos ignored).
-const char* String_IndexConst(const String* self, void* edx, std::uint32_t pos);
+const char* String_IndexConst(const String* self, std::uint32_t pos);
 
 // append(x, pos, n) (0x0042f920).
-String* String_AppendSubstr(String* self, void* edx, const String* x, std::uint32_t pos, std::uint32_t n);
+String* String_AppendSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
 
 // _Freeze() (0x00414490).
-void String_Freeze(String* self, void* edx);
+void String_Freeze(String* self);
 
 // operator+(const string&, const string&) (0x00409e60), __cdecl with the
 // result object as hidden first argument.

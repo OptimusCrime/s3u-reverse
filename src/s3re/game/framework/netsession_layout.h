@@ -76,7 +76,7 @@ struct CGameNetSession : CDirectPlay {
     s3re::game::framework::CPlayer* GetPlayer(std::uint32_t id);
     s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);
     std::uint8_t IsLobbyConnected();
-    void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3);
+    void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
     std::uint32_t Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
     s3re::game::framework::CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);

@@ -40,7 +40,7 @@
 // Our replacements called here.
 namespace s3re::game {
 std::uint32_t CNetThread_CorrectExecuteTo(
-    net::NetThread* self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
+    net::NetThread* self, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 
@@ -58,14 +58,14 @@ constexpr std::uint32_t kSendGuaranteed = 1;
 
 }  // namespace
 
-void CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void* edx);
+void CNetThread_BroadcastCorrectExecuteTo(NetThread* self);
 
 S3RE_FUNCTION(0x0046f250, CNetThread_BroadcastCorrectExecuteTo);
 
 // Purpose: Once every network player has reported how far it may execute,
 // fixes the step all may run to (the largest reported) and announces it
 // to everyone.
-void CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
+void CNetThread_BroadcastCorrectExecuteTo(NetThread* self) {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::WCValSortedVector<int> ids;
@@ -83,7 +83,7 @@ void CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     }
     if (allReported) {
         message.step = step;
-        CNetThread_CorrectExecuteTo(self, nullptr, &message);
+        CNetThread_CorrectExecuteTo(self, &message);
         std::uint32_t packet[1 + kMessageDwords];
         std::memcpy(&packet[1], &message, sizeof(message));
         packet[0] = self->Crc32(&packet[1], kMessageDwords);

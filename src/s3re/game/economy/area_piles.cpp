@@ -131,7 +131,7 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 // Purpose: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile
 // owner's stock and the pile is listed in its area, so carriers can find it.
-void CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_AddTilePileToArea(CGameData* world, std::uint32_t x, std::uint32_t y) {
     // x, y are full dwords: the tile offset is computed in 32 bits as in the original.
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     const std::uint32_t pile = tile.object_number;
@@ -141,7 +141,7 @@ void CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::
     const std::uint32_t area = tile.area;
     GameDebugLog(texts::kPileTaken, pile, area);
     const Pile& p = world->piles[pile];
-    CGameData_AddPlayerCounter(world, nullptr, tile.owner, Value(p.good), p.amount);
+    CGameData_AddPlayerCounter(world, tile.owner, Value(p.good), p.amount);
     // The original reads the goods byte again for the head's second access;
     // nothing in between can change it, so one reference serves both.
     PushFront(world, pile, world->areas[area].piles_by_goods[Value(p.good)]);
@@ -151,7 +151,7 @@ S3RE_FUNCTION(0x005051b0, CGameData_AddTilePileToArea);
 
 // Purpose: One more unit of goods arrives on a pile. If the pile has become available for collection, it is
 // listed in its area so carriers can find it.
-void CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_AddGoodsToPile(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     auto log = [&](std::uint32_t kind) {
         GameDebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
@@ -218,7 +218,7 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
 
 // Purpose: A carrier is coming to take one unit from a pile. Once every unit on the pile is spoken for, the
 // pile is taken out of its area's list, so no other carrier is sent for it.
-void CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_PileIncAmountLeaving(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     if (p.leaving >= kPileCapacity) {
         LogOverfullLeaving(world, pile);
@@ -248,20 +248,20 @@ void CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uint32_t pile)
 S3RE_FUNCTION(0x005058c0, CGameData_PileIncAmountLeaving);
 
 // Purpose: One more unit of goods is on its way to a pile (counted in byte +0x3).
-void CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_PileIncAmountComing(CGameData* world, std::uint32_t pile) {
     std::uint8_t& coming = world->piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming + 1);
 }
 
 // Purpose: One unit less is on its way to a pile (probably when a delivery is cancelled).
-void CGameData_PileDecAmountComing(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_PileDecAmountComing(CGameData* world, std::uint32_t pile) {
     std::uint8_t& coming = world->piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming - 1);
 }
 
 // Purpose: Removes a goods pile from the map: its tile no longer holds it and the record's goods byte is
 // cleared (probably freeing the record).
-void CGameData_RemovePileFromTile(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_RemovePileFromTile(CGameData* world, std::uint32_t pile) {
     TileOf(world, world->piles[pile]).object_number = 0;
     world->piles[pile].good = Good::Nothing;  // a free pile record
 }
@@ -273,7 +273,7 @@ S3RE_FUNCTION(0x00504650, CGameData_RemovePileFromTile);
 // Purpose: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving.
 // If the pile had been taken out of its area's list because everything on it was spoken for, it is listed
 // again, so carriers can be sent for it.
-void CGameData_PileDecAmountLeaving(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_PileDecAmountLeaving(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
 
     if (p.amount == p.leaving && LeavesListWhenReserved(p)) {
@@ -285,7 +285,7 @@ void CGameData_PileDecAmountLeaving(CGameData* world, void*, std::uint32_t pile)
 
 // Purpose: A pile has no goods left (probably a building's pile slot that was emptied): it leaves its
 // area's list for its goods type and is kept, marked empty, in the area's list of empty piles.
-void CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_MakePileEmpty(CGameData* world, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     const std::uint32_t area = TileOf(world, p).area;
     // Unlink from the goods list; p.next is read again after the first
@@ -315,7 +315,7 @@ void CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t pile) {
 S3RE_FUNCTION(0x00505ac0, CGameData_PileDecAmountLeaving);
 S3RE_FUNCTION(0x00506080, CGameData_MakePileEmpty);
 
-std::uint32_t CGameData_CreatePile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_CreatePile(CGameData* world, std::uint32_t x, std::uint32_t y,
                                    std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 
 S3RE_FUNCTION(0x00504420, CGameData_CreatePile);
@@ -346,7 +346,7 @@ bool IsStorageKind(std::uint32_t kind) {
 
 // Purpose: Puts a new goods pile on a tile (probably when goods are dropped
 // or produced) and adds it to its area's pile list for its goods type.
-std::uint32_t CGameData_CreatePile(CGameData* world, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t CGameData_CreatePile(CGameData* world, std::uint32_t x, std::uint32_t y,
                                    std::uint32_t goods, std::uint32_t amount, std::uint32_t kind) {
     std::uint32_t pile = 1;
     while (world->piles[pile].good != Good::Nothing && pile != kPileLimit) {

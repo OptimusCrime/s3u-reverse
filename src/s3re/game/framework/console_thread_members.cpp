@@ -76,16 +76,15 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
-                                      void*);        // framework/console_thread_members.cpp
+void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self);        // framework/console_thread_members.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
@@ -163,7 +162,7 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 // game) before it changes to another; when the program is exiting, also
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
-void CConsoleThread_LeaveState(CConsoleThread* self, void*) {
+void CConsoleThread_LeaveState(CConsoleThread* self) {
     CConsoleThread* const thread = self;
     switch (self->game_state) {
     case kStateMenus:
@@ -217,7 +216,7 @@ std::uint32_t CConsoleThread::Shutdown() {
 
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
-void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
+void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self) {
     WindowHandle window = nullptr;
     if (self->main_window != 0) {
         window = self->main_window->GetHandle();
@@ -234,7 +233,7 @@ void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:
 // 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::uint32_t mode) {
+std::uint32_t CConsoleThread_SetDisplayMode(CConsoleThread* self, std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
@@ -249,14 +248,14 @@ std::uint32_t CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::ui
 
 // Purpose: Destroys the draw data's texts (the message lines, the line
 // above them and the panel captions) when a game's draw data is freed.
-void DrawData_Destroy(DrawDataView* self, void*) {
+void DrawData_Destroy(DrawDataView* self) {
     DestroyArray(self->messages, [](MessageLine* line) {
-        msvc6::WString_Destroy(&line->text, nullptr);
+        msvc6::WString_Destroy(&line->text);
     });
     FreeWideText(&self->message_header.text);
     DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
         DestroyArray(*pair, [](msvc6::String* caption) {
-            msvc6::String_Destroy(caption, nullptr);
+            msvc6::String_Destroy(caption);
         });
     });
 }

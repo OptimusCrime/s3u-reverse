@@ -44,7 +44,7 @@
 namespace s3re::game {
 // Our replacements called here. The string pairs'
 // destructors take the pair.
-void EmptyDestructor(const void* object, void* edx);      // debug_log.cpp: the folded empty destructor 0x428720
+void EmptyDestructor(const void* object);      // debug_log.cpp: the folded empty destructor 0x428720
 void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked thunk; called as DestroyMessageBlockPair)
 }  // namespace s3re::game
 

@@ -1039,10 +1039,10 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");
         thread->wait_inactive = 0;
     }
-    using IsActiveFn = std::uint32_t (*)(const void* app, void* edx);
+    using IsActiveFn = std::uint32_t (*)(const void* app);
     const auto* const app = game::g_app.get();
     const int active =
-        app != nullptr ? static_cast<std::uint8_t>(reinterpret_cast<IsActiveFn>(kAppIsActive)(app, nullptr)) : -1;
+        app != nullptr ? static_cast<std::uint8_t>(reinterpret_cast<IsActiveFn>(kAppIsActive)(app)) : -1;
     if (active != lastActive) {
         S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive",
                  thread->menuState);

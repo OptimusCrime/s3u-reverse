@@ -52,29 +52,29 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct SocketAddress;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game {
-std::uint32_t Lobby_CLMMessage14_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e8000
-s3re::msvc6::String* Lobby_CLMMessage36_GetText(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x5e8250
+std::uint32_t Lobby_CLMMessage14_GetDword4(s3re::game::framework::CLMGeneric* self);  // 0x5e8000
+s3re::msvc6::String* Lobby_CLMMessage36_GetText(s3re::game::framework::CLMGeneric* self, s3re::msvc6::String* result);  // 0x5e8250
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*,
+std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
+s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(lobby::SocketAddress* self,
                                            const s3re::game::lobby::SocketAddress* other);       // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
-    s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    s3re::game::lobby::Player* self, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -93,7 +93,7 @@ constexpr std::uint32_t kFirstString = 1;   // flag bits of the two strings
 constexpr std::uint32_t kSecondString = 2;
 
 // operator delete as an unwind entry (the EH map's funclet).
-std::uint32_t FreeBlock(void* block, void*) {
+std::uint32_t FreeBlock(void* block) {
     return msvc6::GameOperatorDelete(block);
 }
 
@@ -125,7 +125,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     String text{};
-    const auto* const read = Lobby_CLMMessage36_GetText(message, nullptr, &text);
+    const auto* const read = Lobby_CLMMessage36_GetText(message, &text);
     c.Push(&msvc6::String_Destroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
@@ -165,23 +165,23 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
                 flags = kFirstString | kSecondString;
                 c.PushIf(&msvc6::String_Destroy, &first, &flags, kSecondString);
                 address->Copy(sessionAddress);
-                const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message, nullptr);
+                const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message);
                 made = LobbyClient_CPlayer_ConstructFull(
-                    static_cast<lobby::Player*>(block), nullptr, id, 0, &first, &second, address, 0);
+                    static_cast<lobby::Player*>(block), id, 0, &first, &second, address, 0);
             } else {
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
                 c.PushIf(&msvc6::String_Destroy, &first, &flags, kFirstString);
                 address->Copy(sessionAddress);
                 c.Push(&DestroyStringMember14_411980, address.get());
-                const msvc6::String* const text = Lobby_CLMMessage36_GetText(message, nullptr, &second);
+                const msvc6::String* const text = Lobby_CLMMessage36_GetText(message, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;
                 c.PushIf(&msvc6::String_Destroy, &second, &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
                 made = LobbyClient_CPlayer_ConstructFull(
-                    static_cast<lobby::Player*>(block), nullptr, id, count, &first, text, address, 0);
+                    static_cast<lobby::Player*>(block), id, count, &first, text, address, 0);
             }
         }
         c.PopTo(base);
@@ -213,9 +213,9 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
 
 }  // namespace
 
-void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
 S3RE_FUNCTION(0x005d7300, LobbyClient_CLobbySession_OnMessage14);
@@ -223,14 +223,14 @@ S3RE_FUNCTION(0x005d7830, LobbyClient_CLobbySession_OnClanLogon);
 
 // Purpose: probably the lobby server's logon answer with the own player's
 // id: the session creates its own player record.
-void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandleOwnPlayer(self, sender, message, kMessage14);
 }
 
 // Purpose: the clan server's logon answer: logged, and the session creates
 // its own player record with the id and name from the message.
-void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandleOwnPlayer(self, sender, message, kClanLogon);
 }

@@ -77,7 +77,7 @@
 // Our replacement called here.
 // The functions called here.
 namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CException;
@@ -87,7 +87,7 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -96,17 +96,17 @@ using lobby::Player;
 using lobby::SocketAddress;
 using msvc6::String;
 
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, msvc6::ObjectBytes<SocketAddress> address,
                                                           std::uint32_t unk50);
-s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);
-s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
+s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, const s3re::game::lobby::Player* other);
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, const s3re::game::lobby::Player* other);
+s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
-s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, s3re::msvc6::String* result);
+s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, s3re::msvc6::String* result);
 
 namespace {
 
@@ -154,12 +154,12 @@ void Unwind(Player* player, std::int32_t state) {
 // ~CPlayer's body;
 void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
     *state = 2;
-    msvc6::String_Split(&player->address->host, nullptr);
+    msvc6::String_Split(&player->address->host);
     EraseAll(&player->address->host);
     *state = 1;
     CallTidy(&player->address->host, 1);
     *state = 3;
-    msvc6::String_Split(&player->text1c, nullptr);
+    msvc6::String_Split(&player->text1c);
     EraseAll(&player->text1c);
     *state = 0;
     CallTidy(&player->text1c, 1);
@@ -202,7 +202,7 @@ void BuildPlayerFromParameter(Player* player, const String* name, const String* 
         BuildPlayerStrings(player, name, text, allocator, address);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            DestroyStringMember14_411980(address, nullptr);
+            DestroyStringMember14_411980(address);
         }
     } S3RE_END;
 }
@@ -221,7 +221,7 @@ void DestroyAddressParameter(SocketAddress* address) {
 
 void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
-    msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&player->text1c, &other->text1c, 0, msvc6::detail::Npos());
     S3RE_TRY {
         player->address->Copy(other->address.get());
     } S3RE_FINALLY {
@@ -261,7 +261,7 @@ void DestroyPlayer(Player* player) {
 
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
-    LobbyClient_CLobbyClientError_Describe(self, nullptr, &local);
+    LobbyClient_CLobbyClientError_Describe(self, &local);
     S3RE_TRY {
         EraseAll(&local);
     } S3RE_FINALLY {
@@ -310,14 +310,13 @@ S3RE_FUNCTION(0x005d9f40, LobbyClient_CPlayer_ConstructFull);
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
 // a text, the address and a value).
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text,
                                                           [[maybe_unused]] msvc6::ObjectBytes<SocketAddress> addressArgument,
                                                           std::uint32_t unk50) {
     SocketAddress* const address = addressArgument.get();
-    msvc6::ConstructKeepingVtableWordOnThrow(
-        self, [&] { ::new (self) Player(id, unk08, name, text, address, unk50); });
+    ::new (self) Player(id, unk08, name, text, address, unk50);
     DestroyAddressParameter(address);
     return self;
 }
@@ -333,8 +332,8 @@ lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::Strin
 S3RE_FUNCTION(0x005da0a0, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
-s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [self, other] { ::new (self) Player(*other); });
+s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, const s3re::game::lobby::Player* other) {
+    ::new (self) Player(*other);
     return self;
 }
 
@@ -348,7 +347,7 @@ lobby::Player::Player(const Player& other) {
 S3RE_FUNCTION(0x005da200, LobbyClient_CPlayer_Destroy);
 
 // Purpose: destructor of a lobby player record.
-void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self) {
     self->Player::~Player();
 }
 
@@ -359,17 +358,17 @@ lobby::Player::~Player() noexcept(false) {
 S3RE_FUNCTION(0x005da3b0, LobbyClient_CPlayer_GetName);
 
 // Purpose: a copy of the player's name.
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result) {
     String* const out = result;
     MakeEmpty(out, msvc6::AllocatorByteFrom(result));
-    msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(out, &self->name, 0, msvc6::detail::Npos());
     return result;
 }
 
 S3RE_FUNCTION(0x005da500, LobbyClient_CPlayer_Assign);
 
 // Purpose: assignment of a lobby player record.
-s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
+s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, const s3re::game::lobby::Player* other) {
     Player* const player = self;
     const Player* const source = other;
     if (player == source) {
@@ -377,8 +376,8 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void*
     }
     player->id = source->id;
     player->clan = source->clan;
-    msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&player->name, &source->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&player->text1c, &source->text1c, 0, msvc6::detail::Npos());
     player->address->Assign(source->address.get());
     player->unk50 = source->unk50;
     return self;
@@ -388,12 +387,12 @@ S3RE_FUNCTION(0x005d9a30, LobbyClient_CLobbyClientError_Construct);
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
+lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
     return LobbyClient_CLobbyClientError_ConstructPart(self, text, code, mostDerived);
 }
 
 lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCLobbyClientError)), CRunTimeError(text), code(code_) {
+    : CRunTimeError(text), code(code_) {
     DescribeAndDrop(this);
 }
 
@@ -401,7 +400,7 @@ S3RE_FUNCTION(0x005d9cc0, LobbyClient_CLobbyClientError_Describe);
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, void* /*edx*/, String* result) {
+String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, String* result) {
     return self->CLobbyClientError::Describe(result);
 }
 

@@ -42,7 +42,7 @@ namespace s3re::msvc6 {
 std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Destroy(String* self, void*);
+void String_Destroy(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -94,7 +94,7 @@ void SetFromFolder(String* to, const char* text) {
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-void CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenElement* sender) {
+void CMainMenu_OnHelpButton(CMainMenu* self, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
     folder.Default(&allocator);

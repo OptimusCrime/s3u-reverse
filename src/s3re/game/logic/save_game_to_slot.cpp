@@ -38,7 +38,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-bool CLogicThread_SaveGame(CLogicThread* self, void*, const msvc6::String* name);  // logic/save_game.cpp
+bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name);  // logic/save_game.cpp
 
 namespace {
 
@@ -48,22 +48,22 @@ namespace {
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
     msvc6::String name{};
-    msvc6::String_AssignChars(&name, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-    const auto saved = static_cast<std::uint8_t>(CLogicThread_SaveGame(thread, nullptr, &name));
-    msvc6::String_Destroy(&name, nullptr);
+    msvc6::String_AssignChars(&name, text, static_cast<std::uint32_t>(std::strlen(text)));
+    const auto saved = static_cast<std::uint8_t>(CLogicThread_SaveGame(thread, &name));
+    msvc6::String_Destroy(&name);
     return saved;
 }
 
 }  // namespace
 
-std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, void* edx, std::uint32_t multiplayer,
+std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, std::uint32_t multiplayer,
                                           std::int32_t slot);
 
 S3RE_FUNCTION(0x0050ac40, CLogicThread_SaveGameToSlot);
 
 // Purpose: Saves the running game into a numbered savegame slot ("slot 3")
 // or, in a multiplayer game, into the shared multiplayer save file.
-std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, void* /*edx*/, std::uint32_t multiplayer,
+std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, std::uint32_t multiplayer,
                                           std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];

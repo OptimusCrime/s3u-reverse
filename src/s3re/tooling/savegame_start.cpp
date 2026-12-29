@@ -62,14 +62,14 @@ namespace s3re::game {
 
 namespace {
 
-using LoadSaveGameFn = int (*)(void* settings, void* edx, const msvc6::String* path,
+using LoadSaveGameFn = int (*)(void* settings, const msvc6::String* path,
                                int multiplayer);
-using DrawThreadPostFn = void (*)(menus::CDrawThread* self, void* edx, int arg);
-using ClearStartupMapFn = void (*)(void* config, void* edx);
+using DrawThreadPostFn = void (*)(menus::CDrawThread* self, int arg);
+using ClearStartupMapFn = void (*)(void* config);
 
 }  // namespace
 
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
                                                          std::uint32_t redraw);
 
 namespace {
@@ -93,11 +93,11 @@ bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
     msvc6::String name{};
-    msvc6::String_Tidy(&name, nullptr, 0);
-    msvc6::String_AssignChars(&name, nullptr, path.c_str(),
+    msvc6::String_Tidy(&name, 0);
+    msvc6::String_AssignChars(&name, path.c_str(),
                               static_cast<std::uint32_t>(path.size()));
-    const int result = GameSettings_LoadSaveGame(&g_gameSettings, nullptr, &name, 0);
-    msvc6::String_Tidy(&name, nullptr, 1);
+    const int result = GameSettings_LoadSaveGame(&g_gameSettings, &name, 0);
+    msvc6::String_Tidy(&name, 1);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game",
                  path.c_str(), result);
@@ -107,13 +107,13 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());
     self->unk144 = -1;
     self->menuState = kMenuStartGame;
-    MenuDrawThread_Post(self, nullptr, 1);
-    Config_ClearStartupMap(&g_config, nullptr);
+    MenuDrawThread_Post(self, 1);
+    Config_ClearStartupMap(&g_config);
 }
 
 }  // namespace
 
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
                                                          std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;
@@ -126,7 +126,7 @@ std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* e
     tooling::DriveLanGame(self);     // --lan-host / --lan-join (lan_start.cpp)
     tooling::KeepMenusStepping(self);  // --stay-active (lan_start.cpp)
     tooling::DriveMenuScript(self);    // --menu-script (menu_script.cpp)
-    return MenuDrawThread_Update(self, edx, redraw);
+    return MenuDrawThread_Update(self, redraw);
 }
 
 }  // namespace s3re::game

@@ -79,17 +79,17 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/game_config_lobby.cpp
 // framework/string_members.cpp
-void SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
+void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String* x);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
-msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);
+msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, msvc6::String* result);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -138,11 +138,11 @@ static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) 
 void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
     String temp{};
     const String* text = edit->GetText(&temp);
-    msvc6::String_AssignSubstr(target, nullptr, text, 0, g_stringNpos.get());
+    msvc6::String_AssignSubstr(target, text, 0, g_stringNpos.get());
     if (eraseOutOfLine) {
         framework::CallEraseAndFree(&temp);
     } else {
-        msvc6::String_Destroy(&temp, nullptr);
+        msvc6::String_Destroy(&temp);
     }
 }
 
@@ -151,9 +151,9 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     CopyEditText(&d->password_edit, &d->password, false);
     {
         String temp{};
-        const auto* text = Lobby_AskSerial(d, nullptr, &temp);
-        msvc6::String_AssignSubstr(serial, nullptr, text, 0, g_stringNpos.get());
-        msvc6::String_Destroy(&temp, nullptr);
+        const auto* text = Lobby_AskSerial(d, &temp);
+        msvc6::String_AssignSubstr(serial, text, 0, g_stringNpos.get());
+        msvc6::String_Destroy(&temp);
     }
     const std::uint32_t remember = d->remember_box.IsChecked();
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
@@ -197,13 +197,13 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
+void CLogonDialog_LogOn(CLogonDialog* self, ui::CScreenElement* sender) {
     String serial{};
     framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
     S3RE_TRY {
         LogOn(self, &serial, sender);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&serial, nullptr);
+        msvc6::String_Destroy(&serial);
     } S3RE_END;
 }
 

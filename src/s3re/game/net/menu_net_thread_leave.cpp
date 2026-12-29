@@ -86,7 +86,7 @@ framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
 
 }  // namespace
 
-void MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
+void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
                                                      std::uint32_t setRequest);
 
 S3RE_FUNCTION(0x00461c00, MenuCNetThread_LeaveSession);
@@ -94,7 +94,7 @@ S3RE_FUNCTION(0x00461c00, MenuCNetThread_LeaveSession);
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-void MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
+void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
     watcom::WCPtrSList<framework::CWin32Waitable>* const list = self->waits.get();

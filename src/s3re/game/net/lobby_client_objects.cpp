@@ -61,21 +61,20 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // game/framework/win32_thread_destructors.cpp
 void Lobby_CLobbyProtocol_AdjustPlayerTimeout(
-    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);  // game/net/protocol_lifetime.cpp
+    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);  // game/net/protocol_lifetime.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-lobby::LobbySession* LobbyClient_CLobbySession_Construct(lobby::LobbySession* self,
-                                                         void* edx);  // game/net/lobby_session_construct.cpp (naked)
+lobby::LobbySession* LobbyClient_CLobbySession_Construct(lobby::LobbySession* self);  // game/net/lobby_session_construct.cpp (naked)
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+std::uint32_t LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
                                          const s3re::game::lobby::Player* value);  // watcom/lobby_vector_members.cpp
-void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void*,
+void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self,
                                            const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -85,13 +84,13 @@ using lobby::LobbyClient;
 using lobby::LobbySession;
 using lobby::Player;
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
-void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
-s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
-lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
-std::uint32_t LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, lobby::Player* value);
-std::uint32_t LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, const s3re::game::lobby::ChatMessage* other);
-void LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
+s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);
+void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, std::uint32_t timeout);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self);
+lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id);
+std::uint32_t LobbyClient_CGroup_InsertVector9c(lobby::Group* self, lobby::Player* value);
+std::uint32_t LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, const s3re::game::lobby::ChatMessage* other);
+void LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self);
 
 namespace {
 
@@ -125,8 +124,8 @@ void BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
         player->address->Construct(0, 0);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&player->text1c, nullptr);
-            msvc6::String_Destroy(&player->name, nullptr);
+            msvc6::String_Destroy(&player->text1c);
+            msvc6::String_Destroy(&player->name);
         }
     } S3RE_END;
     player->unk50 = 0;
@@ -140,7 +139,7 @@ lobby::LobbySession* NewSession() {
     }
     lobby::LobbySession* session = nullptr;
     S3RE_TRY {
-        session = LobbyClient_CLobbySession_Construct(block, nullptr);
+        session = LobbyClient_CLobbySession_Construct(block);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -155,7 +154,7 @@ S3RE_FUNCTION(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct);
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
-s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self, void* /*edx*/) {
+s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self) {
     return ::new (self) lobby::CLMGetLobbyServerList();
 }
 
@@ -166,7 +165,7 @@ S3RE_FUNCTION(0x005cba60, LobbyClient_CLobbySession_AdjustConnectionTimeout);
 
 // Purpose: changes the connection timeout of the lobby server (the lobby
 // manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
-void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t timeout) {
+void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, std::uint32_t timeout) {
     LobbySession* const session = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
@@ -174,7 +173,7 @@ void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
             Lobby_CLobbyProtocol_AdjustPlayerTimeout(
-                session->connection, nullptr, session->server,
+                session->connection, session->server,
                 timeout);
         }
     } S3RE_FINALLY {
@@ -188,8 +187,8 @@ void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession
 S3RE_FUNCTION(0x005d9e20, LobbyClient_CPlayer_Construct);
 
 // Purpose: constructor of an empty lobby player record.
-s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [self] { ::new (self) Player(); });
+s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self) {
+    ::new (self) Player();
     return self;
 }
 
@@ -200,8 +199,8 @@ lobby::Player::Player() {
 S3RE_FUNCTION(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);
 
 // Purpose: constructor of a lobby player record for a player id.
-lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [self, id] { ::new (self) Player(id); });
+lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id) {
+    ::new (self) Player(id);
     return self;
 }
 
@@ -213,21 +212,21 @@ S3RE_FUNCTION(0x005db790, LobbyClient_CGroup_InsertVector9c);
 
 // Purpose: inserts a value into the group's sorted vector at +0x9c at its
 // place (probably the group's member list).
-std::uint32_t LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* /*edx*/, lobby::Player* value) {
+std::uint32_t LobbyClient_CGroup_InsertVector9c(lobby::Group* self, lobby::Player* value) {
     watcom::VectorBase* const vector = &self->players;
     std::int32_t index = 0;
     if (self->players.length != 0) {
         vector->Find(value, kFindInsertPoint, &index);
     }
     return watcom::LobbyPlayerVector_InsertAt(
-        vector, nullptr, static_cast<std::uint32_t>(index), value);
+        vector, static_cast<std::uint32_t>(index), value);
 }
 
 S3RE_FUNCTION(0x005dc460, LobbyClient_CChatMessage_Equal);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
-std::uint32_t LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, const s3re::game::lobby::ChatMessage* other) {
+std::uint32_t LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, const s3re::game::lobby::ChatMessage* other) {
     const auto* const a = self;
     const auto* const b = other;
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
@@ -245,7 +244,7 @@ S3RE_FUNCTION(0x005dcbd0, LobbyClient_CLobbyClient_NewSession);
 
 // Purpose: replaces the lobby client's session by a fresh one (before a
 // login), handing it the client's saved vector.
-void LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
+void LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self) {
     LobbyClient* const client = self;
     if (client->session != 0) {
         delete client->session;

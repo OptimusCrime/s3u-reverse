@@ -111,28 +111,28 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 S3RE_DESTROY_PART(ui::ElementThis<CCreatePlayerDialog>, CCreatePlayerDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create player" dialog.
-void CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self, void*) {
+void CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self) {
     CCreatePlayerDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CCreateGroupDialog>, CCreateGroupDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create group" (new game room) dialog.
-void CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self, void*) {
+void CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self) {
     CCreateGroupDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CLogonDialog>, CLogonDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby logon dialog.
-void CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self, void*) {
+void CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self) {
     CLogonDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CLogonStatusDialog>, CLogonStatusDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "connecting..." status dialog.
-void CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self, void*) {
+void CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self) {
     CLogonStatusDialog_DestroyPart(self);
 }
 
@@ -140,13 +140,13 @@ S3RE_DESTROY_PART(ui::ElementThis<CDownloadDialog>, CDownloadDialog_DestroyPart)
 
 // Purpose: Destructor of the lobby's download dialog: stops the transfer
 // (waits up to 5 s) and deletes the objects it owns.
-void CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self, void*) {
+void CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self) {
     CDownloadDialog_DestroyPart(self);
 }
 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
-void CLobbyManager_Destroy(CLobbyManager* manager, void*) {
+void CLobbyManager_Destroy(CLobbyManager* manager) {
     manager->CLobbyManager::~CLobbyManager();
 }
 

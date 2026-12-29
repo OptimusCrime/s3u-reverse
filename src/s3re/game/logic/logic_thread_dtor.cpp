@@ -44,7 +44,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -55,16 +55,16 @@ struct SLink;
 
 namespace s3re::watcom {
 // Our replacements called here.
-SLink* WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
+SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // watcom/isv_slist.cpp
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);  // framework/framework_small.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -74,8 +74,8 @@ constexpr std::int32_t kSaveSlotCaptions = 16;
 // Offsets relative to self (= the object + 4).
 
 // The strings' destructors as the array iterator takes them.
-void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
-void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
+void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
+void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
 
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
@@ -97,7 +97,7 @@ void DestroyChatText(msvc6::WString& text) {
 // Purpose: Destroys the logic thread when the game is left: the timer, the
 // world, the message lines, the chat input, the list of objects it waits
 // for and the status texts, then the game thread.
-void CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self) {
     framework::ObjectOfHandle<CLogicThread>(self)->CLogicThread::~CLogicThread();
 }
 
@@ -115,8 +115,8 @@ CLogicThread::~CLogicThread() noexcept(false) {
 
 // Purpose: The logic thread's deleting destructor (delete through the
 // vtable).
-s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
-    CLogicThread_Destroy(self, nullptr);
+s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, std::uint32_t flags) {
+    CLogicThread_Destroy(self);
     CLogicThread* const thread = framework::ObjectOfHandle<CLogicThread>(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);

@@ -60,25 +60,25 @@
 
 namespace s3re::game {
 // Our replacements called here.
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void*, const s3re::game::framework::CMemoryBlock* other);  // net/lobby_memory_block.cpp
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void*,
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other);  // net/lobby_memory_block.cpp
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self,
                                                   const s3re::game::framework::CMemoryBlock* other);  // framework/framework_small.cpp
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void*,
+lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr, void*,
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr,
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void*,
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self,
                                                     const s3re::game::framework::CLMMessageBlock* other);  // framework/framework_small.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self,
                                                       const s3re::game::framework::CLMMessageBlock* other);  // net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h; below).
-std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
 
@@ -94,15 +94,15 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
 
 // The inlined CLMGeneric copy constructor.
 void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    game::Lobby_MemoryBlock_Copy(to->block.get(), nullptr, from->block.get());
+    game::Lobby_MemoryBlock_Copy(to->block.get(), from->block.get());
     ::new (to) CLMGeneric(CLMGeneric::BlockIsBuilt{});
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    game::Lobby_CPlayerIndex_Copy(to, nullptr, from);
+    game::Lobby_CPlayerIndex_Copy(to, from);
 }
 void CopyMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
-    game::Lobby_CLMMessageBlock_Copy(to, nullptr, from);
+    game::Lobby_CLMMessageBlock_Copy(to, from);
 }
 
 template <typename T>
@@ -131,51 +131,51 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(
     return 1;
 }
 
-using IndexResizeFn = std::uint32_t (*)(VectorBase*, void*, std::uint32_t);
+using IndexResizeFn = std::uint32_t (*)(VectorBase*, std::uint32_t);
 
 std::uint32_t IndexCheck(VectorBase* self, std::int32_t index, IndexResizeFn resize) {
-    return CheckedIndex(self, index, [&] { return resize(self, nullptr, 1); });
+    return CheckedIndex(self, index, [&] { return resize(self, 1); });
 }
 
 }  // namespace
 
 // Purpose: Resizes a vector of lobby messages (the protocol's send and
 // receive lists).
-std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, std::uint32_t n) {
     return BareResize(self, n, CopyGeneric);
 }
 
 // Purpose: Resizes the lobby protocol's vector of player index entries.
-std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n) {
     return BareResize(self, n, CopyPlayerIndex);
 }
 
 // Purpose: Resizes a vector of lobby message blocks.
-std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, std::uint32_t n) {
     return BareResize(self, n, CopyMessageBlock);
 }
 
 // Purpose: The valid index nearest to `index` in a vector of lobby messages
 // (an empty vector first gets one entry).
-std::uint32_t LobbyMessageVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t LobbyMessageVector_IndexCheck(VectorBase* self, std::int32_t index) {
     return IndexCheck(self, index, &LobbyMessageVector_BareResize);
 }
 
 // Purpose: The valid index nearest to `index` in the player index vector.
-std::uint32_t LobbyPlayerIndexVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t LobbyPlayerIndexVector_IndexCheck(VectorBase* self, std::int32_t index) {
     return IndexCheck(self, index, &LobbyPlayerIndexVector_BareResize);
 }
 
 // Purpose: The valid index nearest to `index` in a vector of message
 // blocks.
-std::uint32_t LobbyMessageBlockVector_IndexCheck(VectorBase* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t LobbyMessageBlockVector_IndexCheck(VectorBase* self, std::int32_t index) {
     return IndexCheck(self, index,
                       &LobbyMessageBlockVector_BareResize);
 }
 
 // Purpose: Copies a vector of lobby messages (the copy constructor's part
 // after the vtable).
-std::uint32_t LobbyMessageVector_CopyPart(VectorBase* self, void* /*edx*/, const VectorBase* from) {
+std::uint32_t LobbyMessageVector_CopyPart(VectorBase* self, const VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -244,35 +244,35 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
 void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    game::Lobby_MemoryBlock_Assign(to->block.get(), nullptr, from->block.get());
+    game::Lobby_MemoryBlock_Assign(to->block.get(), from->block.get());
 }
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    game::Lobby_CPlayerIndex_Assign(to, nullptr, from);
+    game::Lobby_CPlayerIndex_Assign(to, from);
 }
 void AssignMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
-    game::Lobby_CLMMessageBlock_Assign(to, nullptr, from);
+    game::Lobby_CLMMessageBlock_Assign(to, from);
 }
 
 }  // namespace
 
 // Purpose: Inserts a message into a vector of lobby messages (the
 // protocol's send queue: CPlayerProtocol::Send).
-std::uint32_t LobbyMessageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t LobbyMessageVector_InsertAt(VectorBase* self, std::int32_t index,
                                           const ::s3re::game::framework::CLMGeneric* value) {
     return InsertAt(self, index, value, CopyGeneric, AssignGeneric, [self](std::uint32_t n) {
-        return LobbyMessageVector_BareResize(self, nullptr, n);
+        return LobbyMessageVector_BareResize(self, n);
     });
 }
 
 // Purpose: Inserts an entry into the lobby protocol's player index.
-std::uint32_t LobbyPlayerIndexVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t LobbyPlayerIndexVector_InsertAt(VectorBase* self, std::int32_t index,
                                               const ::s3re::game::lobby_protocol::PlayerIndex* value) {
     return InsertAt(self, index, value, CopyPlayerIndex, AssignPlayerIndex,
                     [self](std::uint32_t n) { return BareResize(self, n, CopyPlayerIndex); });
 }
 
 // Purpose: Inserts a block into a vector of message blocks.
-std::uint32_t LobbyMessageBlockVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t LobbyMessageBlockVector_InsertAt(VectorBase* self, std::int32_t index,
                                                const ::s3re::game::framework::CLMMessageBlock* value) {
     return InsertAt(self, index, value, CopyMessageBlock, AssignMessageBlock,
                     [self](std::uint32_t n) { return BareResize(self, n, CopyMessageBlock); });

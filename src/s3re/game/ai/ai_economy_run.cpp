@@ -46,7 +46,7 @@ using namespace ai;
 void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
 void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
 std::uint32_t AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
-std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent);  // ai/ai_economy_snapshot.cpp
 
 namespace {
 
@@ -89,14 +89,14 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 
 }  // namespace
 
-void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self);
 
 S3RE_FUNCTION(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
 void EconomyAgent::Run() {
     area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
     race = PlayerRace(g_aiPlayerNumber);
-    T_ECONOMY_AGENT_TakeAreaSnapshot(this, nullptr);
+    T_ECONOMY_AGENT_TakeAreaSnapshot(this);
     ConsiderBuildings();
     ++run_count;
     if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
@@ -111,7 +111,7 @@ void EconomyAgent::Run() {
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
 // the current economy area, from its boards and stones in stock.
-void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self) {
     UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
                    &AiArea::short_of_wood, &COMP_EmergencyPowersActWood);
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),

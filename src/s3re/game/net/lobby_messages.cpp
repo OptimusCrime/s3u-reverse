@@ -72,16 +72,16 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t GamePlayerStatusIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
                                     std::int32_t index);  // watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusResize(::s3re::watcom::VectorBase* self, void*, std::uint32_t n);      // watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // watcom/vector_insert.cpp
+std::uint32_t GamePlayerStatusResize(::s3re::watcom::VectorBase* self, std::uint32_t n);      // watcom/vector_insert.cpp
+std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, std::uint32_t n);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 using lobby::GroupRecord;
 
@@ -152,7 +152,7 @@ void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool ent
 
 // Purpose: Builds the lobby logon request (user name, password, version and
 // serial number, probably), sent when the player logs on to the lobby server.
-s3re::game::framework::CLMGeneric* Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* user, const String* password,
+s3re::game::framework::CLMGeneric* Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, const String* user, const String* password,
                                           std::uint32_t version, const String* serial) {
     return ::new (self) lobby::CLMLogon(user, password, version, serial);
 }
@@ -168,7 +168,7 @@ lobby::CLMLogon::CLMLogon(const String* user, const String* password, std::uint3
 }
 
 // Purpose: Builds the lobby's "result" message (two values).
-s3re::game::framework::CLMGeneric* Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
+s3re::game::framework::CLMGeneric* Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b) {
     return ::new (self) lobby::CLMResult(a, b);
 }
 
@@ -178,7 +178,7 @@ lobby::CLMResult::CLMResult(std::uint32_t a, std::uint32_t b) : CLMGeneric(kIdRe
 }
 
 // Purpose: Builds the lobby logout request (no fields).
-s3re::game::framework::CLMGeneric* Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self, void*) {
+s3re::game::framework::CLMGeneric* Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self) {
     return ::new (self) lobby::CLMLogout();
 }
 
@@ -186,7 +186,7 @@ lobby::CLMLogout::CLMLogout() : CLMGeneric(kIdLogout) {
 }
 
 // Purpose: Builds a lobby chat message (three values and the text).
-s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const String* text, std::uint32_t d) {
     return ::new (self) lobby::CLMChatMessage2(a, b, text, d);
 }
@@ -200,7 +200,7 @@ lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const 
 }
 
 // Purpose: Builds a lobby chat command (two values and the command text).
-s3re::game::framework::CLMGeneric* Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const String* text,
+s3re::game::framework::CLMGeneric* Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, const String* text,
                                                 std::uint32_t c) {
     return ::new (self) lobby::CLMChatCommand(a, text, c);
 }
@@ -214,7 +214,7 @@ lobby::CLMChatCommand::CLMChatCommand(std::uint32_t a, const String* text, std::
 
 // Purpose: Builds the request that removes a lobby group from another
 // group (the two ids).
-s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
+s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b) {
     return ::new (self) lobby::CLMRemoveGroupFromGroup(a, b);
 }
 
@@ -226,7 +226,7 @@ lobby::CLMRemoveGroupFromGroup::CLMRemoveGroupFromGroup(std::uint32_t a, std::ui
 
 // Purpose: Builds the request that removes a player from a lobby group
 // (the two ids).
-s3re::game::framework::CLMGeneric* Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b) {
+s3re::game::framework::CLMGeneric* Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b) {
     return ::new (self) lobby::CLMRemovePlayerFromGroup(a, b);
 }
 
@@ -238,7 +238,7 @@ lobby::CLMRemovePlayerFromGroup::CLMRemovePlayerFromGroup(std::uint32_t a, std::
 
 // Purpose: Builds the request that checks a file's version with the lobby
 // server (three values).
-s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c) {
     return ::new (self) lobby::CLMCheckFileVersion(a, b, c);
 }
@@ -251,7 +251,7 @@ lobby::CLMCheckFileVersion::CLMCheckFileVersion(std::uint32_t a, std::uint32_t b
 }
 
 // Purpose: Builds the request for a text message of the lobby server (its id).
-s3re::game::framework::CLMGeneric* Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t id) {
+s3re::game::framework::CLMGeneric* Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id) {
     return ::new (self) lobby::CLMGetTextMessage(id);
 }
 
@@ -260,7 +260,7 @@ lobby::CLMGetTextMessage::CLMGetTextMessage(std::uint32_t id) : CLMGeneric(kIdGe
 }
 
 // Purpose: Builds the request for the lobby server's image list (one value).
-s3re::game::framework::CLMGeneric* Lobby_CLMGetImageList_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value) {
+s3re::game::framework::CLMGeneric* Lobby_CLMGetImageList_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t value) {
     return ::new (self) lobby::CLMGetImageList(value);
 }
 
@@ -291,7 +291,7 @@ void AppendGroupRequest(framework::CLMGeneric* self, bool entry, std::uint32_t a
 // Purpose: Builds the request that adds a group (its texts and, when the
 // flags say so, its address record) to a lobby group, probably when a game
 // is opened in the lobby.
-s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                     const String* text1, const String* text2, const String* text3,
                                                     std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
     return ::new (self) lobby::CLMAddGroupToGroup(a, b, text1, text2, text3, flags, d, group);
@@ -305,7 +305,7 @@ lobby::CLMAddGroupToGroup::CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, 
 }
 
 // Purpose: The same request with the larger group record (CGroupEntry).
-s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      const String* text1, const String* text2, const String* text3,
                                                      std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
     return ::new (self) lobby::CLMAddGroupToGroup2(a, b, text1, text2, text3, flags, d, group);
@@ -321,7 +321,7 @@ lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b
 
 // Purpose: Builds the request that adds a player (two values, a text, the
 // network address of the player and a second text) to a lobby group.
-s3re::game::framework::CLMGeneric* Lobby_CLMAddPlayerToGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMAddPlayerToGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      const String* text1, const s3re::game::lobby::SocketAddress* address,
                                                      const String* text2) {
     return ::new (self) lobby::CLMAddPlayerToGroup(a, b, text1, address, text2);
@@ -339,7 +339,7 @@ lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b
 
 // Purpose: Builds the request that updates a lobby group (values, texts,
 // its address record and a block of data).
-s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                 const String* text1, const String* text2, const String* text3,
                                                 std::uint32_t c, std::uint32_t d, const GroupRecord* group,
                                                 const void* data, std::uint32_t size) {
@@ -372,14 +372,14 @@ const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index)
 }
 
 std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
-    return watcom::GamePlayerStatusIndex(players, nullptr, i);
+    return watcom::GamePlayerStatusIndex(players, i);
 }
 
 // (the original's two inlined copies call different resizes)
 using ResizeFn = decltype(&watcom::GamePlayerStatusResize);
 std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize) {
     return watcom::CheckedIndex(players, static_cast<std::int32_t>(i),
-                                [&] { return resize(players, nullptr, 1); });
+                                [&] { return resize(players, 1); });
 }
 
 }  // namespace
@@ -387,7 +387,7 @@ std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize
 // Purpose: Builds the lobby's game status message: three values, the
 // game's text and, per player, six values of its status (probably sent by
 // the host of a lobby game).
-s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const String* text,
+s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, const String* text,
                                                VectorBase* players, std::uint32_t b, std::uint32_t c,
                                                std::uint32_t d) {
     return ::new (self) lobby::CLMGameStatus(a, text, players, b, c, d);

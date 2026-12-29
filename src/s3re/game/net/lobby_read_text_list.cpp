@@ -43,21 +43,19 @@
 // Our replacements called here.
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* BareVectorConstructor_428c10(
-    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_values.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+    ::s3re::watcom::VectorBase* self, std::uint32_t capacity);  // watcom/vectors_values.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self,
                            const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
-                                            void*);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
-                                            void*);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -76,7 +74,7 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local v
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
-VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result,
+VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, VectorBase* result,
                                           std::int32_t* cursor) {
     VectorBase list;
     String temp;
@@ -90,16 +88,16 @@ VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*e
             const msvc6::String* const read = self->ReadString(&temp, cursor);
             tempLive = true;
             watcom::StringVector_InsertAt(
-                &list, nullptr, list.length,
+                &list, list.length,
                 read);
             tempLive = false;
             msvc6::detail::Erase(&temp, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&temp, nullptr, 1);
+            msvc6::String_Tidy(&temp, 1);
         }
         resultBegun = true;
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
         watcom::StringVector_BaseCopy(
-            result, nullptr,
+            result,
             &list);
         result->grow = list.grow;
         result->length = result->data != 0 ? list.length : 0;
@@ -115,14 +113,14 @@ VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*e
         } else {
             // The original's unwinding (FuncInfo 0x68ca28).
             if (tempLive) {
-                msvc6::String_Destroy(&temp, nullptr);
+                msvc6::String_Destroy(&temp);
             }
             if (resultBegun) {
                 watcom::StringVectorDestructor_40a280(
-                    result, nullptr);
+                    result);
             }
             watcom::StringVectorDestructor_409d50(
-                &list, nullptr);
+                &list);
         }
     } S3RE_END;
     return result;

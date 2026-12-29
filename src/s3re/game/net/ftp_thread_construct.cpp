@@ -59,15 +59,15 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self,
                                                    std::int32_t index);  // game/ui/ui_list_vectors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
@@ -96,9 +96,9 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, std::uint8_t allocator) {
     String piece{};
     piece.FromSubstr(source, pos, n, &allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &piece, 0, kNpos);
+    msvc6::String_AssignSubstr(target, &piece, 0, kNpos);
     piece.Erase(0, kNpos);
-    msvc6::String_Tidy(&piece, nullptr, 1);
+    msvc6::String_Tidy(&piece, 1);
 }
 
 // The status text: built in a temporary, copied through a second one.
@@ -107,9 +107,9 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
     String copy{};
     text.FromText(texts::kFtpNoProblems.c_str(), &allocator1);
     copy.FromSubstr(&text, 0, kNpos, &allocator2);
-    msvc6::String_AssignSubstr(&ftp->status, nullptr, &copy, 0, kNpos);
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_AssignSubstr(&ftp->status, &copy, 0, kNpos);
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&text, 1);
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
@@ -129,7 +129,7 @@ namespace menus {
 
 CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const VectorBase* sizes,
                        std::uint32_t threadOwner)
-    : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 0, kCFTPThread)),
+    : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
       session(nullptr),
@@ -148,20 +148,20 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
     SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
     String unused{};  // an unused local string
     unused.allocator = allocator;
-    msvc6::String_Tidy(&unused, nullptr, 0);
+    msvc6::String_Tidy(&unused, 0);
     SplitUrl(this, url, allocator);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
         const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
-            const_cast<VectorBase*>(filesToLoad), nullptr, i);
+            const_cast<VectorBase*>(filesToLoad), i);
         watcom::StringVector_InsertAt(
-            files.Plain(), nullptr, files.length,
+            files.Plain(), files.length,
             static_cast<const String*>(filesToLoad->data) + index);
     }
-    msvc6::String_Destroy(&unused, nullptr);
+    msvc6::String_Destroy(&unused);
 }
 
 CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t threadOwner)
-    : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 0, kCFTPThread)),
+    : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
       session(nullptr),
@@ -185,7 +185,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
     SplitUrl(this, url, allocator);
     // The file: what follows the path's last slash.
-    msvc6::String_AssignSubstr(&file, nullptr, &path, 0, kNpos);
+    msvc6::String_AssignSubstr(&file, &path, 0, kNpos);
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
@@ -196,11 +196,11 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     AssignPiece(&path, &path, 0, path.len - file.len, allocator);
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     watcom::StringVector_InsertAt(
-        files.Plain(), nullptr, files.length,
+        files.Plain(), files.length,
         &file);
     const auto* const first =
         files.data +
-        WCValOrderedVector_String_IndexCheck(files.Plain(), nullptr, 0);
+        WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
     file.Erase(0, kNpos);
@@ -211,7 +211,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     file.len = 0;
     file.res = 0;
     directory.Erase(0, kNpos);
-    msvc6::String_Tidy(&directory, nullptr, 1);
+    msvc6::String_Tidy(&directory, 1);
 }
 
 }  // namespace menus
@@ -228,7 +228,7 @@ S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, 
 // Purpose: Sets up the lobby's FTP download thread for a list of files on
 // one server (the download dialog): splits the ftp:// address into host
 // and directory and remembers the file names and their sizes.
-CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
+CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, const String* url, const VectorBase* files,
                                       const VectorBase* sizes, std::uint32_t owner,
                                       std::uint32_t mostDerived) {
     return FTPThread_ConstructFilesPart(ftp, url, files, sizes, owner, mostDerived);
@@ -237,7 +237,7 @@ CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url,
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-CFTPThread* CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
+CFTPThread* CFTPThread_ConstructFile(CFTPThread* ftp, const String* url, std::uint32_t value,
                                      std::uint32_t owner, std::uint32_t mostDerived) {
     CFTPThread* const self = FTPThread_ConstructFilePart(ftp, url, value, owner, mostDerived);
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)

@@ -34,7 +34,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-std::int32_t String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
+std::int32_t String_CompareChars(const String* self, std::uint32_t pos, std::uint32_t n0,
                                  const char* s, std::uint32_t count);
 }  // namespace s3re::msvc6
 
@@ -71,7 +71,7 @@ bool SameString(const String& self, const String& other) {
 
 bool HasHostName(const SocketAddress& address) {
     const char* const empty = texts::kEmpty.c_str();
-    return msvc6::String_CompareChars(&address.host, nullptr, 0, address.host.len, empty,
+    return msvc6::String_CompareChars(&address.host, 0, address.host.len, empty,
                                       static_cast<std::uint32_t>(std::strlen(empty))) != 0;
 }
 
@@ -83,9 +83,9 @@ std::uint32_t HostNameLess(const SocketAddress& self, const SocketAddress& other
 
 }  // namespace
 
-std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, void* edx, const lobby::ServerData* other);
-std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-std::uint32_t Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
+std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, const lobby::ServerData* other);
+std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other);
+std::uint32_t Lobby_CSocketAddress_Less(lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other);
 
 S3RE_FUNCTION(0x005e1cb0, Lobby_CServerData_Equal);
 S3RE_FUNCTION(0x005ed220, Lobby_CSocketAddress_Equal);
@@ -93,7 +93,7 @@ S3RE_FUNCTION(0x005ed3e0, Lobby_CSocketAddress_Less);
 
 // Purpose: Tells whether two entries of the lobby's server list are the
 // same (both strings, probably name and address, equal).
-std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, void* /*edx*/, const lobby::ServerData* other) {
+std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, const lobby::ServerData* other) {
     return SameString(self->name, other->name) && SameString(self->address, other->address) ? 1 : 0;
 }
 
@@ -101,7 +101,7 @@ std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, void* /*edx
 // find a player's or server's address in the lobby's lists). Unresolved
 // addresses (with a host name) are compared by name, with the original's
 // "less than" instead of "equal".
-std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
+std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other) {
     const auto& a = *self;
     const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {
@@ -113,7 +113,7 @@ std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* /*edx
 // Purpose: The order of lobby network addresses in the lobby's sorted
 // address lists: by host name when unresolved, else by IP address, then
 // port.
-std::uint32_t Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* other) {
+std::uint32_t Lobby_CSocketAddress_Less(lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* other) {
     const auto& a = *self;
     const auto& b = *other;
     if (HasHostName(a) || HasHostName(b)) {

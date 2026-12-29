@@ -44,7 +44,7 @@ std::int32_t Crt_atoi(const char* text);
 std::size_t Crt_wcslen(const char16_t* text);
 char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);
 char* Crt_strcpy(char* to, const char* from);
-std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
+std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other);
 SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);
 
 S3RE_FUNCTION(0x0061f824, Crt_isdigit);
@@ -138,7 +138,7 @@ char* Crt_strcpy(char* to, const char* from) {
 }
 
 // Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
-std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void* /*edx*/, const rtti::TypeDescriptor* other) {
+std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other) {
     return CrtStrcmp(other->name + 1, self->name + 1) == 0 ? 1 : 0;
 }
 

@@ -154,7 +154,7 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 
 }  // namespace
 
-std::uint32_t AI_Census_CountSettlers(AiAgentData* self, void* edx);
+std::uint32_t AI_Census_CountSettlers(AiAgentData* self);
 std::uint32_t* AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
 
 S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
@@ -163,7 +163,7 @@ S3RE_FUNCTION(0x0055c020, AI_UninitializedFillPtrs);
 // Purpose: Counts the settlers of every player for the computer players
 // (soldiers by kind, geologists, thieves, pioneers, catapults), a slice of
 // the settler array per call.
-std::uint32_t AI_Census_CountSettlers(AiAgentData* self, void* /*edx*/) {
+std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
     const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
     std::uint32_t& cursor = g_aiCensusCursor.get();

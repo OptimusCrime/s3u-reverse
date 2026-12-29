@@ -10,18 +10,18 @@
 
 namespace s3re::game {
 
-s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
-void CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void* edx);
+s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
+void CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline s3re::game::CNationSelectDialog* CNationSelectDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived) {
-    return CNationSelectDialog_Construct(this, nullptr, graphicsData, unused, mode, mostDerived);
+    return CNationSelectDialog_Construct(this, graphicsData, unused, mode, mostDerived);
 }
 __forceinline void CNationSelectDialog::Destroy() {
-    return CNationSelectDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return CNationSelectDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 
 }  // namespace s3re::game

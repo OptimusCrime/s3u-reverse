@@ -1,8 +1,7 @@
 // PaintLib (Ulrich von Zadow, about 1998), statically linked into S3.EXE:
 // the bitmap and decoder classes around its PNG decoder (re/picture_code.md;
 // class names from the RTTI, method names PaintLib's). Only the online
-// lobby's banner (Banner\Banner.png) is decoded with it. Member functions are
-// __thiscall (written as __fastcall with the dummy EDX).
+// lobby's banner (Banner\Banner.png) is decoded with it.
 //
 // CPicDecoder (vtable 0x65c110): +0x10 the destination bits per pixel.
 //   CPicDecoder (0x005a4980): vtable, +0x14 = 0.
@@ -91,18 +90,18 @@ char* CopyString(const char* text) {
 
 }  // namespace
 
-CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* edx);
-std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
+CPicDecoder* CPicDecoder_Construct(CPicDecoder* self);
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height,
                           std::uint32_t bpp, std::uint32_t alpha);
-void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+void CBmp_initLocals(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                      std::uint32_t alpha);
-s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);
-void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);
-void CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);
-std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self);
+void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self);
+void CTextException_Destroy(s3re::thirdparty::CTextException* self);
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data,
                                  std::uint32_t size);
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);
 
 S3RE_FUNCTION(0x005a4980, CPicDecoder_Construct);
 S3RE_FUNCTION(0x005a4cc0, CPicDecoder_CalcDestBPP);
@@ -125,7 +124,7 @@ CPicDecoder::CPicDecoder() {
 }
 
 // The hooked constructor.
-CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
+CPicDecoder* CPicDecoder_Construct(CPicDecoder* self) {
     return ::new (self) CPicDecoder();
 }
 
@@ -150,7 +149,7 @@ std::int32_t CPicDecoder::CalcDestBPP(std::int32_t srcBpp) {
     return dest_bpp;
 }
 
-std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::int32_t srcBpp) {
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp) {
     return self->CalcDestBPP(srcBpp);
 }
 
@@ -173,7 +172,7 @@ std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::u
     return InternalCreate(newWidth, newHeight, newBpp, newAlpha);
 }
 
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height,
                           std::uint32_t bpp, std::uint32_t alpha) {
     return self->CBmp::Create(width, height, bpp, alpha);
 }
@@ -204,7 +203,7 @@ void CBmp::InitLocals(std::int32_t newWidth, std::int32_t newHeight, std::uint32
     }
 }
 
-void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+void CBmp_initLocals(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                      std::uint32_t alpha) {
     self->InitLocals(width, height, bpp, alpha);
 }
@@ -217,11 +216,11 @@ void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t w
 CAnyBmp::CAnyBmp() {
     bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
     palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
-    CBmp_initLocals(this, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
+    CBmp_initLocals(this, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
 }
 
 // The hooked constructor (the lobby's banner calls it).
-s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(CAnyBmp* self, void* /*edx*/) {
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(CAnyBmp* self) {
     return ::new (self) CAnyBmp();
 }
 
@@ -243,7 +242,7 @@ CAnyBmp::~CAnyBmp() noexcept(false) {
 }
 
 // The hooked destructor.
-void CAnyBmp_Destroy(CAnyBmp* self, void* /*edx*/) {
+void CAnyBmp_Destroy(CAnyBmp* self) {
     self->CAnyBmp::~CAnyBmp();
 }
 
@@ -272,7 +271,7 @@ std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHei
     bits = static_cast<std::uint8_t*>(GameOperatorNew(
         (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(newWidth) * static_cast<std::uint32_t>(newHeight)));
     palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
-    CBmp_initLocals(this, nullptr, newWidth, newHeight, newBpp, newAlpha);
+    CBmp_initLocals(this, newWidth, newHeight, newBpp, newAlpha);
     return 0;
 }
 
@@ -298,7 +297,7 @@ CTextException::~CTextException() noexcept(false) {
 }
 
 // The hooked destructor (the thrown object's, through the throw info).
-void CTextException_Destroy(CTextException* exception, void* /*edx*/) {
+void CTextException_Destroy(CTextException* exception) {
     exception->CTextException::~CTextException();
 }
 
@@ -333,7 +332,7 @@ std::uint8_t* CDataSource::Attach(const char* sourceName, std::uint8_t* sourceDa
     return sourceData;
 }
 
-std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* /*edx*/, const char* name, std::uint8_t* data,
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data,
                                  std::uint32_t size) {
     return self->CDataSource::Attach(name, data, size);
 }
@@ -347,7 +346,7 @@ std::uint32_t CDataSource::Close() {
     return 0;
 }
 
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self) {
     return self->CDataSource::Close();
 }
 

@@ -90,7 +90,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 struct SkipListIterBase;
 // watcom/list_iterators.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -102,16 +102,16 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void*, ui::Message);
+std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message);
 // ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
+std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-std::uint32_t CListView_LayoutCells(ui::CListView* self, void*);
+std::uint32_t CListView_LayoutCells(ui::CListView* self);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -187,7 +187,7 @@ std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 
 // Purpose: Sets the text of a list view cell (a text button, an edit field
 // or a text label, by the column's type).
-void CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellText(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                            const msvc6::String* text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(self, column).type == kTextImageButtonColumn) {
@@ -201,11 +201,11 @@ void CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::
     auto* label = CellAs<ui::CStaticText>(self, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
-    CStaticText_SetText(label, nullptr, copy);
+    CStaticText_SetText(label, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
-void CListView_SetCellImage(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellImage(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                             std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(self, column).type == kStaticImageColumn) {
@@ -219,7 +219,7 @@ void CListView_SetCellImage(ui::CListView* self, void*, std::uint32_t line, std:
 }
 
 // Purpose: Sets the frame (probably its colours) of a frame cell of a list view.
-void CListView_SetCellFrame(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellFrame(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                             std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnOrdered(self, column).type == kStaticFrameColumn) {
@@ -234,7 +234,7 @@ void CListView_SetCellFrame(ui::CListView* self, void*, std::uint32_t line, std:
 
 // Purpose: Selects a list view line (highlights its text cells) and tells
 // the selection listener.
-void CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line) {
+void CListView_SetSelection(ui::CListView* self, std::uint32_t line) {
     if (static_cast<std::uint32_t>(self->selection) != kNoLine) {
         for (std::uint32_t column = 0; column < self->columns.length; ++column) {
             if (ColumnChecked(self, column).type == kStaticTextColumn) {
@@ -261,7 +261,7 @@ void CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line) {
 
 // Purpose: Called when a cell of a list view is clicked: tells the list
 // view's and the column's click listeners which line and column it was.
-void CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenElement* cell) {
+void CListView_OnCellClicked(ui::CListView* self, ui::CScreenElement* cell) {
     watcom::WCValSkipListDictIter<int, ui::CScreenElement*> iter(self->cells);
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
@@ -285,7 +285,7 @@ void CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenElement* cel
 }
 
 // Purpose: Places every cell of a list view at its column and line.
-std::uint32_t CListView_LayoutCells(ui::CListView* self, void*) {
+std::uint32_t CListView_LayoutCells(ui::CListView* self) {
     for (std::uint32_t line = 0; line < self->lines.length; ++line) {
         PixelRect rect;
         rect.top = LineChecked(self, line).y;
@@ -307,7 +307,7 @@ std::uint32_t CListView_LayoutCells(ui::CListView* self, void*) {
 
 // Purpose: Handles a left click on a list view: selects the line under the
 // mouse; true if a text or image cell was hit.
-std::uint32_t CListView_OnLButtonDown(ui::ElementThis<ui::CListView>* element, void*, ui::Message message) {
+std::uint32_t CListView_OnLButtonDown(ui::ElementThis<ui::CListView>* element, ui::Message message) {
     auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
@@ -341,12 +341,12 @@ std::uint32_t CListView_OnLButtonDown(ui::ElementThis<ui::CListView>* element, v
 // Purpose: Probably handles a double click on a list view: tells the
 // activate listener which line (or -1) it was; true if a text or image cell
 // was hit.
-std::uint32_t CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, void*, ui::Message message) {
+std::uint32_t CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, ui::Message message) {
     auto* self = ui::ObjectFromElement<ui::CListView>(element);
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
-    CScreenElement_OnLButtonDown(self->Element(), nullptr, message);
+    CScreenElement_OnLButtonDown(self->Element(), message);
     if (!PointInside(self->client, PixelPoint{x, y})) {
         return result;
     }
@@ -384,7 +384,7 @@ std::uint32_t CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, voi
 
 // Purpose: Removes a column from a list view (its cells too) and lays the
 // rest out again.
-void CListView_RemoveColumn(ui::CListView* self, void*, std::uint32_t column) {
+void CListView_RemoveColumn(ui::CListView* self, std::uint32_t column) {
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < self->lines.length; ++line, key += kNextLineKey) {
         DeleteCell(self, key);
@@ -396,7 +396,7 @@ void CListView_RemoveColumn(ui::CListView* self, void*, std::uint32_t column) {
 
 // Purpose: Removes a line from a list view (its cells too), fixes the top
 // line and the selection, and lays the rest out again.
-void CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t line) {
+void CListView_RemoveLine(ui::CListView* self, std::uint32_t line) {
     std::uint32_t key = line << 16;
     for (std::uint32_t column = 0; column < self->columns.length; ++column, ++key) {
         DeleteCell(self, key);

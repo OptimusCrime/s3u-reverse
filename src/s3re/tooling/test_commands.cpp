@@ -34,8 +34,8 @@ void SetHeader(std::uint8_t (&message)[kTestCommandBytes], game::CommandId id) {
 }  // namespace
 
 void PushCommand(game::CLogicThread* self, const std::uint8_t* message, U bytes) {
-    using Fn = void (*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, bytes / 4, kSignal);
+    using Fn = void (*)(void* queue, const std::uint8_t* dwords, U count, U signal);
+    reinterpret_cast<Fn>(kPush)(self->toNet, message, bytes / 4, kSignal);
 }
 
 void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::BuildingType type) {
@@ -80,7 +80,7 @@ bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y) {
 
 bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX, U homeY, std::int32_t minDistance,
               std::int32_t maxDistance, U& nextOffset, U& x, U& y) {
-    using CheckFn = U (*)(game::CGameData*, void*, U, U, U, U, U);
+    using CheckFn = U (*)(game::CGameData*, U, U, U, U, U);
     for (U i = nextOffset; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
@@ -92,7 +92,7 @@ bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX
             continue;
         }
         const U earthClass = reinterpret_cast<CheckFn>(kCheckBuildingSite)(
-            world, nullptr, static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
+            world, static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
         if ((earthClass & 0xff) == 0) {
             continue;
         }

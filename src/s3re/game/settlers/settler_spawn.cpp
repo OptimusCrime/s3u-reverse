@@ -72,8 +72,8 @@
 
 namespace s3re::game {
 
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id);
+void CGameData_SetSettlerAnimation(CGameData* world, std::uint32_t settler,
                                                        std::uint32_t kind);
 
 namespace {
@@ -134,7 +134,7 @@ constexpr std::uint32_t kAnimationRaces = 4;
 
 // Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
 // place (probably new inhabitants from a residence, or the start settlers).
-void CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
+void CGameData_SpawnSettlersAround(CGameData* world, std::uint32_t count,
                                                        std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                        std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -150,7 +150,7 @@ void CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
             tile.owner != player) {
             continue;
         }
-        CGameData_CreateSettler(world, nullptr, tx, ty, type, player);
+        CGameData_CreateSettler(world, tx, ty, type, player);
         --remaining;
         const std::int32_t typeClass = g_settlerTypeClass[type];
         if (typeClass == Value(SettlerClass::Civilian) ||
@@ -186,7 +186,7 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type
 // on free water tiles near a place, none next to another settler.
-void CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
+void CGameData_SpawnSettlersOnWater(CGameData* world, std::uint32_t count,
                                                         std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                         std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -198,14 +198,14 @@ void CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count
         if (TileAtOffset(world, TileOffset(tx, ty)).area < layout::kTileAreaWater || HasSettlerNear(world, tx, ty)) {
             continue;
         }
-        CGameData_CreateSettler(world, nullptr, tx, ty, type, player);
+        CGameData_CreateSettler(world, tx, ty, type, player);
         --remaining;
     }
 }
 
 // Purpose: A worker takes its place inside its building: the first free tile of the building's row
 // becomes its spot, and the slot number tells where it is drawn.
-void CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_EnterBuildingSlot(CGameData* world, std::uint32_t settler) {
     Settler& worker = world->settlers[settler];
     if ((worker.flags & kSettlerInSlot) != 0) {
         return;
@@ -233,9 +233,9 @@ void CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler)
 
 // Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
 // in a chain (the catapult, and probably what the gong workshop makes).
-void CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
+void CGameData_CreateSevenTileUnit(CGameData* world, std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t main = CGameData_CreateSettler(world, nullptr, x, y, type, player);
+    const std::uint32_t main = CGameData_CreateSettler(world, x, y, type, player);
     world->settlers[main].slot = kSevenTileMainSlot;
     struct Step {
         std::int32_t dx, dy;
@@ -243,7 +243,7 @@ void CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
     static constexpr Step kParts[] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
     std::uint32_t previous = main;
     for (const Step& step : kParts) {
-        const std::uint32_t part = CGameData_CreateSettler(world, nullptr, x + step.dx, y + step.dy, kPartType, player);
+        const std::uint32_t part = CGameData_CreateSettler(world, x + step.dx, y + step.dy, kPartType, player);
         world->settlers[previous].saved_counter = static_cast<std::uint16_t>(part);  // +0x20: the next part
         world->settlers[part].job = kPartJob;
         previous = part;
@@ -252,7 +252,7 @@ void CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
 
 // Purpose: Shows a soldier inside a military building with the animation for its kind of soldier, the
 // building's size and the race.
-void CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_SetSoldierAnimationInBuilding(CGameData* world, std::uint32_t settler) {
     const Settler& soldier = world->settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
     for (std::uint32_t k = 0; k < std::size(kSoldierAnimationOrder); ++k) {
@@ -274,18 +274,18 @@ void CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint3
     if (building.race == Race::Asian) {
         kind += 2 * kAnimationsPerRace;
     }
-    CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
+    CGameData_SetSettlerAnimation(world, settler, kind);
 }
 
 // Purpose: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in
 // its work): the animation id and its frame count are stored in the saved fields.
-void CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
+void CGameData_SetSettlerSavedAnimation(CGameData* world, std::uint32_t settler,
                                                             std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[Value(record.race) + kind * kAnimationRaces];
     record.saved_counter = static_cast<std::uint16_t>(
-        CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[Value(record.race) + kind * kAnimationRaces]) - 1);
+        CGraphicsData_SequenceFrameCount(g_gfxData.get(), g_settlerAnimations[Value(record.race) + kind * kAnimationRaces]) - 1);
 }
 
 S3RE_FUNCTION(0x0050cb20, CGameData_SpawnSettlersAround);

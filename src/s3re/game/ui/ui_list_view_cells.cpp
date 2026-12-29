@@ -86,10 +86,10 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void*, std::uint32_t maximum,
+void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, std::uint32_t maximum,
                                                   std::uint32_t value);
 // ui/ui_list_vectors.cpp
-std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
 
 namespace {
 
@@ -102,7 +102,7 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 }  // namespace
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
-void CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellUpDown(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                              std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
     if (ColumnBare(self, column).type != kUpDownColumn) {
         return;
@@ -113,7 +113,7 @@ void CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void CListView_SetCellProgress(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellProgress(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                                std::uint32_t maximum, std::uint32_t value) {
     if (ColumnBare(self, column).type != kProgressColumn) {
         return;
@@ -122,7 +122,7 @@ void CListView_SetCellProgress(ui::CListView* self, void*, std::uint32_t line, s
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
-void CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column, std::uint32_t textId) {
+void CListView_SetColumnTooltip(ui::CListView* self, std::uint32_t column, std::uint32_t textId) {
     ColumnBare(self, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < self->lines.length; ++line, key += 0x10000) {
@@ -132,7 +132,7 @@ void CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column
 
 // Purpose: Shows the list view's scroll bar only when not all lines fit,
 // and sizes the client area to match.
-std::uint32_t CListView_UpdateScrollBar(ui::CListView* self, void*) {
+std::uint32_t CListView_UpdateScrollBar(ui::CListView* self) {
     const std::int32_t elementTop = self->Element()->rect.top;
     self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines.length), self->fully_visible_lines);
     std::int32_t y = elementTop;
@@ -165,7 +165,7 @@ std::uint32_t CListView_UpdateScrollBar(ui::CListView* self, void*) {
 }
 
 // Purpose: Places the column headers of a list view left to right.
-void CListView_LayoutColumns(ui::CListView* self, void*) {
+void CListView_LayoutColumns(ui::CListView* self) {
     const PixelRect& client = self->client;
     std::int32_t x = client.left;
     if (x > client.right) {
@@ -186,7 +186,7 @@ void CListView_LayoutColumns(ui::CListView* self, void*) {
 
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
-void CListView_SetCellTextColor(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellTextColor(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                                 std::uint32_t colour) {
     if (ColumnBare(self, column).type == kTextImageButtonColumn) {
         return;

@@ -56,10 +56,10 @@ using gfx::CGraphicsData;
 }  // namespace
 
 std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void* edx);
+std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id);
+s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value);
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y);
+DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);
 
 S3RE_FUNCTION(0x004c7b00, Render_PackColour);
 
@@ -76,7 +76,7 @@ S3RE_FUNCTION(0x005fad20, CGraphicsData_SequenceFrameCount);
 
 // Purpose: The number of frames of an animation (group and index) in the
 // loaded graphics, e.g. how long a settler's animation runs.
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id) {
+std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t index = id & 0xffff;
     const CGraphicsData* const gfx = self;
@@ -90,7 +90,7 @@ S3RE_FUNCTION(0x005fc540, GfxDword_Construct);
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
 // pointer wrapper).
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, const std::uint8_t* value) {
+s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value) {
     self->image = value;
     return self;
 }
@@ -99,7 +99,7 @@ S3RE_FUNCTION(0x005fdab0, Point16_Construct);
 
 // Purpose: Constructor of a pair of 16-bit values (probably a point or size
 // on the screen).
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y) {
     self->x = static_cast<std::uint16_t>(x);
     self->y = static_cast<std::uint16_t>(y);
     return self;
@@ -109,7 +109,7 @@ S3RE_FUNCTION(0x005437b0, DrawExtraSprite_Construct);
 
 // Purpose: Empties a draw record of a map effect (no animation), as the
 // draw data's hundred extra sprites start.
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void* /*edx*/) {
+DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self) {
     self->x = 0;
     self->y = 0;
     self->column = 0;
@@ -138,11 +138,11 @@ DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void* /*edx*/)
 // Render_Entry204 (0x004c7ab0): (i) thiscall, ret 4: dword i of the table
 //   at [this+0x204].
 
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id,
                                                   std::uint32_t variant);
-std::uint32_t Render_PutPixel16(CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y,
                                 std::uint32_t colour);
-std::uint32_t Render_Entry204(CDrawer* self, void* edx, std::uint32_t i);
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);
 
 // CGraphicsData::TextAddress's `variant` -1: the current language.
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
@@ -151,7 +151,7 @@ S3RE_FUNCTION(0x005faaa0, CGraphicsData_TextAddress);
 
 // Purpose: The address of a game text (a C string in the loaded text
 // groups of the GFX files), in one language or the current one.
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id,
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id,
                                                   std::uint32_t variant) {
     const std::uint32_t group = id >> 16;
     const CGraphicsData* const gfx = self;
@@ -167,7 +167,7 @@ S3RE_FUNCTION(0x004c7ac0, Render_PutPixel16);
 
 // Purpose: Sets one pixel of a 16-bit drawing surface, relative to the
 // current drawing origin (probably for the minimap or small markers).
-std::uint32_t Render_PutPixel16(CDrawer* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y,
                                 std::uint32_t colour) {
     const std::uint32_t rowPixels = static_cast<std::uint32_t>(self->surface_descriptor.pitch) >> 1;
     const std::uint32_t index = rowPixels * (y + g_drawOriginY) + g_drawOriginX + x;
@@ -179,7 +179,7 @@ S3RE_FUNCTION(0x004c7ab0, Render_Entry204);
 
 // Purpose: The race of player i, from the table the draw data hands to the
 // drawer (+0x204).
-std::uint32_t Render_Entry204(CDrawer* self, void* /*edx*/, std::uint32_t i) {
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i) {
     return static_cast<std::uint32_t>(self->race_table[i]);
 }
 

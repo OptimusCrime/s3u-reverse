@@ -47,18 +47,18 @@ constexpr std::size_t kFrameBuffer = 0x400;
 
 using net::NetMessageHead;
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
 
 }  // namespace
 
-void CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
+void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message);
 
 S3RE_FUNCTION(0x0046c6e0, CNetThread_SendToPlayerMask);
 
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
-void CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
+void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message) {
     watcom::WCValSortedVector<int> ids;
 
     // 0x46c730: the checksummed copy.

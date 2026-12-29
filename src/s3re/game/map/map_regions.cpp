@@ -108,7 +108,7 @@ void MarkSurroundingsOfWaterObjects(CGameData* world) {
         for (std::uint32_t entry = 0; entry < kWaterMarkEntries; ++entry) {
             const std::uint32_t nx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
             const std::uint32_t ny = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-            if (CGameData_IsOnMap(world, nullptr, nx, ny) != 0) {
+            if (CGameData_IsOnMap(world, nx, ny) != 0) {
                 Flags(world, nx, ny) |= kFlagNearHarbourWater;
             }
         }
@@ -144,17 +144,17 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
 // Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
 // players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
 // path finding.
-void CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
+void CGameData_BuildRegionsAndAreas(CGameData* world) {
     MarkAllTiles(world);
     ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
         std::uint8_t& flags = Flags(world, x, y);
         if (!IsMarkedAndFree(flags)) {
             return;
         }
-        const std::uint32_t id = CGameData_FindFreeId256(world, nullptr);
+        const std::uint32_t id = CGameData_FindFreeId256(world);
         world->walk_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        CGameData_FloodSetByte10MarkedTiles(world, nullptr, x, y, id);
+        CGameData_FloodSetByte10MarkedTiles(world, x, y, id);
     });
 
     MarkSurroundingsOfWaterObjects(world);
@@ -164,16 +164,16 @@ void CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
         std::uint8_t& flags = tile.flags;
         const std::uint8_t owner = tile.owner;
         if (IsMarkedAndFree(flags) && owner != kNoOwner) {
-            const std::uint32_t area = CGameData_AllocArea(world, nullptr, owner);
+            const std::uint32_t area = CGameData_AllocArea(world, owner);
             flags &= static_cast<std::uint8_t>(~kFlagMark);
-            CGameData_FloodAssignMarkedTiles(world, nullptr, x, y, area, owner);
+            CGameData_FloodAssignMarkedTiles(world, x, y, area, owner);
         }
         const std::uint8_t terrain = tile.terrain;
         if ((flags & kFlagMark) != 0 && terrain >= 5 && terrain <= 7 && (flags & kFlagNearHarbourWater) == 0) {
-            const std::uint32_t id = CGameData_FindFreeId4096(world, nullptr);
+            const std::uint32_t id = CGameData_FindFreeId4096(world);
             world->ids4096_used[id] = 1;
             flags &= static_cast<std::uint8_t>(~kFlagMark);
-            CGameData_FloodMarkAreaTerrain5To7(world, nullptr, x, y, id);
+            CGameData_FloodMarkAreaTerrain5To7(world, x, y, id);
         }
     });
 
@@ -184,10 +184,10 @@ void CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
         if (!IsMarkedAndFree(flags) || !HasRoomAround(world, tile)) {
             return;
         }
-        const std::uint32_t id = CGameData_FindFreeId8192(world, nullptr);
+        const std::uint32_t id = CGameData_FindFreeId8192(world);
         world->wide_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        CGameData_FloodSetWord16RoomyTiles(world, nullptr, x, y, id);
+        CGameData_FloodSetWord16RoomyTiles(world, x, y, id);
     });
     MapSize(world);
 }

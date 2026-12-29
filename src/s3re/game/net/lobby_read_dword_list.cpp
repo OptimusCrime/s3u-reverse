@@ -36,20 +36,18 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self, void*);           // game/framework/framework_small.cpp
+std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -73,7 +71,7 @@ std::uint32_t GetSize(framework::CLMGeneric* message) {
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, VectorBase* result) {
     watcom::IntVector list;
     bool resultBegun = false;
     bool done = false;
@@ -104,10 +102,9 @@ VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*
         } else {
             if (resultBegun) {
                 watcom::VectorDestructor_5de2d0(
-                    result, nullptr);
+                    result);
             }
-            watcom::VectorDestructor_457a10(&list,
-                                            nullptr);
+            watcom::VectorDestructor_457a10(&list);
         }
     } S3RE_END;
     return result;

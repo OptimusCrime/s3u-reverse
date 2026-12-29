@@ -56,8 +56,8 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 
 }  // namespace
 
-s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived);
-String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void* edx, String* result);
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const String* msg, std::uint32_t mostDerived);
+String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, String* result);
 
 // The constructors under their second names, with the most-derived flag
 //.
@@ -71,18 +71,18 @@ S3RE_FUNCTION(0x00430560, CEventQueueOverflow_Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, const String* msg, std::uint32_t mostDerived) {
     return CEventQueueOverflow_ConstructPart(self, msg, mostDerived);
 }
 
 CEventQueueOverflow::CEventQueueOverflow(const String* text)
-    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCEventQueueOverflow)), CRunTimeError(text) {
+    : CRunTimeError(text) {
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error
 // report.
-String* CEventQueueOverflow_Describe(CEventQueueOverflow* self, void* /*edx*/, String* result) {
+String* CEventQueueOverflow_Describe(CEventQueueOverflow* self, String* result) {
     return self->CEventQueueOverflow::Describe(result);
 }
 
@@ -95,7 +95,7 @@ String* CEventQueueOverflow::Describe(String* result) {
     String whole;
     msvc6::String_ConcatString(&whole, &head, &message);
     framework::MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, nullptr, &whole, 0, kWholeString);
+    msvc6::String_AssignSubstr(result, &whole, 0, kWholeString);
     framework::EraseAndFree(&whole);
     framework::EraseAndFree(&head);
     return result;

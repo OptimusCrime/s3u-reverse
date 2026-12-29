@@ -44,8 +44,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint8_t GetMemberByte68(const DirkPlayer* self, void*);       // game/framework/folded_getters.cpp
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
+std::uint8_t GetMemberByte68(const DirkPlayer* self);       // game/framework/folded_getters.cpp
+void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -107,7 +107,7 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     entry->member5c = static_cast<std::uint8_t>(setup->Type());
     entry->member64 = static_cast<std::uint8_t>(setup->Race());
     entry->member68 = static_cast<std::uint8_t>(GetMemberByte68(
-        setup, nullptr));
+        setup));
     entry->colour =
         static_cast<std::uint8_t>((setup)->Colour());
     (setup)
@@ -118,7 +118,7 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 
 }  // namespace
 
-void CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
+void CNetSession_SendPlayerSetups(net::NetSession* self, std::uint32_t closed);
 
 S3RE_FUNCTION(0x004718b0, CNetSession_SendPlayerSetups);
 
@@ -126,13 +126,13 @@ S3RE_FUNCTION(0x004718b0, CNetSession_SendPlayerSetups);
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-void CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
+void CNetSession_SendPlayerSetups(net::NetSession* self, std::uint32_t closed) {
     static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     DirkPlayer* const setup = &frame.setup;
     setup->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
-        ReturnThis(&g_gameSettings.get(), nullptr)));
+        ReturnThis(&g_gameSettings.get())));
     S3RE_TRY {
         frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
         frame.packet.header[1] = 0;

@@ -34,16 +34,16 @@ void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 
 namespace s3re::game {
 
-void* GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
+void* GameSettings_GameGuid(GameSettings* self, std::uint32_t* out);
 const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other);
 void png_free(const void* a, void* b);
 
 S3RE_FUNCTION(0x00437400, GameSettings_GameGuid);
 
 // Purpose: Returns a copy of four values stored at +0xb0 of a settings-like
 // object (probably a rectangle), used by the network session and savegames.
-void* GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* out) {
+void* GameSettings_GameGuid(GameSettings* self, std::uint32_t* out) {
     // Called on g_gameSettings (0x7a7a18).
     const GameSettings* const settings = self;
     for (std::size_t k = 0; k < 4; ++k) {
@@ -65,7 +65,7 @@ S3RE_FUNCTION(0x00606ac0, Lobby_EqualField4);
 
 // Purpose: Whether two lobby objects have the same id (the dword at +4);
 // probably an operator== of the online protocol code.
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* /*edx*/, const s3re::game::framework::LobbyIdObject* other) {
+std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other) {
     const std::uint32_t mine = self->id;
     const bool same = mine == other->id;
     return (mine & 0xffffff00u) | (same ? 1u : 0u);

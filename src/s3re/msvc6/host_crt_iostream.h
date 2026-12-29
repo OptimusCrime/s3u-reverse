@@ -173,7 +173,7 @@ struct Ostream;
 // ios: the virtual base of every stream.
 struct Ios {
     S3RE_GAME_HEAP_OPERATORS
-    explicit Ios(FromMostDerived);             // 0x61cb24
+    Ios();             // 0x61cb24
     virtual ~Ios() noexcept(false);            // 0x61cb9e; slot 0: 0x61cb82
 
     Streambuf* bp;                             // 0x04
@@ -388,16 +388,16 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kIsspace = S3RE_CODE(0x0061f84c, Crt_is
 inline S3RE_CODE_CONSTANT std::uintptr_t kFflush = S3RE_CODE(0x00622ac7, HostCrt_Fflush);  // platform (stdio): only with ios::stdio set
 }  // namespace addr
 
-Istream* Host_Istream_Read(Istream* self, void* edx, char* out, std::int32_t count);
-Ostream* Host_Ostream_Write(Ostream* self, void* edx, const char* data, std::int32_t count);
+Istream* Host_Istream_Read(Istream* self, char* out, std::int32_t count);
+Ostream* Host_Ostream_Write(Ostream* self, const char* data, std::int32_t count);
 
 // Read and write a block of memory of any type (istream::read 0x61d500,
 // ostream::write 0x61d34a, which count it in characters).
 inline Istream* ReadBlock(Istream* stream, void* out, std::int32_t count) {
-    return Host_Istream_Read(stream, nullptr, static_cast<char*>(out), count);
+    return Host_Istream_Read(stream, static_cast<char*>(out), count);
 }
 inline Ostream* WriteBlock(Ostream* stream, const void* data, std::int32_t count) {
-    return Host_Ostream_Write(stream, nullptr, static_cast<const char*>(data), count);
+    return Host_Ostream_Write(stream, static_cast<const char*>(data), count);
 }
 
 }  // namespace s3re::msvc6::old_ios

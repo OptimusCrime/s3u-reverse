@@ -62,7 +62,7 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 // graphics/directx_surface.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 
 namespace {
@@ -105,9 +105,9 @@ std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std:
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, framework::CSurface* surface, const PixelRect* a,
                                     const PixelRect* b);
-std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, framework::CSurface* surface, const PixelRect* a,
                                    const PixelRect* b);
 
 S3RE_FUNCTION(0x00484260, CMapSelectDialog_Draw);
@@ -115,7 +115,7 @@ S3RE_FUNCTION(0x0047a0c0, CBriefingDialog_Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.
-std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, framework::CSurface* surface, const PixelRect* a,
                                     const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
     PixelRect rect = ScaledRect(kMapSelectRect);
@@ -144,7 +144,7 @@ std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, voi
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
 // of the mission's map (black when the map has none).
-std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, framework::CSurface* surface, const PixelRect* a,
                                    const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
     PixelRect rect = ScaledRect(kBriefingRect);

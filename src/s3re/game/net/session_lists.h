@@ -15,16 +15,16 @@
 
 namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
-std::uint32_t NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t NetDialogsVector_FixIndex(VectorBase* self, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // net/menu_shared_data.cpp, net/net_small.cpp
-std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self,
                                                                 std::int32_t index);
-void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);
-std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);
+void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
+std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, std::uint32_t n);
 
 // The element block of a vector of objects.
 template <typename T>
@@ -36,12 +36,12 @@ inline framework::CConnectionShortcut& ShortcutAt(watcom::WCValOrderedVector<fra
                                                   std::uint32_t index) {
     const std::uint32_t at =
         WCValOrderedVector_CConnectionShortcut_IndexCheck(
-            list.Plain(), nullptr, static_cast<std::int32_t>(index));
+            list.Plain(), static_cast<std::int32_t>(index));
     return list[at];
 }
 
 inline framework::CRunningSession& SessionAt(watcom::VectorBase& list, std::uint32_t index) {
-    const std::uint32_t at = watcom::NetDialogsVector_FixIndex(&list, nullptr, index);
+    const std::uint32_t at = watcom::NetDialogsVector_FixIndex(&list, index);
     return Elements<framework::CRunningSession>(list)[at];
 }
 
@@ -52,8 +52,8 @@ inline framework::CPlayer* PlayerAt(watcom::WCPtrSortedVector<framework::CPlayer
 // The session list's operator=.
 inline void AssignSessions(watcom::VectorBase* to, const watcom::VectorBase* from) {
     if (to != from) {
-        RunningSessionVector_Resize(to, nullptr, 0);
-        RunningSessionVector_Assign(to, nullptr, from);
+        RunningSessionVector_Resize(to, 0);
+        RunningSessionVector_Assign(to, from);
     }
 }
 

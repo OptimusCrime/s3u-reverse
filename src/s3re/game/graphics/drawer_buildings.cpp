@@ -53,14 +53,14 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -249,12 +249,12 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
         const std::uint16_t* const palette = d.Palette();
-        const std::uint32_t k = Render_Entry204(d.self, nullptr, owner);
+        const std::uint32_t k = Render_Entry204(d.self, owner);
         const gfx::GfxDword colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const gfx::GfxDword colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer =
             d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = Render_Entry204(d.self, nullptr, owner);
+        const std::uint32_t k2 = Render_Entry204(d.self, owner);
         const gfx::GfxDword sprite =
             Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), static_cast<std::uint32_t>(entry[2]));
         d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
@@ -414,14 +414,14 @@ void QueueFinished(const Drawing& d) {
 
 }  // namespace
 
-void CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
+void CDrawer_QueueBuilding(CDrawer* self, const DrawDataView* data, std::uint32_t column,
                            std::uint32_t row, std::uint32_t x, std::uint32_t y);
 S3RE_FUNCTION(0x004a9960, CDrawer_QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under
 // construction, with its workers, smoke and stock) and its hit areas for
 // drawing in the frame.
-void CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
+void CDrawer_QueueBuilding(CDrawer* self, const DrawDataView* data, std::uint32_t column,
                            std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};

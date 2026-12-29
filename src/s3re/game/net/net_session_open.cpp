@@ -70,7 +70,7 @@ const char* TextOf(const msvc6::String* text) {
 
 }  // namespace
 
-std::uint32_t CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
+std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework::CRunningSession* session,
                                    const msvc6::String* name, const msvc6::String* password,
                                    std::uint32_t isPrivate);
 
@@ -78,7 +78,7 @@ S3RE_FUNCTION(0x0046ff80, CNetSession_OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t CNetSession_OpenGame(net::NetSession* self, void*, s3re::game::framework::CRunningSession* session,
+std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework::CRunningSession* session,
                                    const msvc6::String* name, const msvc6::String* password,
                                    std::uint32_t isPrivate) {
     DpCaps caps{};

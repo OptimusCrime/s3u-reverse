@@ -80,8 +80,7 @@ void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
 
 CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CScreenElement(
-          (S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreateGroupDialog_group),
-           S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreateGroupDialog))),
+          ),
       CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
       graphics(graphicsData),
@@ -130,13 +129,11 @@ S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::C
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
-s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*,
+s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog* dialog,
                                                              gfx::CGraphicsData* graphics,
                                                              s3re::game::menus::CDrawThread* owner,
                                                              std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreateGroupDialog_ConstructPart(dialog, graphics, owner, mostDerived);
-    });
+    return CCreateGroupDialog_ConstructPart(dialog, graphics, owner, mostDerived);
 }
 
 S3RE_FUNCTION(0x0043d9a0, CCreateGroupDialog_Construct);

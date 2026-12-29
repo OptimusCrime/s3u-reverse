@@ -49,13 +49,13 @@ constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmen
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
+std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElement* sender);
 
 S3RE_FUNCTION(0x00445700, CLobbyDialog_OnPrivateChatSend);
 
 // Purpose: Sends the line typed into one of the three private chat windows
 // to that chat's partner and empties the line.
-std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     int slot = 0;
@@ -76,7 +76,7 @@ std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, ui::CScr
     BuildEmpty(&empty, EmptyStart::kTidy);
     edit.SetText(&empty);
     EraseAndTidy(&empty);
-    if (static_cast<std::uint32_t>(msvc6::String_CompareText(&text, nullptr, texts::kEmpty.c_str())) != 0) {
+    if (static_cast<std::uint32_t>(msvc6::String_CompareText(&text, texts::kEmpty.c_str())) != 0) {
         WithSharedLock(self->shared, [&] {
             msvc6::ObjectBytes<PrivateChat> chat;
             chat->ConstructWithId(partner);

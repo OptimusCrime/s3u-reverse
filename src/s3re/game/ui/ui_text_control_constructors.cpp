@@ -117,7 +117,7 @@
 
 // The functions called here.
 namespace s3re::game {
-void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);  // 0x5bf2b0
+void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, s3re::game::framework::CDirectDraw* owner);  // 0x5bf2b0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CSurface;
@@ -148,7 +148,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // net/lobby_memory_block.cpp
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
-void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self);
 // ui/ui_control_constructors.cpp
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
@@ -173,12 +173,12 @@ Place ScrollBarPlace(const PixelRect& rect) {
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
 // the folded getter 0x601270 the original calls).
-framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self, void*) {
+framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self) {
     return self->owner;
 }
 
 framework::CDirectDraw* DialogDirectDraw() {
-    return CSimpleSurface_GetOwner(Dialog_Surface(), nullptr);
+    return CSimpleSurface_GetOwner(Dialog_Surface());
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
@@ -231,7 +231,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
         Win32_ThrowOutOfMemory(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
     }
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
-    DirectX_CSimpleSurface_SetDirectDraw(surface, nullptr, directDraw);
+    DirectX_CSimpleSurface_SetDirectDraw(surface, directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
                     static_cast<std::uint32_t>(Minus(place->bottom, place->top)));
     framework::COffscreenSurface* const added = surface;
@@ -247,7 +247,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
-s3re::game::ui::CStaticSurface* CStaticSurface_Construct(ui::CStaticSurface* control, void*, const PixelRect* rect) {
+s3re::game::ui::CStaticSurface* CStaticSurface_Construct(ui::CStaticSurface* control, const PixelRect* rect) {
     return ::new (control) ui::CStaticSurface(rect);
 }
 
@@ -260,13 +260,13 @@ ui::CStaticSurface::~CStaticSurface() noexcept(false) {
 
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
-void CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
+void CStaticSurface_Destroy(ui::CStaticSurface* control) {
     control->CStaticSurface::~CStaticSurface();
 }
 
 // The cursor stands behind the start text; no length limit.
 ui::CEditControl::CEditControl(PixelRect place, const String* startText)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCEditControl), &place), CControl(place) {
+    : CScreenElement(&place), CControl(place) {
     change_functor = nullptr;
     reject_functor = nullptr;
     unk40 = kNone;
@@ -287,7 +287,7 @@ S3RE_CONSTRUCT_PART(ui::CEditControl, CEditControl_ConstructPart, PixelRect plac
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
-s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, void*, PixelRect rect, String text,
+s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, PixelRect rect, String text,
                                                  std::uint32_t mostDerived) {
     framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, rect, &text, mostDerived); },
                             [&] { text.Destroy(); });  // state 0
@@ -303,9 +303,7 @@ s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, 
 }
 
 ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCTextView_group),
-                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextView))),
-      CGroupControl(*place),
+    : CGroupControl(*place),
       scroll_listener(nullptr),
       background_colour(0),
       scroll_bar(ScrollBarPlace(*place), 0),
@@ -337,18 +335,14 @@ S3RE_CONSTRUCT_PART(ui::CTextView, CTextView_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
-s3re::game::ui::CTextView* CTextView_Construct(ui::CTextView* control, void*, const PixelRect* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* CTextView_Construct(ui::CTextView* control, const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return WithAllocatorByte(control, mostDerived,
-                                 [&] { CTextView_ConstructPart(control, rect, flags, mostDerived); });
-    });
+    return WithAllocatorByte(control, mostDerived,
+                             [&] { CTextView_ConstructPart(control, rect, flags, mostDerived); });
 }
 
 ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCListBox_group),
-                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCListBox))),
-      CGroupControl(place),
+    : CGroupControl(place),
       listener(nullptr),
       scroll_listener(nullptr),
       background_colour(0),
@@ -393,17 +387,13 @@ S3RE_CONSTRUCT_PART(ui::CListBox, CListBox_ConstructPart, PixelRect place, std::
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
-s3re::game::ui::CListBox* CListBox_Construct(ui::CListBox* control, void*, PixelRect rect, std::uint32_t flags,
+s3re::game::ui::CListBox* CListBox_Construct(ui::CListBox* control, PixelRect rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CListBox_ConstructPart(control, rect, flags, mostDerived);
-    });
+    return CListBox_ConstructPart(control, rect, flags, mostDerived);
 }
 
 CDropdown::CDropdown(const PixelRect* place)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCDropdown_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCDropdown))),
-      CGroupControl(*place),
+    : CGroupControl(*place),
       listener(nullptr),
       edit(PixelRect{place->left, place->top, Minus(place->right, kFieldArrowGap), place->bottom}, &kNoCaption),
       arrow(ScrollBarPlace(*place), 0, kArrowImage, 0, 1, kNoFrame),
@@ -429,11 +419,9 @@ S3RE_CONSTRUCT_PART(CDropdown, CDropdown_ConstructPart, const PixelRect* place, 
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
-s3re::game::CDropdown* CDropdown_Construct(CDropdown* control, void*, const PixelRect* rect,
+s3re::game::CDropdown* CDropdown_Construct(CDropdown* control, const PixelRect* rect,
                                               std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDropdown_ConstructPart(control, rect, mostDerived);
-    });
+    return CDropdown_ConstructPart(control, rect, mostDerived);
 }
 
 S3RE_FUNCTION(0x0041dd60, CStaticSurface_Construct);

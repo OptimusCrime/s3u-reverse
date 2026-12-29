@@ -10,30 +10,30 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-void Win32_CEvent_Create(s3re::game::framework::CEvent* self, void* edx, s3re::SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
-void Win32_CEvent_Pulse(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t Win32_CEvent_Reset(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t Win32_CEvent_Set(s3re::game::framework::CEvent* self, void* edx);
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);
+void Win32_CEvent_Create(s3re::game::framework::CEvent* self, s3re::SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
+void Win32_CEvent_Pulse(s3re::game::framework::CEvent* self);
+std::uint32_t Win32_CEvent_Reset(s3re::game::framework::CEvent* self);
+std::uint32_t Win32_CEvent_Set(s3re::game::framework::CEvent* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CEvent* CEvent::Construct() {
-    return s3re::game::Win32_CEvent_Construct(this, nullptr);
+    return s3re::game::Win32_CEvent_Construct(this);
 }
 __forceinline void CEvent::Create(s3re::SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name) {
-    return s3re::game::Win32_CEvent_Create(this, nullptr, security, manualReset, initialState, name);
+    return s3re::game::Win32_CEvent_Create(this, security, manualReset, initialState, name);
 }
 __forceinline void CEvent::Pulse() {
-    return s3re::game::Win32_CEvent_Pulse(this, nullptr);
+    return s3re::game::Win32_CEvent_Pulse(this);
 }
 __forceinline std::uint32_t CEvent::Reset() {
-    return s3re::game::Win32_CEvent_Reset(this, nullptr);
+    return s3re::game::Win32_CEvent_Reset(this);
 }
 __forceinline std::uint32_t CEvent::Set() {
-    return s3re::game::Win32_CEvent_Set(this, nullptr);
+    return s3re::game::Win32_CEvent_Set(this);
 }
 
 }  // namespace s3re::game::framework

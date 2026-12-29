@@ -114,7 +114,7 @@ void Menus_PlayBriefingAudio(const String* file) {
 
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
-void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/, void* /*edx*/) {
+void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
     constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original (header)
     String stop;
     Empty(&stop, kAllocator);

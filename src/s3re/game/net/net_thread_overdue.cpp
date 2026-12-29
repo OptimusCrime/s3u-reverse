@@ -42,18 +42,18 @@ namespace {
 constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
 
 }  // namespace
 
-std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self, void* edx);
+std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self);
 
 S3RE_FUNCTION(0x0046bd40, CNetThread_CheckPlayersOverdue);
 
 // Purpose: Probably decides whether some player has not been heard from
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
-std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self, void*) {
+std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self) {
     watcom::WCValSortedVector<int> ids;
     bool overdue = false;
     const std::uint32_t now = self->now;

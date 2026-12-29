@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CSoundEffectBuffer* DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffect* effect);
-s3re::game::framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
-std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
+s3re::game::framework::CSoundEffectBuffer* DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, s3re::game::framework::CSoundEffect* effect);
+s3re::game::framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, s3re::game::framework::CSoundEffectBuffer* dest);
+std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CSoundEffectBuffer* CSoundEffectBuffer::Construct(s3re::game::framework::CSoundEffect* effect) {
-    return s3re::game::DirectX_CSoundEffectBuffer_Construct(this, nullptr, effect);
+    return s3re::game::DirectX_CSoundEffectBuffer_Construct(this, effect);
 }
 __forceinline s3re::game::framework::CSoundEffect* CSoundEffectBuffer::DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest) {
-    return s3re::game::DirectX_CSoundEffectBuffer_DuplicateInto(this, nullptr, dest);
+    return s3re::game::DirectX_CSoundEffectBuffer_DuplicateInto(this, dest);
 }
 __forceinline std::uint32_t CSoundEffectBuffer::Restore() {
-    return s3re::game::DirectX_CSoundEffectBuffer_Restore(this, nullptr);
+    return s3re::game::DirectX_CSoundEffectBuffer_Restore(this);
 }
 
 }  // namespace s3re::game::framework

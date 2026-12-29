@@ -58,11 +58,11 @@ char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 
 namespace s3re::thirdparty {
 
-const char* Win32_GetFilePart(const char* path, void* edx);
-const char* Win32_GetExceptionDescription(std::uint32_t code, void* edx);
+const char* Win32_GetFilePart(const char* path);
+const char* Win32_GetExceptionDescription(std::uint32_t code);
 
 void Win32_hprintf(void* file, const char* format, ...);
-void Win32_PrintTime(char* output, void* edx, FILETIME time);
+void Win32_PrintTime(char* output, FILETIME time);
 void Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
 void Win32_RecordModuleList(void* file);
 void Win32_RecordSystemInformation(void* file);
@@ -130,7 +130,7 @@ const char* CrashModuleName(const ProcessorState* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
     if (DescribeMemory(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
         FileOfLibrary(info.AllocationBase, path, kPathSize) > 0) {
-        return Win32_GetFilePart(path, nullptr);
+        return Win32_GetFilePart(path);
     }
     return t::kCrashUnknown.c_str();
 }
@@ -233,7 +233,7 @@ void ShowModule(void* file, const std::uint8_t* module) {
         FILETIME lastWrite;
         if (g_importGetFileTime.get()(image, nullptr, nullptr, &lastWrite) != 0) {
             g_importWsprintfA.get()(timeText, t::kCrashFileDate.c_str());
-            Win32_PrintTime(timeText + g_importLstrlenA.get()(timeText), nullptr, lastWrite);
+            Win32_PrintTime(timeText + g_importLstrlenA.get()(timeText), lastWrite);
         }
         CloseObject(image);
     }
@@ -258,7 +258,7 @@ void Win32_hprintf(void* file, const char* format, ...) {
 
 // Purpose: A file time as local "month/day/year hh:mm:ss" for the crash
 // report (an empty text when it can't be converted).
-void Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
+void Win32_PrintTime(char* output, FILETIME time) {
     std::uint16_t date;
     std::uint16_t timeOfDay;
     if (g_importFileTimeToLocalFileTime.get()(&time, &time) == 0 ||
@@ -309,7 +309,7 @@ void Win32_RecordSystemInformation(void* file) {
     FILETIME now;
     g_importGetSystemTimeAsFileTime.get()(&now);
     char timeText[kTimeTextSize];
-    Win32_PrintTime(timeText, nullptr, now);
+    Win32_PrintTime(timeText, now);
     Win32_hprintf(file, t::kCrashOccurredAt.c_str(), timeText);
     char moduleName[kPathSize];
     if (FileOfLibrary(nullptr, moduleName, kPathSize) == 0) {
@@ -347,7 +347,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
         modulePath[0] = 0;
     }
     // The program's name without its extension; the report goes next to it.
-    char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath, nullptr));
+    char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath));
     g_importLstrcpyA.get()(fileName, filePart);
     char* const period = msvc6::Crt_strrchr(fileName, kPeriod);
     if (period != nullptr) {
@@ -368,7 +368,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
     char crashModulePath[kPathSize];
     const char* const crashModule = CrashModuleName(context, crashModulePath);
     Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
-                  Win32_GetExceptionDescription(exception->code, nullptr), crashModule, context->cs,
+                  Win32_GetExceptionDescription(exception->code), crashModule, context->cs,
                   CodeAddress(context));
     Win32_hprintf(file, t::kCrashHandlerCalledIn.c_str(), message);
     Win32_RecordSystemInformation(file);

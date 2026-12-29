@@ -46,7 +46,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -55,7 +55,7 @@ struct String;
 namespace s3re::game {
 // Our replacements called here.
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -107,8 +107,8 @@ void SetTitle(CLobbyDialog* self) {
     // The argument by value: a copy (title, 0, -1), destroyed by the callee.
     String argument;
     const std::uint8_t allocator = 0;
-    msvc6::String_FromSubstr(&argument, nullptr, &title, 0, kAllChars, &allocator);
-    CStaticText_SetText(&self->title, nullptr, argument);
+    msvc6::String_FromSubstr(&argument, &title, 0, kAllChars, &allocator);
+    CStaticText_SetText(&self->title, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
     EraseAndTidy(&label);
@@ -116,7 +116,7 @@ void SetTitle(CLobbyDialog* self) {
 
 // A copy of a chat message's text: the same code as CPlayer::GetName (both
 // strings are at +0x0c), folded by the linker.
-String* ChatMessage_GetText(const ChatMessage* self, void*, String* result) {
+String* ChatMessage_GetText(const ChatMessage* self, String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
@@ -135,7 +135,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         {
             String extra;
-            list.SetCellText(i, 1, LobbyPlayer_GetText1c(PlayerAt(self, i), nullptr, &extra));
+            list.SetCellText(i, 1, LobbyPlayer_GetText1c(PlayerAt(self, i), &extra));
             EraseAndTidy(&extra);
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
@@ -144,8 +144,8 @@ void FillPlayers(CLobbyDialog* self) {
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const String* const got = LobbyPlayer_GetText1c(PlayerAt(self, i), nullptr, &extra);
-            const bool bb = msvc6::String_CompareText(got, nullptr, texts::kBb.c_str()) == 0;
+            const String* const got = LobbyPlayer_GetText1c(PlayerAt(self, i), &extra);
+            const bool bb = msvc6::String_CompareText(got, texts::kBb.c_str()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);
@@ -183,7 +183,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     ui::CTextView* const view = &self->chat_view;
     if (message()->GetMember8() == 0) {
         String text;
-        const String* const got = ChatMessage_GetText(message(), nullptr, &text);
+        const String* const got = ChatMessage_GetText(message(), &text);
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), got);
         view->AppendLine(&line, 1);
@@ -197,7 +197,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     }
     const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const String* const got = ChatMessage_GetText(message(), nullptr, &text);
+    const String* const got = ChatMessage_GetText(message(), &text);
     String who;
     const String* const name = PlayerAt(self, line)->GetName(&who);
     String prefix;
@@ -213,14 +213,14 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
 
 }  // namespace
 
-void CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
+void CLobbyDialog_Refresh(CLobbyDialog* self, ChatMessageVector* messages);
 
 S3RE_FUNCTION(0x00449b40, CLobbyDialog_Refresh);
 
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the
 // games list, the private chat slots, and appends the new chat messages.
-void CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
+void CLobbyDialog_Refresh(CLobbyDialog* self, ChatMessageVector* messages) {
     const Dword selected = self->selected;
     const Dword firstShown = self->first_shown;
     const Dword shownOffset = self->shown_offset;

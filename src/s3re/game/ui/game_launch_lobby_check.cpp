@@ -64,7 +64,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
@@ -83,7 +83,7 @@ constexpr std::uint32_t kNetPlayerLost = 6;
 constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
 lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).
@@ -153,24 +153,24 @@ void BuildString(String* target, String* text, String* copy, const char* chars, 
         return;
     }
     text->allocator = *allocator;
-    msvc6::String_Tidy(text, nullptr, 0);
-    msvc6::String_AssignChars(text, nullptr, chars, msvc6::detail::Length(chars));
+    msvc6::String_Tidy(text, 0);
+    msvc6::String_AssignChars(text, chars, msvc6::detail::Length(chars));
     state = copyState;
-    msvc6::String_FromSubstr(copy, nullptr, text, 0, kAll, allocator);
+    msvc6::String_FromSubstr(copy, text, 0, kAll, allocator);
     state = copyState + 1;
-    msvc6::String_AssignSubstr(target, nullptr, copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(copy, nullptr, 1);
-    msvc6::String_Tidy(text, nullptr, 1);
+    msvc6::String_AssignSubstr(target, copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(copy, 1);
+    msvc6::String_Tidy(text, 1);
 }
 
 void EmptyString(String* target, const std::uint8_t* allocator) {
     target->allocator = *allocator;
-    msvc6::String_Tidy(target, nullptr, 0);
+    msvc6::String_Tidy(target, 0);
 }
 
 }  // namespace
 
-void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
+void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self);
 
 S3RE_FUNCTION(0x00490f30, CGameLaunchDialog_CheckLobbyConnection);
 
@@ -178,12 +178,12 @@ S3RE_FUNCTION(0x00490f30, CGameLaunchDialog_CheckLobbyConnection);
 // that the lobby server connection was lost: tells the player, leaves the
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
-void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
+void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self) {
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     S3RE_TRY {
-        LobbyClient_CStatusMessage_ConstructEmpty(&frame.status, nullptr);
+        LobbyClient_CStatusMessage_ConstructEmpty(&frame.status);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {
@@ -206,9 +206,9 @@ void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
         state = 4;
         self->draw_thread->ShowMessageBox(&frame.message, 1);
         state = 5;
-        msvc6::String_Erase(&frame.message, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(&frame.message, 0, msvc6::detail::Npos());
         state = 0;
-        msvc6::String_Tidy(&frame.message, nullptr, 1);
+        msvc6::String_Tidy(&frame.message, 1);
         // 0x4910ad: leave the lobby.
         frame.lock2.Lock(self->shared->GetLock());
         state = 6;
@@ -223,12 +223,12 @@ void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
         state = 14;
         g_config.get().SetLobbyLogin(0, &frame.password, &frame.name, 0);
         state = 15;
-        msvc6::String_Erase(&frame.password, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.password, nullptr, 1);
+        msvc6::String_Erase(&frame.password, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&frame.password, 1);
         state = 16;
-        msvc6::String_Erase(&frame.name, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(&frame.name, 0, msvc6::detail::Npos());
         state = 6;
-        msvc6::String_Tidy(&frame.name, nullptr, 1);
+        msvc6::String_Tidy(&frame.name, 1);
         self->Element()->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();

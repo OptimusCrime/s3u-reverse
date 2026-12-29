@@ -29,7 +29,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
+msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -56,7 +56,7 @@ bool DiffersFrom(const String* s, const char* text) {
 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
-std::uint32_t CMainMenu_OnCredits(CMainMenu* self, void*, std::uintptr_t) {
+std::uint32_t CMainMenu_OnCredits(CMainMenu* self, std::uintptr_t) {
     String answer;
     self->draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());

@@ -70,7 +70,7 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // Purpose: Reacts to the lobby dialog's game option check boxes (and the
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
-void CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* element) {
+void CLobbyDialog_OnOptionBox(CLobbyDialog* self, s3re::game::ui::CScreenElement* element) {
     auto* const button = msvc6::DynamicCast<CButton>(element, ob::kSourceType, ob::kButtonType);
     const auto checked = button->IsChecked();
     bool done = false;

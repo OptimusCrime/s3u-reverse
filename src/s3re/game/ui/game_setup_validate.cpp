@@ -65,7 +65,7 @@
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
+std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
                                std::uint32_t kind);
 }  // namespace s3re::game::ui
 
@@ -79,7 +79,7 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-String* String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* String_FromChars(String* self, const char* s, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -89,7 +89,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
 
 namespace {
@@ -157,8 +157,8 @@ bool HasNoGameName(CGameSetupDialog* self) {
 }
 
 void EraseAndTidy(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Erase(s, 0, g_stringNpos.get());
+    msvc6::String_Tidy(s, 1);
 }
 
 // path = folder + "\" + file into `path` (its first part in `head`).
@@ -200,7 +200,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
             const std::uint32_t checksum =
                 self->map_file->GetChecksum();
             std::uint32_t unusedThis = 0;
-            rejected = (game::ui::CheckMapChecksum(&unusedThis, nullptr, path, checksum, kKnownMapKind) &
+            rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) &
                         0xff) == 0;
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
@@ -287,7 +287,7 @@ void ShowEconomicWar(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self, void* edx);
+std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self);
 
 S3RE_FUNCTION(0x0048abd0, CGameSetupDialog_Validate);
 
@@ -295,7 +295,7 @@ S3RE_FUNCTION(0x0048abd0, CGameSetupDialog_Validate);
 // game (map available, a team setup, a game name, the player limit, the
 // ladder and Economic War rules) and explains each problem in a message
 // box; the OK button only goes on when it returns true.
-std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self, void*) {
+std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self) {
     bool ok = true;
     self->ReadControls();
     if (self->map_needs_s3 != 0 && self->random_amazons == 0) {

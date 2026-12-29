@@ -44,15 +44,15 @@ constexpr std::int32_t kLineInvalid = 821;
 
 void FromText(String* s, const char* text, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, nullptr, 0);
-    msvc6::String_AssignChars(s, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(s, 0);
+    msvc6::String_AssignChars(s, text, msvc6::detail::Length(text));
 }
 
 }  // namespace
 
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
-void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
+void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/,
                                               framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
@@ -60,36 +60,36 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, con
     std::uint8_t allocator = msvc6::AllocatorByteFrom(message);
     String file{};
     file.allocator = allocator;
-    msvc6::String_Tidy(&file, nullptr, 0);
+    msvc6::String_Tidy(&file, 0);
     {
         String fromText{};
         FromText(&fromText, texts::kProtocolFile.c_str(), allocator);
         String copy{};
         copy.allocator = allocator;
-        msvc6::String_Tidy(&copy, nullptr, 0);
-        msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu);
-        msvc6::String_AssignSubstr(&file, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
+        msvc6::String_Tidy(&copy, 0);
+        msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
+        msvc6::String_AssignSubstr(&file, &copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&copy, 1);
+        msvc6::String_Tidy(&fromText, 1);
     }
     String expression{};
     expression.allocator = allocator;
-    msvc6::String_Tidy(&expression, nullptr, 0);
+    msvc6::String_Tidy(&expression, 0);
     {
         String fromText{};
         FromText(&fromText, texts::kFalse.c_str(), allocator);
         String copy{};
         const String* made = copy.FromSubstr(&fromText, 0,
                                                                               0xFFFFFFFFu, &allocator);
-        msvc6::String_AssignSubstr(&expression, nullptr, made, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
+        msvc6::String_AssignSubstr(&expression, made, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&copy, 1);
+        msvc6::String_Tidy(&fromText, 1);
     }
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, kLineInvalid);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression, nullptr);
-        msvc6::String_Destroy(&file, nullptr);
+        msvc6::String_Destroy(&expression);
+        msvc6::String_Destroy(&file);
     } S3RE_END;
 }
 

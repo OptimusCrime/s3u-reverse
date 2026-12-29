@@ -85,7 +85,7 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_Destroy(String* self, void*);
+void String_Destroy(String* self);
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -93,7 +93,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
 // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -103,7 +103,7 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
+std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -340,7 +340,7 @@ void FillListBox(CMapSelectDialog* self) {
     for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
         self->map_list.AddItem(watcom::StringVectorOf(&self->shown_names)->At(i), 0u);
     }
-    CListBox_ScrollTo(&self->map_list, nullptr, 0u);  // (folded with the text view's)
+    CListBox_ScrollTo(&self->map_list, 0u);  // (folded with the text view's)
 }
 
 void Body(CMapSelectDialog* self, Locals& l) {
@@ -371,13 +371,13 @@ void Body(CMapSelectDialog* self, Locals& l) {
 
 }  // namespace
 
-void CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
+void CMapSelectDialog_FillMapList(CMapSelectDialog* self);
 
 S3RE_FUNCTION(0x004821a0, CMapSelectDialog_FillMapList);
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
-void CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
+void CMapSelectDialog_FillMapList(CMapSelectDialog* self) {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
     int constructed = 0;  // the EH state + 1

@@ -10,38 +10,38 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CFTPThread* CFTPThread_ConstructFile(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
-s3re::game::menus::CFTPThread* CFTPThread_ConstructFiles(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void* edx);
-std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void* edx);
-s3re::msvc6::String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t CFTPThread_GetError(const s3re::game::menus::CFTPThread* self, void* edx);
-std::uint8_t Menu_FtpByte8C(s3re::game::menus::CFTPThread* self, void* edx);
+s3re::game::menus::CFTPThread* CFTPThread_ConstructFile(s3re::game::menus::CFTPThread* self, const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
+s3re::game::menus::CFTPThread* CFTPThread_ConstructFiles(s3re::game::menus::CFTPThread* self, const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
+void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self);
+std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self);
+s3re::msvc6::String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, s3re::msvc6::String* result);
+std::uint32_t CFTPThread_GetError(const s3re::game::menus::CFTPThread* self);
+std::uint8_t Menu_FtpByte8C(s3re::game::menus::CFTPThread* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::menus {
 
 __forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived) {
-    return s3re::game::CFTPThread_ConstructFile(this, nullptr, url, value, owner, mostDerived);
+    return s3re::game::CFTPThread_ConstructFile(this, url, value, owner, mostDerived);
 }
 __forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
-    return s3re::game::CFTPThread_ConstructFiles(this, nullptr, url, files, sizes, owner, mostDerived);
+    return s3re::game::CFTPThread_ConstructFiles(this, url, files, sizes, owner, mostDerived);
 }
 __forceinline void CFTPThread::CloseConnection() {
-    return s3re::game::Menu_FtpCloseHandle(this, nullptr);
+    return s3re::game::Menu_FtpCloseHandle(this);
 }
 __forceinline std::uint32_t CFTPThread::Position() {
-    return s3re::game::Menu_FtpPosition(this, nullptr);
+    return s3re::game::Menu_FtpPosition(this);
 }
 __forceinline s3re::msvc6::String* CFTPThread::ResponseText(s3re::msvc6::String* result) {
-    return s3re::game::Menu_FtpResponseText(this, nullptr, result);
+    return s3re::game::Menu_FtpResponseText(this, result);
 }
 __forceinline std::uint32_t CFTPThread::GetError() const {
-    return s3re::game::CFTPThread_GetError(this, nullptr);
+    return s3re::game::CFTPThread_GetError(this);
 }
 __forceinline std::uint8_t CFTPThread::IsDone() const {
-    return s3re::game::Menu_FtpByte8C(const_cast<CFTPThread*>(this), nullptr);
+    return s3re::game::Menu_FtpByte8C(const_cast<CFTPThread*>(this));
 }
 
 }  // namespace s3re::game::menus

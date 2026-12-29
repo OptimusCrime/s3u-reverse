@@ -42,15 +42,15 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
                                  std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                  std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::uint32_t TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
+std::uint32_t TeamVector_InsertAt(TeamVector* self, std::int32_t index, const CTeam* value);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
+void CTeam_Destroy(CTeam* self);
 
 namespace {
 
@@ -71,14 +71,14 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     TeamVector* teams = Teams(self);
     while (party >= teams->length) {
         alignas(void*) CTeam team;
-        CTeam_ConstructId(&team, nullptr,
+        CTeam_ConstructId(&team,
                           static_cast<std::int32_t>(teams->length));
         std::int32_t index = 0;
         if (teams->length > 0) {
             teams->Find(&team, watcom::FindMode::AfterLast, &index);
         }
-        TeamVector_InsertAt(teams, nullptr, index, &team);
-        CTeam_Destroy(&team, nullptr);
+        TeamVector_InsertAt(teams, index, &team);
+        CTeam_Destroy(&team);
     }
     InlinedVectorAtResize<false>(teams, static_cast<std::int32_t>(party),
                                  &TeamVector_ResizeClampLength)
@@ -90,19 +90,19 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 // Purpose: Applies one player slot's settings received from the network
 // host to the game settings (team, type, race, colour, the net player),
 // probably while the multiplayer game setup is being negotiated.
-std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
+std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                          std::uint32_t isLocal) {
     const std::uint32_t slot = info.slot;
     const auto index = static_cast<std::int32_t>(slot);
     PlayerSetupVector* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
-        static_cast<std::uint32_t>(PlayerVector_Index(setups, nullptr, static_cast<std::int32_t>(slot))));
+        static_cast<std::uint32_t>(PlayerVector_Index(setups, static_cast<std::int32_t>(slot))));
     DirkPlayer* const setup = setups->Elements() + checked;
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
     DirkPlayer* const forSet = InlinedVectorAtResize<false>(setups, index, &PlayerVector_ResizeClampLength);
-    DirkPlayer_SetHook(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
+    DirkPlayer_SetHook(forSet, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
     auto* forAttach = InlinedVectorAtResize<false>(setups, index, &PlayerVector_ResizeClampLength);
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
     const DirkPlayer* const forLog = InlinedVectorAtResize<true>(setups, index, &PlayerVector_Resize);

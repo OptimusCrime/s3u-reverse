@@ -61,28 +61,27 @@
 // Our replacements called here.
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
+net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-std::uint32_t VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_net_thread.cpp
-::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t VectorDestructor_4721c0(::s3re::watcom::VectorBase* self);  // watcom/vectors_net_thread.cpp
+::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);       // watcom/list_iterators.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self,
                                                                        std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::tooling {
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
                                       const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
@@ -108,7 +107,7 @@ std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
         watcom::ErrorHook(iterator);
         return 0;
     }
-    return Net_IsvListFirst20(iterator, nullptr)->key;
+    return Net_IsvListFirst20(iterator)->key;
 }
 
 // The element `i` of a vector of steps through the checked operator[].
@@ -126,13 +125,13 @@ net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
 void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     VectorBase types;
     auto* const copy = static_cast<watcom::PointerVector<net::CExecuteType>*>(
-        watcom::SkipIterValue_472ef0(iterator, nullptr, &types));
+        watcom::SkipIterValue_472ef0(iterator, &types));
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
                 net::CExecuteType* const type = (*copy)[i];
                 if (type != nullptr) {
-                    msvc6::ScalarDeletingDestructor_46db20(type, nullptr, 1);
+                    msvc6::ScalarDeletingDestructor_46db20(type, 1);
                 }
             }
             copy->Resize(0);
@@ -140,14 +139,14 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
         },
         [&] {
             watcom::VectorDestructor_4721c0(
-                &types, nullptr);
+                &types);
         });
     watcom::DestroyVectorOf<net::ExecuteTypes>(&types);
 }
 
 }  // namespace
 
-std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
+std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, const ExecuteToMessage* message);
 
 S3RE_FUNCTION(0x0046d820, CNetThread_CorrectExecuteTo);
 
@@ -155,7 +154,7 @@ S3RE_FUNCTION(0x0046d820, CNetThread_CorrectExecuteTo);
 // (probably after a player joined late or the host changed): executes up to
 // it, forgets the pending packets and every planned execution after it,
 // and sends the queued requests again.
-std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
+std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(self->execute_types);
     watcom::SkipListIterBase& iterator = *walk.Plain();
@@ -175,7 +174,7 @@ std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const Exe
     self->acknowledge_vector.length = 0;
     // 0x46d903: the entries after the step.
     while (watcom::SkipListIter_Increment(
-               &iterator, nullptr) != 0) {
+               &iterator) != 0) {
         if (CurrentKey(&iterator) <= message->step) {
             continue;
         }
@@ -198,7 +197,7 @@ std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const Exe
         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
             const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
             tooling::OnNetRequestWithTooling(
-                self, nullptr,
+                self,
                 request->packet,
                 self->local_index);
         }

@@ -85,9 +85,7 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
                                        MenuSharedData* sharedData, const msvc6::String* nameText,
                                        const msvc6::String* passwordText, std::uint8_t newPlayer,
                                        std::uint8_t rememberLogin)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLogonStatusDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLogonStatusDialog))),
-      CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
@@ -132,12 +130,10 @@ S3RE_CONSTRUCT_PART(CLogonStatusDialog, CLogonStatusDialog_ConstructPart, gfx::C
 // lobby (a status text and Cancel) and starts the connection with the
 // player's name.
 s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(
-    CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
+    CLogonStatusDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
     const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonStatusDialog_ConstructPart(dialog, graphics, drawThread, sharedData, name, password,
-                                                static_cast<std::uint8_t>(newPlayer), static_cast<std::uint8_t>(remember), mostDerived);
-    });
+    return CLogonStatusDialog_ConstructPart(dialog, graphics, drawThread, sharedData, name, password,
+                                            static_cast<std::uint8_t>(newPlayer), static_cast<std::uint8_t>(remember), mostDerived);
 }
 
 S3RE_FUNCTION(0x0043a5a0, CLogonStatusDialog_Construct);

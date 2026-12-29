@@ -89,7 +89,7 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
-void CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer_QueueShadow(CDrawer* self, std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite) {
     auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -104,7 +104,7 @@ void CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x
 
 // Purpose: Queues a partly visible shadow (e.g. of a building under
 // construction).
-void CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer_QueueShadowPart(CDrawer* self, std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction) {
     auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -140,14 +140,14 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 
 // Purpose: Queues an object's image (a settler, building, tree, ...) for
 // drawing in its screen row.
-void CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer_QueueSprite(CDrawer* self, std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param) {
     QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Purpose: Queues a partly visible image (probably a building growing out of
 // its construction site).
-void CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer_QueueSpritePart(CDrawer* self, std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                  std::uint32_t fraction) {
     QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
@@ -155,7 +155,7 @@ void CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32
 
 // Purpose: Queues an image together with its player-colour layer (queued
 // before with QueueColourLayer), drawn right after it.
-void CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer_QueueSpriteWithColour(CDrawer* self, std::int32_t row, std::uint32_t x,
                                                        std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                        std::uint32_t colourLayer) {
     QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
@@ -163,7 +163,7 @@ void CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::
 
 // Purpose: Queues the player-colour layer of an image and returns its record,
 // which the image's queue entry then refers to.
-std::uint32_t CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+std::uint32_t CDrawer_QueueColourLayer(CDrawer* self, std::int32_t row, std::uint32_t x,
                                        std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
     auto& queue = self->colour_layers;
     // (Read before the row check, as in the original.)
@@ -202,7 +202,7 @@ std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint3
 
 // Purpose: Draws one bar of the statistics screen (probably a player's
 // value), `length` cells long.
-void CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void CDrawer_DrawStatisticsBar(CDrawer* self, std::uint32_t column, std::uint32_t row,
                                                    std::uint32_t length) {
     CDrawer* drawer = self;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
@@ -226,7 +226,7 @@ void CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::
 
 // Purpose: Draws one pixel row of a character of the debug text font, with a
 // shadow.
-void CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void CDrawer_DrawGlyphRow(CDrawer* self, std::uint32_t column, std::uint32_t row,
                                               std::uint32_t bits) {
     CDrawer* drawer = self;
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));

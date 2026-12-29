@@ -172,10 +172,10 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
-void CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_t settler,
+void CGameData_SetSettlerTarget(CGameData* world, std::uint32_t settler,
                                                     std::uint32_t x, std::uint32_t y) {
     Settler& record = world->settlers[settler];
-    if (CGameData_IsOnMap(world, nullptr, x, y)) {
+    if (CGameData_IsOnMap(world, x, y)) {
         record.target_x = static_cast<std::uint16_t>(x);
         record.target_y = static_cast<std::uint16_t>(y);
     } else {
@@ -193,7 +193,7 @@ void CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_t settler,
 
 // Purpose: Counts how many settlers of a list stand within some distance of a tile. Used when preparing
 // what to draw (probably for on-screen indicators).
-std::uint32_t CGameData_CountListSettlersNear(CGameData* world, void*, std::uint32_t first,
+std::uint32_t CGameData_CountListSettlersNear(CGameData* world, std::uint32_t first,
                                               std::uint32_t maxDistance, std::uint32_t x,
                                               std::uint32_t y, std::uint32_t value) {
     std::uint32_t count = 0;
@@ -209,13 +209,13 @@ std::uint32_t CGameData_CountListSettlersNear(CGameData* world, void*, std::uint
 
 // Purpose: Looks around a tile for a catapult of the same player. Its return value has an odd quirk in
 // the original (see the notes above), which we keep.
-std::uint32_t CGameData_FindNearbyOwnCatapult(CGameData* world, void*, std::uint32_t settler,
+std::uint32_t CGameData_FindNearbyOwnCatapult(CGameData* world, std::uint32_t settler,
                                                            std::uint32_t x, std::uint32_t y) {
     std::uint32_t last = x;  // the original's register, see above
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-        if (!CGameData_IsOnMap(world, nullptr, tx, ty)) {
+        if (!CGameData_IsOnMap(world, tx, ty)) {
             continue;
         }
         last = TileAt(world, tx, ty).settler;
@@ -233,7 +233,7 @@ S3RE_FUNCTION(0x0050cdb0, CGameData_FindNearbyOwnCatapult);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
-std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, void*, std::uint32_t settler, std::uint32_t x,
+std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, std::uint32_t settler, std::uint32_t x,
                                          std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
@@ -249,7 +249,7 @@ std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, void*, std::uint32_t 
         tile.settler = static_cast<std::uint16_t>(settler);
         Settler& record = world->settlers[settler];
         record.counter = 0;
-        record.direction = CGameData_RandomBelow6(world, nullptr);
+        record.direction = CGameData_RandomBelow6(world);
         record.x = static_cast<std::uint16_t>(tx);
         record.y = static_cast<std::uint16_t>(ty);
         return 1;
@@ -295,7 +295,7 @@ void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
 
 // Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
 // up one or two units for a building.
-void CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t pile,
+void CGameData_SendNearestSettlerToPile(CGameData* world, std::uint32_t pile,
                                                             std::uint32_t player, std::uint32_t building) {
     std::uint16_t& head = world->players[player].settler_lists[kIdleDonkeys];
     if (head == 0) {
@@ -313,7 +313,7 @@ void CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t p
     std::uint8_t& leaving = record.leaving;
     leaving = static_cast<std::uint8_t>(leaving + 1);
     Unlink(world, head, best);
-    CGameData_SetSettlerTarget(world, nullptr, best, record.x, record.y);
+    CGameData_SetSettlerTarget(world, best, record.x, record.y);
     Settler& donkey = world->settlers[best];
     donkey.job = Job::DonkeyWalkToPile;
     donkey.counter = 0;
@@ -329,7 +329,7 @@ void CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t p
 
 // Purpose: Sends the nearest idle trade ship of a player to a harbour (to the water two tiles in front of
 // its landing), if one is close enough.
-void CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32_t building) {
+void CGameData_SendNearestSettlerToBuilding(CGameData* world, std::uint32_t building) {
     const Building& record = world->buildings[building];
     // The opposite of the landing direction.
     const std::uint32_t direction = (record.dock_direction + kDirectionCount / 2) % kDirectionCount;
@@ -349,7 +349,7 @@ void CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32
         return;
     }
     Unlink(world, head, best);
-    CGameData_SetSettlerTarget(world, nullptr, best, x2, y2);
+    CGameData_SetSettlerTarget(world, best, x2, y2);
     Settler& ship = world->settlers[best];
     ship.job = Job::ShipWalkToHarbour;
     ship.ship_walk = 0;
@@ -388,9 +388,9 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
 
 // Purpose: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an
 // event. Probably used when a settler dies or changes job.
-void CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_RemoveSettlerFromLists(CGameData* world, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
-    CGameData_QueueEvent(world, nullptr, kEventSettlerRemoved, settler, Value(record.art), record.owner);
+    CGameData_QueueEvent(world, kEventSettlerRemoved, settler, Value(record.art), record.owner);
     const std::uint32_t player = record.owner;
     SettlerGroups& groups = GlobalSettlerGroups();
     for (std::uint32_t list = 0; list < kListCount; ++list) {
@@ -415,7 +415,7 @@ std::uint16_t& WorkerListHead(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Finds a worker for a building: the nearest free settler of the needed kind that can walk there
 // (same region of the map) and is close enough, takes it off the free list and sends it to the building.
-std::uint32_t CGameData_SendNearestWorkerToBuilding(CGameData* world, void*, std::uint32_t building,
+std::uint32_t CGameData_SendNearestWorkerToBuilding(CGameData* world, std::uint32_t building,
                                                     std::uint32_t list, std::uint32_t maxDistance) {
     const Building& record = world->buildings[building];
     const std::uint32_t bx = record.door_x;
@@ -441,8 +441,8 @@ std::uint32_t CGameData_SendNearestWorkerToBuilding(CGameData* world, void*, std
         return 0;
     }
     Unlink(world, head, chosen);
-    CGameData_RemoveSettlerFromLists(world, nullptr, chosen);
-    CGameData_SetSettlerTarget(world, nullptr, chosen, record.door_x, record.door_y);
+    CGameData_RemoveSettlerFromLists(world, chosen);
+    CGameData_SetSettlerTarget(world, chosen, record.door_x, record.door_y);
     Settler& worker = world->settlers[chosen];
     worker.job = Job::WalkToWork;
     worker.counter = 0;
@@ -463,7 +463,7 @@ constexpr std::uint32_t kScorePerUnit = 5;
 // Purpose: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and
 // the carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six
 // stock piles.
-void CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t area,
+void CGameData_FetchGoodsToTradeBuilding(CGameData* world, std::uint32_t area,
                                          std::uint32_t building, std::uint32_t goods) {
     const Building& record = world->buildings[building];
     std::uint32_t source = 0;
@@ -498,7 +498,7 @@ void CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t 
     if (carrier == 0) {
         return;
     }
-    CGameData_PileIncAmountLeaving(world, nullptr, source);
+    CGameData_PileIncAmountLeaving(world, source);
     Unlink(world, head, carrier);
     ++world->trades[record.trade].coming[goods];
     const std::uint32_t first = record.pile_ring;
@@ -527,7 +527,7 @@ void CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t 
         world->piles[target].good = Truncated<Good>(goods);
     }
     world->piles[target].leaving += kOneUnitComing;
-    CGameData_SetSettlerTarget(world, nullptr, carrier, from.x, from.y);
+    CGameData_SetSettlerTarget(world, carrier, from.x, from.y);
     Settler& s = world->settlers[carrier];
     s.job = Job::CarrierWalkToSourcePile;
     s.counter = 0;

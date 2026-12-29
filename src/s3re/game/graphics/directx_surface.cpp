@@ -72,8 +72,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
 
@@ -91,10 +91,10 @@ using framework::CSimpleSurface;
 
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
+std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
                                                     const PixelRect* srcRect, std::uint32_t flags);
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* edx, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
+std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const PixelRect* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
@@ -103,7 +103,7 @@ namespace {
 // while the exception unwinds (the originals' EH state 0), after the frames
 // inside the constructor.
 template <typename Exception>
-using ExceptionCtor = Exception* (*)(Exception* self, void* edx, std::int32_t hr, const char* where,
+using ExceptionCtor = Exception* (*)(Exception* self, std::int32_t hr, const char* where,
                                      std::uint32_t mostDerived);
 
 template <typename Exception>
@@ -111,7 +111,7 @@ Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, st
     Exception* exception = nullptr;
     bool constructed = false;
     S3RE_TRY {
-        exception = ctor(static_cast<Exception*>(block), nullptr, hr, where, 1);
+        exception = ctor(static_cast<Exception*>(block), hr, where, 1);
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
@@ -164,7 +164,7 @@ S3RE_FUNCTION(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);
 // Purpose: Checks the result of a DirectDraw call on a surface: a lost
 // surface is restored through its owner, other failures become the game's
 // DirectDraw exception.
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
         self->owner->RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
         return hr;
@@ -178,14 +178,14 @@ S3RE_FUNCTION(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
         hr = self->surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltName.c_str());
+            hr = DirectX_CSimpleSurface_CheckResult(self, hr, texts::kDDBltName.c_str());
         }
         if (hr == kWasStillDrawing) {
             PauseThread(0);
@@ -199,13 +199,13 @@ S3RE_FUNCTION(0x005bf130, DirectX_CSimpleSurface_DDBltFast);
 // Purpose: Copies a rectangle of one surface to a position on another
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y,
                                                     s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags) {
     std::int32_t hr;
     do {
         hr = self->surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltFastName.c_str());
+            hr = DirectX_CSimpleSurface_CheckResult(self, hr, texts::kDDBltFastName.c_str());
         }
         if (hr == kWasStillDrawing) {
             PauseThread(0);
@@ -235,8 +235,8 @@ std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, 
 //   shading tables.)
 // CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
 
-void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
-framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
+void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self);
+framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags);
 
 std::uint32_t framework::CSurface::Release() {
     createdInterface->Release();
@@ -251,7 +251,7 @@ S3RE_FUNCTION(0x005bf240, DirectX_CSurface_Destroy);
 
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
-void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
+void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self) {
     self->CSurface::~CSurface();
 }
 
@@ -265,8 +265,8 @@ S3RE_FUNCTION(0x005bf220, DirectX_CSurface_DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of a surface wrapper
 // (destroys it and frees it when bit 0 of flags is set).
-framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t flags) {
-    DirectX_CSurface_Destroy(self, nullptr);
+framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags) {
+    DirectX_CSurface_Destroy(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -314,7 +314,7 @@ void* GameNew(std::uint32_t bytes) {
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
+s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, s3re::game::gfx::CGraphicsData* graphics) {
     return ::new (self) CLandscapeSurface(graphics);
 }
 

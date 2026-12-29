@@ -87,20 +87,20 @@ struct IsvSList;
 // watcom/isv_slist.cpp
 // watcom/ptr_vector.cpp
 // watcom/string_vector.cpp
-std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self, void*);
+std::uint32_t CListBox_UpdateLayout(ui::CListBox* self);
 
 using namespace ui;
 
@@ -123,20 +123,20 @@ std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
 
 }  // namespace
 
-void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* edx);
-std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, void* edx, std::uint32_t show,
+void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self);
+std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, std::uint32_t show,
                                                ui::CScreenElement* child);
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self, void* edx);
-std::uint32_t CListBox_Clear(ui::CListBox* self, void* edx);
-std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* edx, const PixelRect* rect, const std::int32_t* delta);
-s3re::game::ListColumn* CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
-s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
-void CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
-void CLine_Destroy(s3re::game::ListLine* self, void* edx);
-std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
-std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, void* edx, Message message);
-std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message);  // ui/ui_button_scroll.cpp
-std::uint32_t CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* edx, ui::CScreenGroup* parent);
+std::uint32_t CListBox_UpdateLayout(ui::CListBox* self);
+std::uint32_t CListBox_Clear(ui::CListBox* self);
+std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, const PixelRect* rect, const std::int32_t* delta);
+s3re::game::ListColumn* CColumn_ConstructDefault(s3re::game::ListColumn* self);
+s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self);
+void CColumn_Destroy(s3re::game::ListColumn* self);
+void CLine_Destroy(s3re::game::ListLine* self);
+std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, Message message);
+std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, Message message);
+std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, Message message);  // ui/ui_button_scroll.cpp
+std::uint32_t CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, ui::CScreenGroup* parent);
 
 S3RE_FUNCTION(0x00416da0, CScreenGroup_Destroy);
 S3RE_FUNCTION(0x00417090, CScreenGroup_ShowChild);
@@ -170,13 +170,13 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CScreenGroup>, CScreenGroup_DestroyPart);
 
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.
-void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
+void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self) {
     CScreenGroup_DestroyPart(self);
 }
 
 // Purpose: Shows or hides an element in a container: adds it as a child
 // unless it is one already, or removes it.
-std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
+std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, std::uint32_t show,
                                                ui::CScreenElement* child) {
     if (show != 0) {
         if (self->children->length != 0) {
@@ -194,7 +194,7 @@ std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std:
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
 // scroll bar shown only when the items don't fit.
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
+std::uint32_t CListBox_UpdateLayout(ui::CListBox* self) {
     CScreenElement* const scrollBar = self->scroll_bar.Element();
     if (self->children->length != 0 && FindChild(*self->children, scrollBar) != 0) {
         self->RemoveChild(scrollBar);
@@ -213,9 +213,9 @@ std::uint32_t CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
 }
 
 // Purpose: Removes all items of a list box.
-std::uint32_t CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
+std::uint32_t CListBox_Clear(ui::CListBox* self) {
     self->selection = -1;  // no selection
-    watcom::StringVector_Resize(self->items.Plain(), nullptr, 0);
+    watcom::StringVector_Resize(self->items.Plain(), 0);
     self->items.length = 0;
     if (self->fixed_range == 0) {
         self->range = self->items.length;
@@ -226,7 +226,7 @@ std::uint32_t CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
 // layout.
-std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* /*edx*/, const PixelRect* rect,
+std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, const PixelRect* rect,
                                            const std::int32_t* /*delta*/) {
     auto* const box = ObjectFromElement<CListBox>(self);
     box->text_rect.top = rect->top + kResizedMargin;
@@ -238,7 +238,7 @@ std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* /*ed
 }
 
 // Purpose: Default constructor of a list view column record (no index).
-s3re::game::ListColumn* CColumn_ConstructDefault(ListColumn* column, void* /*edx*/) {
+s3re::game::ListColumn* CColumn_ConstructDefault(ListColumn* column) {
     column->index = kNoIndex;
     column->type = 0;
     column->width = 0;
@@ -252,7 +252,7 @@ s3re::game::ListColumn* CColumn_ConstructDefault(ListColumn* column, void* /*edx
 
 // Purpose: Default constructor of a list view line record (no index). It
 // leaves `hidden` alone.
-s3re::game::ListLine* CLine_ConstructDefault(ListLine* line, void* /*edx*/) {
+s3re::game::ListLine* CLine_ConstructDefault(ListLine* line) {
     line->index = kNoIndex;
     line->height = 0;
     line->y = 0;
@@ -262,14 +262,14 @@ s3re::game::ListLine* CLine_ConstructDefault(ListLine* line, void* /*edx*/) {
 
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
-void CColumn_Destroy(ListColumn* column, void* /*edx*/) {
+void CColumn_Destroy(ListColumn* column) {
     delete column->header;
     column->header = nullptr;
 }
 
 // Purpose: Destructor of a list view line record: deletes the group that
 // holds its cells.
-void CLine_Destroy(ListLine* line, void* /*edx*/) {
+void CLine_Destroy(ListLine* line) {
     if (line->cells != nullptr) {
         delete line->cells->Element();
     }
@@ -289,7 +289,7 @@ void InvalidateIfHoverImage(CImageButton* button) {
 
 // Purpose: The mouse moves onto an image button: redraw it (for the hover
 // image), then the control's handling (tooltip timer).
-std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, void* /*edx*/, Message message) {
+std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, Message message) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     InvalidateIfHoverImage(button);
     return button->CControl::OnMouseEnter(message);
@@ -297,7 +297,7 @@ std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self,
 
 // Purpose: The mouse leaves an image button: redraw it, then the button's
 // handling.
-std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, void* /*edx*/, Message message) {
+std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, Message message) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     InvalidateIfHoverImage(button);
     return button->CButton::OnMouseLeave(message);
@@ -305,7 +305,7 @@ std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self,
 
 // Purpose: Attaches a dialog to its parent, then gives the focus to its
 // default control (probably).
-std::uint32_t CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* /*edx*/, ui::CScreenGroup* parent) {
+std::uint32_t CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, ui::CScreenGroup* parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
     dialog->Element()->CScreenElement::SetParent(parent);
     return dialog->Element()->SetFocus(dialog->focus);

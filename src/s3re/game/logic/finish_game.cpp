@@ -32,7 +32,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -85,7 +85,7 @@ void PostToApp(std::uint32_t message) {
 
 // Purpose: Ends the game: computes every player's final score and ranking
 // (for the statistics screen) and tells the application to leave the game.
-void CLogicThread_FinishGame(CLogicThread* self, void*) {
+void CLogicThread_FinishGame(CLogicThread* self) {
     if (self->game_finished != 0) {
         GameDebugLog(texts::kFinishGameCancelled);
         return;

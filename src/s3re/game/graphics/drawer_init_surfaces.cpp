@@ -75,13 +75,13 @@ void DestroyParameter(String* text) {
 
 }  // namespace
 
-void CDrawer_ShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text);
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text);
 
 S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
-void CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text) {
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);

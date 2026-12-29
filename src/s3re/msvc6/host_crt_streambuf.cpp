@@ -158,19 +158,19 @@ struct S3RE_NO_VTABLE StreambufPart : Streambuf {
 
 // Purpose: Old iostream: constructs an empty stream buffer (no buffer yet,
 // locking on).
-Streambuf* Host_Streambuf_Ctor(Streambuf* self, void*) {
+Streambuf* Host_Streambuf_Ctor(Streambuf* self) {
     return ::new (self) StreambufPart;
 }
 
 // Purpose: Old iostream: destroys a stream buffer (its lock, and the buffer
 // if it allocated it).
-void Host_Streambuf_Dtor(Streambuf* self, void*) {
+void Host_Streambuf_Dtor(Streambuf* self) {
     self->Streambuf::~Streambuf();
 }
 
 // Purpose: Old iostream: streambuf's deleting destructor (vtable slot 0).
-Streambuf* Host_Streambuf_DeletingDtor(Streambuf* self, void*, std::uint32_t flags) {
-    Host_Streambuf_Dtor(self, nullptr);
+Streambuf* Host_Streambuf_DeletingDtor(Streambuf* self, std::uint32_t flags) {
+    Host_Streambuf_Dtor(self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -193,7 +193,7 @@ Streambuf* Streambuf::Setbuf(char* buffer, std::int32_t length) {
 
 // Purpose: Old iostream: gives a stream buffer a caller's buffer (or none:
 // unbuffered); refused once it has one.
-Streambuf* Host_Streambuf_Setbuf(Streambuf* self, void*, char* buffer, std::int32_t length) {
+Streambuf* Host_Streambuf_Setbuf(Streambuf* self, char* buffer, std::int32_t length) {
     return self->Streambuf::Setbuf(buffer, length);
 }
 
@@ -211,7 +211,7 @@ std::int32_t Streambuf::Xsputn(const char* text, std::int32_t count) {
 
 // Purpose: Old iostream: writes characters into the put area, overflowing
 // through the virtual overflow when it is full or the buffer unbuffered.
-std::int32_t Host_Streambuf_Xsputn(Streambuf* self, void*, const char* text, std::int32_t count) {
+std::int32_t Host_Streambuf_Xsputn(Streambuf* self, const char* text, std::int32_t count) {
     return self->Streambuf::Xsputn(text, count);
 }
 
@@ -252,7 +252,7 @@ std::int32_t Streambuf::Xsgetn(char* out, std::int32_t count) {
 // Purpose: Old iostream: reads characters out of the get area, refilling
 // it through the virtual underflow (one character at a time when
 // unbuffered).
-std::int32_t Host_Streambuf_Xsgetn(Streambuf* self, void*, char* out, std::int32_t count) {
+std::int32_t Host_Streambuf_Xsgetn(Streambuf* self, char* out, std::int32_t count) {
     return self->Streambuf::Xsgetn(out, count);
 }
 
@@ -265,7 +265,7 @@ std::int32_t Streambuf::Sync() {
 
 // Purpose: Old iostream: streambuf::sync: EOF while characters wait in the
 // get or put area, else 0.
-std::int32_t Host_Streambuf_Sync(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_Sync(Streambuf* self) {
     return self->Streambuf::Sync();
 }
 
@@ -278,7 +278,7 @@ std::int32_t Streambuf::Allocate() {
 
 // Purpose: Old iostream: gives a buffered stream buffer its buffer on first
 // use (1 allocated, 0 nothing to do, EOF failed).
-std::int32_t Host_Streambuf_Allocate(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_Allocate(Streambuf* self) {
     return self->Streambuf::Allocate();
 }
 
@@ -293,7 +293,7 @@ std::int32_t Streambuf::Doallocate() {
 
 // Purpose: Old iostream: allocates a stream buffer's default buffer
 // (0x200 bytes).
-std::int32_t Host_Streambuf_Doallocate(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_Doallocate(Streambuf* self) {
     return self->Streambuf::Doallocate();
 }
 
@@ -308,7 +308,7 @@ void Streambuf::Setb(char* begin, char* end, std::int32_t ownsBuffer) {
 
 // Purpose: Old iostream: sets a stream buffer's buffer (freeing an
 // allocated old one).
-void Host_Streambuf_Setb(Streambuf* self, void*, char* begin, char* end, std::int32_t ownsBuffer) {
+void Host_Streambuf_Setb(Streambuf* self, char* begin, char* end, std::int32_t ownsBuffer) {
     self->Streambuf::Setb(begin, end, ownsBuffer);
 }
 
@@ -318,7 +318,7 @@ std::int32_t Streambuf::Seekoff(std::int32_t /*offset*/, std::int32_t /*directio
 
 // Purpose: Old iostream: streambuf::seekoff: a plain stream buffer can't
 // seek (EOF).
-std::int32_t Host_Streambuf_Seekoff(Streambuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
+std::int32_t Host_Streambuf_Seekoff(Streambuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
     return self->Streambuf::Seekoff(offset, direction, mode);
 }
 
@@ -328,7 +328,7 @@ std::int32_t Streambuf::Seekpos(std::int32_t position, std::int32_t mode) {
 
 // Purpose: Old iostream: seeks to an absolute position (the virtual
 // seekoff from the beginning).
-std::int32_t Host_Streambuf_Seekpos(Streambuf* self, void*, std::int32_t position, std::int32_t mode) {
+std::int32_t Host_Streambuf_Seekpos(Streambuf* self, std::int32_t position, std::int32_t mode) {
     return self->Streambuf::Seekpos(position, mode);
 }
 
@@ -349,7 +349,7 @@ std::int32_t Streambuf::Pbackfail(std::int32_t c) {
 
 // Purpose: Old iostream: puts a character back in front of the get area
 // (seeking the file back one byte when there is no room).
-std::int32_t Host_Streambuf_Pbackfail(Streambuf* self, void*, std::int32_t c) {
+std::int32_t Host_Streambuf_Pbackfail(Streambuf* self, std::int32_t c) {
     return self->Streambuf::Pbackfail(c);
 }
 
@@ -363,7 +363,7 @@ std::int32_t Streambuf::Sputbackc(std::int32_t c) {
 }
 
 // Purpose: Old iostream: puts a character back into the get area.
-std::int32_t Host_Streambuf_Sputbackc(Streambuf* self, void*, std::int32_t c) {
+std::int32_t Host_Streambuf_Sputbackc(Streambuf* self, std::int32_t c) {
     return self->Streambuf::Sputbackc(c);
 }
 
@@ -386,7 +386,7 @@ std::int32_t Streambuf::Snextc() {
 }
 
 // Purpose: Old iostream: advances to the next character and returns it.
-std::int32_t Host_Streambuf_Snextc(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_Snextc(Streambuf* self) {
     return self->Streambuf::Snextc();
 }
 
@@ -401,7 +401,7 @@ std::int32_t Streambuf::Sgetc() {
 }
 
 // Purpose: Old iostream: the current character, without taking it.
-std::int32_t Host_Streambuf_Sgetc(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_Sgetc(Streambuf* self) {
     return self->Streambuf::Sgetc();
 }
 
@@ -416,7 +416,7 @@ std::int32_t Streambuf::Sputc(std::int32_t c) {
 
 // Purpose: Old iostream: puts one character (overflowing when the put area
 // is full).
-std::int32_t Host_Streambuf_Sputc(Streambuf* self, void*, std::int32_t c) {
+std::int32_t Host_Streambuf_Sputc(Streambuf* self, std::int32_t c) {
     return self->Streambuf::Sputc(c);
 }
 
@@ -425,7 +425,7 @@ std::int32_t Streambuf::InAvail() const {
 }
 
 // Purpose: Old iostream: how many characters wait in the get area.
-std::int32_t Host_Streambuf_InAvail(Streambuf* self, void*) {
+std::int32_t Host_Streambuf_InAvail(Streambuf* self) {
     return self->Streambuf::InAvail();
 }
 
@@ -472,25 +472,25 @@ Filebuf::~Filebuf() noexcept(false) {
 }
 
 // Purpose: Old iostream: constructs a closed file buffer.
-Filebuf* Host_Filebuf_Ctor(Filebuf* self, void*) {
+Filebuf* Host_Filebuf_Ctor(Filebuf* self) {
     return ::new (self) Filebuf();
 }
 
 // Purpose: Old iostream: constructs a file buffer on an open descriptor
 // (cout's 1, cerr's 2).
-Filebuf* Host_Filebuf_CtorFd(Filebuf* self, void*, std::int32_t fd) {
+Filebuf* Host_Filebuf_CtorFd(Filebuf* self, std::int32_t fd) {
     return ::new (self) Filebuf(fd);
 }
 
 // Purpose: Old iostream: destroys a file buffer: closes the file it opened,
 // else writes out what is buffered.
-void Host_Filebuf_Dtor(Filebuf* self, void*) {
+void Host_Filebuf_Dtor(Filebuf* self) {
     self->Filebuf::~Filebuf();
 }
 
 // Purpose: Old iostream: filebuf's deleting destructor (vtable slot 0).
-Filebuf* Host_Filebuf_DeletingDtor(Filebuf* self, void*, std::uint32_t flags) {
-    Host_Filebuf_Dtor(self, nullptr);
+Filebuf* Host_Filebuf_DeletingDtor(Filebuf* self, std::uint32_t flags) {
+    Host_Filebuf_Dtor(self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -514,7 +514,7 @@ Filebuf* Filebuf::Close() {
 
 // Purpose: Old iostream: writes out the buffer and closes the file (this,
 // or null if it was not open or the close failed).
-Filebuf* Host_Filebuf_Close(Filebuf* self, void*) {
+Filebuf* Host_Filebuf_Close(Filebuf* self) {
     return self->Filebuf::Close();
 }
 
@@ -547,7 +547,7 @@ std::int32_t Filebuf::Overflow(std::int32_t c) {
 // Purpose: Old iostream: makes room in a file buffer's put area (writing it
 // out) and puts the character there, or straight into the file when
 // unbuffered.
-std::int32_t Host_Filebuf_Overflow(Filebuf* self, void*, std::int32_t c) {
+std::int32_t Host_Filebuf_Overflow(Filebuf* self, std::int32_t c) {
     return self->Filebuf::Overflow(c);
 }
 
@@ -581,7 +581,7 @@ std::int32_t Filebuf::Underflow() {
 
 // Purpose: Old iostream: refills a file buffer's get area from the file
 // (one character when unbuffered); the next character or EOF.
-std::int32_t Host_Filebuf_Underflow(Filebuf* self, void*) {
+std::int32_t Host_Filebuf_Underflow(Filebuf* self) {
     return self->Filebuf::Underflow();
 }
 
@@ -602,7 +602,7 @@ std::int32_t Filebuf::Seekoff(std::int32_t offset, std::int32_t direction, std::
 
 // Purpose: Old iostream: moves a file's position (after writing out the
 // buffer); the new position or EOF.
-std::int32_t Host_Filebuf_Seekoff(Filebuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
+std::int32_t Host_Filebuf_Seekoff(Filebuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
     return self->Filebuf::Seekoff(offset, direction, mode);
 }
 
@@ -654,7 +654,7 @@ std::int32_t Filebuf::Sync() {
 
 // Purpose: Old iostream: writes the put area to the file and gives back the
 // unread part of the get area (seeking the file back); 0 or EOF.
-std::int32_t Host_Filebuf_Sync(Filebuf* self, void*) {
+std::int32_t Host_Filebuf_Sync(Filebuf* self) {
     return self->Filebuf::Sync();
 }
 
@@ -674,7 +674,7 @@ Streambuf* Filebuf::Setbuf(char* buffer, std::int32_t length) {
 
 // Purpose: Old iostream: gives a file buffer a caller's buffer (or makes it
 // unbuffered); refused while a file is open with a buffer.
-Streambuf* Host_Filebuf_Setbuf(Filebuf* self, void*, char* buffer, std::int32_t length) {
+Streambuf* Host_Filebuf_Setbuf(Filebuf* self, char* buffer, std::int32_t length) {
     return self->Filebuf::Setbuf(buffer, length);
 }
 
@@ -744,7 +744,7 @@ Filebuf* Filebuf::Open(const char* name, std::int32_t mode, std::int32_t prot) {
 // Purpose: Old iostream: opens a file for a file buffer (ios::open_mode
 // translated to _open flags, the share flags of prot; ios::ate seeks to the
 // end); this, or null.
-Filebuf* Host_Filebuf_Open(Filebuf* self, void*, const char* name, std::int32_t mode, std::int32_t prot) {
+Filebuf* Host_Filebuf_Open(Filebuf* self, const char* name, std::int32_t mode, std::int32_t prot) {
     return self->Filebuf::Open(name, mode, prot);
 }
 
@@ -813,20 +813,20 @@ Strstreambuf::~Strstreambuf() noexcept(false) {
 // Purpose: Old iostream: a string buffer over a caller's array (size 0: up
 // to its NUL, negative: unbounded); with pstart the put area starts there
 // (ostrstream passes the array itself).
-Strstreambuf* Host_Strstreambuf_Ctor(Strstreambuf* self, void*, char* text, std::int32_t size,
+Strstreambuf* Host_Strstreambuf_Ctor(Strstreambuf* self, char* text, std::int32_t size,
                                      char* putStart) {
     return ::new (self) Strstreambuf(text, size, putStart);
 }
 
 // Purpose: Old iostream: destroys a string buffer (freeing a grown buffer
 // unless frozen by str()).
-void Host_Strstreambuf_Dtor(Strstreambuf* self, void*) {
+void Host_Strstreambuf_Dtor(Strstreambuf* self) {
     self->Strstreambuf::~Strstreambuf();
 }
 
 // Purpose: Old iostream: strstreambuf's deleting destructor (vtable slot 0).
-Strstreambuf* Host_Strstreambuf_DeletingDtor(Strstreambuf* self, void*, std::uint32_t flags) {
-    Host_Strstreambuf_Dtor(self, nullptr);
+Strstreambuf* Host_Strstreambuf_DeletingDtor(Strstreambuf* self, std::uint32_t flags) {
+    Host_Strstreambuf_Dtor(self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -840,7 +840,7 @@ char* Strstreambuf::Str() {
 
 // Purpose: Old iostream: the string buffer's text (freezing it: the
 // buffer is no longer freed); e.g. the crash report's text.
-char* Host_Strstreambuf_Str(Strstreambuf* self, void*) {
+char* Host_Strstreambuf_Str(Strstreambuf* self) {
     return self->Strstreambuf::Str();
 }
 
@@ -886,7 +886,7 @@ std::int32_t Strstreambuf::Doallocate() {
 
 // Purpose: Old iostream: grows a dynamic string buffer (at least x_bufmin
 // more), moving the get and put areas along.
-std::int32_t Host_Strstreambuf_Doallocate(Strstreambuf* self, void*) {
+std::int32_t Host_Strstreambuf_Doallocate(Strstreambuf* self) {
     return self->Strstreambuf::Doallocate();
 }
 
@@ -898,7 +898,7 @@ Streambuf* Strstreambuf::Setbuf(char* /*buffer*/, std::int32_t length) {
 }
 
 // Purpose: Old iostream: strstreambuf::setbuf: sets the minimum growth.
-Streambuf* Host_Strstreambuf_Setbuf(Strstreambuf* self, void*, char* buffer, std::int32_t length) {
+Streambuf* Host_Strstreambuf_Setbuf(Strstreambuf* self, char* buffer, std::int32_t length) {
     return self->Strstreambuf::Setbuf(buffer, length);
 }
 
@@ -933,7 +933,7 @@ std::int32_t Strstreambuf::Overflow(std::int32_t c) {
 
 // Purpose: Old iostream: a full string buffer's put area grows (dynamic
 // buffers only), then takes the character.
-std::int32_t Host_Strstreambuf_Overflow(Strstreambuf* self, void*, std::int32_t c) {
+std::int32_t Host_Strstreambuf_Overflow(Strstreambuf* self, std::int32_t c) {
     return self->Strstreambuf::Overflow(c);
 }
 
@@ -956,7 +956,7 @@ std::int32_t Strstreambuf::Underflow() {
 
 // Purpose: Old iostream: a string buffer's get area grows to what was put
 // since; the next character or EOF.
-std::int32_t Host_Strstreambuf_Underflow(Strstreambuf* self, void*) {
+std::int32_t Host_Strstreambuf_Underflow(Strstreambuf* self) {
     return self->Strstreambuf::Underflow();
 }
 
@@ -965,7 +965,7 @@ std::int32_t Strstreambuf::Sync() {
 }
 
 // Purpose: Old iostream: strstreambuf::sync: nothing to write out (0).
-std::int32_t Host_Strstreambuf_Sync(Strstreambuf* self, void*) {
+std::int32_t Host_Strstreambuf_Sync(Strstreambuf* self) {
     return self->Strstreambuf::Sync();
 }
 
@@ -1027,7 +1027,7 @@ std::int32_t Strstreambuf::Seekoff(std::int32_t offset, std::int32_t direction, 
 // Purpose: Old iostream: moves a string buffer's get and/or put position
 // (growing a dynamic buffer for the put position); the position from the
 // start of the area, or EOF.
-std::int32_t Host_Strstreambuf_Seekoff(Strstreambuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
+std::int32_t Host_Strstreambuf_Seekoff(Strstreambuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode) {
     return self->Strstreambuf::Seekoff(offset, direction, mode);
 }
 

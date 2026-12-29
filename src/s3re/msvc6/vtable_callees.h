@@ -279,322 +279,322 @@ struct WCSkipNonTempBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-void Win32_CMessageQueue_OnIdle(s3re::game::framework::CMessageQueue*, void*);  // 0x60d720 game/framework/win32_app_members.cpp
+void Win32_CMessageQueue_OnIdle(s3re::game::framework::CMessageQueue*);  // 0x60d720 game/framework/win32_app_members.cpp
 void CConsoleThread_DeletingDestructorThunk();  // 0x40a810 game/framework/forwarding_thunks.cpp
-std::uint32_t Win32_CWin32Handle_Close(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bf20 game/framework/framework_helpers.cpp
-std::uint32_t Win32_CWin32Waitable_Wait(s3re::game::framework::CWin32Waitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWin32Waitable* self, void*, s3re::game::framework::CMessageQueue* queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
-std::uint32_t Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWin32Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
-std::uint32_t Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, void*, std::uint32_t kind, std::uintptr_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
-std::uint32_t DirectX_CGameApp_SetActive(s3re::game::framework::CGameApp* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
-std::uint32_t DirectX_CGameApp_StopThreads(s3re::game::framework::CGameApp* self, void*);  // 0x5b5730 game/framework/directx_game_app.cpp
-void CConsoleThread_EnterState(s3re::game::CConsoleThread* self, void*);  // 0x404b60 game/framework/console_enter_state.cpp
-void CConsoleThread_LeaveState(s3re::game::CConsoleThread* self, void*);  // 0x405380 game/framework/console_thread_members.cpp
-s3re::game::CSiedlerMainWindow* CConsoleThread_vf06(const s3re::game::CConsoleThread* self, void*, std::uint8_t* out);  // 0x405b00 game/framework/console_thread_small.cpp
-s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const s3re::game::CConsoleThread* self, void*);  // 0x405b10 game/framework/console_thread_small.cpp
+std::uint32_t Win32_CWin32Handle_Close(s3re::game::framework::CWin32Handle* self);  // 0x60bf20 game/framework/framework_helpers.cpp
+std::uint32_t Win32_CWin32Waitable_Wait(s3re::game::framework::CWin32Waitable* self, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWin32Waitable* self, s3re::game::framework::CMessageQueue* queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
+std::uint32_t Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWin32Waitable* self, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
+std::uint32_t Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, std::uint32_t kind, std::uintptr_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
+std::uint32_t DirectX_CGameApp_SetActive(s3re::game::framework::CGameApp* self, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
+std::uint32_t DirectX_CGameApp_StopThreads(s3re::game::framework::CGameApp* self);  // 0x5b5730 game/framework/directx_game_app.cpp
+void CConsoleThread_EnterState(s3re::game::CConsoleThread* self);  // 0x404b60 game/framework/console_enter_state.cpp
+void CConsoleThread_LeaveState(s3re::game::CConsoleThread* self);  // 0x405380 game/framework/console_thread_members.cpp
+s3re::game::CSiedlerMainWindow* CConsoleThread_vf06(const s3re::game::CConsoleThread* self, std::uint8_t* out);  // 0x405b00 game/framework/console_thread_small.cpp
+s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const s3re::game::CConsoleThread* self);  // 0x405b10 game/framework/console_thread_small.cpp
 std::uint32_t WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);  // 0x409bd0 game/framework/console_thread_small.cpp
-s3re::game::ui::CScreenElement* CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void*, std::uint32_t flags);  // 0x415640 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::CScreenGroup* parent);  // 0x4157d0 game/ui/screen_element.cpp
-std::uintptr_t CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x415850 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::CScreenElement*);  // 0x415ba0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_KillFocus(s3re::game::ui::CScreenElement* self, void*);  // 0x415bd0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_AcceptsFocus(s3re::game::ui::CScreenElement*, void*);  // 0x416180 game/ui/ui_constant_slots.cpp
-void CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, void*, std::uint32_t);  // 0x416c60 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self, void*);  // 0x415bf0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_WantsMessage(s3re::game::ui::CScreenElement* self, void*, const s3re::game::ui::Message* message);  // 0x415890 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_RouteMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4158d0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect, const s3re::PixelRect*);  // 0x415af0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x415b60 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_OnLButtonDown(s3re::game::ui::CScreenElement*, void*, s3re::game::ui::Message);  // 0x415c80 game/ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnFocusChanged(s3re::game::ui::CScreenElement*, void*, std::uint32_t);  // 0x415c90 game/ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, void*, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
-s3re::game::ui::CScreenGroup* CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void*);  // 0x4160d0 game/ui/screen_element.cpp
-std::uint32_t CScreenElement_QueueMessage(s3re::game::ui::CScreenElement* self, void*, s3re::game::ui::Message message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
-std::uint32_t CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
-std::uint32_t CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
-std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
+s3re::game::ui::CScreenElement* CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, std::uint32_t flags);  // 0x415640 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, s3re::game::ui::CScreenGroup* parent);  // 0x4157d0 game/ui/screen_element.cpp
+std::uintptr_t CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, s3re::game::ui::Message message);  // 0x415850 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, s3re::game::ui::CScreenElement*);  // 0x415ba0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_KillFocus(s3re::game::ui::CScreenElement* self);  // 0x415bd0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_AcceptsFocus(s3re::game::ui::CScreenElement*);  // 0x416180 game/ui/ui_constant_slots.cpp
+void CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, std::uint32_t);  // 0x416c60 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self);  // 0x415bf0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_WantsMessage(s3re::game::ui::CScreenElement* self, const s3re::game::ui::Message* message);  // 0x415890 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_RouteMessage(s3re::game::ui::CScreenElement* self, s3re::game::ui::Message message);  // 0x4158d0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect, const s3re::PixelRect*);  // 0x415af0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x415b60 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_OnLButtonDown(s3re::game::ui::CScreenElement*, s3re::game::ui::Message);  // 0x415c80 game/ui/ui_constant_slots.cpp
+std::uint32_t CScreenElement_OnFocusChanged(s3re::game::ui::CScreenElement*, std::uint32_t);  // 0x415c90 game/ui/ui_constant_slots.cpp
+std::uint32_t CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, std::uint32_t attached);  // 0x415ca0 game/ui/screen_element.cpp
+s3re::game::ui::CScreenGroup* CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self);  // 0x4160d0 game/ui/screen_element.cpp
+std::uint32_t CScreenElement_QueueMessage(s3re::game::ui::CScreenElement* self, s3re::game::ui::Message message);  // 0x4160f0 game/ui/ui_dialog_setters.cpp
+std::uint32_t CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, s3re::game::ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
+std::uint32_t CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, s3re::game::ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
+std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, s3re::watcom::SLink* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
 void WCIsvSListBase_ListDelete(s3re::watcom::SLink* link);  // 0x428300 game/ui/ui_control_members.cpp
-std::uint32_t CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
-void CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
-std::int32_t CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect*);  // 0x41ca70 game/ui/ui_text_draws.cpp
-std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
-std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
-std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
-std::uint32_t CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect*, const s3re::PixelRect*);  // 0x41df40 game/ui/ui_gdi_members.cpp
-std::uint32_t CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
-std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
+std::uint32_t CControl_SetEnabled(s3re::game::ui::CControl* self, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
+void CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
+std::int32_t CStaticText_Draw(s3re::game::ui::CStaticText* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect*);  // 0x41ca70 game/ui/ui_text_draws.cpp
+std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
+std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
+std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
+std::uint32_t CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect*, const s3re::PixelRect*);  // 0x41df40 game/ui/ui_gdi_members.cpp
+std::uint32_t CDropdown_SetEnabled(s3re::game::CDropdown* self, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
+std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, s3re::watcom::SkipLinks* links, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
 std::uint32_t CColumnVector_BaseEquivalent(const s3re::game::ListColumn* a, const s3re::game::ListColumn* b);  // 0x427fc0 game/ui/ui_control_members.cpp
-std::uint32_t WCOrderedVectorBase_base_find(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x4295a0 game/ui/ui_list_vectors.cpp
-void CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
-std::uint32_t Win32_CThread_Execute(s3re::game::framework::CThread* self, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
-void Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
-std::uint32_t DirectX_CGameDrawThread_StartWithWindow(s3re::game::framework::CGameDrawThread* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
-std::uint32_t CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
-std::uint32_t DirectX_CGameDrawer_Connect(s3re::game::framework::CGameDrawer* self, void*, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
-void DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6fc0 game/framework/directx_drawer.cpp
-std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(s3re::game::framework::CDirectDraw* self, void*);  // 0x5bee30 game/framework/directx_draw.cpp
-std::uint32_t CDrawer_RestoreSurfaces(s3re::game::CDrawer* self, void*);  // 0x42cb30 game/graphics/drawer_surfaces.cpp
-void CDrawer_ReleaseSurfaces(s3re::game::CDrawer* self, void*, std::uint32_t keepGraphics);  // 0x42caa0 game/graphics/drawer_surfaces.cpp
-std::uint32_t DirectX_CGameDrawer_ReleasePalettes(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t unused);  // 0x5b7390 game/framework/directx_drawer.cpp
-std::uint32_t DirectX_CGameDrawer_Initialize(s3re::game::framework::CGameDrawer* self, void*, void* window);  // 0x5b6ed0 game/framework/directx_drawer.cpp
-std::uint32_t DirectX_CGameDrawer_Shutdown(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6f00 game/framework/directx_drawer_lifetime.cpp
-std::uint32_t DirectX_CGameDrawer_CreateOnDevice(s3re::game::framework::CGameDrawer* self, void*, void* device);  // 0x5b6f60 game/framework/directx_drawer.cpp
-std::uint32_t CDrawer_SetConfiguredDisplayMode(s3re::game::CDrawer* self, void*);  // 0x42ca70 game/graphics/drawer_surfaces.cpp
-std::uint32_t CDrawer_CreateSurfaces(s3re::game::CDrawer* self, void*, std::uint32_t flag);  // 0x42ca90 game/graphics/drawer_surfaces.cpp
-std::uint32_t CDrawer_InitSurfaces(s3re::game::CDrawer* self, void*, std::uint32_t keepGraphics);  // 0x42e430 game/graphics/drawer_surface_setup.cpp
-s3re::msvc6::String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void*, s3re::msvc6::String* result);  // 0x430560 game/logic/event_queue_overflow.cpp
-std::int32_t CEventQueue_Wait(s3re::game::MessageQueue* self, void*, std::uint32_t timeout, std::uint32_t flag);  // 0x430ca0 game/logic/message_queue.cpp
-void CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindow* self, void*, const s3re::msvc6::String* title);  // 0x45ade0 game/framework/main_window_members.cpp
-s3re::WindowClass* CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindow* self, void*, s3re::WindowClass* result);  // 0x45aeb0 game/framework/main_window_members.cpp
-std::uintptr_t CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x45c820 game/framework/main_window.cpp
-std::uint32_t CSiedlerMainWindow_OnDestroy(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd);  // 0x45c300 game/framework/main_window_input.cpp
-std::uint32_t CSiedlerMainWindow_OnActivateApp(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);  // 0x45c780 game/framework/main_window_input.cpp
-std::uint32_t CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd);  // 0x45c2c0 game/framework/main_window.cpp
-std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow*, void*, s3re::SystemWindow* hwnd);  // 0x5b5df0 game/framework/directx_gamebase.cpp
-std::uint32_t CSiedlerMainWindow_OnSetCursor(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x45c330 game/framework/main_window_input.cpp
-std::uint32_t DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow*, void*, s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // 0x5b5e50 game/framework/directx_gamebase.cpp
-void CSiedlerMainWindow_OnKey(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t vk, std::uint32_t down, std::uint32_t, std::uint32_t);  // 0x45b370 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnChar(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t ch, std::uint32_t);  // 0x45b420 game/framework/main_window_input.cpp
-std::uint32_t CSiedlerMainWindow_OnSysKey(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);  // 0x45b530 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45b630 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45b850 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnRButtonDown(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45ba50 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnRButtonUp(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45bc70 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45be80 game/framework/main_window_input.cpp
-void CSiedlerMainWindow_OnNcMouseMove(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c200 game/framework/main_window.cpp
-void CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c0a0 game/framework/main_window.cpp
-void CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c0f0 game/framework/main_window.cpp
-void CSiedlerMainWindow_OnNcRButtonDown(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c140 game/framework/main_window.cpp
-void CSiedlerMainWindow_OnNcRButtonUp(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c1a0 game/framework/main_window.cpp
-void* CSiedlerMainWindow_OnDisplayChange(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // 0x45b0d0 game/framework/main_window_display.cpp
-void CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t flags, std::uint32_t);  // 0x45c350 game/framework/main_window.cpp
-void CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow*, std::uint32_t id);  // 0x45c3a0 game/framework/main_window_display.cpp
-std::uint32_t CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface);  // 0x45c700 game/framework/main_window_input.cpp
-std::uintptr_t CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x45c860 game/framework/main_window.cpp
-void DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
+std::uint32_t WCOrderedVectorBase_base_find(s3re::watcom::VectorBase* self, const void* value, std::uint32_t, std::int32_t* index);  // 0x4295a0 game/ui/ui_list_vectors.cpp
+void CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self);  // 0x42c670 game/graphics/draw_thread_steps.cpp
+std::uint32_t Win32_CThread_Execute(s3re::game::framework::CThread* self);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
+void Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
+std::uint32_t DirectX_CGameDrawThread_StartWithWindow(s3re::game::framework::CGameDrawThread* self, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
+std::uint32_t CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
+std::uint32_t DirectX_CGameDrawer_Connect(s3re::game::framework::CGameDrawer* self, const void* guid);  // 0x5b6f90 game/framework/directx_drawer.cpp
+void DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self);  // 0x5b6fc0 game/framework/directx_drawer.cpp
+std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(s3re::game::framework::CDirectDraw* self);  // 0x5bee30 game/framework/directx_draw.cpp
+std::uint32_t CDrawer_RestoreSurfaces(s3re::game::CDrawer* self);  // 0x42cb30 game/graphics/drawer_surfaces.cpp
+void CDrawer_ReleaseSurfaces(s3re::game::CDrawer* self, std::uint32_t keepGraphics);  // 0x42caa0 game/graphics/drawer_surfaces.cpp
+std::uint32_t DirectX_CGameDrawer_ReleasePalettes(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);  // 0x5b7390 game/framework/directx_drawer.cpp
+std::uint32_t DirectX_CGameDrawer_Initialize(s3re::game::framework::CGameDrawer* self, void* window);  // 0x5b6ed0 game/framework/directx_drawer.cpp
+std::uint32_t DirectX_CGameDrawer_Shutdown(s3re::game::framework::CGameDrawer* self);  // 0x5b6f00 game/framework/directx_drawer_lifetime.cpp
+std::uint32_t DirectX_CGameDrawer_CreateOnDevice(s3re::game::framework::CGameDrawer* self, void* device);  // 0x5b6f60 game/framework/directx_drawer.cpp
+std::uint32_t CDrawer_SetConfiguredDisplayMode(s3re::game::CDrawer* self);  // 0x42ca70 game/graphics/drawer_surfaces.cpp
+std::uint32_t CDrawer_CreateSurfaces(s3re::game::CDrawer* self, std::uint32_t flag);  // 0x42ca90 game/graphics/drawer_surfaces.cpp
+std::uint32_t CDrawer_InitSurfaces(s3re::game::CDrawer* self, std::uint32_t keepGraphics);  // 0x42e430 game/graphics/drawer_surface_setup.cpp
+s3re::msvc6::String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, s3re::msvc6::String* result);  // 0x430560 game/logic/event_queue_overflow.cpp
+std::int32_t CEventQueue_Wait(s3re::game::MessageQueue* self, std::uint32_t timeout, std::uint32_t flag);  // 0x430ca0 game/logic/message_queue.cpp
+void CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindow* self, const s3re::msvc6::String* title);  // 0x45ade0 game/framework/main_window_members.cpp
+s3re::WindowClass* CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindow* self, s3re::WindowClass* result);  // 0x45aeb0 game/framework/main_window_members.cpp
+std::uintptr_t CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x45c820 game/framework/main_window.cpp
+std::uint32_t CSiedlerMainWindow_OnDestroy(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd);  // 0x45c300 game/framework/main_window_input.cpp
+std::uint32_t CSiedlerMainWindow_OnActivateApp(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);  // 0x45c780 game/framework/main_window_input.cpp
+std::uint32_t CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd);  // 0x45c2c0 game/framework/main_window.cpp
+std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow*, s3re::SystemWindow* hwnd);  // 0x5b5df0 game/framework/directx_gamebase.cpp
+std::uint32_t CSiedlerMainWindow_OnSetCursor(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x45c330 game/framework/main_window_input.cpp
+std::uint32_t DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow*, s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // 0x5b5e50 game/framework/directx_gamebase.cpp
+void CSiedlerMainWindow_OnKey(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t vk, std::uint32_t down, std::uint32_t, std::uint32_t);  // 0x45b370 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnChar(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t ch, std::uint32_t);  // 0x45b420 game/framework/main_window_input.cpp
+std::uint32_t CSiedlerMainWindow_OnSysKey(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);  // 0x45b530 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45b630 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45b850 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnRButtonDown(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45ba50 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnRButtonUp(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45bc70 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45be80 game/framework/main_window_input.cpp
+void CSiedlerMainWindow_OnNcMouseMove(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c200 game/framework/main_window.cpp
+void CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c0a0 game/framework/main_window.cpp
+void CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c0f0 game/framework/main_window.cpp
+void CSiedlerMainWindow_OnNcRButtonDown(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c140 game/framework/main_window.cpp
+void CSiedlerMainWindow_OnNcRButtonUp(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t);  // 0x45c1a0 game/framework/main_window.cpp
+void* CSiedlerMainWindow_OnDisplayChange(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // 0x45b0d0 game/framework/main_window_display.cpp
+void CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t flags, std::uint32_t);  // 0x45c350 game/framework/main_window.cpp
+void CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow*, std::uint32_t id);  // 0x45c3a0 game/framework/main_window_display.cpp
+std::uint32_t CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface);  // 0x45c700 game/framework/main_window_input.cpp
+std::uintptr_t CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x45c860 game/framework/main_window.cpp
+void DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 void CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/forwarding_thunks.cpp
 void Hooked_DebugLog(const char* format, ...);  // 0x428720 ../portable/left_out.cpp
-std::uint32_t DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
-s3re::game::net::NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
-void CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self, void*);  // 0x46a090 game/net/net_thread_base.cpp
-void DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* self, void*);  // 0x5b6470 game/framework/win32_synchronize.cpp
+std::uint32_t DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self);  // 0x5bf390 game/framework/directx_draw.cpp
+s3re::game::net::NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
+void CNetThreadBase_OnStart(s3re::game::net::NetThreadBase* self);  // 0x46a090 game/net/net_thread_base.cpp
+void DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* self);  // 0x5b6470 game/framework/win32_synchronize.cpp
 void CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
-void CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
-s3re::game::net::NetSession* CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
-s3re::game::framework::CPlayer* CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* data);  // 0x470d50 game/net/net_session_small.cpp
-std::uint32_t CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CreatePlayerMessage* message);  // 0x470490 game/net/net_session_add_player.cpp
-std::uint32_t CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void*, const std::uint32_t* message);  // 0x470980 game/net/net_session_players.cpp
-void CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*, const std::uint32_t*);  // 0x470b40 game/net/net_session_become_host.cpp
-std::uint32_t CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, const std::uint32_t* message);  // 0x470aa0 game/net/net_session_small.cpp
-std::uint32_t CNetSession_vf11(s3re::game::net::NetSession* self, void*, const std::uint32_t*);  // 0x470b10 game/net/net_small.cpp
-std::uint32_t CListViewFunctor_Invoke(s3re::game::ui::CListViewFunctor<s3re::game::CGameSetupDialog>* self, void*, s3re::game::ui::CScreenElement* sender, std::int32_t line, std::int32_t column);  // 0x499120 game/ui/list_view_functor.cpp
-void MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp
-void MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self, void*);  // 0x493750 game/ui/menu_thread_members.cpp
-s3re::game::framework::CGameDrawer* MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_UpdateWithTooling(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t redraw);  // 0x493880 tooling/savegame_start.cpp
-std::uint32_t MenuDrawThread_OnMainMenuResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x494990 game/ui/menu_thread_screens.cpp
-std::uint32_t MenuDrawThread_OnCampaignSelectResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495130 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnCampaignResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495230 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnBriefingResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495300 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnLoadGameResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t value);  // 0x4953d0 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnMessageBoxResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495ce0 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnConnectionResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495450 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnGameLaunchResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x4955b0 game/ui/menu_thread_screens.cpp
-std::uint32_t MenuDrawThread_OnLogonResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495d30 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnLobbyResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495e40 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnGameSetupResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495fb0 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnModalDialogResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495d00 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnGameEnded(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
-std::uint32_t MenuDrawThread_OnCreditsResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496170 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_OnCampaignEndResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496c30 game/ui/menu_thread_members.cpp
-std::uint32_t MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void*, std::uint32_t flag);  // 0x497ef0 game/ui/menu_drawer_surfaces.cpp
-s3re::game::net::CRequestType* CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void*, std::uint32_t flags);  // 0x49d790 game/net/net_help_types.cpp
-s3re::game::CGameData* CGameData_DeletingDestroy(s3re::game::CGameData* self, void*, std::uint32_t flags);  // 0x4fce60 game/world/world_object.cpp
-s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x53c7a0 game/logic/logic_thread_dtor.cpp
-void CLogicThread_OnStart(s3re::game::CLogicThread* self, void*);  // 0x53c9e0 game/logic/logic_on_start.cpp
-void Hooked_CLogicThread_Step(s3re::game::CLogicThread* self, void* edx);  // 0x53db30 game/logic/logic_thread.cpp
+void CNetBounceThread_Step(s3re::game::net::BounceThread* thread);  // 0x46f6f0 game/net/net_bounce_thread.cpp
+s3re::game::net::NetSession* CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
+s3re::game::framework::CPlayer* CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, std::uint32_t id, const s3re::game::framework::DirectPlayName* data);  // 0x470d50 game/net/net_session_small.cpp
+std::uint32_t CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, const s3re::game::framework::CreatePlayerMessage* message);  // 0x470490 game/net/net_session_add_player.cpp
+std::uint32_t CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, const std::uint32_t* message);  // 0x470980 game/net/net_session_players.cpp
+void CNetSession_BecomeHost(s3re::game::net::NetSession* self, const std::uint32_t*);  // 0x470b40 game/net/net_session_become_host.cpp
+std::uint32_t CNetSession_SetPlayerData(s3re::game::net::NetSession* self, const std::uint32_t* message);  // 0x470aa0 game/net/net_session_small.cpp
+std::uint32_t CNetSession_vf11(s3re::game::net::NetSession* self, const std::uint32_t*);  // 0x470b10 game/net/net_small.cpp
+std::uint32_t CListViewFunctor_Invoke(s3re::game::ui::CListViewFunctor<s3re::game::CGameSetupDialog>* self, s3re::game::ui::CScreenElement* sender, std::int32_t line, std::int32_t column);  // 0x499120 game/ui/list_view_functor.cpp
+void MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self);  // 0x4932e0 game/ui/menu_thread_start.cpp
+void MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self);  // 0x493750 game/ui/menu_thread_members.cpp
+s3re::game::framework::CGameDrawer* MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self);  // 0x493800 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_UpdateWithTooling(s3re::game::menus::CDrawThread* self, std::uint32_t redraw);  // 0x493880 tooling/savegame_start.cpp
+std::uint32_t MenuDrawThread_OnMainMenuResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x494990 game/ui/menu_thread_screens.cpp
+std::uint32_t MenuDrawThread_OnCampaignSelectResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495130 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnCampaignResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495230 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnBriefingResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495300 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnLoadGameResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t value);  // 0x4953d0 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnMessageBoxResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495ce0 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnConnectionResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495450 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnGameLaunchResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x4955b0 game/ui/menu_thread_screens.cpp
+std::uint32_t MenuDrawThread_OnLogonResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495d30 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnLobbyResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495e40 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnGameSetupResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495fb0 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnModalDialogResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495d00 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnGameEnded(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);  // 0x496190 game/ui/draw_thread_game_ended.cpp
+std::uint32_t MenuDrawThread_OnCreditsResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496170 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawThread_OnCampaignEndResult(s3re::game::menus::CDrawThread* self, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x496c30 game/ui/menu_thread_members.cpp
+std::uint32_t MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, std::uint32_t flag);  // 0x497ef0 game/ui/menu_drawer_surfaces.cpp
+s3re::game::net::CRequestType* CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, std::uint32_t flags);  // 0x49d790 game/net/net_help_types.cpp
+s3re::game::CGameData* CGameData_DeletingDestroy(s3re::game::CGameData* self, std::uint32_t flags);  // 0x4fce60 game/world/world_object.cpp
+s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, std::uint32_t flags);  // 0x53c7a0 game/logic/logic_thread_dtor.cpp
+void CLogicThread_OnStart(s3re::game::CLogicThread* self);  // 0x53c9e0 game/logic/logic_on_start.cpp
+void Hooked_CLogicThread_Step(s3re::game::CLogicThread* self);  // 0x53db30 game/logic/logic_thread.cpp
 void CLandscapeSurface_RestoreIfLost();  // 0x54cbc0 game/framework/forwarding_thunks.cpp
-s3re::game::ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void*, std::uint32_t flags);  // 0x5509b0 game/ai/ai_computer_player.cpp
-std::uint32_t BLACK_BOARD_AGENT_DeleteThis(s3re::game::ai::BlackBoardAgent* self, void*);  // 0x56faf0 game/ai/ai_small_helpers.cpp
-std::uint32_t AI_BlackBoardEmptyVirtual(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t value);  // 0x55ec00 game/ai/ai_small_helpers.cpp
-void CCentrumCheckAgent_Run(s3re::game::ai::CentrumCheckAgent* self, void*);  // 0x560e00 game/ai/ai_centrum_check.cpp
-void T_SAFETY_AGENT_Run(s3re::game::ai::SafetyAgent* self, void*);  // 0x586850 game/ai/ai_safety_agent.cpp
-void T_ATTACK_AGENT_Run(s3re::game::ai::AttackAgent* self, void*);  // 0x55ec10 game/ai/ai_military.cpp
-void T_MAP_WORKER_AGENT_Run(s3re::game::ai::MapWorkerAgent* self, void*);  // 0x57cde0 game/ai/ai_map_worker_agent.cpp
-void COMPUTER_PLAYER_AGENT_Run(s3re::game::ai::ComputerPlayerAgent* self, void*);  // 0x5846a0 game/ai/ai_request_agents.cpp
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* note);  // 0x5655c0 game/ai/ai_request_agents.cpp
+s3re::game::ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, std::uint32_t flags);  // 0x5509b0 game/ai/ai_computer_player.cpp
+std::uint32_t BLACK_BOARD_AGENT_DeleteThis(s3re::game::ai::BlackBoardAgent* self);  // 0x56faf0 game/ai/ai_small_helpers.cpp
+std::uint32_t AI_BlackBoardEmptyVirtual(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);  // 0x55ec00 game/ai/ai_small_helpers.cpp
+void CCentrumCheckAgent_Run(s3re::game::ai::CentrumCheckAgent* self);  // 0x560e00 game/ai/ai_centrum_check.cpp
+void T_SAFETY_AGENT_Run(s3re::game::ai::SafetyAgent* self);  // 0x586850 game/ai/ai_safety_agent.cpp
+void T_ATTACK_AGENT_Run(s3re::game::ai::AttackAgent* self);  // 0x55ec10 game/ai/ai_military.cpp
+void T_MAP_WORKER_AGENT_Run(s3re::game::ai::MapWorkerAgent* self);  // 0x57cde0 game/ai/ai_map_worker_agent.cpp
+void COMPUTER_PLAYER_AGENT_Run(s3re::game::ai::ComputerPlayerAgent* self);  // 0x5846a0 game/ai/ai_request_agents.cpp
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(s3re::game::ai::DoBuildHouseAgent* self, s3re::game::ai::DoBuildHouseNote* note);  // 0x5655c0 game/ai/ai_request_agents.cpp
 void NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
-void GLOBAL_EXPAND_EMPIRE_AGENT_Run(s3re::game::ai::ExpandEmpireAgent* self, void*);  // 0x56cd20 game/ai/ai_expand_empire_agent.cpp
-std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::HouseRequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x576510 game/ai/ai_agent_slots.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(s3re::game::ai::HouseGroundRequestAgent* self, void*, s3re::game::ai::HouseGroundRequestNote* note);  // 0x576530 game/ai/ai_request_agents.cpp
-std::uint32_t Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void*);  // 0x618250 game/framework/folded_getters.cpp
+void GLOBAL_EXPAND_EMPIRE_AGENT_Run(s3re::game::ai::ExpandEmpireAgent* self);  // 0x56cd20 game/ai/ai_expand_empire_agent.cpp
+std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::HouseRequestAgent* self, s3re::game::ai::HouseRequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, s3re::game::ai::BlackBoardNote* note);  // 0x576510 game/ai/ai_agent_slots.cpp
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(s3re::game::ai::HouseGroundRequestAgent* self, s3re::game::ai::HouseGroundRequestNote* note);  // 0x576530 game/ai/ai_request_agents.cpp
+std::uint32_t Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self);  // 0x618250 game/framework/folded_getters.cpp
 void CGameApp_DeletingDestructorThunk();  // 0x5b8750 game/framework/forwarding_thunks.cpp
-std::uint32_t DirectX_CGameApp_Initialize(s3re::game::framework::CGameApp* self, void*);  // 0x5b5550 game/framework/directx_game_app.cpp
-std::uint32_t DirectX_CGameApp_Shutdown(s3re::game::framework::CGameApp* self, void*);  // 0x5b5610 game/framework/directx_game_app.cpp
+std::uint32_t DirectX_CGameApp_Initialize(s3re::game::framework::CGameApp* self);  // 0x5b5550 game/framework/directx_game_app.cpp
+std::uint32_t DirectX_CGameApp_Shutdown(s3re::game::framework::CGameApp* self);  // 0x5b5610 game/framework/directx_game_app.cpp
 void CGameAppDraw_DeletingDestructorThunk();  // 0x5b8820 game/framework/forwarding_thunks.cpp
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5a40 game/framework/directx_game_app.cpp
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5cb0 game/framework/directx_game_app.cpp
-void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void*, const s3re::msvc6::String* title);  // 0x5b5d50 game/framework/win32_windows.cpp
-s3re::WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow*, void*, s3re::WindowClass* out);  // 0x60ffa0 game/framework/win32_windows.cpp
-std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x5b5ea0 game/framework/win32_windows.cpp
-std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow*, void*, s3re::SystemWindow*);  // 0x6100d0 game/framework/win32_windows.cpp
-std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow*, void*, s3re::SystemWindow*, std::uint32_t active, std::uint32_t);  // 0x5b9000 game/framework/win32_windows.cpp
-std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, s3re::SystemWindow* hwnd);  // 0x5b5dc0 game/framework/directx_gamebase.cpp
-std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow*, void*, s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // 0x5b5e20 game/framework/directx_gamebase.cpp
-void DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* self, void*);  // 0x5b6160 game/framework/directx_com_start.cpp
-void DirectX_CGameDrawThread_OnStart(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b65d0 game/framework/directx_draw_thread.cpp
-void DirectX_CGameDrawThread_OnExit(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b6670 game/framework/directx_draw_thread.cpp
-std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b72e0 game/framework/directx_drawer.cpp
-void DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t unused);  // 0x5b7170 game/framework/directx_drawer.cpp
+std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);  // 0x5b5a40 game/framework/directx_game_app.cpp
+std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self);  // 0x5b5cb0 game/framework/directx_game_app.cpp
+void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, const s3re::msvc6::String* title);  // 0x5b5d50 game/framework/win32_windows.cpp
+s3re::WindowClass* Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow*, s3re::WindowClass* out);  // 0x60ffa0 game/framework/win32_windows.cpp
+std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x5b5ea0 game/framework/win32_windows.cpp
+std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow*, s3re::SystemWindow*);  // 0x6100d0 game/framework/win32_windows.cpp
+std::uint32_t DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow*, s3re::SystemWindow*, std::uint32_t active, std::uint32_t);  // 0x5b9000 game/framework/win32_windows.cpp
+std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, s3re::SystemWindow* hwnd);  // 0x5b5dc0 game/framework/directx_gamebase.cpp
+std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow*, s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // 0x5b5e20 game/framework/directx_gamebase.cpp
+void DirectX_CGameThread_OnStart(s3re::game::framework::CGameThread* self);  // 0x5b6160 game/framework/directx_com_start.cpp
+void DirectX_CGameDrawThread_OnStart(s3re::game::framework::CGameDrawThread* self);  // 0x5b65d0 game/framework/directx_draw_thread.cpp
+void DirectX_CGameDrawThread_OnExit(s3re::game::framework::CGameDrawThread* self);  // 0x5b6670 game/framework/directx_draw_thread.cpp
+std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(s3re::game::framework::CGameDrawer* self);  // 0x5b72e0 game/framework/directx_drawer.cpp
+void DirectX_CGameDrawer_ReleaseSurfaces(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);  // 0x5b7170 game/framework/directx_drawer.cpp
 void DirectXApplication_DeletingDestructorThunk();  // 0x5b90f0 game/framework/forwarding_thunks.cpp
-std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void*, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp
-void Win32_CWindow_Create(s3re::game::framework::CWindow* self, void*, const s3re::msvc6::String* title);  // 0x60fea0 game/framework/win32_windows.cpp
-std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x5b9020 game/framework/win32_windows.cpp
-s3re::msvc6::String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, void*, s3re::msvc6::String* result);  // 0x5b95c0 game/framework/directx_input.cpp
-s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags);  // 0x5ba360 game/framework/directx_netsession.cpp
-s3re::game::framework::CGameNetSession* DirectX_CGameNetSession_ScalarDeletingDestructor(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t flags);  // 0x5bb500 game/framework/directx_netsession_game.cpp
-std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(s3re::game::framework::CGameNetSession* self, void*, const s3re::game::framework::CreatePlayerMessage* message);  // 0x5bc950 game/framework/directx_netsession_game.cpp
-void DirectX_CGameNetSession_OnDestroyPlayer(s3re::game::framework::CGameNetSession* self, void*, const std::uint32_t* message);  // 0x5bcad0 game/framework/directx_netsession_game.cpp
-std::uint32_t DirectX_CLocalPlayer_Wait(s3re::game::framework::CWin32Waitable* waitable, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x5c1480 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5bd330 game/framework/directx_netsession_game.cpp
-std::uint32_t DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size, std::uint32_t* from);  // 0x5c1380 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CGameRemotePlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5bd9f0 game/framework/directx_netsession_game.cpp
-s3re::msvc6::String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, void*, s3re::msvc6::String* result);  // 0x5be4e0 game/framework/directx_input.cpp
-s3re::game::framework::CDirectDraw* DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void*, std::uint32_t flags);  // 0x5beb10 game/framework/directx_draw.cpp
-std::uint32_t DirectX_CDirectDraw_Connect(s3re::game::framework::CDirectDraw* self, void*, const void* device);  // 0x5bec00 game/framework/directx_draw.cpp
-std::uint32_t DirectX_CDirectDraw_Disconnect(s3re::game::framework::CDirectDraw* self, void*);  // 0x5bec50 game/framework/directx_draw.cpp
-s3re::game::framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void*, std::uint32_t flags);  // 0x5bf220 game/graphics/directx_surface.cpp
-void* DirectX_CFlipSurface_DeletingDestroy(s3re::game::framework::CSurface* base, void*, std::uint32_t flags);  // 0x5bf610 game/framework/directx_draw.cpp
-void* DirectX_CPrimarySurface_DeletingDestroy(s3re::game::framework::CSurface* base, void*, std::uint32_t flags);  // 0x5bf7d0 game/framework/directx_draw.cpp
-void* DirectX_CPrimaryFlipSurface_DeletingDestroy(s3re::game::framework::CSurface* base, void*, std::uint32_t flags);  // 0x5bf930 game/framework/directx_draw.cpp
-s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void*, std::uint32_t flags);  // 0x5bfad0 game/framework/directx_draw.cpp
-std::uint32_t DirectX_COffscreenSurface_RestoreIfLost(s3re::game::framework::COffscreenSurface* self, void*);  // 0x5bfb80 game/framework/directx_draw.cpp
-s3re::msvc6::String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, void*, s3re::msvc6::String* result);  // 0x5c0110 game/framework/directx_input.cpp
-std::uint32_t DirectX_CPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5c0ef0 game/framework/framework_helpers.cpp
-std::uint32_t DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size, std::uint32_t flags);  // 0x5c0f30 game/framework/directx_play.cpp
-s3re::game::framework::CPlayer* DirectX_CLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);  // 0x5c1350 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // 0x5c13f0 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*);  // 0x5c1450 game/framework/directx_play_players.cpp
-void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);  // 0x5c12d0 game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*);  // 0x5c1560 game/framework/directx_play_players.cpp
-s3re::msvc6::String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void*, s3re::msvc6::String* result);  // 0x5c1930 game/framework/directx_sound_files.cpp
-s3re::game::framework::CDirectSound* DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void*, std::uint32_t flags);  // 0x5c1ce0 game/framework/directx_sound.cpp
-std::uint32_t DirectX_CDirectSound_RestoreIfActive(s3re::game::framework::CDirectSound* self, void*);  // 0x5c1dc0 game/framework/directx_sound_effect.cpp
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void*, std::uint32_t flags);  // 0x5c1f90 game/framework/directx_sound.cpp
-std::uint32_t DirectX_CDirectSoundBuffer_Release(s3re::game::framework::CDirectSoundBuffer* self, void*);  // 0x5c2030 game/framework/directx_sound.cpp
-std::uint32_t DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framework::CDirectSoundBuffer* self, void*);  // 0x5c2100 game/framework/directx_sound.cpp
-std::uint32_t DirectX_CDirectSoundBuffer_RestoreAll(void*, void*);  // 0x5c20f0 game/framework/directx_sound.cpp
-s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, void*, std::uint32_t flags);  // 0x5c21a0 game/framework/directx_sound.cpp
-void DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void*);  // 0x5c27b0 game/framework/directx_sound_files.cpp
-void DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void*, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
-void* DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
-std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void*);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
-void DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
-s3re::watcom::SkipLinks* EffectBufferDict_NewNode(s3re::watcom::SkipNonTempBase* self, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
-std::uint32_t EffectBufferDict_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
+std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, std::uint32_t active);  // 0x5b8c30 game/framework/directx_com_start.cpp
+void Win32_CWindow_Create(s3re::game::framework::CWindow* self, const s3re::msvc6::String* title);  // 0x60fea0 game/framework/win32_windows.cpp
+std::uintptr_t DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x5b9020 game/framework/win32_windows.cpp
+s3re::msvc6::String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, s3re::msvc6::String* result);  // 0x5b95c0 game/framework/directx_input.cpp
+s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, std::uint32_t flags);  // 0x5ba360 game/framework/directx_netsession.cpp
+s3re::game::framework::CGameNetSession* DirectX_CGameNetSession_ScalarDeletingDestructor(s3re::game::framework::CGameNetSession* self, std::uint32_t flags);  // 0x5bb500 game/framework/directx_netsession_game.cpp
+std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(s3re::game::framework::CGameNetSession* self, const s3re::game::framework::CreatePlayerMessage* message);  // 0x5bc950 game/framework/directx_netsession_game.cpp
+void DirectX_CGameNetSession_OnDestroyPlayer(s3re::game::framework::CGameNetSession* self, const std::uint32_t* message);  // 0x5bcad0 game/framework/directx_netsession_game.cpp
+std::uint32_t DirectX_CLocalPlayer_Wait(s3re::game::framework::CWin32Waitable* waitable, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x5c1480 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self);  // 0x5bd330 game/framework/directx_netsession_game.cpp
+std::uint32_t DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void* data, std::uint32_t* size, std::uint32_t* from);  // 0x5c1380 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CGameRemotePlayer_Clear(s3re::game::framework::CPlayer* self);  // 0x5bd9f0 game/framework/directx_netsession_game.cpp
+s3re::msvc6::String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, s3re::msvc6::String* result);  // 0x5be4e0 game/framework/directx_input.cpp
+s3re::game::framework::CDirectDraw* DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, std::uint32_t flags);  // 0x5beb10 game/framework/directx_draw.cpp
+std::uint32_t DirectX_CDirectDraw_Connect(s3re::game::framework::CDirectDraw* self, const void* device);  // 0x5bec00 game/framework/directx_draw.cpp
+std::uint32_t DirectX_CDirectDraw_Disconnect(s3re::game::framework::CDirectDraw* self);  // 0x5bec50 game/framework/directx_draw.cpp
+s3re::game::framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags);  // 0x5bf220 game/graphics/directx_surface.cpp
+void* DirectX_CFlipSurface_DeletingDestroy(s3re::game::framework::CSurface* base, std::uint32_t flags);  // 0x5bf610 game/framework/directx_draw.cpp
+void* DirectX_CPrimarySurface_DeletingDestroy(s3re::game::framework::CSurface* base, std::uint32_t flags);  // 0x5bf7d0 game/framework/directx_draw.cpp
+void* DirectX_CPrimaryFlipSurface_DeletingDestroy(s3re::game::framework::CSurface* base, std::uint32_t flags);  // 0x5bf930 game/framework/directx_draw.cpp
+s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, std::uint32_t flags);  // 0x5bfad0 game/framework/directx_draw.cpp
+std::uint32_t DirectX_COffscreenSurface_RestoreIfLost(s3re::game::framework::COffscreenSurface* self);  // 0x5bfb80 game/framework/directx_draw.cpp
+s3re::msvc6::String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, s3re::msvc6::String* result);  // 0x5c0110 game/framework/directx_input.cpp
+std::uint32_t DirectX_CPlayer_Clear(s3re::game::framework::CPlayer* self);  // 0x5c0ef0 game/framework/framework_helpers.cpp
+std::uint32_t DirectX_CPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void* data, std::uint32_t* size, std::uint32_t flags);  // 0x5c0f30 game/framework/directx_play.cpp
+s3re::game::framework::CPlayer* DirectX_CLocalPlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, std::uint32_t flags);  // 0x5c1200 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);  // 0x5c1350 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, const s3re::game::framework::CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // 0x5c13f0 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self);  // 0x5c1450 game/framework/directx_play_players.cpp
+void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, const s3re::game::framework::DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);  // 0x5c12d0 game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self);  // 0x5c1560 game/framework/directx_play_players.cpp
+s3re::msvc6::String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, s3re::msvc6::String* result);  // 0x5c1930 game/framework/directx_sound_files.cpp
+s3re::game::framework::CDirectSound* DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, std::uint32_t flags);  // 0x5c1ce0 game/framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectSound_RestoreIfActive(s3re::game::framework::CDirectSound* self);  // 0x5c1dc0 game/framework/directx_sound_effect.cpp
+s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, std::uint32_t flags);  // 0x5c1f90 game/framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectSoundBuffer_Release(s3re::game::framework::CDirectSoundBuffer* self);  // 0x5c2030 game/framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framework::CDirectSoundBuffer* self);  // 0x5c2100 game/framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectSoundBuffer_RestoreAll(void*);  // 0x5c20f0 game/framework/directx_sound.cpp
+s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, std::uint32_t flags);  // 0x5c21a0 game/framework/directx_sound.cpp
+void DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self);  // 0x5c27b0 game/framework/directx_sound_files.cpp
+void DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
+void* DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
+std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
+void DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
+s3re::watcom::SkipLinks* EffectBufferDict_NewNode(s3re::watcom::SkipNonTempBase* self, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
+std::uint32_t EffectBufferDict_DestroyNode(s3re::watcom::SkipNonTempBase* self, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
 void CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framework/forwarding_thunks.cpp
-std::uint32_t LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
-void Lobby_CLMMessageHandler_Dispatch(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* block, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
-void LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2790 game/net/lobby_add_group.cpp
-void LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d3b50 game/net/lobby_add_group.cpp
-void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5990 game/net/lobby_group_players.cpp
-void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5f60 game/net/lobby_group_players.cpp
-void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6520 game/net/lobby_group_players.cpp
-void Lobby_CLMMessageHandler_OnMessage23(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2840 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage24(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2a70 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage17(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1d50 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d0800 game/net/lobby_chat_received.cpp
-void LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d1610 game/net/lobby_chat_received.cpp
-void Lobby_CLMMessageHandler_OnMessage34(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0540 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2420 game/net/lobby_text_reply.cpp
-void Lobby_CLMMessageHandler_OnMessage05(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef3c0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage22(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2610 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8580 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd310 game/net/lobby_text_reply.cpp
-void Lobby_CLMMessageHandler_OnMessage07(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef820 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage08(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efa50 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage10(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efeb0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage04(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef190 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5360 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6af0 game/net/lobby_remove_player.cpp
-void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ccc50 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd820 game/net/lobby_result.cpp
-void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d96b0 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7300 game/net/lobby_own_player.cpp
-void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7830 game/net/lobby_own_player.cpp
-void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8270 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7d60 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8a50 game/net/lobby_text_reply.cpp
-void LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d9090 game/net/lobby_text_reply.cpp
-void Lobby_CLMMessageHandler_OnMessage29(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3560 game/net/lobby_message_handler.cpp
-void LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d4e50 game/net/lobby_text_reply.cpp
-void Lobby_CLMMessageHandler_OnMessage31(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f39c0 game/net/lobby_message_handler.cpp
-std::uint32_t Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void*, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);  // 0x5eeb60 game/net/lobby_udp_session.cpp
+std::uint32_t LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
+void Lobby_CLMMessageHandler_Dispatch(s3re::game::lobby::CLMMessageHandler* self, s3re::game::framework::CLMMessageBlock* block, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
+void LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2790 game/net/lobby_add_group.cpp
+void LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d3b50 game/net/lobby_add_group.cpp
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5990 game/net/lobby_group_players.cpp
+void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5f60 game/net/lobby_group_players.cpp
+void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6520 game/net/lobby_group_players.cpp
+void Lobby_CLMMessageHandler_OnMessage23(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2840 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage24(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2a70 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage17(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1d50 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d0800 game/net/lobby_chat_received.cpp
+void LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d1610 game/net/lobby_chat_received.cpp
+void Lobby_CLMMessageHandler_OnMessage34(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0540 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2420 game/net/lobby_text_reply.cpp
+void Lobby_CLMMessageHandler_OnMessage05(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef3c0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage22(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2610 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8580 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd310 game/net/lobby_text_reply.cpp
+void Lobby_CLMMessageHandler_OnMessage07(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef820 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage08(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efa50 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage10(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efeb0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage04(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef190 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5360 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6af0 game/net/lobby_remove_player.cpp
+void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ccc50 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd820 game/net/lobby_result.cpp
+void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d96b0 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7300 game/net/lobby_own_player.cpp
+void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7830 game/net/lobby_own_player.cpp
+void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8270 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7d60 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8a50 game/net/lobby_text_reply.cpp
+void LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d9090 game/net/lobby_text_reply.cpp
+void Lobby_CLMMessageHandler_OnMessage29(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3560 game/net/lobby_message_handler.cpp
+void LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d4e50 game/net/lobby_text_reply.cpp
+void Lobby_CLMMessageHandler_OnMessage31(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f39c0 game/net/lobby_message_handler.cpp
+std::uint32_t Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);  // 0x5eeb60 game/net/lobby_udp_session.cpp
 std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);  // 0x5ddb60 game/net/lobby_client.cpp
-void Lobby_CLMMessageHandler_OnMessage15(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f16c0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage32(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f18f0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage12(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f09a0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0bd0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0e00 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage11(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f00e0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage30(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0310 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage35(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0770 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage26(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3100 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage06(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef5f0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage16(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1b20 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage13(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1030 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage18(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1f80 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage09(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efc80 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage27(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3330 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1260 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage36(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1490 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage21(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f23e0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage20(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f21b0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage25(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ca0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage33(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
-void Lobby_CLMMessageHandler_OnMessage28(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3790 game/net/lobby_message_handler.cpp
-s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void*, s3re::msvc6::String* result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
-std::uint32_t Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
-s3re::game::lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void*, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
-s3re::msvc6::String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void*, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
-s3re::game::lobby::CUDPSession* Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void*, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp
-s3re::game::gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void*, std::uint32_t flags);  // 0x5f6890 game/graphics/gfx_loader.cpp
-s3re::game::sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void*, std::uint32_t flags);  // 0x5fdc70 game/sound/sound_data.cpp
-void CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self, void*);  // 0x5fde20 game/sound/sound_data.cpp
-void CSoundData_Restore(s3re::game::sound::CSoundData* self, void*);  // 0x5fdef0 game/sound/sound_data.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void*, std::uint32_t flags);  // 0x6013e0 game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags);  // 0x601e60 game/net/protocol_messages.cpp
-s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void*, std::uint32_t flags);  // 0x603f00 game/net/protocol_index.cpp
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void*, std::uint32_t flags);  // 0x606610 game/net/protocol_players.cpp
-s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void*, std::uint32_t flags);  // 0x606ed0 game/net/protocol_index.cpp
-s3re::game::framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void*, std::uint32_t flags);  // 0x60bfc0 game/framework/win32_classes.cpp
-s3re::msvc6::String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void*, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp
+void Lobby_CLMMessageHandler_OnMessage15(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f16c0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage32(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f18f0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage12(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f09a0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0bd0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0e00 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage11(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f00e0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage30(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0310 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage35(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0770 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage26(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3100 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage06(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef5f0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage16(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1b20 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage13(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1030 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage18(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1f80 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage09(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efc80 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage27(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3330 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1260 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage36(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1490 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage21(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f23e0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage20(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f21b0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage25(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ca0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage33(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
+void Lobby_CLMMessageHandler_OnMessage28(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3790 game/net/lobby_message_handler.cpp
+s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, s3re::msvc6::String* result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
+std::uint32_t Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
+s3re::game::lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
+s3re::msvc6::String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
+s3re::game::lobby::CUDPSession* Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp
+s3re::game::gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, std::uint32_t flags);  // 0x5f6890 game/graphics/gfx_loader.cpp
+s3re::game::sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, std::uint32_t flags);  // 0x5fdc70 game/sound/sound_data.cpp
+void CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self);  // 0x5fde20 game/sound/sound_data.cpp
+void CSoundData_Restore(s3re::game::sound::CSoundData* self);  // 0x5fdef0 game/sound/sound_data.cpp
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, std::uint32_t flags);  // 0x6013e0 game/net/protocol_messages.cpp
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ScalarDeletingDestructor(s3re::game::framework::CLMGeneric* self, std::uint32_t flags);  // 0x601e60 game/net/protocol_messages.cpp
+s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, std::uint32_t flags);  // 0x603f00 game/net/protocol_index.cpp
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, std::uint32_t flags);  // 0x606610 game/net/protocol_players.cpp
+s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, std::uint32_t flags);  // 0x606ed0 game/net/protocol_index.cpp
+s3re::game::framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, std::uint32_t flags);  // 0x60bfc0 game/framework/win32_classes.cpp
+s3re::msvc6::String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp
 void Win32Application_DeletingDestructorThunk();  // 0x610190 game/framework/forwarding_thunks.cpp
 void CMessagedThread_DeletingDestructorThunk();  // 0x610200 game/framework/forwarding_thunks.cpp
 void CWindowedApp_DeletingDestructorThunk();  // 0x6102a0 game/framework/forwarding_thunks.cpp
-std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow*, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x610020 game/framework/win32_windows.cpp
-std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x6100e0 game/framework/win32_windows.cpp
-s3re::msvc6::String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, void*, s3re::msvc6::String* result);  // 0x6121f0 game/framework/win32_describe.cpp
-s3re::msvc6::String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void*, s3re::msvc6::String* result);  // 0x612e80 game/framework/win32_errors.cpp
-s3re::msvc6::String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void*, s3re::msvc6::String* result);  // 0x6134d0 game/framework/win32_throwers.cpp
-s3re::msvc6::String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, void*, s3re::msvc6::String* result);  // 0x613cd0 game/framework/win32_throwers.cpp
-s3re::msvc6::String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void*, s3re::msvc6::String* result);  // 0x614250 game/framework/win32_throwers.cpp
-s3re::game::framework::CInternetHandle* Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618540 game/framework/win32_internet.cpp
-std::uint32_t Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, const void*, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
-std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status, const void* info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
-s3re::game::framework::CFileMapping* Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void*, std::uint32_t flags);  // 0x61a440 game/framework/win32_mapping.cpp
-std::uint32_t Win32_CFileMapping_Close(s3re::game::framework::CFileMapping* self, void*);  // 0x61a7a0 game/framework/win32_mapping.cpp
+std::uintptr_t Win32_CWindow_WindowProc(s3re::game::framework::CWindow*, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x610020 game/framework/win32_windows.cpp
+std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // 0x6100e0 game/framework/win32_windows.cpp
+s3re::msvc6::String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, s3re::msvc6::String* result);  // 0x6121f0 game/framework/win32_describe.cpp
+s3re::msvc6::String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, s3re::msvc6::String* result);  // 0x612e80 game/framework/win32_errors.cpp
+s3re::msvc6::String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, s3re::msvc6::String* result);  // 0x6134d0 game/framework/win32_throwers.cpp
+s3re::msvc6::String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, s3re::msvc6::String* result);  // 0x613cd0 game/framework/win32_throwers.cpp
+s3re::msvc6::String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, s3re::msvc6::String* result);  // 0x614250 game/framework/win32_throwers.cpp
+s3re::game::framework::CInternetHandle* Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, std::uint32_t flags);  // 0x618540 game/framework/win32_internet.cpp
+std::uint32_t Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, std::uint32_t status, const void*, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
+std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, std::uint32_t status, const void* info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
+s3re::game::framework::CFileMapping* Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, std::uint32_t flags);  // 0x61a440 game/framework/win32_mapping.cpp
+std::uint32_t Win32_CFileMapping_Close(s3re::game::framework::CFileMapping* self);  // 0x61a7a0 game/framework/win32_mapping.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-void Credits_Scroller_Tick(s3re::game::credits::Scroller* self, void*, std::int32_t now);  // 0x5a1bb0 game/ui/credits_layout.cpp
+void Credits_Scroller_Tick(s3re::game::credits::Scroller* self, std::int32_t now);  // 0x5a1bb0 game/ui/credits_layout.cpp
 }  // namespace s3re::game::credits
 
 namespace s3re::game::ui {
-std::uint32_t Folded_GetMember8(const s3re::game::lobby::Player* self, void*);  // 0x451100 game/ui/lobby_manager_members.cpp
+std::uint32_t Folded_GetMember8(const s3re::game::lobby::Player* self);  // 0x451100 game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -1196,10 +1196,10 @@ void Menus_CDrawThread_vf27_sub150_thunk();  // 0x49a460 msvc6/thunks_vtordisp.c
 void Menus_CDrawThread_vf28_sub150_thunk();  // 0x49a470 msvc6/thunks_vtordisp.cpp
 void Menus_CDrawThread_vf30_sub150_thunk();  // 0x49a480 msvc6/thunks_vtordisp.cpp
 void Menus_CDrawThread_vf31_sub150_thunk();  // 0x49a490 msvc6/thunks_vtordisp.cpp
-s3re::msvc6::LogicError* LogicError_DeletingDestructor(s3re::msvc6::LogicError* self, void*, std::uint32_t flags);  // 0x5597c0 msvc6/exceptions.cpp
-const char* LogicError_What(const s3re::msvc6::LogicError* self, void*);  // 0x559630 msvc6/exceptions.cpp
-void OutOfRange_Doraise(const s3re::msvc6::OutOfRange* self, void*);  // 0x559830 msvc6/exceptions.cpp
-void LogicError_Doraise(const s3re::msvc6::LogicError* self, void*);  // 0x5597a0 msvc6/exceptions.cpp
+s3re::msvc6::LogicError* LogicError_DeletingDestructor(s3re::msvc6::LogicError* self, std::uint32_t flags);  // 0x5597c0 msvc6/exceptions.cpp
+const char* LogicError_What(const s3re::msvc6::LogicError* self);  // 0x559630 msvc6/exceptions.cpp
+void OutOfRange_Doraise(const s3re::msvc6::OutOfRange* self);  // 0x559830 msvc6/exceptions.cpp
+void LogicError_Doraise(const s3re::msvc6::LogicError* self);  // 0x5597a0 msvc6/exceptions.cpp
 void DirectX_CGameApp_vf00_sub6c_thunk();  // 0x5b87a0 msvc6/thunks_vtordisp.cpp
 void DirectX_CGameApp_vf02_sub6c_thunk();  // 0x5b87b0 msvc6/thunks_vtordisp.cpp
 void DirectX_CGameApp_vf03_sub40_thunk();  // 0x5b86e0 msvc6/thunks_vtordisp.cpp
@@ -1252,54 +1252,54 @@ void Win32_CWindowedApp_vf04_sub20_thunk();  // 0x610260 msvc6/thunks_vtordisp.c
 void Win32_CWindowedApp_vf05_sub20_thunk();  // 0x610270 msvc6/thunks_vtordisp.cpp
 void Win32_CWindowedApp_vf07_sub20_thunk();  // 0x610280 msvc6/thunks_vtordisp.cpp
 void Win32_CWindowedApp_vf08_sub20_thunk();  // 0x610290 msvc6/thunks_vtordisp.cpp
-s3re::msvc6::LengthError* LengthError_DeletingDestructor(s3re::msvc6::LengthError* self, void*, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
-void LengthError_Doraise(s3re::msvc6::LengthError* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
+s3re::msvc6::LengthError* LengthError_DeletingDestructor(s3re::msvc6::LengthError* self, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
+void LengthError_Doraise(s3re::msvc6::LengthError* self);  // 0x61e5f5 msvc6/exception_classes.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
-s3re::msvc6::old_ios::Ostream* Host_Ostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostream>* self, void*, std::uint32_t flags);  // 0x61c763 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::OstreamWithassign* Host_OstreamWithassign_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::OstreamWithassign>* self, void*, std::uint32_t flags);  // 0x61c802 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Ios* Host_Ios_DeletingDtor(s3re::msvc6::old_ios::Ios* self, void*, std::uint32_t flags);  // 0x61cb82 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Ofstream* Host_Ofstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, void*, std::uint32_t flags);  // 0x61cd4e msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Filebuf* Host_Filebuf_DeletingDtor(s3re::msvc6::old_ios::Filebuf* self, void*, std::uint32_t flags);  // 0x61ce16 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Filebuf_Sync(s3re::msvc6::old_ios::Filebuf* self, void*);  // 0x61d060 msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Streambuf* Host_Filebuf_Setbuf(s3re::msvc6::old_ios::Filebuf* self, void*, char* buffer, std::int32_t length);  // 0x61d13b msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Filebuf_Seekoff(s3re::msvc6::old_ios::Filebuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61d01c msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Seekpos(s3re::msvc6::old_ios::Streambuf* self, void*, std::int32_t position, std::int32_t mode);  // 0x61e0f4 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Xsputn(s3re::msvc6::old_ios::Streambuf* self, void*, const char* text, std::int32_t count);  // 0x61df6f msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Xsgetn(s3re::msvc6::old_ios::Streambuf* self, void*, char* out, std::int32_t count);  // 0x61dfc5 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Filebuf_Overflow(s3re::msvc6::old_ios::Filebuf* self, void*, std::int32_t c);  // 0x61cf0b msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Filebuf_Underflow(s3re::msvc6::old_ios::Filebuf* self, void*);  // 0x61cf7c msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Pbackfail(s3re::msvc6::old_ios::Streambuf* self, void*, std::int32_t c);  // 0x61e106 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Doallocate(s3re::msvc6::old_ios::Streambuf* self, void*);  // 0x61e091 msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Fstream* Host_Fstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Fstream>* self, void*, std::uint32_t flags);  // 0x61d261 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Strstreambuf* Host_Strstreambuf_DeletingDtor(s3re::msvc6::old_ios::Strstreambuf* self, void*, std::uint32_t flags);  // 0x61d6d0 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Strstreambuf_Sync(s3re::msvc6::old_ios::Strstreambuf* self, void*);  // 0x61d9b2 msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Streambuf* Host_Strstreambuf_Setbuf(s3re::msvc6::old_ios::Strstreambuf* self, void*, char* buffer, std::int32_t length);  // 0x61d8ee msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Strstreambuf_Seekoff(s3re::msvc6::old_ios::Strstreambuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61d9b5 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Strstreambuf_Overflow(s3re::msvc6::old_ios::Strstreambuf* self, void*, std::int32_t c);  // 0x61d8fe msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Strstreambuf_Underflow(s3re::msvc6::old_ios::Strstreambuf* self, void*);  // 0x61d975 msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Strstreambuf_Doallocate(s3re::msvc6::old_ios::Strstreambuf* self, void*);  // 0x61d7e5 msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Ostrstream* Host_Ostrstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostrstream>* self, void*, std::uint32_t flags);  // 0x61da83 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Streambuf* Host_Streambuf_DeletingDtor(s3re::msvc6::old_ios::Streambuf* self, void*, std::uint32_t flags);  // 0x61deef msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Sync(s3re::msvc6::old_ios::Streambuf* self, void*);  // 0x61e05c msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Streambuf* Host_Streambuf_Setbuf(s3re::msvc6::old_ios::Streambuf* self, void*, char* buffer, std::int32_t length);  // 0x61df3b msvc6/host_crt_streambuf.cpp
-std::int32_t Host_Streambuf_Seekoff(s3re::msvc6::old_ios::Streambuf* self, void*, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61e0ee msvc6/host_crt_streambuf.cpp
-s3re::msvc6::old_ios::Iostream* Host_Iostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Iostream>* self, void*, std::uint32_t flags);  // 0x61e187 msvc6/host_crt_iostream.cpp
-s3re::msvc6::old_ios::Istream* Host_Istream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Istream>* self, void*, std::uint32_t flags);  // 0x61e2e5 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ostream* Host_Ostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostream>* self, std::uint32_t flags);  // 0x61c763 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::OstreamWithassign* Host_OstreamWithassign_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::OstreamWithassign>* self, std::uint32_t flags);  // 0x61c802 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ios* Host_Ios_DeletingDtor(s3re::msvc6::old_ios::Ios* self, std::uint32_t flags);  // 0x61cb82 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Ofstream* Host_Ofstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, std::uint32_t flags);  // 0x61cd4e msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Filebuf* Host_Filebuf_DeletingDtor(s3re::msvc6::old_ios::Filebuf* self, std::uint32_t flags);  // 0x61ce16 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Filebuf_Sync(s3re::msvc6::old_ios::Filebuf* self);  // 0x61d060 msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Streambuf* Host_Filebuf_Setbuf(s3re::msvc6::old_ios::Filebuf* self, char* buffer, std::int32_t length);  // 0x61d13b msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Filebuf_Seekoff(s3re::msvc6::old_ios::Filebuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61d01c msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Seekpos(s3re::msvc6::old_ios::Streambuf* self, std::int32_t position, std::int32_t mode);  // 0x61e0f4 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Xsputn(s3re::msvc6::old_ios::Streambuf* self, const char* text, std::int32_t count);  // 0x61df6f msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Xsgetn(s3re::msvc6::old_ios::Streambuf* self, char* out, std::int32_t count);  // 0x61dfc5 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Filebuf_Overflow(s3re::msvc6::old_ios::Filebuf* self, std::int32_t c);  // 0x61cf0b msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Filebuf_Underflow(s3re::msvc6::old_ios::Filebuf* self);  // 0x61cf7c msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Pbackfail(s3re::msvc6::old_ios::Streambuf* self, std::int32_t c);  // 0x61e106 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Doallocate(s3re::msvc6::old_ios::Streambuf* self);  // 0x61e091 msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Fstream* Host_Fstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Fstream>* self, std::uint32_t flags);  // 0x61d261 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Strstreambuf* Host_Strstreambuf_DeletingDtor(s3re::msvc6::old_ios::Strstreambuf* self, std::uint32_t flags);  // 0x61d6d0 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Strstreambuf_Sync(s3re::msvc6::old_ios::Strstreambuf* self);  // 0x61d9b2 msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Streambuf* Host_Strstreambuf_Setbuf(s3re::msvc6::old_ios::Strstreambuf* self, char* buffer, std::int32_t length);  // 0x61d8ee msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Strstreambuf_Seekoff(s3re::msvc6::old_ios::Strstreambuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61d9b5 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Strstreambuf_Overflow(s3re::msvc6::old_ios::Strstreambuf* self, std::int32_t c);  // 0x61d8fe msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Strstreambuf_Underflow(s3re::msvc6::old_ios::Strstreambuf* self);  // 0x61d975 msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Strstreambuf_Doallocate(s3re::msvc6::old_ios::Strstreambuf* self);  // 0x61d7e5 msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Ostrstream* Host_Ostrstream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ostrstream>* self, std::uint32_t flags);  // 0x61da83 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Streambuf* Host_Streambuf_DeletingDtor(s3re::msvc6::old_ios::Streambuf* self, std::uint32_t flags);  // 0x61deef msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Sync(s3re::msvc6::old_ios::Streambuf* self);  // 0x61e05c msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Streambuf* Host_Streambuf_Setbuf(s3re::msvc6::old_ios::Streambuf* self, char* buffer, std::int32_t length);  // 0x61df3b msvc6/host_crt_streambuf.cpp
+std::int32_t Host_Streambuf_Seekoff(s3re::msvc6::old_ios::Streambuf* self, std::int32_t offset, std::int32_t direction, std::int32_t mode);  // 0x61e0ee msvc6/host_crt_streambuf.cpp
+s3re::msvc6::old_ios::Iostream* Host_Iostream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Iostream>* self, std::uint32_t flags);  // 0x61e187 msvc6/host_crt_iostream.cpp
+s3re::msvc6::old_ios::Istream* Host_Istream_DeletingDtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Istream>* self, std::uint32_t flags);  // 0x61e2e5 msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
-void CPicDecoder_MakeBmpFromFile(s3re::thirdparty::CPicDecoder* self, void*, const char* fileName, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4a00 thirdparty/paintlib_decode.cpp
-void CPicDecoder_MakeBmp(s3re::thirdparty::CPicDecoder* self, void*, s3re::thirdparty::CDataSource* source, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4ba0 thirdparty/paintlib_make_bmp.cpp
-void CPNGDecoder_DoDecode(s3re::thirdparty::CPNGDecoder* self, void*);  // 0x5a4680 thirdparty/paintlib_decode.cpp
-std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data, std::uint32_t size);  // 0x5b04a0 thirdparty/paintlib.cpp
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);  // 0x5b0500 thirdparty/paintlib.cpp
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
+void CPicDecoder_MakeBmpFromFile(s3re::thirdparty::CPicDecoder* self, const char* fileName, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4a00 thirdparty/paintlib_decode.cpp
+void CPicDecoder_MakeBmp(s3re::thirdparty::CPicDecoder* self, s3re::thirdparty::CDataSource* source, s3re::thirdparty::CBmp* bitmap, std::int32_t bppWanted);  // 0x5a4ba0 thirdparty/paintlib_make_bmp.cpp
+void CPNGDecoder_DoDecode(s3re::thirdparty::CPNGDecoder* self);  // 0x5a4680 thirdparty/paintlib_decode.cpp
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data, std::uint32_t size);  // 0x5b04a0 thirdparty/paintlib.cpp
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);  // 0x5b0500 thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
-std::uint32_t LobbyCFunctor1_Invoke(s3re::game::ui::CFunctor1<s3re::game::ui::CScreenElement*, s3re::game::CLobbyDialog>* self, void*, s3re::game::ui::CScreenElement* sender);  // 0x44cd00 watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyCFunctor1_Invoke(s3re::game::ui::CFunctor1<s3re::game::ui::CScreenElement*, s3re::game::CLobbyDialog>* self, s3re::game::ui::CScreenElement* sender);  // 0x44cd00 watcom/lobby_record_vectors.cpp
 std::uint32_t PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b);  // 0x437530 watcom/vector_callbacks.cpp
 std::uint32_t TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b);  // 0x437550 watcom/vector_callbacks.cpp
 std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);  // 0x44c910 watcom/vector_callbacks.cpp

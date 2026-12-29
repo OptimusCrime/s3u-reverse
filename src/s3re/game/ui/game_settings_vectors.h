@@ -16,12 +16,12 @@ namespace s3re::game {
 
 // The two vectors' resizes (0x437820, 0x438070, 0x437d00, 0x4382a0) and the
 // team's members the vector code calls (0x4a03a0, 0x4a04d0).
-std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void* edx, std::uint32_t n);
-std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, void* edx, std::uint32_t n);
-std::uint32_t TeamVector_Resize(TeamVector* self, void* edx, std::uint32_t n);
-std::uint32_t TeamVector_ResizeClampLength(TeamVector* self, void* edx, std::uint32_t n);
-CTeam* CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
-void CTeam_Destroy(CTeam* self, void* edx);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
+std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, std::uint32_t n);
+std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
+std::uint32_t TeamVector_ResizeClampLength(TeamVector* self, std::uint32_t n);
+CTeam* CTeam_CopyConstruct(CTeam* self, const CTeam* from);
+void CTeam_Destroy(CTeam* self);
 
 // The index to use for operator[](index): in range (0..length-1, signed)
 // the index itself; on a non-empty vector 0 below the range and length-1

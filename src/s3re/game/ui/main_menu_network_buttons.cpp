@@ -63,16 +63,16 @@ std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-bool String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
-void String_Tidy(String* self, void*, std::uint32_t built);
+bool String_Grow(String* self, std::uint32_t n, std::uint32_t trim);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/game_config_fields.cpp
-std::uint32_t GameConfig_Byte39(const GameConfig* self, void*);
-std::uint32_t GameConfig_HasDirectPlay(const GameConfig* self, void*);
+std::uint32_t GameConfig_Byte39(const GameConfig* self);
+std::uint32_t GameConfig_HasDirectPlay(const GameConfig* self);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
 // ui/menu_thread_members.cpp
@@ -223,7 +223,7 @@ std::uint32_t ReleaseMessage(String* message) {
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+std::uint32_t CMainMenu_OnLanButton(CMainMenu* self, std::uintptr_t /*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
@@ -235,7 +235,7 @@ std::uint32_t CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-void CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu_OnInternetButton(CMainMenu* self, std::uintptr_t /*sender*/) {
     const CMainMenu* menu = self;
     String message;
     if (!ConfigFlag(g_config.get().Byte39())) {

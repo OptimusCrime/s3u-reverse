@@ -71,12 +71,12 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // 0x423a10
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
 struct VectorBase;
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // 0x499620
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -84,25 +84,24 @@ void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
-                                                                void*);  // game/net/protocol_messages.cpp
+s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
-    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
+    s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
+s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
-void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
+void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);        // game/net/protocol_messages.cpp
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self,
                                                       const s3re::game::framework::CLMMessageBlock* other);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
-std::uint32_t LobbyMessageBlockVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyMessageBlockVector_IndexCheck(::s3re::watcom::VectorBase* self,
                                                  std::int32_t index);  // watcom/protocol_vectors.cpp
-::s3re::watcom::VectorBase* VectorConstructor_609ff0(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_609ff0(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
-std::uint32_t LobbyMessageBlockVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);       // watcom/list_iterators.cpp
+std::uint32_t LobbyMessageBlockVector_InsertAt(::s3re::watcom::VectorBase* self,
                                                std::int32_t index,
                                                const ::s3re::game::framework::CLMMessageBlock* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
@@ -139,20 +138,20 @@ void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
 
 // The checked element (the check first, then the block read).
 framework::CLMMessageBlock* ResendAt(VectorBase* resend, std::uint32_t index) {
-    const std::uint32_t at = watcom::LobbyMessageBlockVector_IndexCheck(resend, nullptr, index);
+    const std::uint32_t at = watcom::LobbyMessageBlockVector_IndexCheck(resend, index);
     return static_cast<framework::CLMMessageBlock*>(resend->data) + at;
 }
 
 }  // namespace
 
-void Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
+void Lobby_CPlayerProtocol_Update(PlayerProtocol* self, std::uint32_t now);
 
 S3RE_FUNCTION(0x006049c0, Lobby_CPlayerProtocol_Update);
 
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
-void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
+void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, std::uint32_t now) {
     watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(p->sentBlocks);
     watcom::SkipListIterBase& it = *walk.Plain();
     watcom::WCValOrderedVector<framework::CLMMessageBlock> due_blocks(kResendCapacity, kResendGrow);
@@ -164,9 +163,9 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_
     Guarded(c, [&] {
         block->Construct(0, 0);
         c.Push(&Lobby_CLMMessageBlock_Destroy, block.get());
-        Lobby_CLMAcknowledgeMessages_Construct(acknowledge.get(), nullptr);
+        Lobby_CLMAcknowledgeMessages_Construct(acknowledge.get());
         c.Push(MessageUnwind(), acknowledge.get());
-        Lobby_CLMMinMissingAcknowledge_Construct(minMissing.get(), nullptr, 0);
+        Lobby_CLMMinMissingAcknowledge_Construct(minMissing.get(), 0);
         c.Push(MessageUnwind(), minMissing.get());
 
         bool idle = false;
@@ -194,7 +193,7 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_
             static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
             bool resent = false;
             if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
-                while (watcom::SkipListIter_Increment(&it, nullptr) != 0) {
+                while (watcom::SkipListIter_Increment(&it) != 0) {
                     if (p->state == kStateOpening || p->state == kStateAnswered) {
                         if (it.current == nullptr) {
                             watcom::ErrorHook(&it);
@@ -207,7 +206,7 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_
                     }
                     msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
                     std::uint32_t resendAt;
-                    Lobby_MessageBlockIterator_Value(&it, nullptr, copy.get())
+                    Lobby_MessageBlockIterator_Value(&it, copy.get())
                         ->GetResendAt(&resendAt);
                     const bool due = static_cast<std::int32_t>(now - Milliseconds()) >= 0;
                     copy->Destroy();
@@ -216,13 +215,13 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_
                     }
                     msvc6::ObjectBytes<framework::CLMMessageBlock> second;
                     const framework::CLMMessageBlock* const value =
-                        Lobby_MessageBlockIterator_Value(&it, nullptr, second.get());
+                        Lobby_MessageBlockIterator_Value(&it, second.get());
                     c.Push(&Lobby_CLMMessageBlock_Destroy, second.get());
-                    watcom::LobbyMessageBlockVector_InsertAt(&resend, nullptr, resend.length, value);
+                    watcom::LobbyMessageBlockVector_InsertAt(&resend, resend.length, value);
                     c.Pop();
                     second->Destroy();
                     msvc6::ObjectBytes<framework::CLMMessageBlock> third;
-                    Lobby_MessageBlockIterator_Value(&it, nullptr, third.get())
+                    Lobby_MessageBlockIterator_Value(&it, third.get())
                         ->ScheduleResend(now);
                     third->Destroy();
                 }

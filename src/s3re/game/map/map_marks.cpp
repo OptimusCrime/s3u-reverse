@@ -71,18 +71,18 @@ void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
 // The original reads only the low byte of the argument.
 // Purpose: Map setup: marks the tiles along the map's diagonals (the map is drawn as a diamond, so these
 // are probably its visible edges).
-void CGameData_SetDiagonalTileByteB(CGameData* world, void*, std::uint32_t flags) {
+void CGameData_SetDiagonalTileByteB(CGameData* world, std::uint32_t flags) {
     WriteDiagonals(world, flags & 0xff, 0xff);
 }
 
 // Purpose: Map setup: clears the diagonal marks set by SetDiagonalTileByteB.
-void CGameData_ClearDiagonalTileByteB(CGameData* world, void*, std::uint32_t flags) {
+void CGameData_ClearDiagonalTileByteB(CGameData* world, std::uint32_t flags) {
     WriteDiagonals(world, flags & 0xff, 0);
 }
 
 // Purpose: Clears one field (probably a resource or effect value) in every eighth row of the map. The
 // landscape update does one slice per step so the work is spread over time.
-void CGameData_ClearSightSlice(CGameData* world, void*,
+void CGameData_ClearSightSlice(CGameData* world,
                                                         std::uint32_t first) {
     if (first >= MapSize(world)) {
         return;

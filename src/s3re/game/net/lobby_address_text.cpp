@@ -46,13 +46,13 @@ char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         
 
 namespace s3re::game {
 
-void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);  // lobby_socket_error.cpp
+void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self);  // lobby_socket_error.cpp
 std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
 char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 using msvc6::String;
 
-String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
+String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, String* result, std::uint32_t withPort);
 S3RE_FUNCTION(0x005ecee0, Lobby_CSocketAddress_GetText);
 
 namespace {
@@ -64,44 +64,44 @@ constexpr std::uint32_t kRadix = 10;
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, nullptr, 0);
+    msvc6::String_Tidy(s, 0);
 }
 
 // The unwind actions of the EH map 0x6899d8: ~string (0x401b60) of a
 // complete string, _Tidy_free (0x401d20) of one being built or erased.
 void DestroyOnUnwind(String* s) {
-    msvc6::String_Destroy(s, nullptr);
+    msvc6::String_Destroy(s);
 }
 void TidyFreeOnUnwind(String* s) {
-    msvc6::String_TidyFree(s, nullptr);
+    msvc6::String_TidyFree(s);
 }
 
 // Erase and free, the string freed with _Tidy_free if the erase throws
 // (states 8, 9, 10).
 void EraseAndFree(String* s) {
-    framework::UndoOnUnwind([&] { msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos()); },
+    framework::UndoOnUnwind([&] { msvc6::String_Erase(s, 0, msvc6::detail::Npos()); },
                             [&] { TidyFreeOnUnwind(s); });
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // The address part of the text (inside state 1).
 void SetAddressText(SocketAddress* a, String* text, std::uint8_t u1) {
     if (a->host.CompareText(texts::kEmpty.c_str()) != 0) {
-        msvc6::String_AssignSubstr(text, nullptr, &a->host, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(text, &a->host, 0, msvc6::detail::Npos());
         return;
     }
     const auto dotted = Lobby_Winsock_inet_ntoa(a->address);
     if (dotted == nullptr) {
-        msvc6::String_AssignChars(text, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        msvc6::String_AssignChars(text, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
         return;
     }
     String dottedText;
     MakeEmpty(&dottedText, u1);
-    msvc6::String_AssignChars(&dottedText, nullptr, dotted, msvc6::detail::Length(dotted));  // (still state 1)
+    msvc6::String_AssignChars(&dottedText, dotted, msvc6::detail::Length(dotted));  // (still state 1)
     framework::UndoOnUnwind(  // state 2
-        [&] { msvc6::String_AssignSubstr(text, nullptr, &dottedText, 0, msvc6::detail::Npos()); },
+        [&] { msvc6::String_AssignSubstr(text, &dottedText, 0, msvc6::detail::Npos()); },
         [&] { TidyFreeOnUnwind(&dottedText); });
-    msvc6::String_Tidy(&dottedText, nullptr, 1);
+    msvc6::String_Tidy(&dottedText, 1);
 }
 
 // ":" and the port appended to the text (inside state 1).
@@ -111,18 +111,18 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
     framework::UndoOnUnwind(  // state 3
         [&] {
             String literal;
-            msvc6::String_FromText(&literal, nullptr, texts::kColon.c_str(), &u1);
+            msvc6::String_FromText(&literal, texts::kColon.c_str(), &u1);
             framework::UndoOnUnwind(  // state 4
                 [&] {
                     String copy;
-                    msvc6::String_FromSubstr(&copy, nullptr, &literal, 0, kLiteralNpos, &u2);
+                    msvc6::String_FromSubstr(&copy, &literal, 0, kLiteralNpos, &u2);
                     framework::UndoOnUnwind(  // state 5
-                        [&] { msvc6::String_AssignSubstr(&colon, nullptr, &copy, 0, msvc6::detail::Npos()); },
+                        [&] { msvc6::String_AssignSubstr(&colon, &copy, 0, msvc6::detail::Npos()); },
                         [&] { TidyFreeOnUnwind(&copy); });
-                    msvc6::String_Tidy(&copy, nullptr, 1);
+                    msvc6::String_Tidy(&copy, 1);
                 },
                 [&] { TidyFreeOnUnwind(&literal); });
-            msvc6::String_Tidy(&literal, nullptr, 1);
+            msvc6::String_Tidy(&literal, 1);
         },
         [&] { TidyFreeOnUnwind(&colon); });
 
@@ -134,7 +134,7 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
             String joined;
             msvc6::String_ConcatChars(&joined, &colon, port);
             framework::UndoOnUnwind(  // state 7
-                [&] { msvc6::String_AppendSubstr(text, nullptr, &joined, 0, msvc6::detail::Npos()); },
+                [&] { msvc6::String_AppendSubstr(text, &joined, 0, msvc6::detail::Npos()); },
                 [&] { DestroyOnUnwind(&joined); });
             EraseAndFree(&joined);  // state 8
         },
@@ -154,8 +154,8 @@ String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String
                 AppendPort(a, text, u1, u2);
             }
             result->allocator = u2;
-            msvc6::String_Tidy(result, nullptr, 0);
-            msvc6::String_AssignSubstr(result, nullptr, text, 0, kLiteralNpos);
+            msvc6::String_Tidy(result, 0);
+            msvc6::String_AssignSubstr(result, text, 0, kLiteralNpos);
         },
         [&] { DestroyOnUnwind(text); });
     // State 0 (the result, now built, destroyed) around state 10.
@@ -167,7 +167,7 @@ String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String
 
 // Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
 // name), optionally with ":port".
-String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* /*edx*/, String* result, std::uint32_t withPort) {
+String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, String* result, std::uint32_t withPort) {
     String text;
     return GetText(self, result, withPort, &text);
 }

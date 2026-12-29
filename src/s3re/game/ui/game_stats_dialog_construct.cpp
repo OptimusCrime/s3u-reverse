@@ -154,9 +154,7 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
 }  // namespace
 
 CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCGameStatsDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCGameStatsDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       graphics(graphicsData),
       title(Place{Scaled(0, 6, 200, 14)}, &kNoCaption, kTitleFont),
       list(Place{Scaled(4, 21, 196, 145)}, kListFlags, LineHeight(Element())),
@@ -187,11 +185,9 @@ S3RE_CONSTRUCT_PART(CGameStatsDialog, CGameStatsDialog_ConstructPart, gfx::CGrap
 // says whether the game was won, and a table with one row per player (row
 // number, colour, name and nine statistics as bars against the best
 // player's value).
-CGameStatsDialog* CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+CGameStatsDialog* CGameStatsDialog_Construct(CGameStatsDialog* dialog, gfx::CGraphicsData* graphicsData,
                                              std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameStatsDialog_ConstructPart(dialog, graphicsData, mostDerived);
-    });
+    return CGameStatsDialog_ConstructPart(dialog, graphicsData, mostDerived);
 }
 
 S3RE_FUNCTION(0x00491820, CGameStatsDialog_Construct);

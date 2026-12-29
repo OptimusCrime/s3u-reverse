@@ -65,9 +65,7 @@ constexpr std::uint32_t kCancelResult = 1;
 }  // namespace
 
 CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreatePlayerDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreatePlayerDialog))),
-      CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
       graphics(graphicsData),
       name_edit(Scaled(87, 45, 145, 51), &kNoCaption),
@@ -112,13 +110,11 @@ S3RE_CONSTRUCT_PART(CCreatePlayerDialog, CCreatePlayerDialog_ConstructPart, gfx:
 // Purpose: Builds the lobby's "create player" dialog: three labelled input
 // lines (name, password and its repetition), OK (runs OnConfirm) and
 // Cancel.
-s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog, void*,
+s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog,
                                                                gfx::CGraphicsData* graphics,
                                                                s3re::game::menus::CDrawThread* owner,
                                                                std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreatePlayerDialog_ConstructPart(dialog, graphics, owner, mostDerived);
-    });
+    return CCreatePlayerDialog_ConstructPart(dialog, graphics, owner, mostDerived);
 }
 
 S3RE_FUNCTION(0x0043bf90, CCreatePlayerDialog_Construct);

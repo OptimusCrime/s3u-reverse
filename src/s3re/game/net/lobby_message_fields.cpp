@@ -96,15 +96,15 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);           // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);           // game/net/lobby_socket_address.cpp
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 
@@ -141,8 +141,8 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
 // *result = a copy of `text` (allocator byte: the low byte of result).
 void CopyToResult(String* result, const String* text) {
     result->allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(result, nullptr, 0);
-    msvc6::String_AssignSubstr(result, nullptr, text, 0, kStringAll);
+    msvc6::String_Tidy(result, 0);
+    msvc6::String_AssignSubstr(result, text, 0, kStringAll);
 }
 
 std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
@@ -157,20 +157,20 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
     const char* chars = lobby_frames::MessageText(self, offset);
     String text{};
     text.allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     if (chars != nullptr) {
         const std::uint8_t allocator = 0;
         String first{};
-        msvc6::String_FromText(&first, nullptr, chars, &allocator);
+        msvc6::String_FromText(&first, chars, &allocator);
         String second{};
-        msvc6::String_FromSubstr(&second, nullptr, &first, 0, kStringAll, &allocator);
-        msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&second, nullptr, 1);
-        msvc6::String_Tidy(&first, nullptr, 1);
+        msvc6::String_FromSubstr(&second, &first, 0, kStringAll, &allocator);
+        msvc6::String_AssignSubstr(&text, &second, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&second, 1);
+        msvc6::String_Tidy(&first, 1);
     }
     CopyToResult(result, &text);
-    msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Erase(&text, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&text, 1);
     return result;
 }
 
@@ -193,22 +193,22 @@ String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t curso
     String text;
     self->ReadString(&text, &cursor);
     CopyToResult(result, &text);
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_Destroy(&text);
     return result;
 }
 
-using TextGetterFn = String* (*)(framework::CLMGeneric* self, void* edx, String* result);
+using TextGetterFn = String* (*)(framework::CLMGeneric* self, String* result);
 
 // The length of a text through its getter.
 std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, String* text) {
-    getter(self, nullptr, text);
+    getter(self, text);
     return text->len;
 }
 
 String* ReadSecondText(framework::CLMGeneric* self, String* result, TextGetterFn firstGetter, std::uint32_t skip) {
     String first;
     const std::uint32_t cursor = TextLength(self, firstGetter, &first) + skip;
-    msvc6::String_Destroy(&first, nullptr);
+    msvc6::String_Destroy(&first);
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -218,8 +218,8 @@ String* ReadThirdText(framework::CLMGeneric* self, String* result, TextGetterFn 
     String second;
     const std::uint32_t firstLength = TextLength(self, firstGetter, &first);
     const std::uint32_t cursor = TextLength(self, secondGetter, &second) + firstLength + skip;
-    msvc6::String_Destroy(&second, nullptr);
-    msvc6::String_Destroy(&first, nullptr);
+    msvc6::String_Destroy(&second);
+    msvc6::String_Destroy(&first);
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -251,19 +251,19 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // Purpose (each): Reads a numeric field of a message received from the
 // lobby server (checking the message's size first).
 #define S3RE_LOBBY_DWORD(name, check, offset)                       \
-    std::uint32_t name(framework::CLMGeneric* self, void* /*edx*/) {      \
+    std::uint32_t name(framework::CLMGeneric* self) {      \
         return DwordField(self, check, offset);                     \
     }
 // Purpose (each): Reads a text field of a message received from the lobby
 // server (checking the message's size first).
 #define S3RE_LOBBY_TEXT(name, check, offset)                                 \
-    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) {     \
+    String* name(framework::CLMGeneric* self, String* result) {     \
         return TextField(self, result, check, offset);                       \
     }
 // Purpose (each): Reads the network address (a sockaddr) in a message
 // received from the lobby server (checking the message's size first).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
-    lobby::SocketAddress* name(framework::CLMGeneric* self, void* /*edx*/, lobby::SocketAddress* result) {  \
+    lobby::SocketAddress* name(framework::CLMGeneric* self, lobby::SocketAddress* result) {  \
         return AddressField(self, result, check, offset,                                                \
                             static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()));               \
     }
@@ -271,15 +271,15 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // the lobby server (the first one at a fixed place, the next ones after
 // the texts before them).
 #define S3RE_LOBBY_READ_TEXT(name, cursor)                               \
-    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, String* result) { \
         return ReadText(self, result, cursor);                           \
     }
 #define S3RE_LOBBY_SECOND_TEXT(name, first, skip)                        \
-    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, String* result) { \
         return ReadSecondText(self, result, first, skip);                \
     }
 #define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip)                 \
-    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, String* result) { \
         return ReadThirdText(self, result, first, second, skip);         \
     }
 
@@ -438,7 +438,7 @@ std::uint32_t TextsLength(framework::CLMGeneric* self, const TextGetters<N>& get
         sum += TextLength(self, getters.fn[k], &texts[k]);
     }
     for (std::size_t k = N; k-- > 0;) {
-        msvc6::String_Destroy(&texts[k], nullptr);
+        msvc6::String_Destroy(&texts[k]);
     }
     return sum;
 }
@@ -489,8 +489,8 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         msvc6::ObjectBytes<SocketAddress> address;
         address->ConstructFromSockAddr(sockaddr);
         local.address->Assign(address.get());
-        msvc6::String_Erase(&address->host, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&address->host, nullptr, 1);
+        msvc6::String_Erase(&address->host, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&address->host, 1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -511,7 +511,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         result->flags = local.flags;
         result->league = local.league;
     }
-    msvc6::String_Destroy(&local.address->host, nullptr);
+    msvc6::String_Destroy(&local.address->host);
     return result;
 }
 
@@ -552,7 +552,7 @@ TextGetters<3> Message38Texts() {
 }  // namespace
 
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
-    lobby::GroupRecord* name(framework::CLMGeneric* self, void* /*edx*/, lobby::GroupRecord* result) { \
+    lobby::GroupRecord* name(framework::CLMGeneric* self, lobby::GroupRecord* result) { \
         return GroupRecordField(self, result, getters, record, flag,                         \
                                 static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT())); \
     }
@@ -566,38 +566,38 @@ S3RE_LOBBY_GROUP(Lobby_CLMMessage33_GetGroup, Message33Texts(), Record::kEntry, 
 
 // Purpose: The optional value behind a group record of a lobby server
 // message (0 when the flags say there is none).
-std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self) {
     return ValueAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetValue, for the larger records.
-std::uint32_t Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self) {
     return ValueAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
 // Purpose: The optional data behind a group record of a lobby server
 // message (null when the flags say there is none).
-const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self) {
     return PointerAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetData, for the larger records.
-const std::uint8_t* Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const std::uint8_t* Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self) {
     return PointerAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
 
 // Purpose (each): Reads a count (probably of the entries that follow) behind
 // the texts of a lobby server message.
-std::uint32_t Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, Message37Texts(), 0x1a);
 }
-std::uint32_t Lobby_CLMMessage38_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage38_GetCount(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, Message38Texts2(), 0x1a);
 }
-std::uint32_t Lobby_CLMMessage38_GetCount2(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage38_GetCount2(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, Message38Texts(), 0x1f);
 }
-std::uint32_t Lobby_CLMUpdateGroup_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, UpdateGroupTexts(), 0x3f);
 }
-std::uint32_t Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, Message33Texts(), 0x47);
 }
 
@@ -626,13 +626,13 @@ constexpr std::int32_t kTextsCursor = 8;              // the list follows the he
 
 }  // namespace
 
-s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* edx, s3re::watcom::StringVector* result);
+s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, s3re::watcom::StringVector* result);
 
 S3RE_FUNCTION(0x005e2cf0, Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
-s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* /*edx*/, s3re::watcom::StringVector* result) {
+s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, s3re::watcom::StringVector* result) {
     std::int32_t cursor = kTextsCursor;
     self->ReadTextList(result, &cursor);
     return result;

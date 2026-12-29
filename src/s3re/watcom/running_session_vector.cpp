@@ -102,8 +102,8 @@ void DestroyName(String* s) {
 
 }  // namespace
 
-std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
+std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from);
 S3RE_FUNCTION(0x00463510, RunningSessionVector_BareResize);
 S3RE_FUNCTION(0x00463dd0, RunningSessionVector_CopyPart);
 
@@ -135,7 +135,7 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
 
 // Purpose: Resizes the multiplayer menu's list of found network sessions
 // (emptied with 0 whenever the list is reset).
-std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     RunningSession* block = nullptr;
     if (n != 0) {
@@ -169,7 +169,7 @@ std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void*, std::uint
 
 // Purpose: Copies the multiplayer menu's session list (the element part of
 // the list's assignment).
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;

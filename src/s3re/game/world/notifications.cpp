@@ -32,9 +32,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
+layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);  // environment/map_effect_queries.cpp
 
-std::uint32_t GameConfig_NotificationLevel(const GameConfig* self, void* edx);
+std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
 
 namespace {
 
@@ -48,13 +48,13 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // Purpose: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless
 // the notification level hides it or the same message came from nearby a short while ago.
-std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player,
+std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player,
                                           std::uint32_t type, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::int32_t>(player) != world->local_player) {
         return 0;
     }
     const NotificationKind& kind = g_notificationKinds[type];
-    const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config, nullptr));
+    const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config));
     if (kind.level < 9 - setting) {
         return 0;
     }
@@ -83,15 +83,15 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t
         switch (type) {
         case 3:
         case 20:
-            CGameData_PushUiFeedback(world, nullptr, 0x50);
+            CGameData_PushUiFeedback(world, 0x50);
             break;
         case 4:
         case 10:
-            CGameData_PushUiFeedback(world, nullptr, 0x50);
-            CGameData_PushUiFeedback(world, nullptr, 0x5a);
+            CGameData_PushUiFeedback(world, 0x50);
+            CGameData_PushUiFeedback(world, 0x5a);
             break;
         default:
-            CGameData_PushUiFeedback(world, nullptr, 0x6e);
+            CGameData_PushUiFeedback(world, 0x6e);
             break;
         }
         break;
@@ -134,7 +134,7 @@ constexpr std::int32_t kMarkerOffsetY = 6;
 // Purpose: Shows the oldest message of a notification list: the camera
 // jumps to its place (remembering where it was, for jumping back), a marker
 // appears there, and the message leaves the list.
-std::uint32_t CGameData_GoToNotification(CGameData* world, void*, std::uint32_t list) {
+std::uint32_t CGameData_GoToNotification(CGameData* world, std::uint32_t list) {
     // (list - 1) * 100 in 32 bits, as the original.
     Notification* const entries = &world->notifications[0][0] + (list - 1) * kListEntries;
     world->notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;

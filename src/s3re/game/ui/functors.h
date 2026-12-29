@@ -44,7 +44,7 @@ std::uintptr_t MemberCode(Result(* function)(Parameters...)) noexcept {
 }
 template <typename... Args>
 auto MemberFunction(std::uintptr_t code) noexcept {
-    return reinterpret_cast<std::uint32_t (*)(void* self, void* edx, Args...)>(code);
+    return reinterpret_cast<std::uint32_t (*)(void* self, Args...)>(code);
 }
 
 // A pointer to a member function of Owner, in the form the original's
@@ -59,7 +59,7 @@ public:
     // The member is one of our hooked functions, named with S3RE_CALL. Some
     // still take the sender or an index as a number of another type.
     template <typename Result, typename... Parameters>
-    MemberPointer(Result(* function)(Owner* self, void* edx, Parameters...))
+    MemberPointer(Result(* function)(Owner* self, Parameters...))
         : code(MemberCode(function)), this_delta(0), vbtable_offset(0) {
         static_assert(sizeof...(Parameters) == sizeof...(Args));
         static_assert(((std::is_convertible_v<Args, Parameters> ||
@@ -70,13 +70,13 @@ public:
     // EAX, as in the original (the members return nothing there).
     std::uint32_t Call(Owner* object, Args... args) const {
 #ifndef _WIN32  // (the Itanium C++ ABI has no such table; the entry read below leads to the object itself)
-        return MemberFunction<Args...>(code)(object, nullptr, args...);
+        return MemberFunction<Args...>(code)(object, args...);
 #else
         const std::int32_t* const vbtable = RawAt<const std::int32_t*>(object, kVbptrOffset);
         const std::int32_t displacement = RawAt<std::int32_t>(vbtable, static_cast<std::size_t>(vbtable_offset));
         std::uint8_t* const self =
             &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::ptrdiff_t>(displacement + this_delta));
-        return MemberFunction<Args...>(code)(self, nullptr, args...);
+        return MemberFunction<Args...>(code)(self, args...);
 #endif
     }
 

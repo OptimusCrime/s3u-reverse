@@ -51,7 +51,7 @@ std::uint32_t Crt_OperatorDelete(void* block);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -64,7 +64,7 @@ namespace s3re::game {
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-void CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+void CListView_SetCellText(ui::CListView* self, std::uint32_t line, std::uint32_t column,
                            const msvc6::String* text);
 
 namespace {
@@ -134,24 +134,24 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Erase(&text, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&text, 1);
 }
 
 }  // namespace
 
-void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self);
 
 S3RE_FUNCTION(0x0047ad90, CLoadGameDialog_FillCampaignList);
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
-void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
+void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self) {
     std::int32_t missions = kMissionsBase;
     self->list.Clear();
     self->list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);

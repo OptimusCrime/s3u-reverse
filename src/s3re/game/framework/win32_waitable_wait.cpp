@@ -46,17 +46,17 @@ struct IsvListBase;
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);  // framework/framework_small.cpp
 framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(
-    framework::CWaitableBag* self, void*, framework::CMessageQueue* queue, std::uint32_t timeout,
+    framework::CWaitableBag* self, framework::CMessageQueue* queue, std::uint32_t timeout,
     std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
 framework::CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(
-    framework::CWaitableBag* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
+    framework::CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
 
 namespace {
 
@@ -90,7 +90,7 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
 
 // Purpose: Waits for the waitable (an event, a timer, a thread) while still
 // handing window messages to the given message queue.
-framework::CWin32Waitable* Win32_CWin32Waitable_WaitForDispatchingMessages(framework::CWin32Waitable* self, void*, framework::CMessageQueue* queue,
+framework::CWin32Waitable* Win32_CWin32Waitable_WaitForDispatchingMessages(framework::CWin32Waitable* self, framework::CMessageQueue* queue,
                                                                          std::uint32_t timeout,
                                                                          std::uint32_t wakeMask) {
     return self->CWin32Waitable::WaitForDispatchingMessages(queue, timeout, wakeMask);
@@ -99,20 +99,20 @@ framework::CWin32Waitable* Win32_CWin32Waitable_WaitForDispatchingMessages(frame
 framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
                                                                std::uint32_t wakeMask) {
     EnsureBag(this, kLineDispatchingBag);
-    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, nullptr, queue, timeout,
+    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, queue, timeout,
                                                                                           wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message
 // arrives; tells which (1: a message).
-std::uint32_t Win32_CWin32Waitable_MsgWaitFor(framework::CWin32Waitable* self, void*, std::uint32_t timeout,
+std::uint32_t Win32_CWin32Waitable_MsgWaitFor(framework::CWin32Waitable* self, std::uint32_t timeout,
                                               std::uint32_t wakeMask) {
     return self->CWin32Waitable::MsgWaitFor(timeout, wakeMask);
 }
 
 std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this, kLineMsgWaitBag);
-    return Win32_CWin32WaitableBag_MsgWaitFor(bag, nullptr, timeout, wakeMask) == nullptr ? 1u : 0u;
+    return Win32_CWin32WaitableBag_MsgWaitFor(bag, timeout, wakeMask) == nullptr ? 1u : 0u;
 }
 
 S3RE_FUNCTION(0x0060c2c0, Win32_CWin32Waitable_WaitForDispatchingMessages);

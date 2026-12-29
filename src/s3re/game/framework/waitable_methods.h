@@ -10,18 +10,18 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
-std::uint32_t Win32_CWin32Waitable_IsSame(s3re::game::framework::CWin32Waitable* self, void* edx, void* other);
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle, std::uint32_t b);
+std::uint32_t Win32_CWin32Waitable_IsSame(s3re::game::framework::CWin32Waitable* self, void* other);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CWin32Waitable* CWin32Waitable::Construct(void* handle, std::uint32_t b) {
-    return s3re::game::Win32_CWin32Waitable_Construct(this, nullptr, handle, b);
+    return s3re::game::Win32_CWin32Waitable_Construct(this, handle, b);
 }
 __forceinline std::uint32_t CWin32Waitable::IsSame(void* other) {
-    return s3re::game::Win32_CWin32Waitable_IsSame(this, nullptr, other);
+    return s3re::game::Win32_CWin32Waitable_IsSame(this, other);
 }
 
 }  // namespace s3re::game::framework

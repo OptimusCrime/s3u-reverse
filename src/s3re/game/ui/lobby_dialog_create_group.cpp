@@ -88,7 +88,7 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 // password in the create-group dialog and hands them to the lobby manager;
 // without a valid current group (probably: not in a lobby room) shows a
 // message instead.
-void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
+void CLobbyDialog_CreateGroup(CLobbyDialog* self, std::uintptr_t /*unused*/) {
     msvc6::String name;
     msvc6::String description;
     msvc6::String password;
@@ -112,17 +112,17 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused
         if (source != nullptr) {
             msvc6::String first;
             lobby::StartEmpty(&first);
-            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+            msvc6::String_AssignChars(&first, source, static_cast<std::uint32_t>(std::strlen(source)));
             msvc6::String second;
             lobby::StartEmpty(&second);
-            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&message, nullptr, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, nullptr, 1);
-            msvc6::String_Tidy(&first, nullptr, 1);
+            msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
+            msvc6::String_AssignSubstr(&message, &second, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&second, 1);
+            msvc6::String_Tidy(&first, 1);
         }
         self->menu_thread->ShowMessageBox(&message, 1u);
-        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&message, nullptr, 1);
+        msvc6::String_Erase(&message, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&message, 1);
     } else {
         // 0x443197..0x443276: the create-group dialog.
         void* const block =
@@ -147,9 +147,9 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused
     }
     // 0x443278..0x44331a: the locals destroyed.
     group->Destroy();
-    msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&password, nullptr, 1);
-    msvc6::String_Erase(&description, nullptr, 0, g_stringNpos.get());
+    msvc6::String_Erase(&password, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&password, 1);
+    msvc6::String_Erase(&description, 0, g_stringNpos.get());
     if (description.ptr != nullptr) {  // the inlined release
         auto* count = &description.ReferenceCount();
         if (*count == 0 || *count == 0xff) {
@@ -161,8 +161,8 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused
     description.ptr = nullptr;
     description.len = 0;
     description.res = 0;
-    msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&name, nullptr, 1);
+    msvc6::String_Erase(&name, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&name, 1);
 }
 
 S3RE_FUNCTION(0x00442fb0, CLobbyDialog_CreateGroup);

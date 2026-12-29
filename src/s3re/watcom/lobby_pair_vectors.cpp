@@ -63,9 +63,9 @@ using msvc6::String;
 using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 
-std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from);
+std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
 
@@ -101,10 +101,10 @@ void MakeEmpty(String* text, std::uint8_t allocator) {
 void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, std::uint32_t npos) {
     S3RE_TRY {
         MakeEmpty(&to->address, allocator);
-        msvc6::String_AssignSubstr(&to->address, nullptr, &from->address, 0, npos);
+        msvc6::String_AssignSubstr(&to->address, &from->address, 0, npos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&to->name, nullptr);
+            msvc6::String_Destroy(&to->name);
         }
     } S3RE_END;
 }
@@ -114,8 +114,8 @@ void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, 
 void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     S3RE_TRY {
         to->name.allocator = allocator;
-        msvc6::String_Tidy(&to->name, nullptr, 0);
-        msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
+        msvc6::String_Tidy(&to->name, 0);
+        msvc6::String_AssignSubstr(&to->name, &from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -129,7 +129,7 @@ void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocat
 void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     S3RE_TRY {
         MakeEmpty(&to->name, allocator);
-        msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
+        msvc6::String_AssignSubstr(&to->name, &from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -144,7 +144,7 @@ void DestroySecond(ServerData* element) {
     String* const second = &element->address;
     S3RE_TRY {
         S3RE_TRY {
-            msvc6::String_Erase(second, nullptr, 0, msvc6::detail::Npos());
+            msvc6::String_Erase(second, 0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 CallTidyFree(second);
@@ -153,7 +153,7 @@ void DestroySecond(ServerData* element) {
         msvc6::detail::TidyFreeReturningEax(second);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&element->name, nullptr);
+            msvc6::String_Destroy(&element->name);
         }
     } S3RE_END;
 }
@@ -163,13 +163,13 @@ void DestroyPair(ServerData* element) {
     DestroySecond(element);
     String* const first = &element->name;
     S3RE_TRY {
-        msvc6::String_Erase(first, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(first, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallTidyFree(first);
         }
     } S3RE_END;
-    msvc6::String_Tidy(first, nullptr, 1);
+    msvc6::String_Tidy(first, 1);
 }
 
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
@@ -208,7 +208,7 @@ S3RE_FUNCTION(0x005deca0, SocketAddressVector_BareResize);
 
 // Purpose: reallocates a lobby vector of string pairs (the server list's
 // records, probably) to n entries, keeping the first ones.
-std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     ServerData* block = nullptr;
     if (n != 0) {
@@ -235,7 +235,7 @@ std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* /*edx*/, std::u
 
 // Purpose: copies another string-pair vector into an unbuilt one (the copy
 // part of its copy constructor and operator=).
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -263,7 +263,7 @@ std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, const s3
 
 // Purpose: reallocates a lobby vector of socket addresses to n entries,
 // keeping the first ones.
-std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     SocketAddress* block = nullptr;
     if (n != 0) {
@@ -298,7 +298,7 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, st
 // drop by one. EAX = the new filled. No unwinding.
 // ---------------------------------------------------------------------------
 
-std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, void* edx, std::int32_t index);
+std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, std::int32_t index);
 S3RE_FUNCTION(0x005e0ab0, LobbyRecordVector_RemoveAt);
 
 namespace {
@@ -322,13 +322,13 @@ LobbyRecord* Record(const VectorBase* v, std::int32_t i) {
 
 // Purpose: removes one record from a lobby session vector, moving the later
 // ones down and destroying the last slot.
-std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length) - 1; ++i) {
         LobbyRecord* const to = Record(self, i);
         const LobbyRecord* const from = Record(self, i + 1);
         to->a = from->a;
         to->b = from->b;
-        msvc6::String_AssignSubstr(&to->text, nullptr, &from->text, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&to->text, &from->text, 0, msvc6::detail::Npos());
         to->c = from->c;
     }
     LobbyRecord* const last = Record(self, static_cast<std::int32_t>(self->length) - 1);

@@ -42,11 +42,11 @@
 namespace s3re::game {
 
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
-lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
-void* Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
+void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, std::uint32_t address, std::uint32_t port);
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, const void* sockaddr);
+void* Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self);
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);
 std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
 std::uintptr_t Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
 std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
@@ -82,9 +82,9 @@ int CatchSocketError(msvc6::Thrown record, framework::CException** caught) {
 // throws: the original's unwind action 0x411980).
 void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
     S3RE_TRY {
-        LobbyRecord_Assign_5ed590(local, nullptr, temp);
+        LobbyRecord_Assign_5ed590(local, temp);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&temp->host, nullptr);
+        msvc6::String_Destroy(&temp->host);
     } S3RE_END;
 }
 
@@ -96,7 +96,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
         msvc6::ObjectBytes<SocketAddress> any{};
-        Lobby_CSocketAddress_Construct(any.get(), nullptr, 0, 0);
+        Lobby_CSocketAddress_Construct(any.get(), 0, 0);
         AssignFromTemporary(local, any.get());
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
@@ -108,7 +108,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
     if (config->winsock_works == 0) {
         return;
     }
-    if (Lobby_Winsock_bind(s, Lobby_CSocketAddress_GetSockAddr(local, nullptr), kSockAddrSize) != 0) {
+    if (Lobby_Winsock_bind(s, Lobby_CSocketAddress_GetSockAddr(local), kSockAddrSize) != 0) {
         config->winsock_works = 0;
     }
     if (config->winsock_works == 0) {
@@ -121,7 +121,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         return;
     }
     msvc6::ObjectBytes<SocketAddress> bound;
-    Lobby_CSocketAddress_ConstructFromSockAddr(bound.get(), nullptr, name);
+    Lobby_CSocketAddress_ConstructFromSockAddr(bound.get(), name);
     AssignFromTemporary(local, bound.get());
 }
 
@@ -140,13 +140,13 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 // Purpose: At startup, checks whether WinSock works (it starts, and a UDP
 // socket can be made and bound to a free port), probably to decide whether
 // the internet lobby can be offered; the result is the flag at +0x39.
-void GameConfig_CheckWinsock(GameConfig* self, void*) {
+void GameConfig_CheckWinsock(GameConfig* self) {
     GameConfig* const config = self;
     msvc6::ObjectBytes<SocketAddress> local;
-    Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);
+    Lobby_CSocketAddress_Construct(local.get(), 0, 0);
     S3RE_TRY {
         lobby::CWinsockLoader loader;  // (an empty object)
-        Lobby_CWinsockLoader_Construct(&loader, nullptr);
+        Lobby_CWinsockLoader_Construct(&loader);
         config->winsock_works = 1;
         std::uint8_t data[kWsaDataBytes];
         if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
@@ -156,7 +156,7 @@ void GameConfig_CheckWinsock(GameConfig* self, void*) {
         Lobby_Winsock_WSACleanup();
     } S3RE_FINALLY {
         // The original's state 0/7 unwind action and its inline destroy.
-        msvc6::String_Destroy(&local->host, nullptr);
+        msvc6::String_Destroy(&local->host);
     } S3RE_END;
 }
 

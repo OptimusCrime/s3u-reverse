@@ -44,13 +44,13 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
+void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -104,8 +104,8 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
         CountMessage(self, message);
         if (direct) {
             block->AppendMessage(message);
-            self->bytesSent += Lobby_CLMMessageBlock_GetSize(block, nullptr);
-            self->directBytes += Lobby_CLMMessageBlock_GetSize(block, nullptr);
+            self->bytesSent += Lobby_CLMMessageBlock_GetSize(block);
+            self->directBytes += Lobby_CLMMessageBlock_GetSize(block);
             self->directCount += 1;
             self->listener
                 ->Send(block);
@@ -116,7 +116,7 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
         VectorBase* const players = self->players.Plain();
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
             return watcom::LobbyPlayerIndexVector_BareResize(
-                players, nullptr, 1);
+                players, 1);
         });
         SendToEntry(self, index, message);
         return;
@@ -133,7 +133,7 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(key, 0);

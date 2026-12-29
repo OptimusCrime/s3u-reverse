@@ -102,7 +102,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -111,7 +111,7 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -214,10 +214,10 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
-void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
-void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, std::uint32_t cellX, std::uint32_t cellY);
+void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self);
+void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self);
+void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
 
 S3RE_FUNCTION(0x005540f0, AI_CEvaLand_EvaluateCell);
 S3RE_FUNCTION(0x005540a0, AI_CEvaLand_EvaluateAllCells);
@@ -227,7 +227,7 @@ S3RE_FUNCTION(0x005548b0, AI_CEvaLand_ReevaluateAroundTile);
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
+void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, std::uint32_t cellX,
                                                   std::uint32_t cellY) {
     const auto* evaluation = self;
     auto* cell = self->GridCell(cellX, cellY);
@@ -271,7 +271,7 @@ void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::ui
 
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
-void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self) {
     const auto* evaluation = self;
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
@@ -283,7 +283,7 @@ void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
 
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
-void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self) {
     auto* evaluation = self;
     std::uint32_t visited = 0, updated = 0;
     do {
@@ -335,7 +335,7 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
+void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, std::uint32_t x,
                                                           std::uint32_t y) {
     const auto* evaluation = self;
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
@@ -550,7 +550,7 @@ std::uint32_t AI_MarkBuildingTypesInLandGrid() {
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {
-            msvc6::Bitset_Xran(bits, nullptr);  // throws out_of_range
+            msvc6::Bitset_Xran(bits);  // throws out_of_range
         }
         bits[type >> 5] |= 1u << (type & 31);
     }

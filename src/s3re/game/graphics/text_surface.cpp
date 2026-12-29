@@ -106,10 +106,10 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
-TextRect* CTextSurface_DrawText(CTextSurface* self, void*, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
 
 namespace {
 
@@ -234,14 +234,14 @@ void* FontHandle(CTextSurface* surface, std::int32_t font) {
 // (0x4a8835..0x4a88ec).
 void AssignThroughTemporaries(String* target, const char* text) {
     String fromText{};
-    msvc6::String_Tidy(&fromText, nullptr, 0);
-    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(&fromText, 0);
+    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
     String copy{};
-    msvc6::String_Tidy(&copy, nullptr, 0);
-    msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    msvc6::String_Tidy(&copy, 0);
+    msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&fromText, 1);
 }
 
 }  // namespace
@@ -273,9 +273,9 @@ constexpr std::uint32_t kFontsLevels = 8;
 
 }  // namespace
 
-s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
-void CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
-void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
+s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self);
+void CTextSurface_Destroy(s3re::game::CTextSurface* self);
+void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self);
 
 S3RE_FUNCTION(0x004a77c0, CTextSurface_Construct);
 
@@ -289,7 +289,7 @@ CTextSurface::CTextSurface() {
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
+s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self) {
     return ::new (self) CTextSurface();
 }
 
@@ -303,7 +303,7 @@ CTextSurface::~CTextSurface() noexcept(false) {
 }
 
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
-void CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
+void CTextSurface_Destroy(s3re::game::CTextSurface* self) {
     self->CTextSurface::~CTextSurface();
 }
 
@@ -311,7 +311,7 @@ S3RE_FUNCTION(0x004a7d30, CTextSurface_DestroyBitmapAndFonts);
 
 // Purpose: deletes the surface's bitmap and every font it created, and
 // empties the font dictionary.
-void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
+void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self) {
     CTextSurface* const surface = self;
     DropDrawingObject(surface->bitmap);
     surface->bitmap = nullptr;
@@ -325,23 +325,23 @@ void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
 S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
 
 // Purpose: DrawText for a wide (16-bit) string, e.g. a chat message.
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/, TextRect* result, std::int32_t font,
+TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font,
                                     const TextRect* rect, std::uint32_t flags,
                                     const msvc6::WString* text) {
     String converted;
     WideToNarrowString(&converted, text);
     String narrow{};
     narrow.allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_AssignSubstr(&narrow, nullptr, &converted, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(&narrow, &converted, 0, 0xFFFFFFFFu);
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
     msvc6::detail::Erase(&converted, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&converted, nullptr, 1);
+    msvc6::String_Tidy(&converted, 1);
     TextRect drawn;
     const TextRect* const area =
-        CTextSurface_DrawText(self, nullptr, &drawn, font, rect, flags, &narrow);
+        CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
     msvc6::detail::Erase(&narrow, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&narrow, nullptr, 1);
+    msvc6::String_Tidy(&narrow, 1);
     return result;
 }
 
@@ -349,7 +349,7 @@ S3RE_FUNCTION(0x004a78f0, CTextSurface_Create);
 
 // Purpose: creates the surface's bitmap for the screen size (called when
 // the drawer creates its surfaces).
-void CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int32_t width, std::int32_t height) {
+void CTextSurface_Create(CTextSurface* self, std::int32_t width, std::int32_t height) {
     CTextSurface* const surface = self;
     OneBitInfo info{};
     info.size = 40;
@@ -381,7 +381,7 @@ S3RE_FUNCTION(0x004a7df0, CTextSurface_AddFont);
 
 // Purpose: creates one of the surface's fonts (face, height, bold, italic)
 // and files it under its id; the drawer sets up its panel fonts with it.
-void CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int32_t font, const String* face,
+void CTextSurface_AddFont(CTextSurface* self, std::int32_t font, const String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
@@ -409,7 +409,7 @@ S3RE_FUNCTION(0x004a8bd0, CTextSurface_Lock);
 
 // Purpose: gives the panel text code the surface's pixels after GDI has
 // finished drawing into them (GdiFlush), and marks the surface busy.
-std::uint8_t* CTextSurface_Lock(CTextSurface* self, void* /*edx*/) {
+std::uint8_t* CTextSurface_Lock(CTextSurface* self) {
     if (FinishDrawing() == 0) {
         ThrowVerify(texts::kGdiFlush, kLineGdiFlush, 0);
     }
@@ -422,7 +422,7 @@ std::uint8_t* CTextSurface_Lock(CTextSurface* self, void* /*edx*/) {
 S3RE_FUNCTION(0x004a8e00, CTextSurface_Unlock);
 
 // Purpose: ends a Lock (the panel text code is done with the pixels).
-void CTextSurface_Unlock(CTextSurface* self, void* /*edx*/) {
+void CTextSurface_Unlock(CTextSurface* self) {
     self->busy = 0;
 }
 
@@ -431,7 +431,7 @@ S3RE_FUNCTION(0x004a8090, CTextSurface_DrawText);
 // Purpose: renders a text with one of the surface's fonts into a rectangle
 // of the 1-bit surface (white on black) and tells the caller how high the
 // text came out.
-TextRect* CTextSurface_DrawText(CTextSurface* self, void* /*edx*/, TextRect* result, std::int32_t font,
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font,
                                 const TextRect* rect, std::uint32_t flags, const String* text) {
     CTextSurface* const surface = self;
     TextRect area = *rect;
@@ -486,15 +486,15 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     va_end(args);
 
     String text{};
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
-    const TextRect* const area = CTextSurface_DrawText(self, nullptr, &drawn, font, rect, flags,
+    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags,
                                                                          &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&text, 1);
     return result;
 }
 

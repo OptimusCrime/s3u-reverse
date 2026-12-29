@@ -37,7 +37,7 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* const* key,
                                     void* const* value);  // ../watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
@@ -70,7 +70,7 @@ std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t
     case kWindowCreated: {
         void* const key = hwnd;
         void* const audio = *framework::MessagePointer<void* const>(static_cast<std::uintptr_t>(lParam));
-        watcom::SkipDictInsert_6160b0(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
+        watcom::SkipDictInsert_6160b0(watcom::SkipListOf(&g_cdAudioWindows.get()), &key, &audio);
         return 0;
     }
     case kWindowDestroyed:

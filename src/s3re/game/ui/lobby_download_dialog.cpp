@@ -73,7 +73,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -84,8 +84,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
-std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self, void*,
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // watcom/string_vector.cpp
+std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self,
                                               std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -128,7 +128,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
         block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        msvc6::ScalarDeletingDestructor_44e300(&Strings(v)[k], nullptr, 0);
+        msvc6::ScalarDeletingDestructor_44e300(&Strings(v)[k], 0);
     }
     msvc6::GameOperatorDelete(Strings(v));
     v->data = block;
@@ -162,9 +162,9 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
             bool grown = true;
             if (v->capacity == 0) {
                 switch (resize) {
-                case Resize::Call44e340: grown = watcom::LobbyStringVector_Resize_44e340(v, nullptr, 1) != 0; break;
+                case Resize::Call44e340: grown = watcom::LobbyStringVector_Resize_44e340(v, 1) != 0; break;
                 case Resize::Call40a580:
-                    grown = watcom::StringVector_Resize(v, nullptr, 1) != 0;
+                    grown = watcom::StringVector_Resize(v, 1) != 0;
                     if (grown && v->length > 1) {
                         v->length = 1;
                     }
@@ -230,9 +230,7 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
 
 CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  MenuSharedData* sharedData)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCDownloadDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCDownloadDialog))),
-      CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, dld::kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, dld::kBackground)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),
@@ -261,14 +259,12 @@ S3RE_CONSTRUCT_PART(CDownloadDialog, CDownloadDialog_ConstructPart, gfx::CGraphi
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.
-s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog, void*,
+s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog,
                                                        gfx::CGraphicsData* graphics,
                                                        menus::CDrawThread* drawThread,
                                                        MenuSharedData* sharedData,
                                                        std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDownloadDialog_ConstructPart(dialog, graphics, drawThread, sharedData, mostDerived);
-    });
+    return CDownloadDialog_ConstructPart(dialog, graphics, drawThread, sharedData, mostDerived);
 }
 
 S3RE_FUNCTION(0x0043cad0, CDownloadDialog_Construct);

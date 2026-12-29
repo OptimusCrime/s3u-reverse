@@ -252,7 +252,7 @@ struct CListBox : CGroupControl {
     void Destroy();
     s3re::watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t position);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t position);
     void SelectString(const s3re::msvc6::String* text, std::uint32_t ensureVisible);
     void SetItems(const s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
@@ -295,7 +295,7 @@ struct CTextView : CGroupControl {
     s3re::game::ui::CTextView* Construct(const s3re::PixelRect* rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t line);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t line);
     std::int32_t Reflow();
     std::uint32_t ScrollTo(std::uint32_t line);
     void SetMaxLines(std::uint32_t maxLines);
@@ -368,7 +368,7 @@ struct CListView : CGroupControl {
     void LayoutColumns();
     std::uint32_t LayoutLines();
     void OnCellClicked(s3re::game::ui::CScreenElement* cell);
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t top);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t top);
     void RemoveAllLines();
     void RemoveColumn(std::uint32_t column);
     void RemoveLine(std::uint32_t line);
@@ -517,7 +517,7 @@ struct CDropdown : ui::CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CDropdown* Construct(const s3re::PixelRect* rect, std::uint32_t mostDerived);
     void Destroy();
-    void OnArrowClicked(s3re::game::ui::CScreenElement* arg2);
+    void OnArrowClicked(s3re::game::ui::CScreenElement* arg1);
     std::uint32_t OnListSelect(std::uintptr_t list, std::uint32_t index);
     void SetItems(s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
@@ -529,10 +529,10 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
-void CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
-void CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
+void CVScrollBar_SetPosition(CVScrollBar* self, std::int32_t position);
+void CVScrollBar_SetRange(CVScrollBar* self, std::int32_t position, std::int32_t range,
                                               std::int32_t page);
-void CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*);
+void CDropdown_OnArrowClicked(CDropdown* self, ui::CScreenElement*);
 
 }  // namespace s3re::game
 

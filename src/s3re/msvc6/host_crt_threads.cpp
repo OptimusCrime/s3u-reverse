@@ -142,13 +142,13 @@ std::uintptr_t HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, Th
 
 // Purpose: std::_Lockit's constructor: takes the one lock of the C++
 // library (the shared nodes of every std::map / std::set).
-GameLockit* HostCrt_LockitEnter(GameLockit* self, void* /*edx*/) {
+GameLockit* HostCrt_LockitEnter(GameLockit* self) {
     Lockit().lock();
     return self;
 }
 
 // Purpose: std::_Lockit's destructor: gives the library lock back.
-void HostCrt_LockitLeave(void* /*self*/, void* /*edx*/) {
+void HostCrt_LockitLeave(void* /*self*/) {
     Lockit().unlock();
 }
 

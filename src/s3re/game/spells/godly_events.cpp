@@ -66,13 +66,13 @@ std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Whether a player has enough mana (collected through their temples) to cast a given spell ('god
 // event'). Used by the computer players before they cast.
-std::uint32_t CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player,
+std::uint32_t CGameData_HasManaForSpell(CGameData* world, std::uint32_t player,
                                         std::uint32_t spell) {
     return HasManaForSpell<false>(world, player, spell);
 }
 
 // Purpose: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
-void CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell) {
+void CGameData_PayForSpell(CGameData* world, std::uint32_t player, std::uint32_t spell) {
     Player& record = world->players[player];
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;

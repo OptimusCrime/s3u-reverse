@@ -47,7 +47,7 @@ constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
 constexpr int kSendTimes = 2;
 
-using Member4 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member4 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d);
 
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
@@ -63,14 +63,14 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-void CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
+void CNetThread_BundleNetDataClient(net::NetThread* self, std::uint32_t unused1,
                                                         const net::PingInfoMessage* unused2);
 
 S3RE_FUNCTION(0x0046b940, CNetThread_BundleNetDataClient);
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.
-void CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, const net::PingInfoMessage*) {
+void CNetThread_BundleNetDataClient(net::NetThread* self, std::uint32_t, const net::PingInfoMessage*) {
     if (self->ttp_refused != 0) {
         return;
     }

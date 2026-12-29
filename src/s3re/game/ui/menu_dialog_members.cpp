@@ -61,7 +61,7 @@ namespace s3re::game::ui {
 namespace s3re::game::credits {
 // Our replacements called here.
 // ui/credits_view.cpp
-void Credits_CreditsView_Draw(CreditsView* self, void*);
+void Credits_CreditsView_Draw(CreditsView* self);
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
@@ -79,7 +79,7 @@ namespace s3re::game {
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
+std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
                                 const PixelRect* rectB);
 // ui/ui_group_children.cpp
 
@@ -96,10 +96,10 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 
 constexpr std::uint32_t kResultBack = 1;  // the result the Cancel button posts
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // The CMenuSharedData field OnWarp reads.
@@ -114,7 +114,7 @@ static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager
 // Purpose: Starts the credits music when the credits screen opens (CD track
 // 12, or 10 with the configuration's graphics group 61 flag; probably the
 // edition's own credits track).
-std::uint32_t CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, void*, ui::Message) {
+std::uint32_t CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, ui::Message) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
@@ -125,18 +125,18 @@ std::uint32_t CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, void*
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, framework::CSurface* surface, const PixelRect* a,
                                             const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
     game::credits::Credits_CreditsView_Draw(
-        &dialog->view, nullptr);
+        &dialog->view);
     return dialog->Element()->Invalidate();
 }
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
-void CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, ui::CScreenElement*) {
+void CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, ui::CScreenElement*) {
     const CGameLaunchDialog* const dialog = self;
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
@@ -148,7 +148,7 @@ void CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, ui::CScreenEleme
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
-void CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uintptr_t) {
+void CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, std::uintptr_t) {
     const std::uint32_t hosts =
         g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
@@ -167,7 +167,7 @@ void CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uintptr_t) {
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.
-std::uint32_t CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>* self, void*, std::uint32_t shown) {
+std::uint32_t CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>* self, std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         return 0;  // AL = 0; the rest of EAX is the caller's in the original
     }
@@ -179,7 +179,7 @@ std::uint32_t CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>
 
 // Purpose: The team list changed: reads the controls and refreshes the
 // allowed game settings (not while the screen fills them itself).
-std::uint32_t CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, std::uintptr_t, std::uint32_t,
+std::uint32_t CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, std::uintptr_t, std::uint32_t,
                                                            std::uint32_t) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {
@@ -191,7 +191,7 @@ std::uint32_t CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, 
 }
 
 // Purpose: The team list's row of a team (the identity).
-std::uint32_t CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std::uint32_t team) {
+std::uint32_t CGameSetupDialog_TeamRow(CGameSetupDialog*, std::uint32_t team) {
     return team;
 }
 

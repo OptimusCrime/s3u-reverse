@@ -38,11 +38,11 @@ namespace net {
 struct NetThread;
 }  // namespace net
 
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet);
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);
 
 namespace {
 
-std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
                                               const std::uint8_t* packet);
 
 S3RE_TOOLED_FUNCTION(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);
@@ -69,7 +69,7 @@ bool LogCommands() {
     return value;
 }
 
-std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
                                               const std::uint8_t* packet) {
     if (LogCommands()) {
         AnnounceHeader header;
@@ -85,7 +85,7 @@ std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
                  S3RE_RETURN_ADDRESS(), header.command, size, header.unk03, header.player,
                  header.sequence, step, payload);
     }
-    return CNetThread_OnNetAnnounce(self, edx, packet);
+    return CNetThread_OnNetAnnounce(self, packet);
 }
 
 }  // namespace

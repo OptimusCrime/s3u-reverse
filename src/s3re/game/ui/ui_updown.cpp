@@ -51,7 +51,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -61,11 +61,11 @@ constexpr std::size_t kTextBufferSize = 1024;
 
 }  // namespace
 
-std::int32_t CUpDown_GetValue(CUpDown* self, void* edx);
-void CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
-void CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-void CUpDown_UpdateText(CUpDown* self, void* edx);
-void CUpDown_OnButtonClicked(CUpDown* self, void* edx, ui::CScreenElement* button);
+std::int32_t CUpDown_GetValue(CUpDown* self);
+void CUpDown_SetValue(CUpDown* self, std::int32_t value);
+void CUpDown_SetRange(CUpDown* self, std::int32_t min, std::int32_t max);
+void CUpDown_UpdateText(CUpDown* self);
+void CUpDown_OnButtonClicked(CUpDown* self, ui::CScreenElement* button);
 
 S3RE_FUNCTION(0x00422b80, CUpDown_GetValue);
 S3RE_FUNCTION(0x00422b90, CUpDown_SetValue);
@@ -74,13 +74,13 @@ S3RE_FUNCTION(0x00422c20, CUpDown_UpdateText);
 S3RE_FUNCTION(0x00422e50, CUpDown_OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
-std::int32_t CUpDown_GetValue(CUpDown* self, void* /*edx*/) {
+std::int32_t CUpDown_GetValue(CUpDown* self) {
     return self->value;
 }
 
 // Purpose: Sets the number a spinner shows (kept within its range); on a
 // change the text is updated and the owner notified.
-void CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int32_t value) {
+void CUpDown_SetValue(CUpDown* self, std::int32_t value) {
     if (value < self->min) {
         value = self->min;
     } else if (value > self->max) {
@@ -99,7 +99,7 @@ void CUpDown_SetValue(CUpDown* self, void* /*edx*/, std::int32_t value) {
 }
 
 // Purpose: Sets a spinner's range and re-clamps its value.
-void CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int32_t min, std::int32_t max) {
+void CUpDown_SetRange(CUpDown* self, std::int32_t min, std::int32_t max) {
     self->min = min;
     const std::int32_t value = self->value;
     self->max = max;
@@ -107,27 +107,27 @@ void CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int32_t min, std::int32
 }
 
 // Purpose: Shows a spinner's value as its text.
-void CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
+void CUpDown_UpdateText(CUpDown* self) {
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat, self->value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     msvc6::String argument{};
-    msvc6::String_Tidy(&argument, nullptr, 0);
+    msvc6::String_Tidy(&argument, 0);
     msvc6::String text{};
-    msvc6::String_AssignChars(&text, nullptr, buffer, msvc6::detail::Length(buffer));
+    msvc6::String_AssignChars(&text, buffer, msvc6::detail::Length(buffer));
     msvc6::String copy{};
-    msvc6::String_Tidy(&copy, nullptr, 0);
-    msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
-    msvc6::String_TidyFree(&text, nullptr);
-    CStaticText_SetText(&self->text, nullptr, argument);
+    msvc6::String_Tidy(&copy, 0);
+    msvc6::String_AssignSubstr(&copy, &text, 0, 0xFFFFFFFFu);
+    msvc6::String_AssignSubstr(&argument, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_TidyFree(&copy);  // the temporaries' destructors (inlined _Tidy(true))
+    msvc6::String_TidyFree(&text);
+    CStaticText_SetText(&self->text, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
 // up or down within the range.
-void CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, ui::CScreenElement* button) {
+void CUpDown_OnButtonClicked(CUpDown* self, ui::CScreenElement* button) {
     std::int32_t value = self->value;
     if (button == self->up.Element()) {
         if (value < self->max) {

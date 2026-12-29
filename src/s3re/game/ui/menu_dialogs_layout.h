@@ -135,14 +135,14 @@ struct CGameSetupDialog : ui::CDialog {
     void ApplyTeamSetup();
     s3re::game::CGameSetupDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t singlePlayer, std::uint32_t mostDerived);
     void Destroy();
-    void OnCancel(std::uintptr_t arg2);
+    void OnCancel(std::uintptr_t arg1);
     std::uint32_t OnChooseMap(const s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnGameTypeButton(s3re::game::ui::CScreenElement* sender);
-    void OnOk(s3re::game::ui::CScreenElement* arg2);
+    void OnOk(s3re::game::ui::CScreenElement* arg1);
     std::uint32_t OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnTeamCountChanged(std::uintptr_t arg2);
-    std::uint32_t OnTeamListChanged(std::uintptr_t arg2, std::uint32_t arg3, std::uint32_t arg4);
-    std::uint32_t OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg3);
+    std::uint32_t OnTeamCountChanged(std::uintptr_t arg1);
+    std::uint32_t OnTeamListChanged(std::uintptr_t arg1, std::uint32_t arg2, std::uint32_t arg3);
+    std::uint32_t OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg2);
     void ReadControls();
     std::uint32_t TeamRow(std::uint32_t team);
     std::uint32_t UpdateControls();
@@ -233,9 +233,9 @@ struct CMapSelectDialog : ui::CDialog {
     void Destroy();
     void FillMapList();
     void GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
-    void OnCancel(std::uintptr_t arg2);
-    void OnMapSelected(std::uintptr_t arg2, std::uint32_t index);
-    void OnOk(std::uintptr_t arg2);
+    void OnCancel(std::uintptr_t arg1);
+    void OnMapSelected(std::uintptr_t arg1, std::uint32_t index);
+    void OnOk(std::uintptr_t arg1);
     std::uint32_t OnTabButton(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OpenSelectedMap();
     void SetCurrentMap(const s3re::msvc6::String* directory, const s3re::msvc6::String* name, s3re::game::fileformats::CMapFile* map);
@@ -307,18 +307,18 @@ struct CGameLaunchDialog : ui::CDialog {
     void CheckLobbyConnection();
     s3re::game::CGameLaunchDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
     void Destroy();
-    void OnCancel(s3re::game::ui::CScreenElement* arg2);
-    std::uint32_t OnChatCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t cell);
-    std::uint32_t OnCloseSlotCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
-    s3re::game::CGameLaunchDialog* OnHoverOff(std::uintptr_t arg2);
-    s3re::game::CGameLaunchDialog* OnHoverOn(std::uintptr_t arg2);
-    void OnIdle(std::uintptr_t arg2);
+    void OnCancel(s3re::game::ui::CScreenElement* arg1);
+    std::uint32_t OnChatCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t cell);
+    std::uint32_t OnCloseSlotCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
+    s3re::game::CGameLaunchDialog* OnHoverOff(std::uintptr_t arg1);
+    s3re::game::CGameLaunchDialog* OnHoverOn(std::uintptr_t arg1);
+    void OnIdle(std::uintptr_t arg1);
     void OnRaceButton(std::uintptr_t sender);
-    void OnReadyCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
-    std::uint32_t OnRemovePlayerCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
-    void OnStartGame(std::uintptr_t arg2);
+    void OnReadyCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
+    std::uint32_t OnRemovePlayerCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
+    void OnStartGame(std::uintptr_t arg1);
     void OnTeamCell(std::uintptr_t column, std::uint32_t row, std::uint32_t c);
-    void OnWarp(std::uintptr_t arg2);
+    void OnWarp(std::uintptr_t arg1);
     std::int32_t PlayerIdForRow(std::uint32_t row);
     void UpdatePlayerList();
     // </generated methods>
@@ -369,12 +369,12 @@ struct CConnectionDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CConnectionDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t OnGameSelected(std::uintptr_t arg2, std::uint32_t index);
-    std::uint32_t OnIdle(std::uintptr_t arg2);
+    std::uint32_t OnGameSelected(std::uintptr_t arg1, std::uint32_t index);
+    std::uint32_t OnIdle(std::uintptr_t arg1);
     void OnJoinGame(std::uintptr_t sender);
-    void OnNewGame(std::uintptr_t arg2);
+    void OnNewGame(std::uintptr_t arg1);
     void OnProviderSelected(std::uintptr_t sender, std::int32_t index);
-    void OnSearchGames(std::uintptr_t arg2);
+    void OnSearchGames(std::uintptr_t arg1);
     s3re::game::CConnectionDialog* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
@@ -407,7 +407,7 @@ struct CLoadGameDialog : ui::CDialog {
     void FillCampaignList();
     void FillList();
     void FillSaveGameList();
-    std::uint32_t OnEntryChosen(std::uintptr_t arg2, std::int32_t index);
+    std::uint32_t OnEntryChosen(std::uintptr_t arg1, std::int32_t index);
     void OnTabButton(s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };

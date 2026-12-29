@@ -187,9 +187,9 @@ std::uint32_t ThreadExecute_AfterCatch(CThread* self) {
 
 // --- the parts the runtime calls ----------------------------------------------
 
-std::uint32_t Win32_CThread_Execute(framework::CThread* self, void* edx);
+std::uint32_t Win32_CThread_Execute(framework::CThread* self);
 
-std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this, nullptr); }
+std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this); }
 
 S3RE_FUNCTION(0x0060e2d0, Win32_CThread_Execute);
 
@@ -197,7 +197,7 @@ S3RE_FUNCTION(0x0060e2d0, Win32_CThread_Execute);
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-std::uint32_t Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
+std::uint32_t Win32_CThread_Execute(framework::CThread* self) {
     ThreadExecuteFrame frame{};
     frame.self = self;
     try {

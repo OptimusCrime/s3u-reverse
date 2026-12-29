@@ -87,27 +87,27 @@
 
 // The functions called here.
 namespace s3re::game::ui {
-std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
+std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self);  // 0x451100
 }  // namespace s3re::game::ui
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // 0x5ec1e0
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // 0x5ebfb0
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // 0x5ec1e0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags);  // 0x44e300
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
-s3re::game::lobby::ImageDescription* LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, s3re::game::lobby::ImageDescription* result);  // 0x44c620
-void* LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
-std::uint32_t LobbyStringVector_Resize_44e340(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x44e340
+s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x409c40
+s3re::game::lobby::ImageDescription* LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, s3re::game::lobby::ImageDescription* result);  // 0x44c620
+void* LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t LobbyStringVector_Resize_44e340(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x44e340
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 // Our replacements called here.
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -228,8 +228,8 @@ void TakeSelectedStrings(CLobbyDialog* self, Locals& l) {
     StringVector temp;
     const StringVector* const got = Manager(self)->GetSelectedStrings(&temp);
     if (&l.strings != got) {
-        watcom::LobbyStringVector_Resize_44e340(&l.strings, nullptr, 0);
-        watcom::LobbyStringVector_Assign_44cf10(&l.strings, nullptr, got);
+        watcom::LobbyStringVector_Resize_44e340(&l.strings, 0);
+        watcom::LobbyStringVector_Assign_44cf10(&l.strings, got);
     }
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&temp);
 }
@@ -251,7 +251,7 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Banner record;
         const Banner* const last =
-            watcom::LobbyImageDescriptionVector_Last(group->GetImages(), nullptr, &record);
+            watcom::LobbyImageDescriptionVector_Last(group->GetImages(), &record);
         l.banner.id = last->id;
         l.banner.second = last->second;
         l.banner.name.AssignSubstr(&last->name, 0, msvc6::detail::Npos());
@@ -308,7 +308,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
     S3RE_TRY {
-        l.error = CLobbyManager_IsSuspended(Manager(self), nullptr);
+        l.error = CLobbyManager_IsSuspended(Manager(self));
         l.state = Manager(self)->GetState();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;
@@ -357,13 +357,13 @@ void ShowServerPage(CLobbyDialog* self, Locals& l) {  // 0x447043
     args.banner.id = l.banner.id;
     args.banner.second = l.banner.second;
     const std::uint8_t allocator = 0;
-    msvc6::String_FromSubstr(&args.banner.name, nullptr, &l.banner.name, 0, kAllChars, &allocator);
+    msvc6::String_FromSubstr(&args.banner.name, &l.banner.name, 0, kAllChars, &allocator);
     std::memcpy(args.stats, l.stats, sizeof(args.stats));
-    watcom::StringVector_CopyConstruct(&args.lines, nullptr, &l.strings);
+    watcom::StringVector_CopyConstruct(&args.lines, &l.strings);
     args.received = l.found ? 1 : 0;
     args.showMotd = l.selectionChanged ? 1 : 0;
     args.title = &l.text;
-    CLobbyDialog_ShowServerInfo(self, nullptr, args);
+    CLobbyDialog_ShowServerInfo(self, args);
 }
 
 Group* GroupAt(GroupVector& groups, Dword i) {
@@ -430,7 +430,7 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
 void SetCaption(CLobbyDialog* self, const char* text) {
     String argument;
     BuildText(&argument, text, EmptyStart::kTidy, TextTemp::kAssign);
-    CStaticText_SetText(&self->info_caption, nullptr,
+    CStaticText_SetText(&self->info_caption,
                         argument);
 }
 
@@ -449,10 +449,10 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
     msvc6::Crt_sprintf(buffer, texts::kDownloadProgressFormat.c_str(), first,
                                      l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
-    watcom::StringVector_InsertAt(&l.strings, nullptr, 0, &l.text);
+    watcom::StringVector_InsertAt(&l.strings, 0, &l.text);
     String empty;
     BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kConstruct);
-    watcom::StringVector_InsertAt(&l.strings, nullptr, 1, &empty);
+    watcom::StringVector_InsertAt(&l.strings, 1, &empty);
     EraseAndTidy(&empty);
 }
 
@@ -473,14 +473,14 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         return;
     }
     view.Clear();
-    const bool noText = static_cast<std::uint32_t>(msvc6::String_CompareChars(&l.text, nullptr, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
+    const bool noText = static_cast<std::uint32_t>(msvc6::String_CompareChars(&l.text, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
     if (noText && l.strings.length == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
     } else {
         DescribeSelection(self, l);
     }
     for (Dword i = 0; i < l.strings.length; ++i) {
-        const Dword index = WCValOrderedVector_String_IndexCheck(&l.strings, nullptr, i);
+        const Dword index = WCValOrderedVector_String_IndexCheck(&l.strings, i);
         view.AppendLine(static_cast<const String*>(l.strings.data) + index, 1);
     }
     view.ScrollTo(0);
@@ -502,7 +502,7 @@ void ShowPage(CLobbyDialog* self, Locals& l) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uintptr_t unused);
+std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, std::uintptr_t unused);
 
 S3RE_FUNCTION(0x004465e0, CLobbyDialog_OnIdle);
 
@@ -510,16 +510,16 @@ S3RE_FUNCTION(0x004465e0, CLobbyDialog_OnIdle);
 // the lobby manager collected (server info, zones and channels, chat
 // messages and players, games, group details), reports a lobby error, and
 // refreshes the page of the current lobby state.
-std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uintptr_t) {
+std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, std::uintptr_t) {
     Locals l;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&l.messages, oi::kInitialCapacity, oi::kGrowBy);
     l.zoneToSelect->Construct();
     l.channelToSelect->Construct();
     l.text.allocator = 0;
-    msvc6::String_Tidy(&l.text, nullptr, 0);
+    msvc6::String_Tidy(&l.text, 0);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
-    Lobby_CGamePlayerStatus_Construct(l.stats, nullptr);
-    Lobby_CImageDescription_Construct(&l.banner, nullptr);
+    Lobby_CGamePlayerStatus_Construct(l.stats);
+    Lobby_CImageDescription_Construct(&l.banner);
     {
         Lock lock;
         TakeLock(self, lock);

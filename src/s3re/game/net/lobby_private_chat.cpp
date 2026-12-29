@@ -42,14 +42,14 @@ namespace s3re::game {
 
 using lobby::PrivateChat;
 
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group,
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
                                                                std::uint32_t flag175);
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, std::uint32_t id);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, const s3re::game::lobby::PrivateChat* other);
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, const s3re::game::lobby::PrivateChat* other);
 
 namespace {
 
@@ -77,8 +77,8 @@ void Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby
 S3RE_FUNCTION(0x005dc4e0, LobbyClient_CPrivateChat_Construct);
 
 // Purpose: constructor of an empty private chat.
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(); });
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self) {
+    ::new (self) PrivateChat();
     return self;
 }
 
@@ -92,10 +92,10 @@ S3RE_FUNCTION(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom);
 
 // Purpose: constructor of a private chat from its group, the partner and
 // two values.
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
                                                                std::uint32_t flag175) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(group, partner, address, static_cast<std::uint8_t>(flag175)); });
+    ::new (self) PrivateChat(group, partner, address, static_cast<std::uint8_t>(flag175));
     return self;
 }
 
@@ -110,8 +110,8 @@ lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, Soc
 S3RE_FUNCTION(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);
 
 // Purpose: constructor of a private chat with the partner's id only.
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* /*edx*/, std::uint32_t id) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(id); });
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, std::uint32_t id) {
+    ::new (self) PrivateChat(id);
     return self;
 }
 
@@ -126,8 +126,8 @@ lobby::PrivateChat::PrivateChat(std::uint32_t id) {
 S3RE_FUNCTION(0x005dc660, LobbyClient_CPrivateChat_Copy);
 
 // Purpose: copy constructor.
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(*other); });
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, const s3re::game::lobby::PrivateChat* other) {
+    ::new (self) PrivateChat(*other);
     return self;
 }
 
@@ -142,7 +142,7 @@ lobby::PrivateChat::PrivateChat(const PrivateChat& other) {
 S3RE_FUNCTION(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
 
 // Purpose: destructor.
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self) {
     self->PrivateChat::~PrivateChat();
 }
 
@@ -154,7 +154,7 @@ lobby::PrivateChat::~PrivateChat() noexcept(false) {
 S3RE_FUNCTION(0x005dc7a0, LobbyClient_CPrivateChat_Assign);
 
 // Purpose: assignment operator.
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, const s3re::game::lobby::PrivateChat* other) {
     PrivateChat* const chat = self;
     const PrivateChat* const source = other;
     if (chat != source) {

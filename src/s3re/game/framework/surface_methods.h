@@ -10,50 +10,50 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::int32_t DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext* dcOut);
-std::uint32_t DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
-std::int32_t DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
-s3re::game::framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
-void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext dc);
-void DirectX_CSurface_SetCaps(s3re::game::framework::CSurface* self, void* edx, std::uint32_t caps);
-void DirectX_CSurface_SetPixelFormat(s3re::game::framework::CSurface* self, void* edx, const void* format);
-void DirectX_CSurface_UseOwnInterfaceForDrawing(s3re::game::framework::CSurface* self, void* edx);
+s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self);
+std::int32_t DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, s3re::game::ddraw::DeviceContext* dcOut);
+std::uint32_t DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self);
+std::int32_t DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self);
+s3re::game::framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags);
+void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self);
+void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, s3re::game::ddraw::DeviceContext dc);
+void DirectX_CSurface_SetCaps(s3re::game::framework::CSurface* self, std::uint32_t caps);
+void DirectX_CSurface_SetPixelFormat(s3re::game::framework::CSurface* self, const void* format);
+void DirectX_CSurface_UseOwnInterfaceForDrawing(s3re::game::framework::CSurface* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CSurface* CSurface::Construct() {
-    return s3re::game::DirectX_CSurface_Construct(this, nullptr);
+    return s3re::game::DirectX_CSurface_Construct(this);
 }
 __forceinline std::int32_t CSurface::DDGetDC(s3re::game::ddraw::DeviceContext* dcOut) {
-    return s3re::game::DirectX_CSurface_DDGetDC(this, nullptr, dcOut);
+    return s3re::game::DirectX_CSurface_DDGetDC(this, dcOut);
 }
 __forceinline std::uint32_t CSurface::DDGetSurfaceDesc() {
-    return s3re::game::DirectX_CSurface_DDGetSurfaceDesc(this, nullptr);
+    return s3re::game::DirectX_CSurface_DDGetSurfaceDesc(this);
 }
 __forceinline std::int32_t CSurface::DDRestore() {
-    return s3re::game::DirectX_CSurface_DDRestore(this, nullptr);
+    return s3re::game::DirectX_CSurface_DDRestore(this);
 }
 __forceinline s3re::game::framework::CSurface* CSurface::DeletingDestroy(std::uint32_t flags) {
-    return s3re::game::DirectX_CSurface_DeletingDestroy(this, nullptr, flags);
+    return s3re::game::DirectX_CSurface_DeletingDestroy(this, flags);
 }
 __forceinline void CSurface::Destroy() {
-    return s3re::game::DirectX_CSurface_Destroy(this, nullptr);
+    return s3re::game::DirectX_CSurface_Destroy(this);
 }
 __forceinline void CSurface::ReleaseDC(s3re::game::ddraw::DeviceContext dc) {
-    return s3re::game::DirectX_CSurface_ReleaseDC(this, nullptr, dc);
+    return s3re::game::DirectX_CSurface_ReleaseDC(this, dc);
 }
 __forceinline void CSurface::SetCaps(std::uint32_t caps) {
-    return s3re::game::DirectX_CSurface_SetCaps(this, nullptr, caps);
+    return s3re::game::DirectX_CSurface_SetCaps(this, caps);
 }
 __forceinline void CSurface::SetPixelFormat(const void* format) {
-    return s3re::game::DirectX_CSurface_SetPixelFormat(this, nullptr, format);
+    return s3re::game::DirectX_CSurface_SetPixelFormat(this, format);
 }
 __forceinline void CSurface::UseOwnInterfaceForDrawing() {
-    return s3re::game::DirectX_CSurface_UseOwnInterfaceForDrawing(this, nullptr);
+    return s3re::game::DirectX_CSurface_UseOwnInterfaceForDrawing(this);
 }
 
 }  // namespace s3re::game::framework

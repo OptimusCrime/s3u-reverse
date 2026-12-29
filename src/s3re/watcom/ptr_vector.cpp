@@ -56,7 +56,7 @@ S3RE_FUNCTION(0x00429a00, PtrVector_Resize);
 // Purpose: Changes the number of entries a pointer vector has room for
 // (keeping the ones that fit); the screen groups use it to grow their child
 // lists.
-std::uint32_t PtrVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t PtrVector_Resize(PtrVector* self, std::uint32_t n) {
     return Reallocate(self, n) ? 1 : 0;
 }
 
@@ -64,7 +64,7 @@ S3RE_FUNCTION(0x00437fe0, PtrVector_ResizeClampLength);
 
 // Purpose: The same resize for another vector type, which also shortens the
 // used length to the new size.
-std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, std::uint32_t n) {
     if (!Reallocate(self, n)) {
         return 0;
     }
@@ -79,7 +79,7 @@ S3RE_FUNCTION(0x00428ee0, PtrVector_Index);
 // Purpose: The bounds check of a vector access: an index outside the
 // vector is replaced by the nearest valid one, and an empty vector first gets
 // one entry (the library's error handlers do nothing in this build).
-std::uint32_t PtrVector_Index(PtrVector* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t PtrVector_Index(PtrVector* self, std::int32_t index) {
     const std::uint32_t length = self->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -102,7 +102,7 @@ std::uint32_t PtrVector_Index(PtrVector* self, void* /*edx*/, std::int32_t index
 }
 
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index) {
-    const std::uint32_t i = PtrVector_Index(self, nullptr, index);
+    const std::uint32_t i = PtrVector_Index(self, index);
     return self->Words()[i];
 }
 

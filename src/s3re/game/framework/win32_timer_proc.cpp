@@ -18,7 +18,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+std::uint32_t Win32_CEvent_Set(framework::CEvent* self);  // framework/win32_synchronize.cpp
 
 // Purpose: Runs on the multimedia timer's thread when a timer started with
 // timeSetEvent fires: wakes whoever waits on the timer by setting its event.

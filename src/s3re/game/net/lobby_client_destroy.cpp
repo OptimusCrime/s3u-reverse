@@ -35,7 +35,7 @@ constexpr std::uint32_t kDeletingDestructorSlot = 1;
 
 }  // namespace
 
-void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
+void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self);
 S3RE_FUNCTION(0x005dca40, LobbyClient_CLobbyClient_Destroy);
 
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
@@ -46,18 +46,18 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
         }
     }
     for (String* text : {&serverName, &logon90}) {
-        msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(text, nullptr, 1);
+        msvc6::String_Erase(text, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(text, 1);
     }
     for (String* text : {&logon80, &logon6c}) {
-        msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(text, 0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
 }
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
-void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
+void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self) {
     self->LobbyClient::~LobbyClient();
 }
 

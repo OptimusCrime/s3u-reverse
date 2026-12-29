@@ -77,7 +77,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -85,17 +85,17 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, void*, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
+void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
+std::uint32_t AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -239,7 +239,7 @@ AiArea& CurrentArea() { return g_aiPlayerData.get()->value; }
 // erased from it.
 Site TakeLastSite(SiteTree* tree) {
     SiteTreeNode* it = tree->head;
-    AI_SiteTree_iterator_Dec(&it, nullptr);
+    AI_SiteTree_iterator_Dec(&it);
     const Site site{it->value.x, it->value.y};
     SiteTreeNode* next = nullptr;
     tree->erase(&next, it);
@@ -251,7 +251,7 @@ Site TakeLastSite(SiteTree* tree) {
 Site TakeLastSiteWrapped(SiteTree* tree) {
     SiteTreeNode* it = tree->head;  // end() 0x580220
     SiteTreeNode* before = nullptr;
-    AI_SiteTree_iterator_PostDecrement(&it, nullptr, &before, 0);
+    AI_SiteTree_iterator_PostDecrement(&it, &before, 0);
     const Site site{it->value.x, it->value.y};  // *it 0x580260
     SiteTreeNode* next = nullptr;
     tree->EraseIterator(&next, it);
@@ -422,20 +422,20 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
     AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
     if (type >= kBuildingTypeCount) {
-        msvc6::Bitset_Xran(bits, nullptr);
+        msvc6::Bitset_Xran(bits);
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
 }
 }  // namespace
 
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* edx, std::uint32_t x,
+std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, std::uint32_t x,
                                               std::uint32_t y, std::uint32_t type, std::uint32_t radius);
 S3RE_FUNCTION(0x00558f00, AI_CEvaLand_HasBuildingTypeNear);
 
 // Purpose: Whether the computer player has a building of a type in the
 // land-grid cells around a cell (the map worker asks it before ordering a
 // forester).
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
+std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, std::uint32_t x,
                                               std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
     const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
     if (rings < 1) {
@@ -470,8 +470,8 @@ std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* /*ed
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
 
-void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,
+void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self);
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
                                         const std::uint16_t* x, const std::uint16_t* y);
 
 S3RE_FUNCTION(0x0057cde0, T_MAP_WORKER_AGENT_Run);
@@ -491,7 +491,7 @@ void MapWorkerAgent::Run() {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        T_MAP_WORKER_AGENT_MakeBuildOrders(this, nullptr, type, &x, &y);
+        T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].a = kNoPlace;
@@ -503,7 +503,7 @@ void MapWorkerAgent::Run() {
 // Purpose: Every 14th run the map worker turns each building type the
 // computer player has taken for building into a build order, and clears
 // the taken candidate.
-void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
+void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self) {
     self->MapWorkerAgent::Run();
 }
 
@@ -512,7 +512,7 @@ void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
 // current economy area (asking for the list to be refilled when it is
 // empty), checks that no order or building of the kind is already near,
 // and posts a T_DO_BUILD_HOUSE_NOTE for it.
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* /*edx*/, std::uint32_t type,
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
                                         const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {

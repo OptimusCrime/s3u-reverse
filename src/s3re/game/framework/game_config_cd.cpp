@@ -62,7 +62,7 @@ std::uint32_t String_NotEqualText(const String* self, const char* text);  // ../
 namespace s3re::game {
 
 // Our replacements called here.
-std::int32_t GameConfig_PathIndexForFileKind(const GameConfig*, void*,
+std::int32_t GameConfig_PathIndexForFileKind(const GameConfig*,
                                              std::int32_t kind);  // framework/game_config.cpp
 
 namespace {
@@ -149,13 +149,13 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
     config->PathString(&path, index);
     String joined;
     msvc6::String_ConcatChars(&joined, &path, suffix);
-    msvc6::String_AssignSubstr(folder, nullptr, &joined, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(folder, &joined, 0, msvc6::detail::Npos());
     if (callErase) {
         framework::CallEraseAndFree(&joined);
         framework::CallEraseAndFree(&path);
     } else {
-        msvc6::String_Destroy(&joined, nullptr);
-        msvc6::String_Destroy(&path, nullptr);
+        msvc6::String_Destroy(&joined);
+        msvc6::String_Destroy(&path);
     }
 }
 
@@ -169,17 +169,17 @@ const char* AddOnSuffix(const GameConfig* config) {
 
 }  // namespace
 
-String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void* edx, String* result,
+String* GameConfig_GetCDVideoDirectory(const GameConfig* self, String* result,
                                                    std::int32_t which);
 
 S3RE_FUNCTION(0x00412c30, GameConfig_GetCDVideoDirectory);
 
 // Purpose: gives the folder (on the CD or the installation) that holds the
 // videos of the main game, the add-on or the quota add-on.
-String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, String* result, std::int32_t which) {
+String* GameConfig_GetCDVideoDirectory(const GameConfig* self, String* result, std::int32_t which) {
     const std::uint8_t allocator = 0;
     String folder;
-    msvc6::String_Default(&folder, nullptr, &allocator);
+    msvc6::String_Default(&folder, &allocator);
     switch (static_cast<std::uint32_t>(which)) {
     case 0:
         AssignPathPlus(self, &folder, kKindVideoMain, AddOnSuffix(self), true);
@@ -205,8 +205,8 @@ String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, String* re
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
     const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFolderBelowReturnAddress);
-    msvc6::String_FromSubstr(result, nullptr, &folder, 0, kStringNposLiteral, &copyAllocator);
-    msvc6::String_Destroy(&folder, nullptr);
+    msvc6::String_FromSubstr(result, &folder, 0, kStringNposLiteral, &copyAllocator);
+    msvc6::String_Destroy(&folder);
     return result;
 }
 
@@ -226,18 +226,18 @@ constexpr std::uint32_t kLastPathSlot = 5;
 
 }  // namespace
 
-String* GameConfig_SetCDDrive(GameConfig* self, void* edx, std::int32_t which, const String* path);
+String* GameConfig_SetCDDrive(GameConfig* self, std::int32_t which, const String* path);
 
 S3RE_FUNCTION(0x00412830, GameConfig_SetCDDrive);
 
 // Purpose: remembers where one of the game's data sets (CD or
 // installation folder) was found.
-String* GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const String* path) {
+String* GameConfig_SetCDDrive(GameConfig* self, std::int32_t which, const String* path) {
     const char* text = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kSetCDDriveLog, which, text);
     const std::uint32_t slot = static_cast<std::uint32_t>(which) < kLastPathSlot ? static_cast<std::uint32_t>(which)
                                                                                  : kLastPathSlot;
-    return msvc6::String_AssignSubstr(&self->paths[slot], nullptr, path, 0, msvc6::detail::Npos());
+    return msvc6::String_AssignSubstr(&self->paths[slot], path, 0, msvc6::detail::Npos());
 }
 
 // ---------------------------------------------------------------------------
@@ -302,21 +302,21 @@ bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<
 // at `allocator`), assign (0x401d60) and _Tidy(true).
 void AssignFromText(String* target, const char* text, const std::uint8_t* allocator) {
     String temporary;
-    msvc6::String_FromText(&temporary, nullptr, text, allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &temporary, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temporary, nullptr, 1);
+    msvc6::String_FromText(&temporary, text, allocator);
+    msvc6::String_AssignSubstr(target, &temporary, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&temporary, 1);
 }
 
 }  // namespace
 
-std::uint32_t GameConfig_FindCD(GameConfig* self, void* edx, std::int32_t* which);
+std::uint32_t GameConfig_FindCD(GameConfig* self, std::int32_t* which);
 
 S3RE_FUNCTION(0x004131d0, GameConfig_FindCD);
 
 // Purpose: looks for one of the game's CDs (or the first CD of a group) in
 // the drives and remembers where it is (the start-up and the "insert CD"
 // prompt use it).
-std::uint32_t GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
+std::uint32_t GameConfig_FindCD(GameConfig* self, std::int32_t* which) {
     const auto pointerByte = msvc6::AllocatorByteFrom(which);
     String file;
     framework::MakeEmpty(&file, pointerByte);
@@ -324,7 +324,7 @@ std::uint32_t GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
     framework::MakeEmpty(&secondFile, pointerByte);
     const std::uint8_t rootAllocator = 0;
     String root;
-    msvc6::String_Default(&root, nullptr, &rootAllocator);
+    msvc6::String_Default(&root, &rootAllocator);
 
     const std::int32_t value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
@@ -359,21 +359,21 @@ std::uint32_t GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
     {
         String found;
         GameConfig_FindCDDrive(&found, &file);
-        msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&root, &found, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&found);
     }
     const bool rootEmpty = root.CompareText(texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
         GameConfig_FindCDDrive(&found, &secondFile);
-        msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
-        msvc6::String_Destroy(&found, nullptr);
+        msvc6::String_AssignSubstr(&root, &found, 0, msvc6::detail::Npos());
+        msvc6::String_Destroy(&found);
     }
     self->SetCDDrive(*which, &root);
     const bool result = NotEmptyText(&root);
-    msvc6::String_Destroy(&root, nullptr);
-    msvc6::String_Destroy(&secondFile, nullptr);
-    msvc6::String_Destroy(&file, nullptr);
+    msvc6::String_Destroy(&root);
+    msvc6::String_Destroy(&secondFile);
+    msvc6::String_Destroy(&file);
     return result ? 1 : 0;
 }
 

@@ -41,10 +41,8 @@ namespace s3re::game::ui {
 // element->CScreenElement::Invalidate().
 struct CScreenElement {
     S3RE_GAME_HEAP_OPERATORS
-    // FromMostDerived: built as a virtual base (S3RE_ORIGINAL_VBTABLE). No
-    // delegating constructors: they store the compiler's vtable again.
-    explicit CScreenElement(msvc6::FromMostDerived = {});                            // 0x415610: an empty rectangle
-    CScreenElement(msvc6::FromMostDerived, const PixelRect* place);                       // 0x415660: leaves flag1f as it was
+    CScreenElement();                            // 0x415610: an empty rectangle
+    CScreenElement(const PixelRect* place);                       // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;
     CScreenElement& operator=(const CScreenElement&) = delete;
     virtual ~CScreenElement() noexcept(false);       // 0x4156b0; slot 0: 0x415640
@@ -97,7 +95,7 @@ struct CScreenElement {
     void Destroy();
     void DrawClipped(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
     s3re::game::ddraw::DeviceContext GetClippedDC(s3re::game::framework::CSurface* surface, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-    std::int32_t GetLineHeight(std::uint32_t arg2);
+    std::int32_t GetLineHeight(std::uint32_t arg1);
     s3re::PixelRect* IntersectRects(s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
     std::uint32_t IsOffScreen();
     std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);

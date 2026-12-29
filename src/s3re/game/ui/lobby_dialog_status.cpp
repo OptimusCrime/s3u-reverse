@@ -49,14 +49,14 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // 0x5dc810
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
+std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -100,7 +100,7 @@ bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void* edx);
+std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self);
 
 S3RE_FUNCTION(0x004482d0, CLobbyDialog_ProcessStatusMessages);
 
@@ -108,9 +108,9 @@ S3RE_FUNCTION(0x004482d0, CLobbyDialog_ProcessStatusMessages);
 // dialog: tells the player about refused passwords, group changes and
 // private chats, collects chat messages and leaves the lobby when the
 // connection is lost.
-std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
+std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self) {
     StatusMessage message;
-    LobbyClient_CStatusMessage_ConstructEmpty(&message, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&message);
     std::uint8_t result = 1;
     while (TakeMessage(self, &message)) {
         const Dword kind = message.GetKind();
@@ -123,7 +123,7 @@ std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                watcom::LobbyStatusMessageVector_InsertAt(self->messages.Plain(), nullptr,
+                watcom::LobbyStatusMessageVector_InsertAt(self->messages.Plain(),
                                                           self->messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {

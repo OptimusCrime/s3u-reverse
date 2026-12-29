@@ -38,26 +38,26 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
-s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b);
-s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
+s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b);
+s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 }  // namespace s3re::game
 
 namespace s3re::game {
 // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
-s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b);
-s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
+s3re::game::framework::CLMGeneric* Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
+s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b);
+s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 using lobby::LobbySession;
 
-void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                               std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
                                                               const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
                                                               const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10);
-void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                               const s3re::game::lobby::Group* parent);
-void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                                  const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6);
@@ -107,12 +107,12 @@ void SendLocked(LobbySession* session, Build build) {
 S3RE_FUNCTION(0x005caa90, LobbyClient_CLobbySession_UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                               std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
                                                               const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
                                                               const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
     SendLocked(self, [&](framework::CLMGeneric* message) {
-        return Lobby_CLMUpdateGroup_Construct(message, nullptr, group->GetId(), a2, a3, a4, a5,
+        return Lobby_CLMUpdateGroup_Construct(message, group->GetId(), a2, a3, a4, a5,
                                               a6, a7, a8, a9, a10);
     });
 }
@@ -120,11 +120,11 @@ void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*ed
 S3RE_FUNCTION(0x005caf60, LobbyClient_CLobbySession_RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                               const s3re::game::lobby::Group* parent) {
     SendLocked(self, [&](framework::CLMGeneric* message) {
         const std::uint32_t parentId = parent->GetId();
-        return Lobby_CLMRemoveGroupFromGroup_Construct(message, nullptr, group->GetId(),
+        return Lobby_CLMRemoveGroupFromGroup_Construct(message, group->GetId(),
                                                        parentId);
     });
 }
@@ -132,12 +132,12 @@ void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*ed
 S3RE_FUNCTION(0x005cb000, LobbyClient_CLobbySession_SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
+void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
                                                                  const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
     SendLocked(self, [&](framework::CLMGeneric* message) {
-        return Lobby_CLMGameStatus_Construct(message, nullptr, group->GetId(), a2, a3, a4, a5,
+        return Lobby_CLMGameStatus_Construct(message, group->GetId(), a2, a3, a4, a5,
                                              a6);
     });
 }

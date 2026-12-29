@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(s3re::game::ui::CAnimatedButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
-std::uint32_t CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-std::uint32_t CAnimatedButton_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void* edx);
+s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(s3re::game::ui::CAnimatedButton* self, const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
+std::uint32_t CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+std::uint32_t CAnimatedButton_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CAnimatedButton* CAnimatedButton::Construct(const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    return s3re::game::CAnimatedButton_Construct(this, nullptr, rect, toggle, a, b, c, d, mostDerived);
+    return s3re::game::CAnimatedButton_Construct(this, rect, toggle, a, b, c, d, mostDerived);
 }
 __forceinline std::uint32_t CAnimatedButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CAnimatedButton_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
+    return s3re::game::CAnimatedButton_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
 }
 __forceinline std::uint32_t CAnimatedButton::OnTimer() {
-    return s3re::game::CAnimatedButton_OnTimer(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CAnimatedButton_OnTimer(s3re::game::ui::ElementPlace(this));
 }
 
 }  // namespace s3re::game::ui

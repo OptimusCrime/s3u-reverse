@@ -158,10 +158,10 @@ struct CListView;
 }  // namespace s3re::game::ui
 namespace s3re::game {
 struct MessageQueue;
-std::uint32_t CListView_GetLineCount(ui::CListView* self, void*);  // 0x424580 game/ui (folded)
-std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // 0x610330 (0x5befd0 jumps there)
+std::uint32_t CListView_GetLineCount(ui::CListView* self);  // 0x424580 game/ui (folded)
+std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self);  // 0x60d3e0
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // 0x60dff0
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self);  // 0x610330 (0x5befd0 jumps there)
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
@@ -171,13 +171,13 @@ void JmpThunk_5befd0();  // 0x5befd0
 std::uint32_t StaticInit_7a7a18_470e00();  // 0x470e00 msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void*, const VectorBase* from);       // 0x463dd0 watcom/running_session_vector.cpp
-std::uint32_t ConnectionShortcutVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // 0x473120 watcom/vector_copies.cpp
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
+std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from);       // 0x463dd0 watcom/running_session_vector.cpp
+std::uint32_t ConnectionShortcutVector_CopyPart(VectorBase* self, const VectorBase* from);  // 0x473120 watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -189,8 +189,8 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);  // game/framework/folded_getters.cpp
-void DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);  // game/framework/folded_getters.cpp
+void DirectX_CGameThread_OnExit(framework::CGameThread* self);   // game/framework/win32_synchronize.cpp
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -221,10 +221,10 @@ constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second arg
 
 using net::BounceThread;
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 using Std1 = std::uint32_t (*)(std::uint32_t a);
 using Std2 = std::uint32_t (*)(std::uint32_t a, std::uint32_t b);
@@ -258,33 +258,33 @@ void* FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
 // ---------------------------------------------------------------------------
 
 void net::NetThread::OnExit() {
-    DirectX_CGameThread_OnExit(this, nullptr);
+    DirectX_CGameThread_OnExit(this);
     FinishEventFile(recording, playing, event_file, last_step);
 }
 
 void net::BounceThread::OnExit() {
-    DirectX_CGameThread_OnExit(this, nullptr);
+    DirectX_CGameThread_OnExit(this);
     FinishEventFile(recording, playing, event_file, execute_step + kBounceHeaderExtra);
 }
 
 // Purpose: Marks the packet's player (probably as having answered) and
 // re-evaluates the thread's state.
-void CNetThread_MarkPlayerAndUpdate(net::NetThread* self, void*, const std::uint8_t* packet) {
+void CNetThread_MarkPlayerAndUpdate(net::NetThread* self, const std::uint8_t* packet) {
     const std::uint8_t player = packet[1];
     self->player_marks[player] = 1;
     self->UpdatePlayerPresence();
 }
 
 // Purpose: Hands a packet to the logic thread's message queue.
-void CNetThread_PassToLogic(net::NetThread* self, void*, const std::uint8_t* packet, std::uint32_t) {
+void CNetThread_PassToLogic(net::NetThread* self, const std::uint8_t* packet, std::uint32_t) {
     const std::uint32_t dwords = packet[2] >> 2;
     // The queue takes the message as dwords (a received message is dword aligned).
     replay::Hooked_MessageQueue_Push(
-        self->from_net_queue, nullptr, packet, static_cast<int>(dwords), 1);
+        self->from_net_queue, packet, static_cast<int>(dwords), 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.
-void CNetThread_InitCrcTable(net::NetThread* self, void*) {
+void CNetThread_InitCrcTable(net::NetThread* self) {
     std::uint32_t value = 0;
     for (std::uint32_t index = 0; index < 256; ++index) {
         value = index;
@@ -296,7 +296,7 @@ void CNetThread_InitCrcTable(net::NetThread* self, void*) {
 }
 
 // Purpose: The CRC-32 of a packet (given in dwords).
-std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data, std::int32_t dwords) {
+std::uint32_t CNetThread_Crc32(net::NetThread* self, const void* data, std::int32_t dwords) {
     const NetThread* const thread = self;
     const auto* const bytes = static_cast<const std::uint8_t*>(data);  // the CRC runs over the bytes
     const std::int32_t size = static_cast<std::int32_t>(static_cast<std::uint32_t>(dwords) * 4);
@@ -312,7 +312,7 @@ std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data, st
 // ---------------------------------------------------------------------------
 
 // Purpose: Deletes a network session.
-net::NetSession* CNetSession_ScalarDeletingDestructor(net::NetSession* self, void*, std::uint32_t flags) {
+net::NetSession* CNetSession_ScalarDeletingDestructor(net::NetSession* self, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -321,29 +321,29 @@ net::NetSession* CNetSession_ScalarDeletingDestructor(net::NetSession* self, voi
 }
 
 // Purpose: The session's remote player (the game's other side), if known.
-framework::CPlayer* CNetSession_RemotePlayer(net::NetSession* self, void*) {
+framework::CPlayer* CNetSession_RemotePlayer(net::NetSession* self) {
     return self->remote_player;
 }
 
-std::uint32_t CNetSession_vf11(net::NetSession* self, void* edx, const std::uint32_t* message);
+std::uint32_t CNetSession_vf11(net::NetSession* self, const std::uint32_t* message);
 
-void net::NetSession::OnHost(const std::uint32_t* message) { CNetSession_vf11(this, nullptr, message); }
+void net::NetSession::OnHost(const std::uint32_t* message) { CNetSession_vf11(this, message); }
 
 // Purpose: Forgets the remote player; probably the session's reaction to a
 // lost connection (the host side tells the game settings).
-std::uint32_t CNetSession_vf11(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
+std::uint32_t CNetSession_vf11(net::NetSession* self, const std::uint32_t* /*message*/) {
     const std::uint8_t flag = self->closed;
     self->remote_player = nullptr;
     if (flag == 0) {
         self->became_host = 1;
     } else {
-        GameSettings_SetIsHost(&g_gameSettings.get(), nullptr, 1);  // keeps EAX
+        GameSettings_SetIsHost(&g_gameSettings.get(), 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }
 
 // Purpose: Remembers the first remote game player the session hears from.
-void CNetSession_RememberRemotePlayer(net::NetSession* self, void*, s3re::game::framework::CPlayer* player) {
+void CNetSession_RememberRemotePlayer(net::NetSession* self, s3re::game::framework::CPlayer* player) {
     if (self->remote_player == nullptr) {
         self->remote_player = msvc6::DynamicCast<framework::CPlayer>(player, type_descriptor::kDirectXCPlayer,
                                                                      type_descriptor::kDirectXCGameRemotePlayer);
@@ -352,7 +352,7 @@ void CNetSession_RememberRemotePlayer(net::NetSession* self, void*, s3re::game::
 
 // Purpose: Sends a KillPlayer message (a player is thrown out of the game)
 // to one network player.
-void CNetSession_SendKillPlayer(net::NetSession* self, void*, s3re::game::framework::CPlayer* to,
+void CNetSession_SendKillPlayer(net::NetSession* self, s3re::game::framework::CPlayer* to,
                                                     std::uint32_t target, std::uint32_t reason) {
     // Bytes 3 and 5..7 are uninitialized stack in the original; ours sends 0.
     std::uint8_t message[kKillPlayerSize] = {};
@@ -365,7 +365,7 @@ void CNetSession_SendKillPlayer(net::NetSession* self, void*, s3re::game::framew
 }
 
 // Purpose: Throws a player out of the network game.
-void CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32_t target,
+void CNetSession_KillPlayer(net::NetSession* self, std::uint32_t target,
                                                 std::uint32_t reason) {
     framework::CPlayer* const to = NetPlayerOfId(target);
     self->SendKillPlayer(to, target, reason);
@@ -391,63 +391,63 @@ std::uint32_t Net_IsLocalPlayerId(std::uint32_t id) {
 
 // Purpose: Net_IsLocalPlayerId (0x470440) as the net thread calls it, with
 // the session in ECX.
-std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, void*, std::uint32_t id) {
+std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) {
     return Net_IsLocalPlayerId(id);
 }
 
 // Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
 // calls it, with the session in ECX.
-std::uint32_t CNetSession_IsTimeServer(net::NetSession*, void*) {
+std::uint32_t CNetSession_IsTimeServer(net::NetSession*) {
     return msvc6::StaticInit_7a7a18_470e00();
 }
 
 // Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the
 // session in ECX.
-framework::CPlayer* CNetSession_PlayerOfId(net::NetSession*, void*, std::uint32_t id) { return NetPlayerOfId(id); }
+framework::CPlayer* CNetSession_PlayerOfId(net::NetSession*, std::uint32_t id) { return NetPlayerOfId(id); }
 
 // Purpose: The session's own player.
-framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self, void*) { return self->local_player; }
+framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self) { return self->local_player; }
 
 // Purpose: Marks our game as the session's host.
-void GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t) { self->is_host = 1; }
+void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
-std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*) {
+std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self) {
     return self->OpenFromLobby(0);
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
-net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
+net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self) {
     return self->current != nullptr ? &net::ExecuteTypesDict::Node::Of(self->current)->pair : nullptr;
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
-const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*) {
+const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self) {
     return self->current == nullptr ? nullptr : net::SyncInfoNode::Of(self->current);
 }
 
 // Purpose: Initializes a two-dword link from a value (probably a list
 // node's constructor).
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source) {
+s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source) {
     self->next = nullptr;
     self->element = *source;
     return self;
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
-void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
-    watcom::ConnectionShortcutVector_CopyPart(self, nullptr, other);
+void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
+    watcom::ConnectionShortcutVector_CopyPart(self, other);
     return FinishAssign(self, other);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
-void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
-    watcom::RunningSessionVector_CopyPart(self, nullptr, other);
+void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
+    watcom::RunningSessionVector_CopyPart(self, other);
     return FinishAssign(self, other);
 }
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
-std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*, std::int32_t index) {
+std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* vector, std::int32_t index) {
     void* const removed = static_cast<void**>(vector->data)[index];
     for (std::int32_t i = index; i < static_cast<std::int32_t>(vector->length) - 1; ++i) {
         void** const entries = static_cast<void**>(vector->data);  // re-read each step, as the original
@@ -464,12 +464,12 @@ std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*, std::int32
 
 void menus::CNetThread::OnExit() {
     waits->ClearAndDestroy();
-    Win32_CTimer_Stop(timer, nullptr);
-    DirectX_CGameThread_OnExit(this, nullptr);
+    Win32_CTimer_Stop(timer);
+    DirectX_CGameThread_OnExit(this);
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).
-void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*) {
+void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     thread->session->CloseJoining();
@@ -484,7 +484,7 @@ void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*) {
 
 // Purpose: Takes the entry with a key out of a waitable list; returns its
 // value (+4), or 0.
-s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*, std::uint32_t key) {
+s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, std::uint32_t key) {
     watcom::SLink* const node = self->Get(static_cast<std::int32_t>(key));
     if (node == nullptr) {
         return nullptr;
@@ -495,8 +495,8 @@ s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSLis
 }
 
 // Purpose: Resizes the vector of running sessions, clamping its length.
-std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
-    const std::uint32_t result = watcom::RunningSessionVector_BareResize(self, nullptr, n);
+std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, std::uint32_t n) {
+    const std::uint32_t result = watcom::RunningSessionVector_BareResize(self, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }
@@ -505,17 +505,17 @@ std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
 
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
 // offset; probably).
-std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*) {
-    return CFTPSession_BytesReceived(&self->session, nullptr) + self->progress;
+std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self) {
+    return CFTPSession_BytesReceived(&self->session) + self->progress;
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*) {
+std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self) {
     return self->done;
 }
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
-void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
+void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self) {
     framework::CInternetHandle* const handle = &self->connection;
     const void* const open = handle->GetHandle();
     if (open == nullptr) {
@@ -526,7 +526,7 @@ void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
 
 // Purpose: Handles a player's "current step" network message: raises that
 // player's step and notes when the step all players reached moved on.
-void CNetThread_OnNetCurrentStep(net::NetThread* self, void*, const s3re::game::net::CurrentStepMessage* message,
+void CNetThread_OnNetCurrentStep(net::NetThread* self, const s3re::game::net::CurrentStepMessage* message,
                                                      std::uint32_t player) {
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
@@ -549,7 +549,7 @@ void CNetThread_OnNetCurrentStep(net::NetThread* self, void*, const s3re::game::
 
 // Purpose: Passes a network status message on to the logic thread, at most
 // every 2.5 seconds, with the reported player's step and delay filled in.
-void CNetThread_PostStatus(net::NetThread* self, void*, const net::PingInfoMessage* message) {
+void CNetThread_PostStatus(net::NetThread* self, const net::PingInfoMessage* message) {
     alignas(4) net::PingInfoMessage copy = *message;
     if (static_cast<std::int32_t>(self->now - self->last_status - kStatusIntervalMs) < 0) {
         return;
@@ -561,7 +561,7 @@ void CNetThread_PostStatus(net::NetThread* self, void*, const net::PingInfoMessa
         copy.host.average_ping = static_cast<std::uint16_t>(self->average_ping[player]);
         copy.host.silence = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    replay::Hooked_MessageQueue_Push(self->from_net_queue, nullptr, &copy, kStatusDwords,
+    replay::Hooked_MessageQueue_Push(self->from_net_queue, &copy, kStatusDwords,
                                      0);
     self->last_status = self->now;
 }

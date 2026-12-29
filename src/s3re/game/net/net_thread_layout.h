@@ -152,7 +152,7 @@ struct NetThread : NetThreadBase {
 
     // <generated methods: python tools/class_methods.py gen>
     void BroadcastCorrectExecuteTo();
-    void BundleNetDataClient(std::uint32_t arg2, const s3re::game::net::PingInfoMessage* arg3);
+    void BundleNetDataClient(std::uint32_t arg1, const s3re::game::net::PingInfoMessage* arg2);
     void BundleNetDataServer(std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
     std::uint32_t CheckPlayersOverdue();
     s3re::game::net::NetThread* Construct();
@@ -166,9 +166,9 @@ struct NetThread : NetThreadBase {
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
     void OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message);
-    void OnNetNewHost(const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
+    void OnNetNewHost(const s3re::game::net::NewHostMessage* arg1, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
-    void PassToLogic(const std::uint8_t* packet, std::uint32_t arg3);
+    void PassToLogic(const std::uint8_t* packet, std::uint32_t arg2);
     void PlayEventsFromFile();
     void PostStatus(const s3re::game::net::PingInfoMessage* message);
     void ProcessLogicMessages();

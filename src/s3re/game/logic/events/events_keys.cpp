@@ -48,19 +48,19 @@
 
 namespace s3re::replay {
 // tooling/replay/command_log.cpp (the hook on MessageQueue::Push)
-void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
                               std::int32_t signal);
 }  // namespace s3re::replay
 
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode
 // less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
-void GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_t layout) {
+void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) {
     self->screen_layout = layout;
 }
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 }  // namespace s3re::game
@@ -128,7 +128,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
 
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
-    CLogicThread_ShowMessage(run.thread, nullptr, text, colour);
+    CLogicThread_ShowMessage(run.thread, text, colour);
 }
 
 namespace {
@@ -205,7 +205,7 @@ void ChatEnter(Run& run) {
         message.length = static_cast<std::uint8_t>(chat->len);
         const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
         msvc6::Crt_wcscpy(message.text, text);
-        replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, &message,
+        replay::Hooked_MessageQueue_Push(thread->toNet, &message,
                                          message.size >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy;
@@ -225,7 +225,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    GameConfig_SetScreenLayout(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
+    GameConfig_SetScreenLayout(&g_config.get(), static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         String message;

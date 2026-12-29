@@ -62,7 +62,7 @@
 // The functions called here.
 namespace s3re::game {
 void NoOp();  // 0x59f200
-void* ReturnThis(void* self, void*);  // 0x5b6c20
+void* ReturnThis(void* self);  // 0x5b6c20
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -103,11 +103,11 @@ void ResetPlayerFields(net::NetSession* session) {
 
 }  // namespace
 
-s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self, void* edx);
-void CNetSession_CloseSession(net::NetSession* self, void* edx);
+s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self);
+void CNetSession_CloseSession(net::NetSession* self);
 
 S3RE_FUNCTION(0x0046f9c0, CNetSession_Construct);
-void CNetSession_Destroy(net::NetSession* self, void* edx);
+void CNetSession_Destroy(net::NetSession* self);
 S3RE_FUNCTION(0x0046fad0, CNetSession_Destroy);
 S3RE_FUNCTION(0x00470170, CNetSession_CloseSession);
 
@@ -121,7 +121,7 @@ net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self, void*) {
+s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self) {
     return ::new (self) net::NetSession();
 }
 
@@ -137,14 +137,14 @@ void EraseAll(msvc6::String* s) {
 net::NetSession::~NetSession() noexcept(false) {
     watcom::DestroyInPlace(sync_list.get());
     EraseAll(&short_name);
-    msvc6::String_Tidy(&short_name, nullptr, 1);
+    msvc6::String_Tidy(&short_name, 1);
     EraseAll(&long_name);
-    msvc6::String_Tidy(&long_name, nullptr, 1);
+    msvc6::String_Tidy(&long_name, 1);
 }
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-void CNetSession_Destroy(net::NetSession* self, void*) {
+void CNetSession_Destroy(net::NetSession* self) {
     self->NetSession::~NetSession();
 }
 
@@ -189,9 +189,9 @@ void CloseUnderLock(net::NetSession* self) {
 
 }  // namespace
 
-void CNetSession_CloseSession(net::NetSession* self, void*) {
+void CNetSession_CloseSession(net::NetSession* self) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
-    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get(), nullptr));
+    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
     lock.Lock(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so

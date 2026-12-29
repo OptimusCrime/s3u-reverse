@@ -26,6 +26,6 @@ struct ServerInfoArgs {
 static_assert(sizeof(void*) != 4 || sizeof(ServerInfoArgs) == 0x58);
 static_assert(sizeof(void*) != 4 || offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
 
-std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void* edx, ServerInfoArgs args);
+std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, ServerInfoArgs args);
 
 }  // namespace s3re::game::ui

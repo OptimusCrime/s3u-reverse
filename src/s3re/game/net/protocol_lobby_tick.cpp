@@ -31,15 +31,15 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void*,
+std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self,
                                                     std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(
-    s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
+    s3re::watcom::VectorBase* self, std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self,
                                                 std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -66,7 +66,7 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
     }
     if (v->capacity == 0 &&
         Lobby_PlayerIndexVector_Resize_60b280(
-            v, nullptr, 1) == 0) {
+            v, 1) == 0) {
         return 0;
     }
     v->LengthChanged();
@@ -79,13 +79,13 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
+void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self) {
     lobby_protocol::PlayerIndexVector& players = self->players;
     const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;
     while (i < players.length) {
         const std::uint32_t at = watcom::LobbyPlayerIndexVector_IndexCheck(
-            players.Plain(), nullptr, i);
+            players.Plain(), i);
         players[at].protocol->Update(now);
         const std::uint32_t idle = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
         if ((players[idle].protocol
@@ -97,7 +97,7 @@ void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, voi
         const std::uint32_t p = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
         const std::uint32_t q = watcom::CheckedIndex(players.Plain(), static_cast<std::int32_t>(i), [&players] {
             return watcom::LobbyPlayerIndexVector_BareResize(
-                players.Plain(), nullptr, 1);
+                players.Plain(), 1);
         });
         const PlayerIndex* const closed = &players[q];
         auto* const listener =
@@ -110,7 +110,7 @@ void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, voi
             const auto index = static_cast<std::int32_t>(i);
             const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
             Lobby_PlayerIndexVector_RemoveAt_60b220(
-                players.Plain(), nullptr,
+                players.Plain(),
                 static_cast<std::uint32_t>(clamped));
         }
     }

@@ -10,34 +10,34 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, s3re::SystemWindow* window);
-std::uint32_t Win32_CMessageQueue_HasPendingMessage(const s3re::game::framework::CMessageQueue* self, void* edx);
-void Win32_CMessageQueue_OnIdle(s3re::game::framework::CMessageQueue* self, void* edx);
-std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
-std::uint32_t Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void* edx);
-std::uint32_t Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void* edx);
+s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, s3re::SystemWindow* window);
+std::uint32_t Win32_CMessageQueue_HasPendingMessage(const s3re::game::framework::CMessageQueue* self);
+void Win32_CMessageQueue_OnIdle(s3re::game::framework::CMessageQueue* self);
+std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, std::uint32_t* quitCode);
+std::uint32_t Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self);
+std::uint32_t Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CMessageQueue* CMessageQueue::Construct(s3re::SystemWindow* window) {
-    return s3re::game::Win32_CMessageQueue_Construct(this, nullptr, window);
+    return s3re::game::Win32_CMessageQueue_Construct(this, window);
 }
 __forceinline std::uint32_t CMessageQueue::HasPendingMessage() const {
-    return s3re::game::Win32_CMessageQueue_HasPendingMessage(this, nullptr);
+    return s3re::game::Win32_CMessageQueue_HasPendingMessage(this);
 }
 __forceinline void CMessageQueue::OnIdle() {
-    return s3re::game::Win32_CMessageQueue_OnIdle(this, nullptr);
+    return s3re::game::Win32_CMessageQueue_OnIdle(this);
 }
 __forceinline std::uint32_t CMessageQueue::ProcessMessage(std::uint32_t* quitCode) {
-    return s3re::game::Win32_CMessageQueue_ProcessMessage(this, nullptr, quitCode);
+    return s3re::game::Win32_CMessageQueue_ProcessMessage(this, quitCode);
 }
 __forceinline std::uint32_t CMessageQueue::Run() {
-    return s3re::game::Win32_CMessageQueue_Run(this, nullptr);
+    return s3re::game::Win32_CMessageQueue_Run(this);
 }
 __forceinline std::uint32_t CMessageQueue::RunWithIdle() {
-    return s3re::game::Win32_CMessageQueue_RunWithIdle(this, nullptr);
+    return s3re::game::Win32_CMessageQueue_RunWithIdle(this);
 }
 
 }  // namespace s3re::game::framework

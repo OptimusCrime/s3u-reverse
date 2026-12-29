@@ -131,69 +131,69 @@ constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the 
 
 // Purpose: Resizes the map file's vector of chunk descriptions (its bare
 // part / the ordered vector, which also shortens its length).
-std::uint32_t ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n) {
     return Reallocate(self, n, kChunkDescriptionSize, false) ? 1 : 0;
 }
 
 // Purpose: Inserts a value into a Watcom vector at a position (the UI's
 // child and font lists, id lists of the menus and the network; the map
 // file's chunk descriptions), growing it by its step when full.
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, 4);
 }
-std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
+std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kChunkDescriptionSize);
 }
 
-std::uint32_t ResizePointers(PtrVector* self, void*, std::uint32_t n) {
+std::uint32_t ResizePointers(PtrVector* self, std::uint32_t n) {
     return Reallocate(static_cast<VectorBase*>(self), n, sizeof(void*), false) ? 1 : 0;
 }
 std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, sizeof(void*));
 }
 std::uint32_t PointerIndex(VectorBase* self, std::int32_t index) {
-    return CheckedIndex(self, index, [&] { return ResizePointers(self, nullptr, 1); });
+    return CheckedIndex(self, index, [&] { return ResizePointers(self, 1); });
 }
 
 // Purpose: Inserts a player status into the game setup's sorted vector of
 // Lobby::CGamePlayerStatus records (Volker\LogicInit.cpp).
-std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
+std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kGamePlayerStatusSize);
 }
 
 // Purpose: Resizes a Watcom vector of 16-bit values (its bare part / the
 // ordered vector, which also shortens its length; network and menu ids).
-std::uint32_t UShortVectorBareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t UShortVectorBareResize(VectorBase* self, std::uint32_t n) {
     return Reallocate(self, n, kUShortSize, false) ? 1 : 0;
 }
 
 // Purpose: Inserts a 16-bit value into a Watcom vector (the player setup's
 // id list).
-std::uint32_t UShortVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
+std::uint32_t UShortVectorInsertAt(VectorBase* self, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kUShortSize);
 }
 
 // Purpose: Resizes the vector of player states that the lobby's game status
 // message carries (its bare part / the ordered vector, which also shortens
 // its length).
-std::uint32_t GamePlayerStatusBareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t GamePlayerStatusBareResize(VectorBase* self, std::uint32_t n) {
     return Reallocate(self, n, kGamePlayerStatusSize, false) ? 1 : 0;
 }
-std::uint32_t GamePlayerStatusResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t GamePlayerStatusResize(VectorBase* self, std::uint32_t n) {
     return Reallocate(self, n, kGamePlayerStatusSize, true) ? 1 : 0;
 }
 
 // Purpose: The index of an entry of the player state vector: an index
 // outside it becomes the nearest valid one, and an empty vector first gets
 // one entry.
-std::uint32_t GamePlayerStatusIndex(VectorBase* self, void*, std::int32_t index) {
+std::uint32_t GamePlayerStatusIndex(VectorBase* self, std::int32_t index) {
     return CheckedIndex(self, index,
                         [&] { return Reallocate(self, 1, kGamePlayerStatusSize, false) ? 1u : 0u; });
 }
 
 // Purpose: Inserts a value into a sorted vector of dwords at its place (the
 // lobby's id lists read from server messages, 0x5e9b70).
-std::uint32_t DwordSortedVectorInsert(VectorBase* self, void*, const std::uint32_t* value) {
+std::uint32_t DwordSortedVectorInsert(VectorBase* self, const std::uint32_t* value) {
     std::int32_t index = 0;
     if (self->length != 0) {
         self->Find(value, kFindInsertPoint, &index);

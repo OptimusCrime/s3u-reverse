@@ -10,118 +10,118 @@
 
 namespace s3re::game {
 
-void CNetThread_BroadcastCorrectExecuteTo(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_BundleNetDataClient(s3re::game::net::NetThread* self, void* edx, std::uint32_t arg2, const s3re::game::net::PingInfoMessage* arg3);
-void CNetThread_BundleNetDataServer(s3re::game::net::NetThread* self, void* edx, std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
-std::uint32_t CNetThread_CheckPlayersOverdue(s3re::game::net::NetThread* self, void* edx);
-s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
-std::uint32_t CNetThread_CorrectExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::ExecuteToMessage* message);
-std::uint32_t CNetThread_Crc32(s3re::game::net::NetThread* self, void* edx, const void* data, std::int32_t dwords);
-void CNetThread_FillPingInfo(s3re::game::net::NetThread* self, void* edx, s3re::game::net::PingInfoMessage* message);
-void CNetThread_InitCrcTable(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_MarkPlayerAndUpdate(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* packet);
-std::uint32_t CNetThread_MinActivePlayerStep(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_OnMaxExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
-void CNetThread_OnNetAcknowledge(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player);
-void CNetThread_OnNetCurrentStep(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
-void CNetThread_OnNetExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::ExecuteToMessage* message);
-void CNetThread_OnNetNewHost(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
-void CNetThread_OnPingTimeReceived(s3re::game::net::NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping);
-void CNetThread_PassToLogic(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* packet, std::uint32_t arg3);
-void CNetThread_PlayEventsFromFile(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_PostStatus(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::PingInfoMessage* message);
-void CNetThread_ProcessLogicMessages(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_ReceivePackets(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_ReportBadPacket(s3re::game::net::NetThread* self, void* edx, std::uint32_t index);
-void CNetThread_ReportSilentPlayers(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_SendStepMessages(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_SetTimesFromPing(s3re::game::net::NetThread* self, void* edx);
-void CNetThread_UpdatePlayerPresence(s3re::game::net::NetThread* self, void* edx);
+void CNetThread_BroadcastCorrectExecuteTo(s3re::game::net::NetThread* self);
+void CNetThread_BundleNetDataClient(s3re::game::net::NetThread* self, std::uint32_t arg1, const s3re::game::net::PingInfoMessage* arg2);
+void CNetThread_BundleNetDataServer(s3re::game::net::NetThread* self, std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
+std::uint32_t CNetThread_CheckPlayersOverdue(s3re::game::net::NetThread* self);
+s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self);
+std::uint32_t CNetThread_CorrectExecuteTo(s3re::game::net::NetThread* self, const s3re::game::net::ExecuteToMessage* message);
+std::uint32_t CNetThread_Crc32(s3re::game::net::NetThread* self, const void* data, std::int32_t dwords);
+void CNetThread_FillPingInfo(s3re::game::net::NetThread* self, s3re::game::net::PingInfoMessage* message);
+void CNetThread_InitCrcTable(s3re::game::net::NetThread* self);
+void CNetThread_MarkPlayerAndUpdate(s3re::game::net::NetThread* self, const std::uint8_t* packet);
+std::uint32_t CNetThread_MinActivePlayerStep(s3re::game::net::NetThread* self);
+void CNetThread_OnMaxExecuteTo(s3re::game::net::NetThread* self, const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
+void CNetThread_OnNetAcknowledge(s3re::game::net::NetThread* self, const std::uint8_t* message, std::uint32_t player);
+void CNetThread_OnNetCurrentStep(s3re::game::net::NetThread* self, const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
+void CNetThread_OnNetExecuteTo(s3re::game::net::NetThread* self, const s3re::game::net::ExecuteToMessage* message);
+void CNetThread_OnNetNewHost(s3re::game::net::NetThread* self, const s3re::game::net::NewHostMessage* arg1, std::uint32_t player);
+void CNetThread_OnPingTimeReceived(s3re::game::net::NetThread* self, std::uint32_t player, std::uint32_t ping);
+void CNetThread_PassToLogic(s3re::game::net::NetThread* self, const std::uint8_t* packet, std::uint32_t arg2);
+void CNetThread_PlayEventsFromFile(s3re::game::net::NetThread* self);
+void CNetThread_PostStatus(s3re::game::net::NetThread* self, const s3re::game::net::PingInfoMessage* message);
+void CNetThread_ProcessLogicMessages(s3re::game::net::NetThread* self);
+void CNetThread_ReceivePackets(s3re::game::net::NetThread* self);
+void CNetThread_ReportBadPacket(s3re::game::net::NetThread* self, std::uint32_t index);
+void CNetThread_ReportSilentPlayers(s3re::game::net::NetThread* self);
+void CNetThread_SendStepMessages(s3re::game::net::NetThread* self);
+void CNetThread_SetTimesFromPing(s3re::game::net::NetThread* self);
+void CNetThread_UpdatePlayerPresence(s3re::game::net::NetThread* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::net {
 
 __forceinline void NetThread::BroadcastCorrectExecuteTo() {
-    return s3re::game::CNetThread_BroadcastCorrectExecuteTo(this, nullptr);
+    return s3re::game::CNetThread_BroadcastCorrectExecuteTo(this);
 }
-__forceinline void NetThread::BundleNetDataClient(std::uint32_t arg2, const s3re::game::net::PingInfoMessage* arg3) {
-    return s3re::game::CNetThread_BundleNetDataClient(this, nullptr, arg2, arg3);
+__forceinline void NetThread::BundleNetDataClient(std::uint32_t arg1, const s3re::game::net::PingInfoMessage* arg2) {
+    return s3re::game::CNetThread_BundleNetDataClient(this, arg1, arg2);
 }
 __forceinline void NetThread::BundleNetDataServer(std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status) {
-    return s3re::game::CNetThread_BundleNetDataServer(this, nullptr, id, message, withStatus, status);
+    return s3re::game::CNetThread_BundleNetDataServer(this, id, message, withStatus, status);
 }
 __forceinline std::uint32_t NetThread::CheckPlayersOverdue() {
-    return s3re::game::CNetThread_CheckPlayersOverdue(this, nullptr);
+    return s3re::game::CNetThread_CheckPlayersOverdue(this);
 }
 __forceinline s3re::game::net::NetThread* NetThread::Construct() {
-    return s3re::game::CNetThread_Construct(this, nullptr);
+    return s3re::game::CNetThread_Construct(this);
 }
 __forceinline std::uint32_t NetThread::CorrectExecuteTo(const s3re::game::net::ExecuteToMessage* message) {
-    return s3re::game::CNetThread_CorrectExecuteTo(this, nullptr, message);
+    return s3re::game::CNetThread_CorrectExecuteTo(this, message);
 }
 __forceinline std::uint32_t NetThread::Crc32(const void* data, std::int32_t dwords) {
-    return s3re::game::CNetThread_Crc32(this, nullptr, data, dwords);
+    return s3re::game::CNetThread_Crc32(this, data, dwords);
 }
 __forceinline void NetThread::FillPingInfo(s3re::game::net::PingInfoMessage* message) {
-    return s3re::game::CNetThread_FillPingInfo(this, nullptr, message);
+    return s3re::game::CNetThread_FillPingInfo(this, message);
 }
 __forceinline void NetThread::InitCrcTable() {
-    return s3re::game::CNetThread_InitCrcTable(this, nullptr);
+    return s3re::game::CNetThread_InitCrcTable(this);
 }
 __forceinline void NetThread::MarkPlayerAndUpdate(const std::uint8_t* packet) {
-    return s3re::game::CNetThread_MarkPlayerAndUpdate(this, nullptr, packet);
+    return s3re::game::CNetThread_MarkPlayerAndUpdate(this, packet);
 }
 __forceinline std::uint32_t NetThread::MinActivePlayerStep() {
-    return s3re::game::CNetThread_MinActivePlayerStep(this, nullptr);
+    return s3re::game::CNetThread_MinActivePlayerStep(this);
 }
 __forceinline void NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player) {
-    return s3re::game::CNetThread_OnMaxExecuteTo(this, nullptr, message, player);
+    return s3re::game::CNetThread_OnMaxExecuteTo(this, message, player);
 }
 __forceinline void NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player) {
-    return s3re::game::CNetThread_OnNetAcknowledge(this, nullptr, message, player);
+    return s3re::game::CNetThread_OnNetAcknowledge(this, message, player);
 }
 __forceinline void NetThread::OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player) {
-    return s3re::game::CNetThread_OnNetCurrentStep(this, nullptr, message, player);
+    return s3re::game::CNetThread_OnNetCurrentStep(this, message, player);
 }
 __forceinline void NetThread::OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message) {
-    return s3re::game::CNetThread_OnNetExecuteTo(this, nullptr, message);
+    return s3re::game::CNetThread_OnNetExecuteTo(this, message);
 }
-__forceinline void NetThread::OnNetNewHost(const s3re::game::net::NewHostMessage* arg2, std::uint32_t player) {
-    return s3re::game::CNetThread_OnNetNewHost(this, nullptr, arg2, player);
+__forceinline void NetThread::OnNetNewHost(const s3re::game::net::NewHostMessage* arg1, std::uint32_t player) {
+    return s3re::game::CNetThread_OnNetNewHost(this, arg1, player);
 }
 __forceinline void NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping) {
-    return s3re::game::CNetThread_OnPingTimeReceived(this, nullptr, player, ping);
+    return s3re::game::CNetThread_OnPingTimeReceived(this, player, ping);
 }
-__forceinline void NetThread::PassToLogic(const std::uint8_t* packet, std::uint32_t arg3) {
-    return s3re::game::CNetThread_PassToLogic(this, nullptr, packet, arg3);
+__forceinline void NetThread::PassToLogic(const std::uint8_t* packet, std::uint32_t arg2) {
+    return s3re::game::CNetThread_PassToLogic(this, packet, arg2);
 }
 __forceinline void NetThread::PlayEventsFromFile() {
-    return s3re::game::CNetThread_PlayEventsFromFile(this, nullptr);
+    return s3re::game::CNetThread_PlayEventsFromFile(this);
 }
 __forceinline void NetThread::PostStatus(const s3re::game::net::PingInfoMessage* message) {
-    return s3re::game::CNetThread_PostStatus(this, nullptr, message);
+    return s3re::game::CNetThread_PostStatus(this, message);
 }
 __forceinline void NetThread::ProcessLogicMessages() {
-    return s3re::game::CNetThread_ProcessLogicMessages(this, nullptr);
+    return s3re::game::CNetThread_ProcessLogicMessages(this);
 }
 __forceinline void NetThread::ReceivePackets() {
-    return s3re::game::CNetThread_ReceivePackets(this, nullptr);
+    return s3re::game::CNetThread_ReceivePackets(this);
 }
 __forceinline void NetThread::ReportBadPacket(std::uint32_t index) {
-    return s3re::game::CNetThread_ReportBadPacket(this, nullptr, index);
+    return s3re::game::CNetThread_ReportBadPacket(this, index);
 }
 __forceinline void NetThread::ReportSilentPlayers() {
-    return s3re::game::CNetThread_ReportSilentPlayers(this, nullptr);
+    return s3re::game::CNetThread_ReportSilentPlayers(this);
 }
 __forceinline void NetThread::SendStepMessages() {
-    return s3re::game::CNetThread_SendStepMessages(this, nullptr);
+    return s3re::game::CNetThread_SendStepMessages(this);
 }
 __forceinline void NetThread::SetTimesFromPing() {
-    return s3re::game::CNetThread_SetTimesFromPing(this, nullptr);
+    return s3re::game::CNetThread_SetTimesFromPing(this);
 }
 __forceinline void NetThread::UpdatePlayerPresence() {
-    return s3re::game::CNetThread_UpdatePlayerPresence(this, nullptr);
+    return s3re::game::CNetThread_UpdatePlayerPresence(this);
 }
 
 }  // namespace s3re::game::net

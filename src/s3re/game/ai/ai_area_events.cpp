@@ -99,7 +99,7 @@ struct AiAreaNode;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -110,10 +110,10 @@ using namespace ai;
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-ai::AiAreaNode** AI_AreaList_insert(ai::AiList* self, void*, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
+ai::AiAreaNode** AI_AreaList_insert(ai::AiList* self, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
-void AI_CEvaLand_Area_Destruct(ai::AiArea* self, void*);  // ai/ai_area_records.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+void AI_CEvaLand_Area_Destruct(ai::AiArea* self);  // ai/ai_area_records.cpp
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
@@ -183,7 +183,7 @@ struct MineFood {
 }  // namespace
 
 void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area);
-void AI_CEvaLand_AddArea(AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
+void AI_CEvaLand_AddArea(AiLandEvaluation* self, std::uint32_t area, std::uint32_t player);
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);
 
 S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
@@ -399,7 +399,7 @@ void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
 // player now owns (at game start for each of its areas, and when an area
 // changes owner): its candidate places per building type and its building
 // counts; sends the mine food settings.
-void AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::uint32_t area, std::uint32_t player) {
+void AI_CEvaLand_AddArea(AiLandEvaluation* self, std::uint32_t area, std::uint32_t player) {
     // The original constructs the trees with pointers to uninitialized stack
     // bytes (the comparator and allocator bytes, copied into the node's
     // trees, never read); ours 0.
@@ -414,19 +414,19 @@ void AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::uint32_t ar
 
     AiList& list = self->lists[player & 0xffff];
     AiAreaNode* inserted;
-    AI_AreaList_insert(&list, nullptr, &inserted, list.head, record);
+    AI_AreaList_insert(&list, &inserted, list.head, record);
     using CountFn = std::uint32_t (*)(const void* player, const void* area);
     AI_CountNodeBuildingsByType(ai::LowWord(player), ai::LowWord(area));
 
     // The new node is the list's last (re-read from the list).
     AiAreaNode* node = self->lists[player & 0xffff].head->prev;
-    if (AI_CheckBasicEconomy(ai::LowWord(player), nullptr, node) == 0) {
+    if (AI_CheckBasicEconomy(ai::LowWord(player), node) == 0) {
         node->value.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
         node->value.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
         node->value.candidate_values[Value(B::IronMine)] = kIronCountdown;
     }
     SetUpNewNode(node->value, &area, &player);
-    AI_CEvaLand_Area_Destruct(record, nullptr);
+    AI_CEvaLand_Area_Destruct(record);
 }
 
 // ---- the AI event ring
@@ -467,7 +467,7 @@ AiLandEvaluation* CurrentLand() {
 }
 
 AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_t y) {
-    using Fn = AiGridCell* (*)(AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+    using Fn = AiGridCell* (*)(AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
     return land->GridCellOfTile(x, y);
 }
 
@@ -476,7 +476,7 @@ AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_
 std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uint32_t type) {
     std::uint32_t* bits = (&cell->building_types[0])[player].words;  // (player not range-checked)
     if (type >= kBuildingTypeCount) {
-        msvc6::Bitset_Xran(bits, nullptr);
+        msvc6::Bitset_Xran(bits);
     }
     return bits[type / 32];
 }
@@ -714,7 +714,7 @@ void OnWorkerIdle(std::uint32_t id) {
 
 }  // namespace
 
-std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self, void* edx);
+std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self);
 
 S3RE_FUNCTION(0x00554980, AI_CEvaLand_ProcessPendingEvents);
 
@@ -722,7 +722,7 @@ S3RE_FUNCTION(0x00554980, AI_CEvaLand_ProcessPendingEvents);
 // happened in the world since the last step (buildings finished, placed,
 // conquered or gone, areas changing owner); stops after a new site of a
 // computer player (returns 1) so that only one is handled per step.
-std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self, void* /*edx*/) {
+std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self) {
     layout::Ring1000Indices& ring = g_aiWorld.get()->pending_event_index;
     // Event 3's place for the following event 6 (uninitialized stack slots
     // in the original until a 3 comes; CrushBuilding always queues 3 then 6).

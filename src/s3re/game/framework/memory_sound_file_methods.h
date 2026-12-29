@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CMemorySoundFile* DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
-void DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void* edx, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);
-void* DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
-void DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void* edx);
+s3re::game::framework::CMemorySoundFile* DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
+void DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);
+void* DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, std::uint32_t count, void* dest);
+void DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CMemorySoundFile* CMemorySoundFile::Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode) {
-    return s3re::game::DirectX_CMemorySoundFile_Construct(this, nullptr, format, data, bytes, mode);
+    return s3re::game::DirectX_CMemorySoundFile_Construct(this, format, data, bytes, mode);
 }
 __forceinline void CMemorySoundFile::GetFormat(s3re::game::framework::WaveFormat* format, std::uint32_t* bytes) {
-    return s3re::game::DirectX_CMemorySoundFile_GetFormat(this, nullptr, format, bytes);
+    return s3re::game::DirectX_CMemorySoundFile_GetFormat(this, format, bytes);
 }
 __forceinline void* CMemorySoundFile::Read(std::uint32_t count, void* dest) {
-    return s3re::game::DirectX_CMemorySoundFile_Read(this, nullptr, count, dest);
+    return s3re::game::DirectX_CMemorySoundFile_Read(this, count, dest);
 }
 __forceinline void CMemorySoundFile::Rewind() {
-    return s3re::game::DirectX_CMemorySoundFile_Rewind(this, nullptr);
+    return s3re::game::DirectX_CMemorySoundFile_Rewind(this);
 }
 
 }  // namespace s3re::game::framework

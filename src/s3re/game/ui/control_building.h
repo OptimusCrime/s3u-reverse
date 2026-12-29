@@ -19,7 +19,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacement called here.
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);  // ui/ui_static_text.cpp
 
 // The rectangle of a member, passed to its constructor by address.
 struct Place {
@@ -89,7 +89,7 @@ private:
 // label.SetText(text) with the game's by-value string argument.
 inline void SetLabel(ui::CStaticText& label, const char* text) {
     TextCopy copy(text);
-    CStaticText_SetText(&label, nullptr, copy.Release());
+    CStaticText_SetText(&label, copy.Release());
 }
 
 // The allocator byte of an empty text that a constructor makes (an empty
@@ -104,21 +104,6 @@ template <typename Object, typename Construct>
 Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
     construct();
     return object;
-}
-
-// CScreenGroup's constructor stores its vtables only after it allocated the
-// children vector; a C++ constructor does first. When the allocation throws,
-// these words get back what they held before, as in the original's memory
-// (injected-build machinery like msvc6::ConstructKeepingVtableWordOnThrow):
-// the group part's own vtable, and of a group or screen also the
-// displacement correction and, when another constructor built the element
-// (mostDerived 0), the element's vtable.
-enum class KeptWords { kGroupVtable, kAll };
-
-template <typename Object, typename Construct>
-Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unused]] std::uint32_t mostDerived,
-                                   [[maybe_unused]] KeptWords kept, Construct construct) {
-    return construct();
 }
 
 }  // namespace s3re::game

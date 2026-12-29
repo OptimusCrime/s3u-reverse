@@ -50,14 +50,14 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
+std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self);  // 0x470160
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -95,17 +95,17 @@ void DestroyString(msvc6::String& s) {
 
 }  // namespace
 
-void MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
+void MenuCNetThread_EnterSession(menus::CNetThread* self);
 
 S3RE_FUNCTION(0x00460e80, MenuCNetThread_EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-void MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
+void MenuCNetThread_EnterSession(menus::CNetThread* self) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
-    Net_CallSession5bb910(self->session, nullptr);
+    Net_CallSession5bb910(self->session);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
@@ -117,7 +117,7 @@ void MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
     framework::AppendLink(self->waits.get(),
-                          watcom::WCPtrListBase_NewLink(self->waits.get(), nullptr, &link));
+                          watcom::WCPtrListBase_NewLink(self->waits.get(), &link));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
@@ -128,7 +128,7 @@ void MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), nullptr, 0);
+        watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), 0);
         shared->sessions->length = 0;
         watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {

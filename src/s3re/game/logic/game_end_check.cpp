@@ -81,14 +81,14 @@ struct Check {
 
     CGameData* World() const { return self->world; }
     std::int32_t Local() const { return self->world->local_player; }
-    void CountMilitary() { CLogicThread_CountMilitaryBuildings(self, nullptr, military); }
+    void CountMilitary() { CLogicThread_CountMilitaryBuildings(self, military); }
     std::int32_t LocalMilitary() const { return military[self->world->local_player]; }
     std::uint32_t TilesOwnedBy(std::uint32_t player, const Point* points, std::int32_t count) {
-        return CLogicThread_CountTilesOwnedBy(self, nullptr, player, Coordinates(points), count);
+        return CLogicThread_CountTilesOwnedBy(self, player, Coordinates(points), count);
     }
     bool BuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type,
                       std::int32_t player) {
-        return CLogicThread_IsBuildingNear(self, nullptr, x, y, radius, Value(type), player);
+        return CLogicThread_IsBuildingNear(self, x, y, radius, Value(type), player);
     }
     bool LocalBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type) {
         return BuildingNear(x, y, radius, type, self->world->local_player);
@@ -342,7 +342,7 @@ void Mission3(Check& m) {
 void Mission5(Check& m) {
     m.CountMilitary();
     Counts gold;
-    CLogicThread_SumGoldPerPlayer(m.self, nullptr, gold);
+    CLogicThread_SumGoldPerPlayer(m.self, gold);
     if (m.military[2] == 0 && m.military[3] == 0 && m.military[4] == 0) {
         Win();
     }
@@ -358,7 +358,7 @@ void Mission5(Check& m) {
 void Mission6(Check& m) {
     m.CountMilitary();
     Counts gold;
-    CLogicThread_SumGoldPerPlayer(m.self, nullptr, gold);
+    CLogicThread_SumGoldPerPlayer(m.self, gold);
     if (m.military[2] == 0) {
         Win();
     }
@@ -447,7 +447,7 @@ void Mission22(Check& m) {
 // 23: take the 3 places from players 1 and 2.
 void Mission23(Check& m) {
     m.CountMilitary();
-    if (CLogicThread_CountTilesOwnedByEither(m.self, nullptr, 1, 2, Coordinates(kMission23Places), 3) == 0) {
+    if (CLogicThread_CountTilesOwnedByEither(m.self, 1, 2, Coordinates(kMission23Places), 3) == 0) {
         Win();
     }
     LoseWithoutMilitary(m.military[0]);
@@ -502,7 +502,7 @@ void Mission30(Check& m) {
 
 // 32: the victory conditions, but a loss counts as undecided.
 void Mission32(Check& m) {
-    g_gameOutcome = CLogicThread_CheckVictoryConditions(m.self, nullptr);
+    g_gameOutcome = CLogicThread_CheckVictoryConditions(m.self);
     if (g_gameOutcome == kLost) {
         g_gameOutcome = kUndecided;
     }
@@ -677,8 +677,8 @@ void Mission40(Check& m) {
 void Mission41(Check& m) {
     auto stocked = [&](std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
         constexpr std::uint32_t kAmount = 16;
-        return CLogicThread_SumGoodsNear(m.self, nullptr, x, y, radius, Value(Good::Fish), -1) >= kAmount &&
-               CLogicThread_SumGoodsNear(m.self, nullptr, x, y, radius, Value(Good::Iron), -1) >= kAmount;
+        return CLogicThread_SumGoodsNear(m.self, x, y, radius, Value(Good::Fish), -1) >= kAmount &&
+               CLogicThread_SumGoodsNear(m.self, x, y, radius, Value(Good::Iron), -1) >= kAmount;
     };
     const bool first = stocked(93, 43, 23);
     const bool second = stocked(40, 250, 23);
@@ -827,12 +827,12 @@ void Mission51(Check& m) {
             for (std::uint16_t k = 0; !created;) {
                 const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 222);
                 const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 342);
-                if (CGameData_IsOnMap(world, nullptr, x, y) != 0) {
+                if (CGameData_IsOnMap(world, x, y) != 0) {
                     world = m.World();
                     const Tile& tile = world->tiles[x][y];
                     if ((tile.flags & layout::kTileBlocked) == 0 && tile.settler == 0) {
                         created = true;
-                        mage = CGameData_CreateSettler(world, nullptr, x, y, Value(SettlerType::Mage), 1);
+                        mage = CGameData_CreateSettler(world, x, y, Value(SettlerType::Mage), 1);
                     }
                 }
                 ++k;
@@ -842,9 +842,9 @@ void Mission51(Check& m) {
                 }
             }
             if (created) {
-                CGameData_AddTimer(m.World(), nullptr, 1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
+                CGameData_AddTimer(m.World(), 1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
                 const auto kind = static_cast<std::uint32_t>(g_table658ee4[0] + 1);
-                CGameData_AddTimer(m.World(), nullptr, 2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
+                CGameData_AddTimer(m.World(), 2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
             }
         }
     }
@@ -857,7 +857,7 @@ void Mission51(Check& m) {
     for (std::uint16_t k = 0;;) {
         const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 157);
         const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 394);
-        if (CGameData_IsOnMap(world, nullptr, x, y) != 0) {
+        if (CGameData_IsOnMap(world, x, y) != 0) {
             world = m.World();
             const std::uint32_t settler = world->tiles[x][y].settler;
             if (settler != 0 && static_cast<std::int32_t>(world->settlers[settler].owner) == world->local_player &&
@@ -1163,7 +1163,7 @@ void Mission72(Check& m) {
 }
 
 void UseVictoryConditions(Check& m) {
-    g_gameOutcome = CLogicThread_CheckVictoryConditions(m.self, nullptr);
+    g_gameOutcome = CLogicThread_CheckVictoryConditions(m.self);
 }
 
 void CheckMission(Check& m, std::uint32_t mission) {
@@ -1287,7 +1287,7 @@ void CheckMission(Check& m, std::uint32_t mission) {
 // Purpose: Decides whether the game is won or lost, every 50 ticks: by the "new game objectives" when their
 // time is up, else by the map's victory conditions or the campaign mission's own goals. The result goes to
 // g_gameOutcome, from which the logic thread announces the end of the game.
-std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
+std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self) {
     const std::uint32_t tick = g_gameTick;
     if (tick - self->last_game_end_check < kCheckInterval || g_gameOutcome != kUndecided) {
         return kNotChecked;
@@ -1297,7 +1297,7 @@ std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
     if (world->objectives_enabled != 0 &&
         g_gameTick >= (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute) >> kTickShift) {
         world->counters_disabled = 1;
-        g_gameOutcome = static_cast<std::int32_t>(CGameData_DecideNgoOutcome(self->world, nullptr));
+        g_gameOutcome = static_cast<std::int32_t>(CGameData_DecideNgoOutcome(self->world));
         return static_cast<std::uint8_t>(g_gameOutcome);
     }
     const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());

@@ -1,7 +1,6 @@
 // More of PaintLib (paintlib.cpp has the bitmap classes and CDataSource):
 // the PNG decoder's own class, the exception's constructor and the file
-// source (libs-r7). Member functions are __thiscall (written as __fastcall
-// with the dummy EDX).
+// source (libs-r7).
 //
 // CTextException::CTextException (0x005a4230): (code, text) ret 8: vtable,
 //   SetErrorMode(0) (sic: PaintLib's), +8 = a heap copy of the text
@@ -77,15 +76,15 @@ namespace s3re::msvc6 {
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data,
                                  std::uint32_t size);  // paintlib.cpp
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);    // paintlib.cpp
 
-CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
-void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
-s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
-CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, std::int32_t code, const char* text);
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self);
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self);
+s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self);
+CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self,
                                              const s3re::thirdparty::CTextException* other);
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
@@ -121,7 +120,7 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 // destructor).
 void ReleaseFile(CFileSource* source) {
     CloseFileView(source->cursor);
-    CDataSource_Close(source, nullptr);
+    CDataSource_Close(source);
     CloseObject(source->mapping);
     CloseObject(source->file);
     source->mapping = nullptr;
@@ -141,7 +140,7 @@ CTextException::CTextException(std::int32_t code, const char* text) {
 }
 
 // The hooked constructor (PaintLib's throws).
-CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, std::int32_t code, const char* text) {
     return ::new (self) CTextException(code, text);
 }
 
@@ -163,7 +162,7 @@ CTextException::CTextException(const CTextException& other) {
 
 // The hooked copy constructor (the throw info's catchable type, the
 // lobby's banner).
-CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*,
+CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self,
                                              const s3re::thirdparty::CTextException* other) {
     return ::new (self) CTextException(*other);
 }
@@ -186,7 +185,7 @@ void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t len
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
         msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-        CTextException_Construct(exception.get(), nullptr, kEndOfFileCode,
+        CTextException_Construct(exception.get(), kEndOfFileCode,
                                  game::texts::kPaintlibEndOfFile.c_str());
         msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     }
@@ -199,7 +198,7 @@ CPNGDecoder::CPNGDecoder() {
 }
 
 // The hooked constructor (the lobby's banner calls it).
-CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void*) {
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self) {
     return ::new (self) CPNGDecoder();
 }
 
@@ -208,7 +207,7 @@ CPNGDecoder::~CPNGDecoder() noexcept(false) {
 }
 
 // The hooked destructor.
-void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void*) {
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self) {
     self->CPNGDecoder::~CPNGDecoder();
 }
 
@@ -219,7 +218,7 @@ CFileSource::CFileSource() {
 }
 
 // The hooked constructor (PaintLib's MakeBmpFromFile calls it).
-s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
+s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self) {
     return ::new (self) CFileSource();
 }
 
@@ -260,7 +259,7 @@ std::uint32_t CFileSource::Open(const char* path) {
         return kOpenNoAccess;
     }
     try {
-        CDataSource_Attach(source, nullptr, path, static_cast<std::uint8_t*>(view), size);
+        CDataSource_Attach(source, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
         CloseFileView(view);
         if (source->mapping != nullptr) {

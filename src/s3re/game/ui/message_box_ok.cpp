@@ -29,7 +29,7 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -41,12 +41,12 @@ constexpr std::uint32_t kResultOk = 1;
 
 // Purpose: Closes the menu message box with "OK", handing the text typed
 // into its input field (if it has one) back to the caller.
-void CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
+void CMessageBox_OnOk(CMessageBox* self, std::uintptr_t) {
     if (self->input_field != nullptr) {
         String text;
         self->input_field->GetText(&text);
-        msvc6::String_AssignSubstr(self->text, nullptr, &text, 0, msvc6::detail::Npos());
-        msvc6::String_Destroy(&text, nullptr);
+        msvc6::String_AssignSubstr(self->text, &text, 0, msvc6::detail::Npos());
+        msvc6::String_Destroy(&text);
     }
     self->Element()->PostCommand(kResultOk, 0);
 }

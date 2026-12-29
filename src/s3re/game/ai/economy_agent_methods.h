@@ -10,30 +10,30 @@
 
 namespace s3re::game {
 
-void T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self, void* edx);
-void T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self, void* edx);
-void T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self, void* edx);
-void T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self, void* edx);
-void T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self);
+void T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self);
+void T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self);
+void T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self);
+void T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
 
 __forceinline void EconomyAgent::AdjustSoldierShares() {
-    return s3re::game::T_ECONOMY_AGENT_AdjustSoldierShares(this, nullptr);
+    return s3re::game::T_ECONOMY_AGENT_AdjustSoldierShares(this);
 }
 __forceinline void EconomyAgent::ConsiderBuildings() {
-    return s3re::game::T_ECONOMY_AGENT_ConsiderBuildings(this, nullptr);
+    return s3re::game::T_ECONOMY_AGENT_ConsiderBuildings(this);
 }
 __forceinline void EconomyAgent::DemolishSurplusResidence() {
-    return s3re::game::T_ECONOMY_AGENT_DemolishSurplusResidence(this, nullptr);
+    return s3re::game::T_ECONOMY_AGENT_DemolishSurplusResidence(this);
 }
 __forceinline void EconomyAgent::PromoteSoldiers() {
-    return s3re::game::T_ECONOMY_AGENT_PromoteSoldiers(this, nullptr);
+    return s3re::game::T_ECONOMY_AGENT_PromoteSoldiers(this);
 }
 __forceinline void EconomyAgent::UpdateMaterialShortages() {
-    return s3re::game::T_ECONOMY_AGENT_UpdateMaterialShortages(this, nullptr);
+    return s3re::game::T_ECONOMY_AGENT_UpdateMaterialShortages(this);
 }
 
 }  // namespace s3re::game::ai

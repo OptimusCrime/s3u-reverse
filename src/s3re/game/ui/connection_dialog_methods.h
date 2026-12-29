@@ -10,46 +10,46 @@
 
 namespace s3re::game {
 
-s3re::game::CConnectionDialog* CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
-void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx);
-std::uint32_t CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-std::uint32_t CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-void CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender);
-void CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-void CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender, std::int32_t index);
-void CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
+s3re::game::CConnectionDialog* CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
+void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self);
+std::uint32_t CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, std::uintptr_t arg1, std::uint32_t index);
+std::uint32_t CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
+void CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, std::uintptr_t sender);
+void CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
+void CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, std::uintptr_t sender, std::int32_t index);
+void CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
+s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, std::uint32_t flags);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline s3re::game::CConnectionDialog* CConnectionDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived) {
-    return CConnectionDialog_Construct(this, nullptr, graphicsData, drawThread, sharedData, mostDerived);
+    return CConnectionDialog_Construct(this, graphicsData, drawThread, sharedData, mostDerived);
 }
 __forceinline void CConnectionDialog::Destroy() {
-    return CConnectionDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return CConnectionDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
-__forceinline std::uint32_t CConnectionDialog::OnGameSelected(std::uintptr_t arg2, std::uint32_t index) {
-    return CConnectionDialog_OnGameSelected(this, nullptr, arg2, index);
+__forceinline std::uint32_t CConnectionDialog::OnGameSelected(std::uintptr_t arg1, std::uint32_t index) {
+    return CConnectionDialog_OnGameSelected(this, arg1, index);
 }
-__forceinline std::uint32_t CConnectionDialog::OnIdle(std::uintptr_t arg2) {
-    return CConnectionDialog_OnIdle(this, nullptr, arg2);
+__forceinline std::uint32_t CConnectionDialog::OnIdle(std::uintptr_t arg1) {
+    return CConnectionDialog_OnIdle(this, arg1);
 }
 __forceinline void CConnectionDialog::OnJoinGame(std::uintptr_t sender) {
-    return CConnectionDialog_OnJoinGame(this, nullptr, sender);
+    return CConnectionDialog_OnJoinGame(this, sender);
 }
-__forceinline void CConnectionDialog::OnNewGame(std::uintptr_t arg2) {
-    return CConnectionDialog_OnNewGame(this, nullptr, arg2);
+__forceinline void CConnectionDialog::OnNewGame(std::uintptr_t arg1) {
+    return CConnectionDialog_OnNewGame(this, arg1);
 }
 __forceinline void CConnectionDialog::OnProviderSelected(std::uintptr_t sender, std::int32_t index) {
-    return CConnectionDialog_OnProviderSelected(this, nullptr, sender, index);
+    return CConnectionDialog_OnProviderSelected(this, sender, index);
 }
-__forceinline void CConnectionDialog::OnSearchGames(std::uintptr_t arg2) {
-    return CConnectionDialog_OnSearchGames(this, nullptr, arg2);
+__forceinline void CConnectionDialog::OnSearchGames(std::uintptr_t arg1) {
+    return CConnectionDialog_OnSearchGames(this, arg1);
 }
 __forceinline s3re::game::CConnectionDialog* CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {
-    return CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementPlace(this), nullptr, flags);
+    return CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementPlace(this), flags);
 }
 
 }  // namespace s3re::game

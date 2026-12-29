@@ -10,30 +10,30 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
-void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
+s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self);
+void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self);
+std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CDIMouse* CDIMouse::Construct() {
-    return s3re::game::DirectX_CDIMouse_Construct(this, nullptr);
+    return s3re::game::DirectX_CDIMouse_Construct(this);
 }
 __forceinline void CDIMouse::Destroy() {
-    return s3re::game::DirectX_CDIMouse_Destroy(this, nullptr);
+    return s3re::game::DirectX_CDIMouse_Destroy(this);
 }
 __forceinline std::uint32_t CDIMouse::HasBufferedData() {
-    return s3re::game::DirectX_CDIMouse_HasBufferedData(this, nullptr);
+    return s3re::game::DirectX_CDIMouse_HasBufferedData(this);
 }
 __forceinline std::uint32_t CDIMouse::Initialize() {
-    return s3re::game::DirectX_CDIMouse_Initialize(this, nullptr);
+    return s3re::game::DirectX_CDIMouse_Initialize(this);
 }
 __forceinline std::uint32_t CDIMouse::ReadBufferedData(s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags) {
-    return s3re::game::DirectX_CDIMouse_ReadBufferedData(this, nullptr, data, count, flags);
+    return s3re::game::DirectX_CDIMouse_ReadBufferedData(this, data, count, flags);
 }
 
 }  // namespace s3re::game::framework

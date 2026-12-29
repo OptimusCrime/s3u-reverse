@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::CMessageBox* CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
-void CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void* edx);
-void CMessageBox_OnOk(s3re::game::CMessageBox* self, void* edx, std::uintptr_t arg2);
+s3re::game::CMessageBox* CMessageBox_Construct(s3re::game::CMessageBox* self, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
+void CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self);
+void CMessageBox_OnOk(s3re::game::CMessageBox* self, std::uintptr_t arg1);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline s3re::game::CMessageBox* CMessageBox::Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived) {
-    return CMessageBox_Construct(this, nullptr, graphics, title, text, flags, mostDerived);
+    return CMessageBox_Construct(this, graphics, title, text, flags, mostDerived);
 }
 __forceinline void CMessageBox::Destroy() {
-    return CMessageBox_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return CMessageBox_Destroy(s3re::game::ui::ElementPlace(this));
 }
-__forceinline void CMessageBox::OnOk(std::uintptr_t arg2) {
-    return CMessageBox_OnOk(this, nullptr, arg2);
+__forceinline void CMessageBox::OnOk(std::uintptr_t arg1) {
+    return CMessageBox_OnOk(this, arg1);
 }
 
 }  // namespace s3re::game

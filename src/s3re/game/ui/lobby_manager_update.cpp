@@ -63,8 +63,8 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
-std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // 0x5dc810
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
                                          const lobby::ChatMessage* value);  // 0x458ad0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
@@ -72,17 +72,17 @@ struct Group;
 struct GroupVector;
 }  // namespace s3re::game::lobby
 namespace s3re::game::ui {
-std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
+std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
-std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
-std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
-s3re::watcom::KeyedStringVector* KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, void*, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
+s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x409c40
+std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self);  // 0x409d50
+std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self);  // 0x40a280
+s3re::watcom::KeyedStringVector* KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -148,7 +148,7 @@ void TakeIds(CLobbyManager* self, Group* group) {
     const watcom::VectorBase* const source = group->GetTextIds();
     if (&self->entries != source) {
         self->entries.ResizeClampLength(0);
-        watcom::DwordVector_Assign(static_cast<s3re::watcom::VectorBase *>(&self->entries), nullptr, source);
+        watcom::DwordVector_Assign(static_cast<s3re::watcom::VectorBase *>(&self->entries), source);
     }
 }
 
@@ -183,11 +183,11 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
         return;
     }
     LobbyKeyedText keyedText;
-    LobbyKeyedText_Construct(&keyedText, nullptr, &key, text);
+    LobbyKeyedText_Construct(&keyedText, &key, text);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
-    watcom::KeyedStringVector_Construct(&keyedLines, nullptr, &key, &lines);
+    watcom::KeyedStringVector_Construct(&keyedLines, &key, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.value);
     self->selection_changed = 1;
@@ -264,9 +264,9 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     Destroy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
     keyedLines.key = key;
-    watcom::StringVector_CopyConstruct(&keyedLines.value, nullptr, &lines);
+    watcom::StringVector_CopyConstruct(&keyedLines.value, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    watcom::StringVectorDestructor_409d50(&keyedLines.value, nullptr);
+    watcom::StringVectorDestructor_409d50(&keyedLines.value);
     if (self->selected_key != -1) {
         self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
         self->selected_key = -1;
@@ -296,14 +296,14 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         if (take) {
             const ChatMessage* const message = MessageAt(messages, i);
             ChatMessageVector_InsertAt(
-                &self->chat_messages, nullptr, static_cast<std::int32_t>(self->chat_messages.length), message);
+                &self->chat_messages, static_cast<std::int32_t>(self->chat_messages.length), message);
         }
     }
 }
 
 }  // namespace
 
-std::uint32_t CLobbyManager_Update(CLobbyManager* self, void* edx, Dword unused);
+std::uint32_t CLobbyManager_Update(CLobbyManager* self, Dword unused);
 
 S3RE_FUNCTION(0x004532f0, CLobbyManager_Update);
 
@@ -311,7 +311,7 @@ S3RE_FUNCTION(0x004532f0, CLobbyManager_Update);
 // list and new chat messages, refreshes the groups of the current screen,
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
-std::uint32_t CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
+std::uint32_t CLobbyManager_Update(CLobbyManager* self, Dword) {
     GroupVector groups;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
     ChatMessageVector messages;
@@ -320,11 +320,11 @@ std::uint32_t CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&text, nullptr, 0);
+    msvc6::String_Tidy(&text, 0);
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
-    LobbyClient_CStatusMessage_ConstructEmpty(&unused, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&unused);
     msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
     english->Construct();
     const char* const themes[up::kLanguages] = {

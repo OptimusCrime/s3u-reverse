@@ -69,14 +69,14 @@ std::size_t Crt_wcslen(const char16_t* text);                                   
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 std::uint32_t UShortVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
+    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self,
                                      std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t UShortVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                    const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  const msvc6::String* text);  // game/net/net_help_types.cpp
@@ -125,7 +125,7 @@ using KeyVector = watcom::WCValOrderedVector<unsigned short>;
 // The inlined copy: the copy part, then grow step and length (0 without a
 // block).
 void CopyKeys(VectorBase* to, const VectorBase* from) {
-    watcom::UShortVector_CopyPart(to, nullptr,
+    watcom::UShortVector_CopyPart(to,
                                   from);
     to->grow = from->grow;
     to->length = to->data != 0 ? from->length : 0;
@@ -133,11 +133,11 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 
 }  // namespace
 
-WString* DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
+WString* DirkPlayer_ChatLine(DirkPlayer* self, WString* result);
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-void DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
-VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
-void DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
+void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch);
+VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, VectorBase* result);
+void DirkPlayer_SendSetup(DirkPlayer* self);
 
 S3RE_FUNCTION(0x0049f620, DirkPlayer_ChatLine);
 S3RE_FUNCTION(0x004a1240, WString_PlusChar);
@@ -147,7 +147,7 @@ S3RE_FUNCTION(0x0049fdf0, DirkPlayer_SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result) {
+WString* DirkPlayer_ChatLine(DirkPlayer* self, WString* result) {
     const WString& line = self->wtext28;
     InitEmpty(result, line.allocator);
     AssignWhole(result, &line);
@@ -186,7 +186,7 @@ WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
-void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
+void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch) {
     DirkPlayer* const setup = self;
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
@@ -199,10 +199,10 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
         (&line)->AssignChars(text, length);
         if (setup->IsLocal() != 0) {
             watcom::UShortVectorBareResize(keys,
-                                           nullptr, 0);
+                                           0);
             keys->length = 0;
             watcom::UShortVectorInsertAt(keys,
-                                         nullptr, 0, &ch);
+                                         0, &ch);
         }
     } else if (key == kKeyBackspace) {
         const std::uint32_t length = line.len;
@@ -216,7 +216,7 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
         }
         if (setup->IsLocal() != 0) {
             watcom::UShortVectorInsertAt(keys,
-                                         nullptr, keys->length, &ch);
+                                         keys->length, &ch);
         }
     } else {
         WString longer;
@@ -225,7 +225,7 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
         Release(&longer);
         if (setup->IsLocal() != 0) {
             watcom::UShortVectorInsertAt(keys,
-                                         nullptr, keys->length, &ch);
+                                         keys->length, &ch);
         }
     }
     // 0x49f88c: the last 100 characters at most.
@@ -241,12 +241,12 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
+VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, VectorBase* result) {
     VectorBase* const keys = Keys(self);
     KeyVector local(0, 0);
     CopyKeys(local.Plain(), keys);
     watcom::UShortVectorBareResize(keys,
-                                   nullptr, 0);
+                                   0);
     keys->length = 0;
     ::new (static_cast<void*>(result)) KeyVector(0, 0);
     CopyKeys(result, local.Plain());
@@ -255,7 +255,7 @@ VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
-void DirkPlayer_SendSetup(DirkPlayer* self, void*) {
+void DirkPlayer_SendSetup(DirkPlayer* self) {
     DirkPlayer* const setup = self;
     if (setup->net_player == nullptr) {
         return;
@@ -267,7 +267,7 @@ void DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
     CLMPlayerdata_Construct(
-        message.get(), nullptr, flag, setup->value58, setup->race6c, setup->party70,
+        message.get(), flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, &setup->textBC);
     const std::uint32_t size = message->GetSize();
     framework::CMemoryBlock* const block = message->GetData();

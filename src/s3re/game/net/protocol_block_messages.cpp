@@ -63,28 +63,24 @@
 // Our replacements called here.
 namespace s3re::game {
 void* Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
+    s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
+void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
                                             std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                           const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
-::s3re::watcom::VectorBase* VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
+::s3re::watcom::VectorBase* VectorConstructor_60a070(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_protocol.cpp
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
+std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -114,10 +110,10 @@ void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = watcom::LobbyMessageVector_IndexCheck(
-            list->Plain(), nullptr, i);
+            list->Plain(), i);
         CLMGeneric* const forSize = &(*list)[sizeIndex];
         const std::uint32_t idIndex = watcom::LobbyMessageVector_IndexCheck(
-            list->Plain(), nullptr, i);
+            list->Plain(), i);
         CLMGeneric* const forId = &(*list)[idIndex];
         const std::uint32_t size = forSize->GetSize();
         const std::uint32_t id = forId->GetId() & 0xff;
@@ -147,7 +143,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     } S3RE_END;
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         watcom::LobbyMessageVector_InsertAt(
-            list->Plain(), nullptr, list->length, message);
+            list->Plain(), list->length, message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {
@@ -173,7 +169,7 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
-VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, VectorBase* result) {
     framework::CMemoryBlock* const block = self->block.get();
     msvc6::ObjectBytes<MessageVector> list;
     msvc6::ObjectBytes<CLMGeneric> message;
@@ -186,20 +182,20 @@ VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, 
         TakeMessages(block, message.get(), list.get());
         resultBegun = true;
         ::new (static_cast<void*>(result)) MessageVector(0, 0);
-        Lobby_MessageVector_CopyContents_60a350(result, nullptr, list->Plain());
+        Lobby_MessageVector_CopyContents_60a350(result, list->Plain());
         done = true;
     } S3RE_FINALLY {
         if (!done && resultBegun) {
             watcom::ElementVectorDestructor_60a630(
-                result, nullptr);
+                result);
         }
         message->Destroy();
         if (done) {
             watcom::ElementVectorDestructor_60a590(
-                list->Plain(), nullptr);
+                list->Plain());
         } else {
             watcom::ElementVectorDestructor_609940(
-                list->Plain(), nullptr);
+                list->Plain());
         }
     } S3RE_END;
     return result;
@@ -245,7 +241,7 @@ std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
+void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* block,
                                                 std::uint32_t index) {
     auto* const fields = self;
     msvc6::ObjectBytes<framework::CLMMessageBlock> out;
@@ -261,13 +257,13 @@ void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* 
         stage = 2;
         block->GetMessages(temporary->Plain());
         stage = 3;
-        if (watcom::LobbyMessageVector_BareResize(list->Plain(), nullptr, 0) != 0 &&
+        if (watcom::LobbyMessageVector_BareResize(list->Plain(), 0) != 0 &&
             list->length != 0) {
             list->length = 0;
         }
-        Lobby_MessageVector_CopyContents_60a350(list->Plain(), nullptr, temporary->Plain());
+        Lobby_MessageVector_CopyContents_60a350(list->Plain(), temporary->Plain());
         stage = 2;
-        watcom::ElementVectorDestructor_60a130(temporary->Plain(), nullptr);
+        watcom::ElementVectorDestructor_60a130(temporary->Plain());
         for (std::uint32_t i = index; i < list->length; ++i) {
             out->AppendMessage(&(*list)[i]);
         }
@@ -283,13 +279,13 @@ void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* 
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             if (stage == 4) {
-                Lobby_MessageBlockPair_Destroy(&pair, nullptr);
+                Lobby_MessageBlockPair_Destroy(&pair);
             }
             if (stage == 3) {
-                watcom::ElementVectorDestructor_609940(temporary->Plain(), nullptr);
+                watcom::ElementVectorDestructor_609940(temporary->Plain());
             }
             if (stage >= 2) {
-                watcom::ElementVectorDestructor_609940(list->Plain(), nullptr);
+                watcom::ElementVectorDestructor_609940(list->Plain());
             }
         }
         out->Destroy();

@@ -58,8 +58,8 @@ namespace s3re::watcom {
 using msvc6::String;
 using game::lobby::ImageDescription;
 
-std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyImageVector_BareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from);
 
 namespace {
 
@@ -86,7 +86,7 @@ void CopyImage(ImageDescription* to, const ImageDescription* from, std::uint8_t 
     text->len = 0;
     text->res = 0;
     S3RE_TRY {
-        msvc6::String_AssignSubstr(text, nullptr, &from->name, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(text, &from->name, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -114,7 +114,7 @@ S3RE_FUNCTION(0x005e07b0, LobbyImageVector_CopyPart);
 
 // Purpose: reallocates the image description list of a lobby group to n
 // entries, keeping the first ones.
-std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyImageVector_BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     ImageDescription* block = nullptr;
     if (n != 0) {
@@ -141,7 +141,7 @@ std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* /*edx*/, std::
 
 // Purpose: copies another image description list into an unbuilt one (the
 // copy part of its copy constructor and operator=).
-std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -166,7 +166,7 @@ std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
+std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, std::int32_t index,
                                         const ImageDescription* value);
 S3RE_FUNCTION(0x005f4390, LobbyImageVector_InsertAt);
 
@@ -181,22 +181,22 @@ void ConstructImage(ImageDescription* to, const ImageDescription* from, std::uin
     to->second = from->second;
     String* const text = &to->name;
     text->allocator = allocator;
-    msvc6::String_Tidy(text, nullptr, 0);
-    msvc6::String_AssignSubstr(text, nullptr, &from->name, 0, kLiteralNpos);
+    msvc6::String_Tidy(text, 0);
+    msvc6::String_AssignSubstr(text, &from->name, 0, kLiteralNpos);
 }
 
 // operator= on a built element.
 void AssignImage(ImageDescription* to, const ImageDescription* from) {
     to->id = from->id;
     to->second = from->second;
-    msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&to->name, &from->name, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
 
 // Purpose: inserts a copy of an image description into a lobby group's list
 // at a position (the server's image list, 0x5ec000), growing it when full.
-std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, std::int32_t index,
                                         const ImageDescription* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
@@ -208,7 +208,7 @@ std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::in
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (LobbyImageVector_BareResize(self, nullptr, capacity) == 0) {
+        if (LobbyImageVector_BareResize(self, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

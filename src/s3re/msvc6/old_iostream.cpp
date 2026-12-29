@@ -57,7 +57,7 @@ void Ios_Unlock(Ios* stream) {
 
 // Purpose: Old iostream: sets the format flags selected by a mask (e.g. hex
 // output for the crash report), returning the previous ones.
-std::uint32_t Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask) {
+std::uint32_t Ios_Setf(Ios* self, std::uint32_t flags, std::uint32_t mask) {
     if (self->lockFlag < 0) {
         old_ios::Host_MtLock(self->lock);
     }

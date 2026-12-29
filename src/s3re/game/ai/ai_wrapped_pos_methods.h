@@ -10,46 +10,46 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_WrappedPos_Advance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction, std::uint32_t countArg);
-s3re::game::ai::WrappedPos* AI_WrappedPos_Construct(s3re::game::ai::WrappedPos* self, void* edx);
-s3re::game::ai::WrappedPos* AI_WrappedPos_ConstructXywh(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-std::uint16_t AI_WrappedPos_Distance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t width, std::uint32_t height);
-void AI_WrappedPos_Step(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction);
-void AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self, void* edx);
-std::uint32_t AI_WrappedPos_WrapCoords(s3re::game::ai::WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
+std::uint32_t AI_WrappedPos_Advance(s3re::game::ai::WrappedPos* self, std::uint32_t direction, std::uint32_t countArg);
+s3re::game::ai::WrappedPos* AI_WrappedPos_Construct(s3re::game::ai::WrappedPos* self);
+s3re::game::ai::WrappedPos* AI_WrappedPos_ConstructXywh(s3re::game::ai::WrappedPos* self, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+std::uint16_t AI_WrappedPos_Distance(s3re::game::ai::WrappedPos* self, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, std::uint32_t width, std::uint32_t height);
+void AI_WrappedPos_Step(s3re::game::ai::WrappedPos* self, std::uint32_t direction);
+void AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self);
+std::uint32_t AI_WrappedPos_WrapCoords(s3re::game::ai::WrappedPos* self, std::int16_t* x, std::int16_t* y);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
 
 __forceinline std::uint32_t WrappedPos::Advance(std::uint32_t direction, std::uint32_t countArg) {
-    return s3re::game::AI_WrappedPos_Advance(this, nullptr, direction, countArg);
+    return s3re::game::AI_WrappedPos_Advance(this, direction, countArg);
 }
 __forceinline s3re::game::ai::WrappedPos* WrappedPos::Construct() {
-    return s3re::game::AI_WrappedPos_Construct(this, nullptr);
+    return s3re::game::AI_WrappedPos_Construct(this);
 }
 __forceinline s3re::game::ai::WrappedPos* WrappedPos::ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    return s3re::game::AI_WrappedPos_ConstructXywh(this, nullptr, x, y, width, height);
+    return s3re::game::AI_WrappedPos_ConstructXywh(this, x, y, width, height);
 }
 __forceinline std::uint16_t WrappedPos::Distance(std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_WrappedPos_Distance(this, nullptr, x, y);
+    return s3re::game::AI_WrappedPos_Distance(this, x, y);
 }
 __forceinline void WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_WrappedPos_SetPosition(this, nullptr, x, y);
+    return s3re::game::AI_WrappedPos_SetPosition(this, x, y);
 }
 __forceinline void WrappedPos::SetSize(std::uint32_t width, std::uint32_t height) {
-    return s3re::game::AI_WrappedPos_SetSize(this, nullptr, width, height);
+    return s3re::game::AI_WrappedPos_SetSize(this, width, height);
 }
 __forceinline void WrappedPos::Step(std::uint32_t direction) {
-    return s3re::game::AI_WrappedPos_Step(this, nullptr, direction);
+    return s3re::game::AI_WrappedPos_Step(this, direction);
 }
 __forceinline void WrappedPos::Wrap() {
-    return s3re::game::AI_WrappedPos_Wrap(this, nullptr);
+    return s3re::game::AI_WrappedPos_Wrap(this);
 }
 __forceinline std::uint32_t WrappedPos::WrapCoords(std::int16_t* x, std::int16_t* y) {
-    return s3re::game::AI_WrappedPos_WrapCoords(this, nullptr, x, y);
+    return s3re::game::AI_WrappedPos_WrapCoords(this, x, y);
 }
 
 }  // namespace s3re::game::ai

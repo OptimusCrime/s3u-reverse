@@ -123,10 +123,10 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
-void CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
+void CMapFile_Open(game::fileformats::CMapFile* self, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/game_config.cpp
-msvc6::String* GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
+msvc6::String* GameConfig_StartMap(const GameConfig* self, msvc6::String* out);
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
 // framework/wait_times.cpp
@@ -138,15 +138,15 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // net/menu_shared_data.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
-void MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
-std::uint32_t MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
-std::uint32_t MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
-ui::Message* MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, ui::Message* out);
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+void MenuDrawThread_ExitMenus(menus::CDrawThread* self, std::uint32_t code);
+std::uint32_t MenuDrawThread_IsCDPresent(menus::CDrawThread*, std::uint32_t value);
+std::uint32_t MenuDrawThread_OnVideoFinished(menus::CDrawThread* self);
+ui::Message* MenuDrawThread_PopEvent(menus::CDrawThread* self, ui::Message* out);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 // ui/ui_screen_queue.cpp
 
 namespace {
@@ -197,7 +197,7 @@ constexpr int kEventDwords = 5;
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
-using WaitForFn = void* (*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+using WaitForFn = void* (*)(framework::CWaitableBag* self, std::uint32_t timeout,
                             std::uint32_t throwOnTimeout);
 
 ui::CScreen* ScreenPart(CDrawThread* self) { return self; }
@@ -212,7 +212,7 @@ void ClearStartMap() { g_config.get().ClearStartMap(); }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
+    msvc6::String_Tidy(s, 1);
 }
 
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
@@ -274,7 +274,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
-        &g_gameSettings.get(), nullptr, 0, 0, 0, players.Plain(), computers.Plain(), mapFile, mapName, 0, 0, 0, amazons, 0,
+        &g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(), mapFile, mapName, 0, 0, 0, amazons, 0,
         kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)
@@ -315,7 +315,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    Dialog_Shutdown(self->Element(), nullptr);
+    Dialog_Shutdown(self->Element());
     String directory{};
     String file{};
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
@@ -337,17 +337,17 @@ void PlayIntroVideo(CDrawThread* self) {
     const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
     message.allocator = frameByte;
-    msvc6::String_Tidy(&message, nullptr, 0);
+    msvc6::String_Tidy(&message, 0);
     // (string(const char*) inlined; `text` is never null)
     String built{};
     built.allocator = frameByte;
-    msvc6::String_Tidy(&built, nullptr, 0);
-    msvc6::String_AssignChars(&built, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_Tidy(&built, 0);
+    msvc6::String_AssignChars(&built, text, msvc6::detail::Length(text));
     String copy{};
     const auto* copied = copy.FromSubstr(&built, 0, kAll, &frameByte);
-    msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&built, nullptr, 1);
+    msvc6::String_AssignSubstr(&message, copied, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&built, 1);
     self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
 }
@@ -445,10 +445,10 @@ bool IsStartupMapNewGameCall() {
 
 std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
     return S3RE_CALL_TOOLED(0x00493880, MenuDrawThread_UpdateWithTooling, decltype(&MenuDrawThread_Update))(
-        this, nullptr, fullRedraw);
+        this, fullRedraw);
 }
 
-std::uint32_t MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint32_t redraw) {
+std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     if (self->menuState == kStateStartupMap && self->unk134 == 0) {
         StartStartupMap(self);
     }
@@ -460,7 +460,7 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint3
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindMenu);
-        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits, nullptr,
+        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits,
                                                                                               timeout, 0);
     }
 

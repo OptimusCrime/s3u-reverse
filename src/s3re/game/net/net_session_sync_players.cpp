@@ -63,19 +63,19 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct SkipListIterBase;
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-std::uint32_t Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // watcom/list_iterators.cpp
+std::uint32_t Record8Vector_FixIndex(::s3re::watcom::VectorBase* self,
                                      std::uint32_t index);  // watcom/record8_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
+std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                          std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
-const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*);        // game/net/net_small.cpp
-::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);        // game/net/net_small.cpp
+::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);  // game/framework/framework_helpers.cpp
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
@@ -98,7 +98,7 @@ constexpr std::size_t kRecordBytes = 24;
 
 using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
-using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, std::uint32_t* pos) {
@@ -132,11 +132,11 @@ void ClearSyncList(net::NetSession* session) {
     while (++iterator != 0) {
         std::uint32_t flags = 0;
         if (iterator.current != 0) {
-            flags = Net_IsvListFirst0c(iterator.Plain(), nullptr)->pair.value.flags;
+            flags = Net_IsvListFirst0c(iterator.Plain())->pair.value.flags;
         }
         std::uint32_t key = 0;
         if (iterator.current != 0) {
-            key = Net_IsvListFirst0c(iterator.Plain(), nullptr)->pair.key;
+            key = Net_IsvListFirst0c(iterator.Plain())->pair.key;
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
@@ -145,20 +145,20 @@ void ClearSyncList(net::NetSession* session) {
 
 }  // namespace
 
-void CNetSession_SyncPlayerList(net::NetSession* self, void* edx, const std::uint8_t* records);
+void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* records);
 
 S3RE_FUNCTION(0x00471a60, CNetSession_SyncPlayerList);
 
 // Purpose: Brings the session's sync list in line with the game settings'
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
-void CNetSession_SyncPlayerList(net::NetSession* self, void*, const std::uint8_t* records) {
+void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* records) {
     IdVector gone(kCapacity, kGrow);
     IdVector seen(kCapacity, kGrow);
     ClearSyncList(self);
     for (std::uint32_t i = 0; i < self->playerIndex.length; ++i) {
         const std::uint32_t at = watcom::Record8Vector_FixIndex(
-            &self->playerIndex, nullptr, i);
+            &self->playerIndex, i);
         InsertSorted(&gone, self->playerIndex[at].id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
@@ -172,7 +172,7 @@ void CNetSession_SyncPlayerList(net::NetSession* self, void*, const std::uint8_t
         if (id != 0) {
             InsertSorted(&seen, id);
             framework::SessionPlayerIndex pair;
-            DirectX_CPlayerIndex_ConstructFromId(&pair, nullptr, id, nullptr);
+            DirectX_CPlayerIndex_ConstructFromId(&pair, id, nullptr);
             std::uint32_t pos = 0;
             const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, &pair, kModeAny, &pos) != 0;
             if (known) {
@@ -180,7 +180,7 @@ void CNetSession_SyncPlayerList(net::NetSession* self, void*, const std::uint8_t
                 const watcom::UnsignedLong left = id;
                 IdVector* const ids = &gone;
                 if (ids->length != 0 && ids->Find(&left, kModeExact, &goneAt) != 0) {
-                    Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(), nullptr,
+                    Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(),
                                                       static_cast<std::uint32_t>(goneAt));
                 }
                 player = self->GetPlayer(id);
@@ -192,7 +192,7 @@ void CNetSession_SyncPlayerList(net::NetSession* self, void*, const std::uint8_t
         SlotInfo record;
         std::memcpy(&record, entry, sizeof(record));
         GameSettings_ApplySlotInfo(
-            &g_gameSettings.get(), nullptr, record, player, player == self->local_player ? 1 : 0);
+            &g_gameSettings.get(), record, player, player == self->local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(self, id)) {

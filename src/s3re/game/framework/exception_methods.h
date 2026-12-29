@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-std::uint32_t CException_GetCode(const s3re::game::framework::CException* self, void* edx);
+std::uint32_t CException_GetCode(const s3re::game::framework::CException* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t CException::GetCode() const {
-    return s3re::game::CException_GetCode(this, nullptr);
+    return s3re::game::CException_GetCode(this);
 }
 
 }  // namespace s3re::game::framework

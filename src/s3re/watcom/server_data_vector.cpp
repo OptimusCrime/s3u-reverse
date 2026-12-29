@@ -45,7 +45,7 @@
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
-std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 
 using msvc6::String;
 using game::lobby::ServerData;
@@ -54,7 +54,7 @@ namespace {
 
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the inlined copies pass a literal -1
 
-using ResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
+using ResizeFn = std::uint32_t (*)(VectorBase* self, std::uint32_t n);
 
 // The element at index of the vector's block.
 ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
@@ -66,25 +66,25 @@ ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
 void ConstructSecond(ServerData* element, const ServerData* from, const std::uint8_t* allocator) {
     bool done = false;
     S3RE_TRY {
-        msvc6::String_FromSubstr(&element->address, nullptr, &from->address, 0, kLiteralNpos, allocator);
+        msvc6::String_FromSubstr(&element->address, &from->address, 0, kLiteralNpos, allocator);
         done = true;
     } S3RE_FINALLY {
         if (!done) {
-            msvc6::String_Destroy(&element->name, nullptr);
+            msvc6::String_Destroy(&element->name);
         }
     } S3RE_END;
 }
 
 void AssignServer(ServerData* to, const ServerData* from) {
-    msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&to->address, nullptr, &from->address, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&to->name, &from->name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&to->address, &from->address, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
 
-std::uint32_t ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
+std::uint32_t ServerDataVector_InsertAt(VectorBase* self, std::int32_t index,
                                         const ServerData* value);
-std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
+std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, std::int32_t index,
                                         const ServerData* value);
 S3RE_FUNCTION(0x005f40f0, ServerDataVector_InsertAt);
 S3RE_FUNCTION(0x005e0ea0, LobbyPairVector_InsertAt2);
@@ -102,7 +102,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (bareResize(self, nullptr, capacity) == 0) {
+        if (bareResize(self, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -116,7 +116,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         if (slot != nullptr) {
             // (The allocator byte: the low byte of the value argument's stack slot, the address.)
             const auto valueByte = msvc6::AllocatorByteFrom(value);
-            msvc6::String_FromSubstr(&slot->name, nullptr, &value->name, 0, kLiteralNpos, &valueByte);
+            msvc6::String_FromSubstr(&slot->name, &value->name, 0, kLiteralNpos, &valueByte);
             const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame)
             ConstructSecond(slot, value, &uninitialized);
         }
@@ -125,8 +125,8 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         if (last != nullptr) {
             String* const first = &last->name;
             first->allocator = indexByte;
-            msvc6::String_Tidy(first, nullptr, 0);
-            msvc6::String_AssignSubstr(first, nullptr, &(last - 1)->name, 0, kLiteralNpos);
+            msvc6::String_Tidy(first, 0);
+            msvc6::String_AssignSubstr(first, &(last - 1)->name, 0, kLiteralNpos);
             ConstructSecond(last, last - 1, &indexByte);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
@@ -144,13 +144,13 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
 
 // Purpose: inserts a copy of a server record (two texts) into the lobby
 // server list's vector at a position, growing it when full.
-std::uint32_t ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t ServerDataVector_InsertAt(VectorBase* self, std::int32_t index,
                                         const ServerData* value) {
     return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
-std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
+std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, std::int32_t index,
                                         const ServerData* value) {
     return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }

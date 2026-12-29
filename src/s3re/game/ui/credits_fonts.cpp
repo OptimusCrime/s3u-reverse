@@ -47,7 +47,7 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
+credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 // ui/credits_debug.cpp
 void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
@@ -55,11 +55,11 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 namespace s3re::game::credits {
 // Our replacements called here.
 // ui/credits_fonts.cpp
-TextStyle* Credits_FontCache_Add(TextStyle** head, void*, const TextStyle* style);
-void Credits_TextStueck_Draw(TextPiece* self, void*, void* dc, void** current);
+TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style);
+void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current);
 void Credits_TextStyle_CreateFont(TextStyle* style);
 // ui/credits_layout.cpp
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, void*, const TextStyle* other);
+std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
@@ -109,10 +109,10 @@ static_assert(sizeof(TextMetrics) == 0x38);
 }  // namespace
 
 void Credits_TextStyle_CreateFont(TextStyle* style);
-TextStyle* Credits_FontCache_Add(TextStyle** head, void* edx, const TextStyle* style);
-void Credits_TextStueck_Measure(TextPiece* self, void* edx, void* dc);
-void Credits_TextStueck_Draw(TextPiece* self, void* edx, void* dc, void** current);
-void Credits_Scroller_Draw(Scroller* self, void* edx, void* dc, const std::int32_t* rect);
+TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style);
+void Credits_TextStueck_Measure(TextPiece* self, void* dc);
+void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current);
+void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
 
 S3RE_FUNCTION(0x005a1aa0, Credits_TextStyle_CreateFont);
 S3RE_FUNCTION(0x005a1df0, Credits_FontCache_Add);
@@ -143,10 +143,10 @@ void Credits_TextStyle_CreateFont(TextStyle* style) {
 
 // Purpose: Adds a font to the credits' font cache: a copy of the style
 // with its own GDI font, at the front of the list.
-TextStyle* Credits_FontCache_Add(TextStyle** head, void* /*edx*/, const TextStyle* style) {
+TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style) {
     TextStyle* entry = static_cast<TextStyle*>(msvc6::GameOperatorNew(sizeof(TextStyle)));
     if (entry != nullptr) {
-        Credits_TextStyle_Construct(entry, nullptr);
+        Credits_TextStyle_Construct(entry);
     }
     *entry = *style;
     S3RE_TRY {
@@ -164,18 +164,18 @@ TextStyle* Credits_FontCache_Add(TextStyle** head, void* /*edx*/, const TextStyl
 
 // Purpose: Measures a piece of the credits text in its font (width,
 // height, ascent), creating the font on first use.
-void Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void* dc) {
+void Credits_TextStueck_Measure(TextPiece* self, void* dc) {
     TextStyle** const cache = &g_creditsFontCache.get();
     TextStyle* entry = *cache;
     while (entry != nullptr && (Credits_TextStyle_SameFont(
-                                    entry, nullptr,
+                                    entry,
                                     &self->style) &
                                 0xFF) == 0) {
         entry = entry->next;
     }
     if (entry == nullptr) {
         entry = Credits_FontCache_Add(
-            cache, nullptr,
+            cache,
             &self->style);
     }
     self->style.font = entry->font;
@@ -195,7 +195,7 @@ void Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void* dc) {
 }
 
 // Purpose: Draws a piece of the credits text (font, colour, transparent).
-void Credits_TextStueck_Draw(TextPiece* self, void* /*edx*/, void* dc, void** current) {
+void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current) {
     void* const font = *self->style.font;
     if (font != *current) {
         UseForDrawing(dc, font);
@@ -212,7 +212,7 @@ void Credits_TextStueck_Draw(TextPiece* self, void* /*edx*/, void* dc, void** cu
 
 // Purpose: Draws the credits text at its scroll position into a rectangle
 // of the screen (only the pieces that overlap it).
-void Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, const std::int32_t* rect) {
+void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect) {
     void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;
     for (TextPiece* piece = self->layout->head->next; piece != nullptr; piece = piece->next) {
@@ -220,7 +220,7 @@ void Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, const std::i
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
-            Credits_TextStueck_Draw(piece, nullptr,
+            Credits_TextStueck_Draw(piece,
                                     dc, &current);
         }
         piece->y -= Ftol(self->offset);

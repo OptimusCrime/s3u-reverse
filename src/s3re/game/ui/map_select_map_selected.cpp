@@ -37,7 +37,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -45,7 +45,7 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/map_select_open.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 
 namespace {
 
@@ -66,10 +66,10 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     String empty;
     ui::message::StartEmpty(&empty, allocator);
-    msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(),
+    msvc6::String_AssignChars(&empty, texts::kEmpty.c_str(),
                               static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
     S3RE_TRY {
-        msvc6::String_AssignSubstr(&self->map_name, nullptr, &empty, 0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->map_name, &empty, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&empty);
@@ -85,7 +85,7 @@ void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std:
 
 }  // namespace
 
-void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uintptr_t a,
+void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, std::uintptr_t a,
                                                         std::uint32_t index);
 
 S3RE_FUNCTION(0x004833a0, CMapSelectDialog_OnMapSelected);
@@ -93,12 +93,12 @@ S3RE_FUNCTION(0x004833a0, CMapSelectDialog_OnMapSelected);
 // Purpose: A map chosen in the map select dialog's list: remembers its name
 // and opens it; when it can't be used a message says why and the choice is
 // cleared.
-void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uintptr_t, std::uint32_t index) {
+void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, std::uintptr_t, std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     if (index == kNoMap) {
         ClearName(self, allocator);
     } else {
-        msvc6::String_AssignSubstr(&self->map_name, nullptr, watcom::StringVectorOf(&self->file_names)->At(index), 0,
+        msvc6::String_AssignSubstr(&self->map_name, watcom::StringVectorOf(&self->file_names)->At(index), 0,
                                    g_stringNpos.get());
     }
     const std::uint32_t result = self->OpenSelectedMap();

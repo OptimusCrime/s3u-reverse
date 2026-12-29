@@ -10,159 +10,159 @@
 
 namespace s3re::game {
 
-std::uint32_t CLobbyManager_GetState(const s3re::game::CLobbyManager* self, void* edx);
+std::uint32_t CLobbyManager_GetState(const s3re::game::CLobbyManager* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-std::uint32_t CLobbyManager_CanStartGame(s3re::game::CLobbyManager* self, void* edx);
-std::uint32_t CLobbyManager_CanToggleGameFlag(s3re::game::CLobbyManager* self, void* edx);
-void CLobbyManager_ChangeState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
-void CLobbyManager_ClearSuspended(s3re::game::CLobbyManager* self, void* edx);
-s3re::game::CLobbyManager* CLobbyManager_Construct(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::LobbyClient* client);
-void CLobbyManager_CreateChatGroup(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password);
-void CLobbyManager_Destroy(s3re::game::CLobbyManager* self, void* edx);
-std::uint32_t CLobbyManager_EnterState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
-std::uint32_t CLobbyManager_FindSelectedEntry(s3re::game::CLobbyManager* self, void* edx);
-s3re::watcom::VectorBase* CLobbyManager_GetSelectedStrings(s3re::game::CLobbyManager* self, void* edx, s3re::watcom::VectorBase* result);
-s3re::msvc6::String* CLobbyManager_GetSelectedText(s3re::game::CLobbyManager* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t CLobbyManager_GetSelection(s3re::game::CLobbyManager* self, void* edx, std::uint32_t* index, std::uint32_t* count);
-std::uint32_t CLobbyManager_GetSelectionPosition(s3re::game::CLobbyManager* self, void* edx);
-s3re::game::lobby::Group* CLobbyManager_GetStateGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* result, std::uint32_t which);
-void CLobbyManager_HostGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons);
-void CLobbyManager_JoinStateGroup(s3re::game::CLobbyManager* self, void* edx, std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
-void CLobbyManager_LeaveState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state);
-s3re::game::lobby::GroupVector* CLobbyManager_MergeGroupLists(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* result);
-void CLobbyManager_MoveSelection(s3re::game::CLobbyManager* self, void* edx, std::uint32_t direction);
-std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);
-void CLobbyManager_ReleaseGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group);
-void CLobbyManager_SendGameStatus(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
-void CLobbyManager_SendGroupChat(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* text);
-std::uint32_t CLobbyManager_SetGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
-std::uint32_t CLobbyManager_SetOption(s3re::game::CLobbyManager* self, void* edx, std::uint32_t on, std::uint32_t type);
-void CLobbyManager_SetOptionMask(s3re::game::CLobbyManager* self, void* edx, std::uint32_t mask);
-s3re::game::CLobbyManager* CLobbyManager_Start(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
-void CLobbyManager_StartGame(s3re::game::CLobbyManager* self, void* edx, std::uint32_t mask);
-void CLobbyManager_SwitchGroup(s3re::game::CLobbyManager* self, void* edx, const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
-s3re::game::lobby::ChatMessageVector* CLobbyManager_TakeChatMessages(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
-std::uint32_t CLobbyManager_TakeSelectionChanged(s3re::game::CLobbyManager* self, void* edx);
-std::uint32_t CLobbyManager_TakeStatusMessage(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::StatusMessage* message);
-void CLobbyManager_UnlinkGameGroups(s3re::game::CLobbyManager* self, void* edx, std::uint32_t unused);
-std::uint32_t CLobbyManager_Update(s3re::game::CLobbyManager* self, void* edx, std::uint32_t arg2);
-void CLobbyManager_UpdateGameGroup(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c);
+std::uint32_t CLobbyManager_CanStartGame(s3re::game::CLobbyManager* self);
+std::uint32_t CLobbyManager_CanToggleGameFlag(s3re::game::CLobbyManager* self);
+void CLobbyManager_ChangeState(s3re::game::CLobbyManager* self, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+void CLobbyManager_ClearSuspended(s3re::game::CLobbyManager* self);
+s3re::game::CLobbyManager* CLobbyManager_Construct(s3re::game::CLobbyManager* self, s3re::game::lobby::LobbyClient* client);
+void CLobbyManager_CreateChatGroup(s3re::game::CLobbyManager* self, const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password);
+void CLobbyManager_Destroy(s3re::game::CLobbyManager* self);
+std::uint32_t CLobbyManager_EnterState(s3re::game::CLobbyManager* self, std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+std::uint32_t CLobbyManager_FindSelectedEntry(s3re::game::CLobbyManager* self);
+s3re::watcom::VectorBase* CLobbyManager_GetSelectedStrings(s3re::game::CLobbyManager* self, s3re::watcom::VectorBase* result);
+s3re::msvc6::String* CLobbyManager_GetSelectedText(s3re::game::CLobbyManager* self, s3re::msvc6::String* result);
+std::uint32_t CLobbyManager_GetSelection(s3re::game::CLobbyManager* self, std::uint32_t* index, std::uint32_t* count);
+std::uint32_t CLobbyManager_GetSelectionPosition(s3re::game::CLobbyManager* self);
+s3re::game::lobby::Group* CLobbyManager_GetStateGroup(s3re::game::CLobbyManager* self, s3re::game::lobby::Group* result, std::uint32_t which);
+void CLobbyManager_HostGame(s3re::game::CLobbyManager* self, std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons);
+void CLobbyManager_JoinStateGroup(s3re::game::CLobbyManager* self, std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+void CLobbyManager_LeaveState(s3re::game::CLobbyManager* self, std::uint32_t state);
+s3re::game::lobby::GroupVector* CLobbyManager_MergeGroupLists(s3re::game::CLobbyManager* self, s3re::game::lobby::GroupVector* result);
+void CLobbyManager_MoveSelection(s3re::game::CLobbyManager* self, std::uint32_t direction);
+std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);
+void CLobbyManager_ReleaseGroup(s3re::game::CLobbyManager* self, s3re::game::lobby::Group* group);
+void CLobbyManager_SendGameStatus(s3re::game::CLobbyManager* self, const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
+void CLobbyManager_SendGroupChat(s3re::game::CLobbyManager* self, const s3re::msvc6::String* text);
+std::uint32_t CLobbyManager_SetGroup(s3re::game::CLobbyManager* self, s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
+std::uint32_t CLobbyManager_SetOption(s3re::game::CLobbyManager* self, std::uint32_t on, std::uint32_t type);
+void CLobbyManager_SetOptionMask(s3re::game::CLobbyManager* self, std::uint32_t mask);
+s3re::game::CLobbyManager* CLobbyManager_Start(s3re::game::CLobbyManager* self, const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
+void CLobbyManager_StartGame(s3re::game::CLobbyManager* self, std::uint32_t mask);
+void CLobbyManager_SwitchGroup(s3re::game::CLobbyManager* self, const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+s3re::game::lobby::ChatMessageVector* CLobbyManager_TakeChatMessages(s3re::game::CLobbyManager* self, s3re::game::lobby::ChatMessageVector* result);
+std::uint32_t CLobbyManager_TakeSelectionChanged(s3re::game::CLobbyManager* self);
+std::uint32_t CLobbyManager_TakeStatusMessage(s3re::game::CLobbyManager* self, s3re::game::lobby::StatusMessage* message);
+void CLobbyManager_UnlinkGameGroups(s3re::game::CLobbyManager* self, std::uint32_t unused);
+std::uint32_t CLobbyManager_Update(s3re::game::CLobbyManager* self, std::uint32_t arg1);
+void CLobbyManager_UpdateGameGroup(s3re::game::CLobbyManager* self, const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c);
 
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
 __forceinline std::uint32_t CLobbyManager::CanStartGame() {
-    return s3re::game::ui::CLobbyManager_CanStartGame(this, nullptr);
+    return s3re::game::ui::CLobbyManager_CanStartGame(this);
 }
 __forceinline std::uint32_t CLobbyManager::CanToggleGameFlag() {
-    return s3re::game::ui::CLobbyManager_CanToggleGameFlag(this, nullptr);
+    return s3re::game::ui::CLobbyManager_CanToggleGameFlag(this);
 }
 __forceinline void CLobbyManager::ChangeState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_ChangeState(this, nullptr, state, group, password);
+    return s3re::game::ui::CLobbyManager_ChangeState(this, state, group, password);
 }
 __forceinline void CLobbyManager::ClearSuspended() {
-    return s3re::game::ui::CLobbyManager_ClearSuspended(this, nullptr);
+    return s3re::game::ui::CLobbyManager_ClearSuspended(this);
 }
 __forceinline s3re::game::CLobbyManager* CLobbyManager::Construct(s3re::game::lobby::LobbyClient* client) {
-    return s3re::game::ui::CLobbyManager_Construct(this, nullptr, client);
+    return s3re::game::ui::CLobbyManager_Construct(this, client);
 }
 __forceinline void CLobbyManager::CreateChatGroup(const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_CreateChatGroup(this, nullptr, name, description, password);
+    return s3re::game::ui::CLobbyManager_CreateChatGroup(this, name, description, password);
 }
 __forceinline void CLobbyManager::Destroy() {
-    return s3re::game::ui::CLobbyManager_Destroy(this, nullptr);
+    return s3re::game::ui::CLobbyManager_Destroy(this);
 }
 __forceinline std::uint32_t CLobbyManager::EnterState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_EnterState(this, nullptr, state, group, password);
+    return s3re::game::ui::CLobbyManager_EnterState(this, state, group, password);
 }
 __forceinline std::uint32_t CLobbyManager::FindSelectedEntry() {
-    return s3re::game::ui::CLobbyManager_FindSelectedEntry(this, nullptr);
+    return s3re::game::ui::CLobbyManager_FindSelectedEntry(this);
 }
 __forceinline s3re::watcom::VectorBase* CLobbyManager::GetSelectedStrings(s3re::watcom::VectorBase* result) {
-    return s3re::game::ui::CLobbyManager_GetSelectedStrings(this, nullptr, result);
+    return s3re::game::ui::CLobbyManager_GetSelectedStrings(this, result);
 }
 __forceinline s3re::msvc6::String* CLobbyManager::GetSelectedText(s3re::msvc6::String* result) {
-    return s3re::game::ui::CLobbyManager_GetSelectedText(this, nullptr, result);
+    return s3re::game::ui::CLobbyManager_GetSelectedText(this, result);
 }
 __forceinline std::uint32_t CLobbyManager::GetSelection(std::uint32_t* index, std::uint32_t* count) {
-    return s3re::game::ui::CLobbyManager_GetSelection(this, nullptr, index, count);
+    return s3re::game::ui::CLobbyManager_GetSelection(this, index, count);
 }
 __forceinline std::uint32_t CLobbyManager::GetSelectionPosition() {
-    return s3re::game::ui::CLobbyManager_GetSelectionPosition(this, nullptr);
+    return s3re::game::ui::CLobbyManager_GetSelectionPosition(this);
 }
 __forceinline s3re::game::lobby::Group* CLobbyManager::GetStateGroup(s3re::game::lobby::Group* result, std::uint32_t which) {
-    return s3re::game::ui::CLobbyManager_GetStateGroup(this, nullptr, result, which);
+    return s3re::game::ui::CLobbyManager_GetStateGroup(this, result, which);
 }
 __forceinline void CLobbyManager::HostGame(std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
-    return s3re::game::ui::CLobbyManager_HostGame(this, nullptr, optionMask, name, guid, map, humans, computers, teams, mode, amazons);
+    return s3re::game::ui::CLobbyManager_HostGame(this, optionMask, name, guid, map, humans, computers, teams, mode, amazons);
 }
 __forceinline void CLobbyManager::JoinStateGroup(std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_JoinStateGroup(this, nullptr, unused, group, password);
+    return s3re::game::ui::CLobbyManager_JoinStateGroup(this, unused, group, password);
 }
 __forceinline void CLobbyManager::LeaveState(std::uint32_t state) {
-    return s3re::game::ui::CLobbyManager_LeaveState(this, nullptr, state);
+    return s3re::game::ui::CLobbyManager_LeaveState(this, state);
 }
 __forceinline s3re::game::lobby::GroupVector* CLobbyManager::MergeGroupLists(s3re::game::lobby::GroupVector* result) {
-    return s3re::game::ui::CLobbyManager_MergeGroupLists(this, nullptr, result);
+    return s3re::game::ui::CLobbyManager_MergeGroupLists(this, result);
 }
 __forceinline void CLobbyManager::MoveSelection(std::uint32_t direction) {
-    return s3re::game::ui::CLobbyManager_MoveSelection(this, nullptr, direction);
+    return s3re::game::ui::CLobbyManager_MoveSelection(this, direction);
 }
 __forceinline std::uint32_t CLobbyManager::RefreshGroupFromVector(s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group) {
-    return s3re::game::ui::CLobbyManager_RefreshGroupFromVector(this, nullptr, groups, group);
+    return s3re::game::ui::CLobbyManager_RefreshGroupFromVector(this, groups, group);
 }
 __forceinline void CLobbyManager::ReleaseGroup(s3re::game::lobby::Group* group) {
-    return s3re::game::ui::CLobbyManager_ReleaseGroup(this, nullptr, group);
+    return s3re::game::ui::CLobbyManager_ReleaseGroup(this, group);
 }
 __forceinline void CLobbyManager::SendGameStatus(const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    return s3re::game::ui::CLobbyManager_SendGameStatus(this, nullptr, a, b, c, d, e);
+    return s3re::game::ui::CLobbyManager_SendGameStatus(this, a, b, c, d, e);
 }
 __forceinline void CLobbyManager::SendGroupChat(const s3re::msvc6::String* text) {
-    return s3re::game::ui::CLobbyManager_SendGroupChat(this, nullptr, text);
+    return s3re::game::ui::CLobbyManager_SendGroupChat(this, text);
 }
 __forceinline std::uint32_t CLobbyManager::SetGroup(s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_SetGroup(this, nullptr, group, newGroup, password);
+    return s3re::game::ui::CLobbyManager_SetGroup(this, group, newGroup, password);
 }
 __forceinline std::uint32_t CLobbyManager::SetOption(std::uint32_t on, std::uint32_t type) {
-    return s3re::game::ui::CLobbyManager_SetOption(this, nullptr, on, type);
+    return s3re::game::ui::CLobbyManager_SetOption(this, on, type);
 }
 __forceinline void CLobbyManager::SetOptionMask(std::uint32_t mask) {
-    return s3re::game::ui::CLobbyManager_SetOptionMask(this, nullptr, mask);
+    return s3re::game::ui::CLobbyManager_SetOptionMask(this, mask);
 }
 __forceinline s3re::game::CLobbyManager* CLobbyManager::Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline) {
-    return s3re::game::ui::CLobbyManager_Start(this, nullptr, playerName, value, offline);
+    return s3re::game::ui::CLobbyManager_Start(this, playerName, value, offline);
 }
 __forceinline void CLobbyManager::StartGame(std::uint32_t mask) {
-    return s3re::game::ui::CLobbyManager_StartGame(this, nullptr, mask);
+    return s3re::game::ui::CLobbyManager_StartGame(this, mask);
 }
 __forceinline void CLobbyManager::SwitchGroup(const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password) {
-    return s3re::game::ui::CLobbyManager_SwitchGroup(this, nullptr, newGroup, group, password);
+    return s3re::game::ui::CLobbyManager_SwitchGroup(this, newGroup, group, password);
 }
 __forceinline s3re::game::lobby::ChatMessageVector* CLobbyManager::TakeChatMessages(s3re::game::lobby::ChatMessageVector* result) {
-    return s3re::game::ui::CLobbyManager_TakeChatMessages(this, nullptr, result);
+    return s3re::game::ui::CLobbyManager_TakeChatMessages(this, result);
 }
 __forceinline std::uint32_t CLobbyManager::TakeSelectionChanged() {
-    return s3re::game::ui::CLobbyManager_TakeSelectionChanged(this, nullptr);
+    return s3re::game::ui::CLobbyManager_TakeSelectionChanged(this);
 }
 __forceinline std::uint32_t CLobbyManager::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
-    return s3re::game::ui::CLobbyManager_TakeStatusMessage(this, nullptr, message);
+    return s3re::game::ui::CLobbyManager_TakeStatusMessage(this, message);
 }
 __forceinline void CLobbyManager::UnlinkGameGroups(std::uint32_t unused) {
-    return s3re::game::ui::CLobbyManager_UnlinkGameGroups(this, nullptr, unused);
+    return s3re::game::ui::CLobbyManager_UnlinkGameGroups(this, unused);
 }
-__forceinline std::uint32_t CLobbyManager::Update(std::uint32_t arg2) {
-    return s3re::game::ui::CLobbyManager_Update(this, nullptr, arg2);
+__forceinline std::uint32_t CLobbyManager::Update(std::uint32_t arg1) {
+    return s3re::game::ui::CLobbyManager_Update(this, arg1);
 }
 __forceinline void CLobbyManager::UpdateGameGroup(const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c) {
-    return s3re::game::ui::CLobbyManager_UpdateGameGroup(this, nullptr, name, value, b, a, c);
+    return s3re::game::ui::CLobbyManager_UpdateGameGroup(this, name, value, b, a, c);
 }
 __forceinline std::uint32_t CLobbyManager::GetState() const {
-    return CLobbyManager_GetState(this, nullptr);
+    return CLobbyManager_GetState(this);
 }
 
 }  // namespace s3re::game

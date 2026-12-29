@@ -61,7 +61,7 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-void CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
+void CNetThread_BundleNetDataServer(net::NetThread* self, std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status);
 
@@ -70,7 +70,7 @@ S3RE_FUNCTION(0x0046b5d0, CNetThread_BundleNetDataServer);
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
+void CNetThread_BundleNetDataServer(net::NetThread* self, std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status) {
     net::BundlePacket packet;

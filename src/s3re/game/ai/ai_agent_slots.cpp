@@ -43,7 +43,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -57,13 +57,13 @@ std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
 // active. AX = 0 (the upper half is ActivateNoteOf's).
 std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
     note->handler = agent.kind;
-    return CComputerPlayer_ActivateNoteOf(g_aiPlayer, nullptr, note) & 0xffff0000u;
+    return CComputerPlayer_ActivateNoteOf(g_aiPlayer, note) & 0xffff0000u;
 }
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
-void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, BlackBoardNote* note);
+void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self);
 
 S3RE_FUNCTION(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote);
 S3RE_FUNCTION(0x0056fac0, BLACK_BOARD_AGENT_Destructor);
@@ -105,14 +105,14 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
 
 // Purpose: A request agent takes a new note: records itself as the note's
 // handler and puts the note on the active list.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, BlackBoardNote* note) {
     return static_cast<HouseGroundRequestAgent*>(self)->HouseGroundRequestAgent::TakeNote(
         note);  // (or the LocalWareRequestAgent's, folded)
 }
 
 // Purpose: The computer-player agent base class's destructor (restores the
 // base vtable).
-void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*edx*/) {
+void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self) {
     self->BlackBoardAgent::~BlackBoardAgent();
 }
 

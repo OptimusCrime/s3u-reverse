@@ -78,7 +78,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
+s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, PixelRect rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -170,7 +170,7 @@ ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui
 
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
-void CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
     const PixelRect& client = self->client;
     PixelRect rect;
     if (column == 0) {
@@ -221,7 +221,7 @@ void CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::u
             S3RE_TRY {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
-                edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block), nullptr,
+                edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block),
                                               arguments.rect, text, 1);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {

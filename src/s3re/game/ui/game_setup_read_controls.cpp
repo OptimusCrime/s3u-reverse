@@ -61,28 +61,28 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
-String* String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
+std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/menu_dialog_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -182,23 +182,23 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 
 }  // namespace
 
-void CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_ReadControls(CGameSetupDialog* self);
 
 S3RE_FUNCTION(0x00488ac0, CGameSetupDialog_ReadControls);
 
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-void CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_ReadControls(CGameSetupDialog* self) {
     auto* dialog = self;
-    dialog->goods_choice = CDropdown_GetSelection(&self->goods_dropdown, nullptr);
-    dialog->timeout_choice = CDropdown_GetSelection(&self->timeout_dropdown, nullptr);
+    dialog->goods_choice = CDropdown_GetSelection(&self->goods_dropdown);
+    dialog->timeout_choice = CDropdown_GetSelection(&self->timeout_dropdown);
     dialog->random_amazons =
         static_cast<std::uint8_t>(self->amazons_button.IsChecked());
     dialog->goods_objective =
         static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
-    dialog->team_setup = CDropdown_GetSelection(&self->team_setup_dropdown, nullptr);
-    dialog->team_variant = CDropdown_GetSelection(&self->team_variant_dropdown, nullptr);
+    dialog->team_setup = CDropdown_GetSelection(&self->team_setup_dropdown);
+    dialog->team_variant = CDropdown_GetSelection(&self->team_variant_dropdown);
     dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
     dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
     dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());

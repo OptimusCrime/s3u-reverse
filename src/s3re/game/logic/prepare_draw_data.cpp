@@ -88,16 +88,16 @@ using layout::MapEffectTable;
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-DrawDataView* DrawData_Construct(DrawDataView* self, void*);  // logic/draw_data.cpp
-MessageLine* MessageLine_Assign(MessageLine* self, void*, const MessageLine* x);  // logic/message_lines.cpp
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
+DrawDataView* DrawData_Construct(DrawDataView* self);  // logic/draw_data.cpp
+MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
                                        std::int32_t left, std::int32_t top, std::int32_t right,
                                        std::int32_t bottom, DrawExtraSprite* out,
                                        std::int32_t max);  // environment/map_effect_queries.cpp
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t GameConfig_FogSpeed(const GameConfig* self, void*) {
+std::uint32_t GameConfig_FogSpeed(const GameConfig* self) {
     return self->fog_speed;
 }
 
@@ -218,7 +218,7 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
         void* block = msvc6::GameOperatorNew(kDrawDataBytes);
         DrawDataView* data = nullptr;
         if (block != nullptr) {
-            data = DrawData_Construct(static_cast<DrawDataView*>(block), nullptr);
+            data = DrawData_Construct(static_cast<DrawDataView*>(block));
         }
         self->draw_data = data;
         if (data == nullptr) {
@@ -234,7 +234,7 @@ void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
             const msvc6::String* caption = &self->save_slot_captions[slot][line];
-            msvc6::String_AssignSubstr(&draw->panel_captions[slot][line], nullptr,
+            msvc6::String_AssignSubstr(&draw->panel_captions[slot][line],
                                        caption, 0, g_stringNpos.get());
         }
     }
@@ -311,7 +311,7 @@ void CopyTexts(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    msvc6::WString_AssignCopy(&draw->message_header.text, nullptr, &self->chat_text);
+    msvc6::WString_AssignCopy(&draw->message_header.text, &self->chat_text);
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
     draw->message_header.unk10 = 0;
@@ -322,7 +322,7 @@ void CopyTexts(const Frame& f) {
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
-        MessageLine_Assign(&draw->messages[line], nullptr, &self->messages[line]);
+        MessageLine_Assign(&draw->messages[line], &self->messages[line]);
         self->messages[line].dirty = 0;
     }
 }
@@ -333,7 +333,7 @@ void CollectEffects(const Frame& f) {
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
     const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
     f.draw->extra_count = static_cast<std::uint32_t>(MapEffects_CollectVisible(
-        &world->map_effects, nullptr, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
+        &world->map_effects, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
         bottom, f.draw->extras, kEffectsInView));
 }
 
@@ -1616,9 +1616,9 @@ std::uint32_t Finish(const Frame& f) {
 // visible map cells, the side panel's numbers, texts, effects, view
 // position) into the draw-data buffer and hands it over, when the draw
 // thread asked for a new frame (or when forced).
-void CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
+void CLogicThread_PrepareDrawData(CLogicThread* self, std::uint32_t force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get(), nullptr);
+    const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
     if (static_cast<std::uint8_t>(force) == 0) {
         const std::uint32_t requested = self->TakeDrawRequest();
         if (requested == 0) {

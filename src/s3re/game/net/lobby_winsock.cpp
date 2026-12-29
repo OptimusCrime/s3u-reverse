@@ -80,7 +80,7 @@ void MarkFailed() {
 
 // Purpose: Loads wsock32.dll and its functions the first time a lobby
 // socket object is made (the lobby talks UDP through them).
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*) {
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self) {
     if (g_winsockLoadTried.get() != 0) {
         return self;
     }

@@ -149,7 +149,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
+void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self);
 S3RE_FUNCTION(0x00560e00, CCentrumCheckAgent_Run);
 
 void CentrumCheckAgent::Run() {
@@ -216,7 +216,7 @@ void CentrumCheckAgent::Run() {
 // buildings: woodcutters and stonecutters get new work areas or are torn
 // down when their surroundings are used up, waterworks get new work areas
 // now and then, and mines that hardly find anything are torn down.
-void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
+void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self) {
     self->CentrumCheckAgent::Run();
 }
 

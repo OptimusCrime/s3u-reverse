@@ -41,13 +41,13 @@ namespace sc {
 
 }  // namespace
 
-void CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, ui::CScreenElement* unused);
+void CLobbyDialog_OnSendChat(CLobbyDialog* self, ui::CScreenElement* unused);
 
 S3RE_FUNCTION(0x00443de0, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-void CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, ui::CScreenElement*) {
+void CLobbyDialog_OnSendChat(CLobbyDialog* self, ui::CScreenElement*) {
     String text;
     StartEmpty(&text);
     WithSharedLock(self->shared, [&] {
@@ -60,7 +60,7 @@ void CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, ui::CScreenElement*) {
         String typed;
         text.AssignSubstr(self->chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
         EraseAndTidy(&typed);
-        if (static_cast<std::uint32_t>(msvc6::String_CompareChars(&text, nullptr, 0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
+        if (static_cast<std::uint32_t>(msvc6::String_CompareChars(&text, 0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
             self->shared->lobby_manager->SendGroupChat(&text);
         }
         String empty;

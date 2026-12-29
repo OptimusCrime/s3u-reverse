@@ -171,9 +171,7 @@ void SetUpButtons(CGameLaunchDialog* dialog) {
 
 CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData, std::uint32_t inLobby)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCGameLaunchDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCGameLaunchDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),
@@ -233,13 +231,11 @@ S3RE_CONSTRUCT_PART(CGameLaunchDialog, CGameLaunchDialog_ConstructPart, gfx::CGr
 // Purpose: Builds the multiplayer game launch screen: the player list with
 // its columns (depending on lobby, host and savegame), the race buttons,
 // cancel / warp / start buttons and captions, then fills the player list.
-CGameLaunchDialog* CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+CGameLaunchDialog* CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, gfx::CGraphicsData* graphicsData,
                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                std::uint32_t inLobby, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameLaunchDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, inLobby,
-                                               mostDerived);
-    });
+    return CGameLaunchDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, inLobby,
+                                           mostDerived);
 }
 
 S3RE_FUNCTION(0x0048b8d0, CGameLaunchDialog_Construct);

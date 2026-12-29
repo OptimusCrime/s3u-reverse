@@ -44,21 +44,21 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void*,
+void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self);  // game/net/protocol_players.cpp
+lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);          // game/net/lobby_socket_address.cpp
-void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
+std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);          // game/net/lobby_socket_address.cpp
+void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self,
                                               std::int32_t index,
                                               const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
@@ -132,7 +132,7 @@ std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t 
 // Purpose: Handles a lobby player's request to open a connection: a new
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
-void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
                                                                framework::CLMGeneric* message, std::uint32_t accept) {
     auto* const p = self;
     PlayerIndexVector* const players = &p->players;
@@ -143,18 +143,18 @@ void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, 
         probe->Construct(key);
         S3RE_TRY {
             watcom::LobbyPlayerIndexVector_InsertAt(
-                players->Plain(), nullptr, players->length, probe.get());
+                players->Plain(), players->length, probe.get());
         } S3RE_FINALLY {
             probe->Destroy();
         } S3RE_END;
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
             return watcom::LobbyPlayerIndexVector_BareResize(
-                players->Plain(), nullptr, 1);
+                players->Plain(), 1);
         });
         PlayerIndex* const entry = &(*players)[index];
         const std::uint32_t value = message->FirstDword();
-        Lobby_CPlayerIndex_Answer(entry, nullptr,
+        Lobby_CPlayerIndex_Answer(entry,
                                          p->listener, p->localAddress,
                                          p->unk44, kAnswerAccept, value);
         return;

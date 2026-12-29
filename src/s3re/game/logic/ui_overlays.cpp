@@ -93,7 +93,7 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
-void CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, std::uint32_t y0,
+void CLogicThread_DrawOverlayLine(CLogicThread* self, std::uint32_t x0, std::uint32_t y0,
                                                       std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
     CGameData* world = WorldOf(self);
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
@@ -122,9 +122,9 @@ void CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, s
 
 // Purpose: Display only: when a building is selected, marks four rings around it showing how far its
 // workers go (e.g. woodcutter, fisher, hunter); only tiles in the building's own area are marked.
-void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t building) {
+void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, std::uint32_t building) {
     CGameData* world = WorldOf(self);
-    CGameData_NextSearchGeneration(world, nullptr);
+    CGameData_NextSearchGeneration(world);
     const layout::Building& record = world->buildings[building];
     const std::uint32_t entry = WorkAreaEntry(Value(record.art));
     if (entry == 0) {
@@ -174,7 +174,7 @@ void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t b
 
 // Purpose: Display only: when a trading building (probably market or port) is selected, draws its route
 // as lines on the map: from the building through up to three waypoints to the destination.
-void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint32_t building) {
+void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, std::uint32_t building) {
     CGameData* world = WorldOf(self);
     const layout::Building& record = world->buildings[building];
     const std::uint8_t type = Value(record.art);
@@ -188,7 +188,7 @@ void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint3
         y = record.work_y;
     }
     const layout::Trade& extra = world->trades[record.trade];
-    CGameData_NextSearchGeneration(world, nullptr);
+    CGameData_NextSearchGeneration(world);
     if (extra.route_x[3] == kNoPoint) {
         return;
     }
@@ -198,11 +198,11 @@ void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint3
             continue;
         }
         const std::uint32_t py = extra.route_y[point];
-        CLogicThread_DrawOverlayLine(self, nullptr, x, y, px, py, point + 1);
+        CLogicThread_DrawOverlayLine(self, x, y, px, py, point + 1);
         x = px;
         y = py;
     }
-    CLogicThread_DrawOverlayLine(self, nullptr, x, y, extra.route_x[3], extra.route_y[3], 4);
+    CLogicThread_DrawOverlayLine(self, x, y, extra.route_x[3], extra.route_y[3], 4);
 }
 
 S3RE_FUNCTION(0x00523560, CLogicThread_DrawOverlayLine);

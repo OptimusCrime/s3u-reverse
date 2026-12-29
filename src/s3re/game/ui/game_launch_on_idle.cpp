@@ -97,8 +97,8 @@ String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatChars2(String* self, const String* left, const char* right);
 String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_Destroy(String* self, void*);
-void String_Tidy(String* self, void*, std::uint32_t built);
+void String_Destroy(String* self);
+void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -123,7 +123,7 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 // ui/menu_dialog_members.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
@@ -215,7 +215,7 @@ void AssignText(String* out, std::uint8_t allocator, const char* text) {
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
 void SetLabel(ui::CStaticText& label, const String& argument) {
-    CStaticText_SetText(&label, nullptr, argument);
+    CStaticText_SetText(&label, argument);
 }
 
 // How a label's argument is built from the joined text.
@@ -493,7 +493,7 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uintptr_t unused);
+void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, std::uintptr_t unused);
 
 S3RE_FUNCTION(0x0048e180, CGameLaunchDialog_OnIdle);
 
@@ -501,7 +501,7 @@ S3RE_FUNCTION(0x0048e180, CGameLaunchDialog_OnIdle);
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uintptr_t) {
+void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, std::uintptr_t) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);

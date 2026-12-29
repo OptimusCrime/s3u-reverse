@@ -68,8 +68,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self,
-                                             void*);  // game/net/net_thread_base.cpp
+net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -106,7 +105,7 @@ using net::BounceThread;
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *MessageQueue_Pop(thread->to_net_queue, nullptr);
+    return *MessageQueue_Pop(thread->to_net_queue);
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -203,7 +202,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        thread->from_net_queue, nullptr,
+        thread->from_net_queue,
         thread->messages, thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
@@ -213,15 +212,15 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
-void CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
+s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);
+void CNetBounceThread_Step(s3re::game::net::BounceThread* self);
 
 S3RE_FUNCTION(0x0046f4e0, CNetBounceThread_Construct);
 S3RE_FUNCTION(0x0046f6f0, CNetBounceThread_Step);
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
-s3re::game::net::BounceThread* CNetBounceThread_Construct(BounceThread* thread, void*) {
+s3re::game::net::BounceThread* CNetBounceThread_Construct(BounceThread* thread) {
     return ::new (thread) BounceThread;
 }
 
@@ -260,7 +259,7 @@ net::BounceThread::BounceThread() {
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
-void CNetBounceThread_Step(BounceThread* thread, void*) {
+void CNetBounceThread_Step(BounceThread* thread) {
     thread->BounceThread::Step();
 }
 

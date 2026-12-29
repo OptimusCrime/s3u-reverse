@@ -22,31 +22,31 @@ struct StringVector;
 
 namespace s3re::game {
 // framework/framework_small.cpp, ui/ui_list_vectors.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
     const msvc6::String* At(std::uint32_t index) {
         const std::uint32_t at = game::WCValOrderedVector_String_IndexCheck(
-            this, nullptr, static_cast<std::int32_t>(index));
+            this, static_cast<std::int32_t>(index));
         return Strings() + at;
     }
     std::uint32_t InsertAt(std::uint32_t index, const msvc6::String* value) {
-        return StringVector_InsertAt(AsPointers(), nullptr, static_cast<std::int32_t>(index),
+        return StringVector_InsertAt(AsPointers(), static_cast<std::int32_t>(index),
                                      value);
     }
     void Append(const msvc6::String* value) { InsertAt(length, value); }
     void Clear() {
-        StringVector_Resize(AsPointers(), nullptr, 0);
+        StringVector_Resize(AsPointers(), 0);
         length = 0;
     }
     msvc6::String* Strings() const { return static_cast<msvc6::String*>(data); }
@@ -58,9 +58,9 @@ static_assert(sizeof(StringVector) == sizeof(VectorBase));
 
 struct IntVector : VectorBase {
     void Construct(std::uint32_t initialCapacity, std::uint32_t growBy) {
-        game::WCIntVector_Construct(this, nullptr, initialCapacity, growBy);
+        game::WCIntVector_Construct(this, initialCapacity, growBy);
     }
-    std::uint32_t Destroy() { return game::WCIntVector_Destroy(this, nullptr); }
+    std::uint32_t Destroy() { return game::WCIntVector_Destroy(this); }
     void Append(std::uint32_t value) { AppendFrom(&value); }
     // operator[]: an index out of range gives the first or last value.
     std::int32_t At(std::int32_t index) {
@@ -72,10 +72,10 @@ struct IntVector : VectorBase {
     void AppendFrom(const std::int32_t* value) { InsertAt(length, value); }  // WCValOrderedVector<long>
     // Inserts the dword at `value`; grows by `grow`.
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
-        return WordVectorInsertAt(this, nullptr, static_cast<std::int32_t>(index), value);
+        return WordVectorInsertAt(this, static_cast<std::int32_t>(index), value);
     }
     std::uint32_t Assign(const VectorBase* from) {
-        return DwordVector_Assign(this, nullptr, from);
+        return DwordVector_Assign(this, from);
     }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));

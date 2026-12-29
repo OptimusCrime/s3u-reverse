@@ -68,7 +68,7 @@ bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
 // Purpose: Switches the lobby dialog to another zone (rooms, groups, chat,
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
-void CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
+void CLobbyDialog_SetZone(CLobbyDialog* self, std::uint32_t zone) {
     const bool chatShown = Contains(self, self->chat_page.Element());
     ui::CScreenGroup* const group = self;
     group->ShowChild(1u, self->menu_page.Element());
@@ -82,20 +82,20 @@ void CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
         self->chat_view.Clear();
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
-        msvc6::String_Tidy(&text, nullptr, 0);  // (from "" through two empty temporaries)
+        msvc6::String_Tidy(&text, 0);  // (from "" through two empty temporaries)
         self->chat_edit.SetText(&text);
-        msvc6::String_Split(&text, nullptr);
+        msvc6::String_Split(&text);
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
         if (n != 0) {
             msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
-            if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+            if (msvc6::String_Grow(&text, rest, 0)) {
                 text.len = rest;
                 text.ptr[rest] = 0;
             }
         }
-        msvc6::String_Tidy(&text, nullptr, 1);
+        msvc6::String_Tidy(&text, 1);
     }
     const auto pressed = &Lobby_SetButtonPressed;
     pressed(1, zone, &self->zone_buttons[0]);

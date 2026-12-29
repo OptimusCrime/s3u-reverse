@@ -82,7 +82,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_misc.cpp
-std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void*, const rtti::TypeDescriptor* other);
+std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other);
 // msvc6/crt_rtti.cpp
 const msvc6::rtti::TypeDescriptor* Rtti_Typeid(const void* inptr);
 // msvc6/string.cpp
@@ -94,22 +94,22 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void*, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
+std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
                                                 std::uint32_t flags, void* fx);
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
+std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
                                                     const PixelRect* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
-PixelRect* CScreenElement_Rect(ui::CScreenElement* self, void*);
+PixelRect* CScreenElement_Rect(ui::CScreenElement* self);
 framework::CSurface* Dialog_Surface();
-std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
+std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
                                 const PixelRect* rectB);
-std::uint32_t CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rect);
+std::uint32_t CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rect);
 void* Dialog_Font(std::uint32_t index);
 void* Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
-void CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
-ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const PixelRect* rect, const msvc6::String* text,
+void CStaticText_SetFontType(ui::CStaticText* self, std::uint32_t fontType);
+ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, const PixelRect* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {
@@ -169,7 +169,7 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
-std::uint32_t CStaticSurface_Draw(ui::CStaticSurface* self, void*, framework::CSurface* surface, const PixelRect* /*rectA*/,
+std::uint32_t CStaticSurface_Draw(ui::CStaticSurface* self, framework::CSurface* surface, const PixelRect* /*rectA*/,
                                   const PixelRect* /*rectB*/) {
     ui::CScreenElement* const element = self;
     const std::uint32_t y =
@@ -182,7 +182,7 @@ std::uint32_t CStaticSurface_Draw(ui::CStaticSurface* self, void*, framework::CS
 
 // Purpose: Fills a text view's background in its colour (nothing for a
 // transparent one), after its children's group.
-std::uint32_t CTextView_FillBackground(ui::ElementThis<ui::CTextView>* self, void*, framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t CTextView_FillBackground(ui::ElementThis<ui::CTextView>* self, framework::CSurface* surface, const PixelRect* rect) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
@@ -196,7 +196,7 @@ std::uint32_t CTextView_FillBackground(ui::ElementThis<ui::CTextView>* self, voi
 
 // Purpose: Fills a list box's background in its colour; a transparent list
 // box is filled anyway when it is a dropdown's list.
-std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, void*, framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, framework::CSurface* surface, const PixelRect* rect) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
@@ -214,7 +214,7 @@ std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, void*
 
 // Purpose: Draws a progress bar: the background, the filled part for the
 // current value, then its children.
-std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b) {
     auto* const progress = ui::ObjectFromElement<ui::CProgressBar>(self);
     PixelRect box = progress->Element()->rect;
@@ -259,7 +259,7 @@ std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, void*, 
 
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
 // the text and kept on the screen, added to the root screen.
-void CControl_ShowTooltip(ui::CControl* self, void*) {
+void CControl_ShowTooltip(ui::CControl* self) {
     if (self->tooltip != nullptr) {
         return;
     }

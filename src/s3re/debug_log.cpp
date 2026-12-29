@@ -245,7 +245,7 @@ S3RE_TOOLED_FUNCTION(0x00428720, Hooked_DebugLog);
 
 // Purpose: The empty destructors and cleanups the linker folded into
 // DebugLog's bare `ret` (debug_log.h): typed aliases of 0x428720.
-void EmptyDestructor(const void* /*object*/, void* /*edx*/) {}
+void EmptyDestructor(const void* /*object*/) {}
 void EmptyCleanup(const void* /*first*/, const void* /*second*/) {}
 
 void SetDebugLogCapture(std::vector<DebugLogCall>* calls) {

@@ -182,8 +182,8 @@ using msvc6::String;
 S3RE_CODE_CONSTANT std::uintptr_t kVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);    // WCValVector<String>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kVectorInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);  // WCValOrderedVector<String>::insertAt
 
-using ResizeFn = void (*)(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
-using InsertAtFn = std::uint32_t (*)(watcom::VectorBase* self, void* edx, std::uint32_t index, const String* text);
+using ResizeFn = void (*)(watcom::VectorBase* self, std::uint32_t capacity);
+using InsertAtFn = std::uint32_t (*)(watcom::VectorBase* self, std::uint32_t index, const String* text);
 
 // Menu states (Menus::CDrawThread +0x104).
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -208,20 +208,20 @@ std::string EnvironmentText(const char* name) {
 
 // --- --lobby-server --------------------------------------------------------
 
-void GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx);
+void GameConfig_ReadSettingsWithTooling(game::GameConfig* self);
 
 }  // namespace
 
 void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
-    reinterpret_cast<ResizeFn>(kVectorResize)(servers, nullptr, 0);
+    reinterpret_cast<ResizeFn>(kVectorResize)(servers, 0);
     servers->length = 0;
-    reinterpret_cast<InsertAtFn>(kVectorInsertAt)(servers, nullptr, servers->length, GameText(server).get());
+    reinterpret_cast<InsertAtFn>(kVectorInsertAt)(servers, servers->length, GameText(server).get());
 }
 
 namespace {
 
-void GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
-    game::config_registry::GameConfig_ReadSettings(self, edx);
+void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
+    game::config_registry::GameConfig_ReadSettings(self);
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
         auto* servers = &self->index_servers;

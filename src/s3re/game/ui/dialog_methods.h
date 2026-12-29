@@ -10,38 +10,38 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CDialog* CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, s3re::PixelRect rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
-void CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
-std::uint32_t CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
-std::uint32_t CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
-void CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
-s3re::game::CButton* CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
-std::uint32_t CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::CScreenGroup* parent);
+s3re::game::ui::CDialog* CDialog_Construct(s3re::game::ui::CDialog* self, s3re::PixelRect rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
+void CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self);
+std::uint32_t CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
+std::uint32_t CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, s3re::game::ui::Message message);
+void CDialog_SetCancelButton(s3re::game::ui::CDialog* self, s3re::game::CButton* button);
+s3re::game::CButton* CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, s3re::game::CButton* button);
+std::uint32_t CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, s3re::game::ui::CScreenGroup* parent);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CDialog* CDialog::Construct(s3re::PixelRect rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived) {
-    return s3re::game::CDialog_Construct(this, nullptr, rect, background, mostDerived);
+    return s3re::game::CDialog_Construct(this, rect, background, mostDerived);
 }
 __forceinline void CDialog::Destroy() {
-    return s3re::game::CDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 __forceinline std::uint32_t CDialog::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip) {
-    return s3re::game::CDialog_FillBackground(s3re::game::ui::ElementPlace(this), nullptr, surface, clip);
+    return s3re::game::CDialog_FillBackground(s3re::game::ui::ElementPlace(this), surface, clip);
 }
 __forceinline std::uint32_t CDialog::OnKeyDown(s3re::game::ui::Message message) {
-    return s3re::game::CDialog_OnKeyDown(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CDialog_OnKeyDown(s3re::game::ui::ElementPlace(this), message);
 }
 __forceinline void CDialog::SetCancelButton(s3re::game::CButton* button) {
-    return s3re::game::CDialog_SetCancelButton(this, nullptr, button);
+    return s3re::game::CDialog_SetCancelButton(this, button);
 }
 __forceinline s3re::game::CButton* CDialog::SetDefaultButton(s3re::game::CButton* button) {
-    return s3re::game::CDialog_SetDefaultButton(this, nullptr, button);
+    return s3re::game::CDialog_SetDefaultButton(this, button);
 }
 __forceinline std::uint32_t CDialog::SetParent(s3re::game::ui::CScreenGroup* parent) {
-    return s3re::game::CDialog_SetParent(s3re::game::ui::ElementPlace(this), nullptr, parent);
+    return s3re::game::CDialog_SetParent(s3re::game::ui::ElementPlace(this), parent);
 }
 
 }  // namespace s3re::game::ui

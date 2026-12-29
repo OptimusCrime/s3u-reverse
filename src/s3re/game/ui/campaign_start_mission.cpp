@@ -67,13 +67,13 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* String_ConcatChars2(String* self, const String* left, const char* right);
-void String_TidyFree(String* self, void*);
+void String_TidyFree(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -84,7 +84,7 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -230,7 +230,7 @@ void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t 
         }
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
         const std::uint32_t race = (&g_config.get())->HasAmazons();
-        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
+        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, 0, 0, 0,
                                                   listA,
                                                   listB,
                                                   map, &name, 0, 0, 0, race, 0,
@@ -277,7 +277,7 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
+std::uint32_t CCampaignDialog_OnStartMission(CCampaignDialog* self,
                                                        std::uintptr_t /*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;

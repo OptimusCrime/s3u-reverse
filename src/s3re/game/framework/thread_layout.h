@@ -181,9 +181,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CMutex) == 0x14);
 
 // Win32::CThread: a CWin32Waitable plus the thread's start parameters.
 struct CThread : CWin32Waitable {
-    // 0x60df70; as a virtual base with S3RE_ORIGINAL_VBTABLE. (One constructor: an inline one that
-    // delegates to it needs the compiler's vtable, which the injected Release build doesn't have.)
-    CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived = {});
+    // 0x60df70
+    CThread(std::uint32_t a, std::uint32_t b);
     ~CThread() noexcept(false) override;        // 0x60dff0; the handle part's slot 0: 0x60dfc0
     virtual std::uint32_t IsMessagedThread();   // slot 3: 0x610310
     virtual void OnStart();                     // slot 4: 0x60e5d0 (a jump to 0x610370)

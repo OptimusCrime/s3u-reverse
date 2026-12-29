@@ -10,42 +10,42 @@
 
 namespace s3re::game {
 
-void CTextSurface_AddFont(s3re::game::CTextSurface* self, void* edx, std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
-void CTextSurface_Create(s3re::game::CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
-void CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
-void CTextSurface_DestroyBitmapAndFonts(s3re::game::CTextSurface* self, void* edx);
-std::uint8_t* CTextSurface_Lock(s3re::game::CTextSurface* self, void* edx);
-void CTextSurface_Unlock(s3re::game::CTextSurface* self, void* edx);
-std::uint32_t CTextSurface_GetPitch(const s3re::game::CTextSurface* self, void* edx);
+void CTextSurface_AddFont(s3re::game::CTextSurface* self, std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
+s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self);
+void CTextSurface_Create(s3re::game::CTextSurface* self, std::int32_t width, std::int32_t height);
+void CTextSurface_Destroy(s3re::game::CTextSurface* self);
+void CTextSurface_DestroyBitmapAndFonts(s3re::game::CTextSurface* self);
+std::uint8_t* CTextSurface_Lock(s3re::game::CTextSurface* self);
+void CTextSurface_Unlock(s3re::game::CTextSurface* self);
+std::uint32_t CTextSurface_GetPitch(const s3re::game::CTextSurface* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 __forceinline void CTextSurface::AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
-    return CTextSurface_AddFont(this, nullptr, font, face, height, bold, italic);
+    return CTextSurface_AddFont(this, font, face, height, bold, italic);
 }
 __forceinline s3re::game::CTextSurface* CTextSurface::Construct() {
-    return CTextSurface_Construct(this, nullptr);
+    return CTextSurface_Construct(this);
 }
 __forceinline void CTextSurface::Create(std::int32_t width, std::int32_t height) {
-    return CTextSurface_Create(this, nullptr, width, height);
+    return CTextSurface_Create(this, width, height);
 }
 __forceinline void CTextSurface::Destroy() {
-    return CTextSurface_Destroy(this, nullptr);
+    return CTextSurface_Destroy(this);
 }
 __forceinline void CTextSurface::DestroyBitmapAndFonts() {
-    return CTextSurface_DestroyBitmapAndFonts(this, nullptr);
+    return CTextSurface_DestroyBitmapAndFonts(this);
 }
 __forceinline std::uint8_t* CTextSurface::Lock() {
-    return CTextSurface_Lock(this, nullptr);
+    return CTextSurface_Lock(this);
 }
 __forceinline void CTextSurface::Unlock() {
-    return CTextSurface_Unlock(this, nullptr);
+    return CTextSurface_Unlock(this);
 }
 __forceinline std::uint32_t CTextSurface::GetPitch() const {
-    return CTextSurface_GetPitch(this, nullptr);
+    return CTextSurface_GetPitch(this);
 }
 
 }  // namespace s3re::game

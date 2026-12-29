@@ -82,16 +82,16 @@ using msvc6::GameLockit;
 // Our replacements called here.
 std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-void AI_FieldMap_Init(ai::SiteTree* self, void*);  // ai/ai_field_map.cpp
+void AI_FieldMap_Init(ai::SiteTree* self);  // ai/ai_field_map.cpp
 std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
-ai::SiteTreeInsertResult* AI_FieldMap_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
-ai::SiteTreeNode** AI_FieldMap_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
+ai::SiteTreeInsertResult* AI_FieldMap_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
+ai::SiteTreeNode** AI_FieldMap_erase_range(ai::SiteTree* self, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
 std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -117,7 +117,7 @@ std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, 
 }
 
 void TileCentre(std::int32_t cellX, std::int32_t cellY, std::uint16_t* x, std::uint16_t* y) {
-    using Fn = std::uint32_t (*)(std::uint32_t self, void* edx, std::int32_t, std::int32_t, std::uint16_t*,
+    using Fn = std::uint32_t (*)(std::uint32_t self, std::int32_t, std::int32_t, std::uint16_t*,
                                  std::uint16_t*);
     ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
 }
@@ -203,7 +203,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
     cell.centreY = building->y >> kCellShift;
     SiteTree map{};  // the same _Tree layout; allocator / comparator bytes are never read
     map.multi = 0;
-    AI_FieldMap_Init(&map, nullptr);
+    AI_FieldMap_Init(&map);
     const std::uint32_t skip = AI_BuildingAt(&building->x, &building->y);
     WalkRings(cell.centreX, cell.centreY, kFieldRings, [&](std::int32_t cx, std::int32_t cy, int ring) {
         if (!InGrid(cx, cy)) {
@@ -227,7 +227,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
         }
         const SiteValue value{scored.key, 0, centreX, centreY};
         SiteTreeInsertResult inserted;
-        AI_FieldMap_insert(&map, nullptr, &inserted, &value);
+        AI_FieldMap_insert(&map, &inserted, &value);
         return false;
     });
     std::uint32_t found = 0;
@@ -239,7 +239,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
     }
     // The map's destructor, inlined.
     SiteTreeNode* next;
-    AI_FieldMap_erase_range(&map, nullptr, &next, map.head->left, map.head);
+    AI_FieldMap_erase_range(&map, &next, map.head->left, map.head);
     msvc6::GameOperatorDelete(map.head);
     map.head = nullptr;
     map.size = 0;
@@ -295,7 +295,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
                   }
                   const SiteValue value{static_cast<std::uint8_t>(count), 0, centreX, centreY};
                   SiteTreeInsertResult inserted;
-                  AI_SiteTree_insert(&tree, nullptr, &inserted, &value);
+                  AI_SiteTree_insert(&tree, &inserted, &value);
                   return false;
               });
     if (firstFound) {
@@ -385,7 +385,7 @@ std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint
             nil->right = nullptr;
         }
         ++g_aiSiteTreeNilRefs;
-        SiteTreeNode* head = AI_FieldMap_BuyNode(&tree, nullptr, g_aiSiteTreeNil, kTreeRed);
+        SiteTreeNode* head = AI_FieldMap_BuyNode(&tree, g_aiSiteTreeNil, kTreeRed);
         tree.head = head;
         head->left = head;
         head->right = head;

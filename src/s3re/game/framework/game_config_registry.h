@@ -18,12 +18,12 @@ constexpr std::uint32_t kCampaignBufferBytes = 54;
 constexpr std::uint32_t kCampaignCodedBytes = 53;
 constexpr std::uint32_t kMissionsPerValue = 48;
 
-void GameConfig_ReadSerial(GameConfig* self, void* edx);
-void GameConfig_WriteSerial(GameConfig* self, void* edx);
-void GameConfig_ReadCampaigns(GameConfig* self, void* edx);
-void GameConfig_WriteSettings(GameConfig* self, void* edx);
-void GameConfig_WriteCampaigns(GameConfig* self, void* edx);
+void GameConfig_ReadSerial(GameConfig* self);
+void GameConfig_WriteSerial(GameConfig* self);
+void GameConfig_ReadCampaigns(GameConfig* self);
+void GameConfig_WriteSettings(GameConfig* self);
+void GameConfig_WriteCampaigns(GameConfig* self);
 // r20-part1 (console_config_read_settings.cpp).
-void GameConfig_ReadSettings(GameConfig* self, void* edx);
+void GameConfig_ReadSettings(GameConfig* self);
 
 }  // namespace s3re::game::config_registry

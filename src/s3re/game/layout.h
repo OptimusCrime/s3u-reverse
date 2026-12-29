@@ -664,8 +664,8 @@ struct MapEffectTable {  // records 1..4999 (0 unused)
     void Spawn_544f80(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void Spawn_545070(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void Spawn_5450d0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_545120(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6);
-    std::uint32_t Spawn_545860(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8, std::uint32_t arg9, std::uint32_t arg10);
+    void Spawn_545120(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4, std::uint32_t arg5);
+    std::uint32_t Spawn_545860(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8, std::uint32_t arg9);
     std::uint32_t Unlink(std::uint32_t slot);
     // </generated methods>
 };
@@ -837,7 +837,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t BuildingInputWord2A(std::uint32_t building, std::uint32_t goods);
     std::uint32_t BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot);
     std::uint32_t CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType);
-    std::uint32_t CanTerrainsBorder(const s3re::game::TerrainGrid* arg2, std::uint32_t a, std::uint32_t b);
+    std::uint32_t CanTerrainsBorder(const s3re::game::TerrainGrid* arg1, std::uint32_t a, std::uint32_t b);
     std::uint32_t CenterCameraOnLocalPlayer();
     std::uint32_t CenterCameraOnTile(std::uint32_t x, std::uint32_t y);
     void ChangePileGood(std::uint32_t pile, std::uint32_t good);
@@ -913,7 +913,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    std::uint32_t IsGameOutcome1(std::uint32_t arg2);
+    std::uint32_t IsGameOutcome1(std::uint32_t arg1);
     std::uint32_t IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
     std::uint32_t IsInsideMapBorder(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y);
@@ -955,7 +955,7 @@ struct CGameData : layout::CGameDataFields {
     void MoveSettlerToBuildingTileB(std::uint32_t settler);
     void MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
     void NextSearchGeneration();
-    std::uint32_t NextTransformTerrain(const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4);
+    std::uint32_t NextTransformTerrain(const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg3);
     std::uint32_t NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
     void OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void PayForSpell(std::uint32_t player, std::uint32_t spell);
@@ -1039,7 +1039,7 @@ struct CGameData : layout::CGameDataFields {
     void ShiftStatistics();
     void SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
     void SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    void SpawnSpellEffects(std::uint32_t arg2, std::int32_t x, std::int32_t y, std::uint32_t arg5, std::uint32_t spell);
+    void SpawnSpellEffects(std::uint32_t arg1, std::int32_t x, std::int32_t y, std::uint32_t arg4, std::uint32_t spell);
     void SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y);
     void SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y);
     void SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y);

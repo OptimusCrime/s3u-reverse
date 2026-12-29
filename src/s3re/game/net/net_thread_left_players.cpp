@@ -93,9 +93,9 @@ struct TypeDescriptor;
 namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data,
+std::uint32_t CNetThread_Crc32(net::NetThread* self, const void* data,
                                std::int32_t dwords);  // game/net/net_small.cpp
-void CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*,
+void CNetThread_OnNetNewHost(net::NetThread* self, const net::NewHostMessage*,
                                                  std::uint32_t player);  // game/net/net_session_small.cpp
 std::uint32_t Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -129,9 +129,9 @@ struct NetMessage {
 };
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member4 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member4 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -207,7 +207,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        thread->from_net_queue, nullptr,
+        thread->from_net_queue,
         &left, 2, 0);
     if (thread->is_host != 0 &&
         Flag(
@@ -236,7 +236,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
     S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        thread->from_net_queue, nullptr,
+        thread->from_net_queue,
         stop, 1, 0);
     if (thread->debug_log != 0) {
         GameDebugLog(texts::kNetEventPlaybackStopped);
@@ -246,7 +246,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     GameDebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(CNetSession_IsTimeServer(thread->session, nullptr))) {
+    if (!Flag(CNetSession_IsTimeServer(thread->session))) {
         return;
     }
     GameDebugLog(texts::kNetNewTimeServer);
@@ -266,7 +266,7 @@ void TakeOverAsHost(net::NetThread* thread) {
 
 }  // namespace
 
-void CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
+void CNetThread_UpdatePlayerPresence(net::NetThread* self);
 
 S3RE_FUNCTION(0x0046e290, CNetThread_UpdatePlayerPresence);
 
@@ -275,14 +275,14 @@ S3RE_FUNCTION(0x0046e290, CNetThread_UpdatePlayerPresence);
 // the game, and when the time server (host) was among them, switches to
 // the "no time server" state in which a player may take over as the new
 // host.
-void CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
+void CNetThread_UpdatePlayerPresence(net::NetThread* self) {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = self->player_active[p];
         // The flag keeps the callee's AL as it is (not only 0 / 1).
         std::uint8_t alive = 0;
         if (self->player_marks[p] == 0 && wasActive != 0) {
             alive =
-                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(self->session, nullptr, p));
+                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(self->session, p));
         }
         if (p == self->local_index && alive == 0) {
             GameDebugLog(texts::kNetLocalPlayerNotActive, p);

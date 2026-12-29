@@ -60,10 +60,10 @@ namespace s3re::game {
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_group_members.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index,
                                                   ListColumn* value);
 // ui/ui_list_parts.cpp
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
                                       std::uint32_t type, std::uint32_t width, std::uint32_t image);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
@@ -79,12 +79,12 @@ constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argu
 String EmptyString(std::uint32_t allocatorFrom) {
     String s{};
     s.allocator = static_cast<std::uint8_t>(allocatorFrom);
-    msvc6::String_Tidy(&s, nullptr, 0);
+    msvc6::String_Tidy(&s, 0);
     return s;
 }
 
 void AssignText(String* s, const char* text) {
-    msvc6::String_AssignChars(s, nullptr, text, msvc6::detail::Length(text));
+    msvc6::String_AssignChars(s, text, msvc6::detail::Length(text));
 }
 
 // The caption's destructor as inlined (split, erase(0, npos), _Tidy(true)).
@@ -98,9 +98,9 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = CListView_CColumn_CColumn(&temporary, nullptr, index, caption,
+    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption,
                                                          type, width, a);
-    WCValOrderedVector_CColumn_insertAt(&self->columns, nullptr, self->columns.length,
+    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length,
                                         column);
     temporary.Destroy();
     return index;
@@ -124,7 +124,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::uint32_t width,
+void CListView_AddColumn(ui::CListView* self, std::uint32_t type, std::uint32_t width,
                          std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(a);
     String empty = EmptyString(a);
@@ -132,16 +132,16 @@ void CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::ui
     String copy{};
     const std::uint8_t copyAllocator = 0;
     copy.FromSubstr(&empty, 0, 0xffffffffu, &copyAllocator);
-    msvc6::String_AssignSubstr(&caption, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&empty, nullptr, 1);
+    msvc6::String_AssignSubstr(&caption, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, 1);
+    msvc6::String_Tidy(&empty, 1);
     const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
     DestroyCaption(&caption);
     FinishColumn(self, index, listener);
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
+void CListView_AddColumnWithTextId(ui::CListView* self, std::uint32_t textId, std::uint32_t type,
                                    std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(textId);
     auto* graphics = Dialog_GraphicsData();
@@ -149,8 +149,8 @@ void CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t tex
     if (text != nullptr) {
         String temporary = EmptyString(textId);
         AssignText(&temporary, text);
-        msvc6::String_AssignSubstr(&caption, nullptr, &temporary, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&temporary, nullptr, 1);
+        msvc6::String_AssignSubstr(&caption, &temporary, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&temporary, 1);
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }

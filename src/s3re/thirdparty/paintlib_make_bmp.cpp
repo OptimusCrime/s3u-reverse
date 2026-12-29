@@ -24,7 +24,7 @@
 
 namespace s3re::thirdparty {
 
-void CPicDecoder_MakeBmp(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted);
+void CPicDecoder_MakeBmp(CPicDecoder* self, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted);
 
 S3RE_FUNCTION(0x005a4ba0, CPicDecoder_MakeBmp);
 
@@ -52,7 +52,7 @@ void CPicDecoder::MakeBmp(CDataSource* dataSource, CBmp* target, std::int32_t bp
     busy = 0;
 }
 
-void CPicDecoder_MakeBmp(CPicDecoder* self, void* /*edx*/, CDataSource* source, CBmp* bitmap,
+void CPicDecoder_MakeBmp(CPicDecoder* self, CDataSource* source, CBmp* bitmap,
                          std::int32_t bppWanted) {
     self->CPicDecoder::MakeBmp(source, bitmap, bppWanted);
 }

@@ -60,13 +60,13 @@ void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_TidyFree(String* self, void*);
+void String_TidyFree(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -77,8 +77,8 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -194,7 +194,7 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
         ->ReadPartySetup(0, listA, listB,
                          &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
+    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, 0, 0, 0,
                                               listA,
                                               listB,
                                               map, TutorialMapName(), 0, 0, 0, race,
@@ -207,7 +207,7 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
-void CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu_OnTutorialButton(CMainMenu* self, std::uintptr_t /*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
     StartTutorial(self, listA.Plain(), listB.Plain());

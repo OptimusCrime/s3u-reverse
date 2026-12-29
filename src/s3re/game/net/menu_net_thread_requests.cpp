@@ -52,7 +52,7 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,
+s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
@@ -68,8 +68,8 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 namespace {
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
 
 // The inlined clear of a vector: the block freed, data, capacity and length
 // 0, filled 0 unless it was negative.
@@ -109,15 +109,15 @@ void ClearPointers(MenuSharedData* shared) {
 
 }  // namespace
 
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
-void MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
+void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSession session);
 
 S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
 S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     thread->session->Connect(shortcut.get());
@@ -142,7 +142,7 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, msvc6::Object
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
 // list and forgets the list.
-void MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
+void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSession session) {
     framework::CLock lock{};
     lock.Lock(self->shared->GetLock());
     S3RE_TRY {
@@ -151,7 +151,7 @@ void MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRu
         MenuSharedData* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
         ClearSessions(shared, [](framework::CRunningSession* entry) {
-            msvc6::ScalarDeletingDestructor_4639c0(entry, nullptr, 0);
+            msvc6::ScalarDeletingDestructor_4639c0(entry, 0);
         });
         ClearPointers(shared);
         self->shared->last_error = 0;

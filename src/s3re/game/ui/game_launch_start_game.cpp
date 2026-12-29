@@ -60,7 +60,7 @@ void Hooked_DebugLog(const char*, ...);
 // ui/game_settings_load.cpp
 // ui/game_settings_players.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
+msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -110,14 +110,14 @@ bool DiffersFrom(const String& s, const char* text) {
 
 }  // namespace
 
-void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
+void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, std::uintptr_t sender);
 
 S3RE_FUNCTION(0x0048c590, CGameLaunchDialog_OnStartGame);
 
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
-void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uintptr_t) {
+void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, std::uintptr_t) {
     const std::uint32_t canStart = self->CanStartGame();
     if ((canStart & 0xff) == 0) {
         return;
@@ -128,7 +128,7 @@ void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uintptr_
     const String* const prompted = self->draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     S3RE_TRY {
-        msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Erase(&answer, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             answer.TidyFree();

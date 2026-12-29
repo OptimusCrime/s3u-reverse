@@ -160,7 +160,7 @@ struct CTeam {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPlayerId(std::int32_t id);
     void AddWaitingPlayer(const s3re::game::DirkPlayer* player);
-    void CheckClans(std::uint32_t arg2);
+    void CheckClans(std::uint32_t arg1);
     std::uint32_t FirstClan();
     std::uint32_t FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
     std::int32_t MissingFreeSlots();
@@ -347,27 +347,27 @@ public:
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp
-std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self, void*);  // the folded 0x618250
-std::uint32_t GetMemberDword10(const DirkPlayer* self, void*);
-std::uint32_t GetMemberDword14(const DirkPlayer* self, void*);
-std::uint32_t GetMemberDword5C(const DirkPlayer* self, void*);
-std::uint32_t GetMemberDword64(const DirkPlayer* self, void*);
-std::uint8_t GetMemberByte68(const DirkPlayer* self, void*);
-std::uint32_t GetMemberDword70(const DirkPlayer* self, void*);
-msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, void*, msvc6::String* result);  // the folded 0x5db260
+std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self);  // the folded 0x618250
+std::uint32_t GetMemberDword10(const DirkPlayer* self);
+std::uint32_t GetMemberDword14(const DirkPlayer* self);
+std::uint32_t GetMemberDword5C(const DirkPlayer* self);
+std::uint32_t GetMemberDword64(const DirkPlayer* self);
+std::uint8_t GetMemberByte68(const DirkPlayer* self);
+std::uint32_t GetMemberDword70(const DirkPlayer* self);
+msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, msvc6::String* result);  // the folded 0x5db260
 
-inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this, nullptr); }
-inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this, nullptr); }
-inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this, nullptr); }
-inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this, nullptr); }
-inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this, nullptr); }
-inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this, nullptr); }
-inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this, nullptr); }
+inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this); }
+inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this); }
+inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this); }
+inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
+inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
+inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
+inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const {
-    return DirkPlayer_GetName(this, nullptr, result);
+    return DirkPlayer_GetName(this, result);
 }
-std::uint32_t GameSettings_PlayerCount(const GameSettings* self, void* edx);  // game_settings_players.cpp
-inline std::uint32_t GameSettings::PlayerCount() { return GameSettings_PlayerCount(this, nullptr); }
+std::uint32_t GameSettings_PlayerCount(const GameSettings* self);  // game_settings_players.cpp
+inline std::uint32_t GameSettings::PlayerCount() { return GameSettings_PlayerCount(this); }
 
 }  // namespace s3re::game
 

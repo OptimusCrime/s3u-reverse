@@ -114,7 +114,7 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Purpose: Lays out the lobby dialog's side-by-side columns (probably the
 // game setup's lists): shows as many columns as lists are set, splits the
 // width among them and places each column's parts.
-void CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
+void CLobbyDialog_LayoutColumns(CLobbyDialog* self) {
     std::int32_t count = 0;
     for (const std::uint32_t id : self->slot_ids) {
         if (id != cols::kNoList) {
@@ -150,7 +150,7 @@ S3RE_FUNCTION(0x0044c020, CLobbyDialog_LayoutColumns);
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
-void CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
+void CLobbyDialog_LayoutChatZone(CLobbyDialog* self) {
     auto* group = &self->chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
     show(1, self->chat_view.Element());

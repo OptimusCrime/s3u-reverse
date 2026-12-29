@@ -118,9 +118,9 @@ void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 void AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
-std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
-void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
+void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits);  // ai/ai_computer_player.cpp
+void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -195,7 +195,7 @@ void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16
 std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
                                    const std::uint16_t* area);
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, RequestNote* note);
 
 S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
 S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
@@ -452,7 +452,7 @@ void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area
 // Purpose: Checks whether the worker of a building a computer player wants
 // can start: no tool needed, a worker already waiting in the area, or the
 // tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, void* /*edx*/,
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/,
                                                                      RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;
@@ -473,9 +473,9 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, void* /
 
 std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);
-    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, nullptr, note);
+    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, note);
     note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, nullptr, note);
+    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
 }

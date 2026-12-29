@@ -31,12 +31,12 @@ constexpr std::uint32_t kSpellsPerRace = 8;
 
 }  // namespace
 
-void CGameData_InitAfterMapLoad(CGameData* world, void* edx);
+void CGameData_InitAfterMapLoad(CGameData* world);
 S3RE_FUNCTION(0x004fd020, CGameData_InitAfterMapLoad);
 
 // Purpose: Finishes a world built from a map: shades, fog of war, minimap,
 // the players' info and start mana, the camera on the local player.
-void CGameData_InitAfterMapLoad(CGameData* world, void*) {
+void CGameData_InitAfterMapLoad(CGameData* world) {
     world->InitTileShadesAndMapEdge();
     world->RebuildFogOfWar();
     world->RebuildFogOfWar();

@@ -189,7 +189,7 @@ struct CDrawer : framework::CGameDrawer {
     void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t fraction);
     void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t colourLayer);
     void RenderMessageTexts(const s3re::game::DrawDataView* data);
-    std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
+    std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg5);
     std::uint32_t SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics);
     // </generated methods>

@@ -60,13 +60,13 @@ std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
 
 }  // namespace
 
-void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self);
 S3RE_FUNCTION(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares);
 
 // Purpose: The economy agent's weapon split: as the area's population grows
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
-void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self) {
     AiAreaNode* data = g_aiPlayerData;
     const std::int32_t stage = NewStage(self->population, data->value.share_stage);
     if (stage < 0) {

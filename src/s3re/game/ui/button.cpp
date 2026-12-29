@@ -30,7 +30,7 @@ namespace s3re::game {
 
 // Builds a button: not pressed, no listeners.
 CButton::CButton(PixelRect place, std::uint32_t isToggle)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCButton)), CControl(place) {
+    : CControl(place) {
     click_functor = nullptr;
     press_functor = nullptr;
     state_functor = nullptr;
@@ -51,14 +51,14 @@ S3RE_CONSTRUCT_PART(CButton, CButton_ConstructPart, PixelRect place, std::uint32
 S3RE_DESTROY_PART(ui::ElementThis<CButton>, CButton_DestroyPart);
 
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
-s3re::game::CButton* CButton_Construct(CButton* button, void*, PixelRect rect, std::uint32_t toggle,
+s3re::game::CButton* CButton_Construct(CButton* button, PixelRect rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived) {
     return CButton_ConstructPart(button, rect, toggle, mostDerived);
 }
 
 // Purpose: Destroys a button; a button destroyed while pressed tells its
 // state listener first.
-void CButton_Destroy(ui::ElementThis<CButton>* self, void*) {
+void CButton_Destroy(ui::ElementThis<CButton>* self) {
     CButton_DestroyPart(self);
 }
 

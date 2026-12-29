@@ -74,7 +74,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -83,8 +83,8 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -109,8 +109,8 @@ constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states t
 constexpr std::uint32_t kHostedLobbyState2 = 4;
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).
@@ -198,7 +198,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     player->Destroy();
     String text{};
     lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(player.get());
-    Assign(name, LobbyPlayer_GetText1c(owner, nullptr, &text));
+    Assign(name, LobbyPlayer_GetText1c(owner, &text));
     DestroyString(&text);
     player->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
@@ -211,7 +211,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
     framework::AppendLink(thread->waits.get(),
-                          watcom::WCPtrListBase_NewLink(thread->waits.get(), nullptr, &value));
+                          watcom::WCPtrListBase_NewLink(thread->waits.get(), &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);
@@ -273,7 +273,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-    watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), nullptr, 0);
+    watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), 0);
     shared->sessions->length = 0;
     watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
     for (std::uint32_t i = 0; i < players->length; ++i) {
@@ -295,7 +295,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
 
 }  // namespace
 
-void MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, const msvc6::String* playerName,
+void MenuCNetThread_CreateSession(menus::CNetThread* self, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password);
 
 S3RE_FUNCTION(0x004611e0, MenuCNetThread_CreateSession);
@@ -303,7 +303,7 @@ S3RE_FUNCTION(0x004611e0, MenuCNetThread_CreateSession);
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void MenuCNetThread_CreateSession(menus::CNetThread* self, void*, const msvc6::String* playerName,
+void MenuCNetThread_CreateSession(menus::CNetThread* self, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
     const auto allocator = msvc6::AllocatorByteFrom(sessionName, msvc6::LeftoverByte::High);
     String map;

@@ -61,22 +61,22 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self, void*);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
+std::uint32_t SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
+std::uint32_t SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
+std::uint32_t SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -258,7 +258,7 @@ struct Drawing {
     std::uint32_t owner;    // whose race and colour (the cell's player; a disguised thief: the cell owner's)
     std::int32_t frame;
 
-    std::uint32_t Race() const { return Render_Entry204(self, nullptr, owner); }
+    std::uint32_t Race() const { return Render_Entry204(self, owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
     gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
@@ -738,7 +738,7 @@ void QueueWalking(Drawing& d) {
 
 }  // namespace
 
-void CDrawer_QueueSettler(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
+void CDrawer_QueueSettler(CDrawer* self, const DrawDataView* data, std::uint32_t column,
                           std::uint32_t row, std::int32_t x, std::int32_t y);
 S3RE_FUNCTION(0x004c85a0, CDrawer_QueueSettler);
 
@@ -747,7 +747,7 @@ S3RE_FUNCTION(0x004c85a0, CDrawer_QueueSettler);
 // direction and step, or a work animation with its sound), ships with
 // their passengers or cargo, status and group markers, and the hit areas
 // that let the player click it.
-void CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
+void CDrawer_QueueSettler(CDrawer* self, const DrawDataView* data, std::uint32_t column,
                           std::uint32_t row, std::int32_t x, std::int32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     if (cell->settler_counter > kMaxSteps) {

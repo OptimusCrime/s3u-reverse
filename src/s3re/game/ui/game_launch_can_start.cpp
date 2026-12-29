@@ -50,8 +50,8 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
 
@@ -117,14 +117,14 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
+std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self);
 
 S3RE_FUNCTION(0x004912d0, CGameLaunchDialog_CanStartGame);
 
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
-std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
+std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self) {
     watcom::WCValSortedVector<int> unused;
     return PlayersAreReady(self) ? 1u : 0u;
 }

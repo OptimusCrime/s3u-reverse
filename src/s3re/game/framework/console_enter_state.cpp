@@ -99,11 +99,11 @@
 // Our replacements called here.
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/,
+std::uint32_t StringVector_Resize(PtrVector* self,
                                   std::uint32_t n);  // ../watcom/string_vector.cpp
-void StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
+void StringVector_BaseCopy(VectorBase* self,
                            const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
-VectorBase* StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
+VectorBase* StringVector_CopyConstruct(VectorBase* self,
                                        const VectorBase* from);        // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
@@ -123,19 +123,19 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-MessageQueue* CEventQueue_Construct(MessageQueue* self, void*,
+MessageQueue* CEventQueue_Construct(MessageQueue* self,
                                     std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 CSiedlerMainWindow* CSiedlerMainWindow_Construct(
-    CSiedlerMainWindow* self, void*, s3re::game::CConsoleThread* consoleThread,
+    CSiedlerMainWindow* self, s3re::game::CConsoleThread* consoleThread,
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
-std::uint32_t Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
+std::uint32_t Win32_CCDAudio_Init(framework::CCDAudio* self, void* instance,
                                   void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
-void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*,
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
                                  framework::CDIMouse* mouse);  // framework/main_window_members.cpp
-void CConsoleThread_EnterMenus(CConsoleThread* self, void*,
+void CConsoleThread_EnterMenus(CConsoleThread* self,
                                std::uint32_t flag);               // framework/console_thread_small.cpp
-void CConsoleThread_EnterGame(CConsoleThread* self, void*);  // framework/console_thread_small.cpp
+void CConsoleThread_EnterGame(CConsoleThread* self);  // framework/console_thread_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                            // framework/win32_errors.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -234,7 +234,7 @@ void CreateConsoleQueue(CConsoleThread* self) {
         return;
     }
     self->console_queue = NewObject<MessageQueue>(kConsoleQueueBytes, [](MessageQueue* block) {
-        return CEventQueue_Construct(block, nullptr, kConsoleQueueSize);
+        return CEventQueue_Construct(block, kConsoleQueueSize);
     });
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
@@ -257,7 +257,7 @@ void CreateWindowWithTitle(CConsoleThread* self) {
         self->main_window->Create(&title);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60
+            msvc6::String_Destroy(&title);  // the unwind action: ~string 0x401b60
         }
     } S3RE_END;
     framework::EraseAndFree(&title);
@@ -270,7 +270,7 @@ void CreateMainWindow(CConsoleThread* self) {
     }
     self->main_window =
         NewObject<CSiedlerMainWindow>(kMainWindowBytes, [self](CSiedlerMainWindow* block) {
-            return CSiedlerMainWindow_Construct(block, nullptr, self, self->console_queue);
+            return CSiedlerMainWindow_Construct(block, self, self->console_queue);
         });
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
@@ -278,7 +278,7 @@ void CreateMainWindow(CConsoleThread* self) {
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
-    Win32_CCDAudio_Init(&g_cdAudio.get(), nullptr, cdArgument, window);
+    Win32_CCDAudio_Init(&g_cdAudio.get(), cdArgument, window);
 
 }
 
@@ -346,7 +346,7 @@ void CreateMouse(CConsoleThread* self) {
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    CSiedlerMainWindow_SetMouse(self->main_window, nullptr, self->mouse);
+    CSiedlerMainWindow_SetMouse(self->main_window, self->mouse);
 }
 
 // 0x405034..0x40508b: list = *source (the inlined operator=).
@@ -354,26 +354,26 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     if (list == source) {
         return;
     }
-    if (watcom::StringVector_Resize(list, nullptr, 0) != 0 && list->length > 0) {
+    if (watcom::StringVector_Resize(list, 0) != 0 && list->length > 0) {
         list->length = 0;
     }
-    watcom::StringVector_BaseCopy(list, nullptr, source);
+    watcom::StringVector_BaseCopy(list, source);
     list->grow = source->grow;
     list->length = list->data != 0 ? source->length : 0;
 }
 
 }  // namespace
 
-lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self, void* edx,
+lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self,
                                                        lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
 
 namespace {
 
 lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
     lobby::LobbyClientArgs args;  // (the callee destroys the list)
-    watcom::StringVector_CopyConstruct(args.servers->Plain(), nullptr, list);
+    watcom::StringVector_CopyConstruct(args.servers->Plain(), list);
     args.application = &g_applicationGuid.get();
-    return LobbyClient_CLobbyClient_Construct(block, nullptr, args);
+    return LobbyClient_CLobbyClient_Construct(block, args);
 }
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
@@ -418,7 +418,7 @@ std::uint8_t CreateNetSession(CConsoleThread* self) {
 // queue, main window, DirectDraw in full screen, the DirectInput mouse,
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
-void CConsoleThread_EnterState(CConsoleThread* self, void*) {
+void CConsoleThread_EnterState(CConsoleThread* self) {
     std::uint8_t lobbyConnected = 0;
     CheckDevices(self);
     CreateConsoleQueue(self);

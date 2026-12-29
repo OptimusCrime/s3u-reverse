@@ -80,12 +80,12 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
+void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
 // framework/framework_small.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);
+void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
@@ -205,17 +205,17 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     const char* const text =
         self->graphics->TextAddress(textId, kAnyVariant);
     frame.text.allocator = 0;
-    msvc6::String_Tidy(&frame.text, nullptr, 0);
+    msvc6::String_Tidy(&frame.text, 0);
     state = first;
     if (text != nullptr) {
         frame.chars.allocator = 0;
-        msvc6::String_Tidy(&frame.chars, nullptr, 0);
-        msvc6::String_AssignChars(&frame.chars, nullptr, text, msvc6::detail::Length(text));
+        msvc6::String_Tidy(&frame.chars, 0);
+        msvc6::String_AssignChars(&frame.chars, text, msvc6::detail::Length(text));
         if (style.copyByAssign) {
             frame.copy.allocator = 0;
             state = first + 1;
-            msvc6::String_Tidy(&frame.copy, nullptr, 0);
-            msvc6::String_AssignSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll);
+            msvc6::String_Tidy(&frame.copy, 0);
+            msvc6::String_AssignSubstr(&frame.copy, &frame.chars, 0, kAll);
         } else {
             state = first + 1;
             const std::uint8_t frameByte = 0;
@@ -223,9 +223,9 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
                      &frameByte);
         }
         state = first + 2;
-        msvc6::String_AssignSubstr(&frame.text, nullptr, &frame.copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.copy, nullptr, 1);
-        msvc6::String_Tidy(&frame.chars, nullptr, 1);
+        msvc6::String_AssignSubstr(&frame.text, &frame.copy, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&frame.copy, 1);
+        msvc6::String_Tidy(&frame.chars, 1);
     }
     state = first + 3;
     const std::uint32_t answer = self->draw_thread->ShowMessageBox(
@@ -242,7 +242,7 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     if (style.inlineTidy) {
         TidyInline(&frame.text);
     } else {
-        msvc6::String_Tidy(&frame.text, nullptr, 1);
+        msvc6::String_Tidy(&frame.text, 1);
     }
     return answer;
 }
@@ -313,7 +313,7 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
         } else {
             name->Erase(0, msvc6::detail::Npos());
         }
-        msvc6::String_Tidy(name, nullptr, 1);
+        msvc6::String_Tidy(name, 1);
     }
     state = 3;
     frame.lock.Unlock();
@@ -321,9 +321,9 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
 
 }  // namespace
 
-std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
+std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, std::uintptr_t column,
                                                    std::uint32_t row, std::uint32_t unused);
-std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
+std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, std::uintptr_t column,
                                                 std::uint32_t row, std::uint32_t unused);
 
 S3RE_FUNCTION(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell);
@@ -333,7 +333,7 @@ S3RE_FUNCTION(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell);
 // opens the slot of a computer player, or kicks a human player after a
 // confirmation (not oneself; in a ladder game or an economic war an open
 // slot cannot be given a computer player), then tells the lobby.
-std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void*, std::uintptr_t,
+std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, std::uintptr_t,
                                                    std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -383,7 +383,7 @@ std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void
 // Purpose: The host clicked the "close slot" cell of a player row: closes
 // the slot (a human player after a confirmation) or opens a closed one
 // (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void*, std::uintptr_t,
+std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, std::uintptr_t,
                                                 std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));

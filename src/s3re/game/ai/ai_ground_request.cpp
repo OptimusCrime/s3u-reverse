@@ -164,9 +164,9 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, const void* x, const void* y);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self);
 
 S3RE_FUNCTION(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite);
 S3RE_FUNCTION(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
@@ -177,7 +177,7 @@ S3RE_FUNCTION(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, void* /*edx*/, const void* xArg,
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, const void* xArg,
                                                   const void* yArg) {
     const auto& note = *self;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
@@ -285,7 +285,7 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // requested building and looks around it for a better one (the richest
 // spot for a mine, a flatter one for other buildings); stores the place and
 // returns 1 if the building can go there.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self) {
     auto& note = *self;
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
@@ -318,7 +318,7 @@ std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNo
 // Purpose: Moves a ground request's search one tile further along its
 // spiral around the requested place; 0 when the spiral has reached its
 // maximum radius.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self) {
     auto& note = *self;
     const auto step = [&note](std::uint16_t direction) {
         note.spiral.Step(direction);

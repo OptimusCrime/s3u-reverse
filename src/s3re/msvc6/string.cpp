@@ -124,15 +124,15 @@ void Erase(String* self, std::uint32_t p0, std::uint32_t m) {
     if (self->len < p0) {
         GameXran();
     }
-    String_Split(self, nullptr);
+    String_Split(self);
     if (self->len - p0 < m) {
         m = self->len - p0;
     }
     if (m > 0) {
         GameMemmove(self->ptr + p0, self->ptr + p0 + m, self->len - p0 - m);
         const std::uint32_t n = self->len - m;
-        if (String_Grow(self, nullptr, n, 0)) {
-            String_Eos(self, nullptr, n);
+        if (String_Grow(self, n, 0)) {
+            String_Eos(self, n);
         }
     }
 }
@@ -171,7 +171,7 @@ S3RE_FUNCTION(0x00401f60, String_Eos);
 // Purpose: Part of the C++ standard string the game was built with: sets a string's length and writes the
 // terminating zero. Game data structures contain such strings, so we need the exact same
 // behaviour.
-void String_Eos(String* self, void* /*edx*/, std::uint32_t n) {
+void String_Eos(String* self, std::uint32_t n) {
     self->len = n;
     self->ptr[n] = '\0';
 }
@@ -184,7 +184,7 @@ S3RE_FUNCTION(0x00402170, String_Tidy);
 
 // Purpose: Standard string helper: forgets a string's text, releasing its buffer
 // first if asked to (used by destructors and assignments everywhere).
-void String_Tidy(String* self, void* /*edx*/, std::uint32_t built) {
+void String_Tidy(String* self, std::uint32_t built) {
     if ((built & 0xFF) != 0 && self->ptr != nullptr) {
         Release(self->ptr);
     }
@@ -195,7 +195,7 @@ S3RE_FUNCTION(0x00401d20, String_TidyFree);
 
 // Purpose: Standard string helper: releases a string's buffer and empties it
 // (an out-of-line copy of _Tidy(true)).
-void String_TidyFree(String* self, void* /*edx*/) {
+void String_TidyFree(String* self) {
     if (self->ptr != nullptr) {
         Release(self->ptr);
     }
@@ -205,7 +205,7 @@ void String_TidyFree(String* self, void* /*edx*/) {
 S3RE_FUNCTION(0x00402260, String_MaxSize);
 
 // Purpose: Standard string helper: the longest possible string length.
-std::uint32_t String_MaxSize(const String* /*self*/, void* /*edx*/) {
+std::uint32_t String_MaxSize(const String* /*self*/) {
     return kMaxSize;
 }
 
@@ -242,11 +242,11 @@ void MoveInto(String* self, char* block, std::uint32_t capacity) {
         CopyChars(block + 1, self->ptr, self->len > capacity ? capacity : self->len);
     }
     const std::uint32_t oldLength = self->len;
-    String_TidyFree(self, nullptr);  // _Tidy(true), inlined in the original
+    String_TidyFree(self);  // _Tidy(true), inlined in the original
     self->ptr = block + 1;
     RefCount(self->ptr) = 0;
     self->res = capacity;
-    String_Eos(self, nullptr, oldLength > capacity ? capacity : oldLength);
+    String_Eos(self, oldLength > capacity ? capacity : oldLength);
 }
 
 constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
@@ -267,7 +267,7 @@ S3RE_FUNCTION(0x00402270, String_Copy);
 
 // Purpose: Standard string helper: moves a string's text into a new buffer of
 // its own, big enough for n characters (rounded up to 31).
-void String_Copy(String* self, void* /*edx*/, std::uint32_t n) {
+void String_Copy(String* self, std::uint32_t n) {
     std::uint32_t capacity = n | kMinSize;
     if (capacity > kMaxSize) {
         capacity = n;
@@ -293,7 +293,7 @@ S3RE_FUNCTION(0x00401f80, String_Grow);
 
 // Purpose: Standard string helper: before a string is overwritten, makes sure
 // it has an unshared buffer with room for n characters (or empties it for 0).
-bool String_Grow(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t trim) {
+bool String_Grow(String* self, std::uint32_t n, std::uint32_t trim) {
     const bool trimming = (trim & 0xFF) != 0;
     if (n > kMaxSize) {
         GameXlen();
@@ -304,22 +304,22 @@ bool String_Grow(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t tri
             Clear(self);  // _Tidy()
             return false;
         }
-        String_Copy(self, nullptr, n);
+        String_Copy(self, n);
         return true;
     }
     if (n == 0) {
         if (trimming) {
-            String_TidyFree(self, nullptr);
+            String_TidyFree(self);
         } else if (self->ptr != nullptr) {
-            String_Eos(self, nullptr, 0);
+            String_Eos(self, 0);
         }
         return false;
     }
     if (trimming && (kMinSize < self->res || self->res < n)) {
-        String_TidyFree(self, nullptr);
-        String_Copy(self, nullptr, n);
+        String_TidyFree(self);
+        String_Copy(self, n);
     } else if (!trimming && self->res < n) {
-        String_Copy(self, nullptr, n);
+        String_Copy(self, n);
     }
     return true;
 }
@@ -331,10 +331,10 @@ bool String_Grow(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t tri
 S3RE_FUNCTION(0x004021c0, String_AssignChars);
 
 // Purpose: Standard string: sets a string to the first n characters at s.
-String* String_AssignChars(String* self, void* /*edx*/, const char* s, std::uint32_t n) {
-    if (String_Grow(self, nullptr, n, 1)) {
+String* String_AssignChars(String* self, const char* s, std::uint32_t n) {
+    if (String_Grow(self, n, 1)) {
         CopyChars(self->ptr, s, n);
-        String_Eos(self, nullptr, n);
+        String_Eos(self, n);
     }
     return self;
 }
@@ -343,11 +343,11 @@ S3RE_FUNCTION(0x004020a0, String_Split);
 
 // Purpose: Standard string helper: a string that shares its buffer with copies
 // gets its own copy of the text before it is changed (copy on write).
-void String_Split(String* self, void* /*edx*/) {
+void String_Split(String* self) {
     if (IsShared(self)) {
         char* shared = self->ptr;
-        String_TidyFree(self, nullptr);
-        String_AssignChars(self, nullptr, shared, Length(shared));
+        String_TidyFree(self);
+        String_AssignChars(self, shared, Length(shared));
     }
 }
 
@@ -359,7 +359,7 @@ S3RE_FUNCTION(0x00401d60, String_AssignSubstr);
 
 // Purpose: Standard string: sets a string to (part of) another string; a full
 // copy shares the other string's buffer instead of copying it.
-String* String_AssignSubstr(String* self, void* /*edx*/, const String* x, std::uint32_t pos,
+String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos,
                             std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
@@ -372,14 +372,14 @@ String* String_AssignSubstr(String* self, void* /*edx*/, const String* x, std::u
         Erase(self, pos + count, Npos());
         Erase(self, 0, pos);
     } else if (count > 0 && count == x->len && RefCount(CStr(x)) < kFrozen - 1) {
-        String_TidyFree(self, nullptr);
+        String_TidyFree(self);
         self->ptr = CStr(x);
         self->len = x->len;
         self->res = x->res;
         ++RefCount(self->ptr);
-    } else if (String_Grow(self, nullptr, count, 1)) {
+    } else if (String_Grow(self, count, 1)) {
         CopyChars(self->ptr, CStr(x) + pos, count);
-        String_Eos(self, nullptr, count);
+        String_Eos(self, count);
     }
     return self;
 }
@@ -392,9 +392,9 @@ S3RE_FUNCTION(0x00401b60, String_Destroy);
 
 // Purpose: Standard string destructor (the compiled form: erase() first, then
 // release the buffer). Called at the end of every scope that has a string.
-void String_Destroy(String* self, void* /*edx*/) {
+void String_Destroy(String* self) {
     Erase(self, 0, Npos());
-    String_TidyFree(self, nullptr);
+    String_TidyFree(self);
 }
 
 // ---------------------------------------------------------------------------
@@ -407,17 +407,17 @@ S3RE_FUNCTION(0x00401a10, String_FromChars);
 // by nearly 2,000 static initializers that set up the game's global strings.
 // The compiled code builds it through two temporaries: string(s), then
 // string(that, 0, n), then a copy of that.
-String* String_FromChars(String* self, void* /*edx*/, const char* s, std::uint32_t n) {
+String* String_FromChars(String* self, const char* s, std::uint32_t n) {
     // The allocator byte is copied from the low byte of the first argument
     // (the original's allocator parameter shares that stack slot).
     self->allocator = msvc6::AllocatorByteFrom(s);
     Clear(self);
     if (s != nullptr) {
         String text{};
-        String_AssignChars(&text, nullptr, s, Length(s));
+        String_AssignChars(&text, s, Length(s));
         String part{};
-        String_AssignSubstr(&part, nullptr, &text, 0, n);
-        String_AssignSubstr(self, nullptr, &part, 0, Npos());
+        String_AssignSubstr(&part, &text, 0, n);
+        String_AssignSubstr(self, &part, 0, Npos());
         if (part.ptr != nullptr) {
             Release(part.ptr);
         }
@@ -431,7 +431,7 @@ String* String_FromChars(String* self, void* /*edx*/, const char* s, std::uint32
 S3RE_FUNCTION(0x00407880, String_Default);
 
 // Purpose: Standard string constructor: an empty string.
-String* String_Default(String* self, void* /*edx*/, const std::uint8_t* allocator) {
+String* String_Default(String* self, const std::uint8_t* allocator) {
     self->allocator = *allocator;
     Clear(self);
     return self;
@@ -449,7 +449,7 @@ S3RE_FUNCTION(0x00402380, String_PlusChars);
 String* String_PlusChars(String* result, const String* left, const char* right) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, nullptr, left, 0, Npos());
+    String_AssignSubstr(&sum, left, 0, Npos());
     // append(right)
     const std::uint32_t count = Length(right);
     if (Npos() - sum.len <= count) {
@@ -457,14 +457,14 @@ String* String_PlusChars(String* result, const String* left, const char* right) 
     }
     if (count > 0) {
         const std::uint32_t total = sum.len + count;
-        if (String_Grow(&sum, nullptr, total, 0)) {
+        if (String_Grow(&sum, total, 0)) {
             CopyChars(sum.ptr + sum.len, right, count);
-            String_Eos(&sum, nullptr, total);
+            String_Eos(&sum, total);
         }
     }
     result->allocator = sum.allocator;
     Clear(result);
-    String_AssignSubstr(result, nullptr, &sum, 0, Npos());
+    String_AssignSubstr(result, &sum, 0, Npos());
     if (sum.ptr != nullptr) {
         Release(sum.ptr);
     }
@@ -482,14 +482,14 @@ String* String_ConcatChars(String* self, const String* left, const char* right) 
         String_PlusChars(&sum, left, right);
         self->allocator = sum.allocator;
         Clear(self);
-        String_AssignSubstr(self, nullptr, &sum, 0, Npos());
+        String_AssignSubstr(self, &sum, 0, Npos());
         if (sum.ptr != nullptr) {
             Release(sum.ptr);
         }
     } else {
         self->allocator = 0;  // the low byte of `right`
         Clear(self);
-        String_AssignSubstr(self, nullptr, left, 0, 0xFFFFFFFFu);
+        String_AssignSubstr(self, left, 0, 0xFFFFFFFFu);
     }
     return self;
 }
@@ -522,7 +522,7 @@ const char* EmptyText() {
 void CopyAndDrop(String* self, String* temporary) {
     self->allocator = temporary->allocator;
     Clear(self);
-    String_AssignSubstr(self, nullptr, temporary, 0, Npos());
+    String_AssignSubstr(self, temporary, 0, Npos());
     if (temporary->ptr != nullptr) {
         Release(temporary->ptr);
     }
@@ -539,9 +539,9 @@ void AppendString(String* self, const String* x) {
     }
     if (count > 0) {
         const std::uint32_t total = self->len + count;
-        if (String_Grow(self, nullptr, total, 0)) {
+        if (String_Grow(self, total, 0)) {
             CopyChars(self->ptr + self->len, CStr(x), count);
-            String_Eos(self, nullptr, total);
+            String_Eos(self, total);
         }
     }
 }
@@ -552,11 +552,11 @@ S3RE_FUNCTION(0x004078a0, String_FromSubstr);
 
 // Purpose: Standard string constructor from part of another string
 // (string(x, pos, n)).
-String* String_FromSubstr(String* self, void* /*edx*/, const String* x, std::uint32_t pos,
+String* String_FromSubstr(String* self, const String* x, std::uint32_t pos,
                           std::uint32_t n, const std::uint8_t* allocator) {
     self->allocator = *allocator;
     Clear(self);
-    return String_AssignSubstr(self, nullptr, x, pos, n);
+    return String_AssignSubstr(self, x, pos, n);
 }
 
 S3RE_FUNCTION(0x00408cc0, String_FromSubstrDefault);
@@ -564,35 +564,35 @@ S3RE_FUNCTION(0x00408cc0, String_FromSubstrDefault);
 // Purpose: Standard string constructor from a part of another string, with
 // the default allocator (used to return strings by value, e.g. the text of
 // an assertion message).
-String* String_FromSubstrDefault(String* self, void* /*edx*/, const String* x, std::uint32_t pos,
+String* String_FromSubstrDefault(String* self, const String* x, std::uint32_t pos,
                                  std::uint32_t n) {
     const auto allocator = msvc6::AllocatorByteFrom(x);
-    return String_FromSubstr(self, nullptr, x, pos, n, &allocator);
+    return String_FromSubstr(self, x, pos, n, &allocator);
 }
 
 S3RE_FUNCTION(0x00407a50, String_FromText);
 
 // Purpose: Standard string constructor from C text (string(s)), used wherever
 // the game turns a literal or a buffer into a string.
-String* String_FromText(String* self, void* /*edx*/, const char* s,
+String* String_FromText(String* self, const char* s,
                         const std::uint8_t* allocator) {
     self->allocator = *allocator;
     Clear(self);
-    return String_AssignChars(self, nullptr, s, Length(s));
+    return String_AssignChars(self, s, Length(s));
 }
 
 S3RE_FUNCTION(0x0041f430, String_AssignRepeat);
 
 // Purpose: Standard string: sets a string to n copies of one character.
-String* String_AssignRepeat(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t c) {
+String* String_AssignRepeat(String* self, std::uint32_t n, std::uint32_t c) {
     if (n == Npos()) {
         GameXlen();
     }
-    if (String_Grow(self, nullptr, n, 1)) {
+    if (String_Grow(self, n, 1)) {
         for (std::uint32_t i = 0; i < n; ++i) {
             self->ptr[i] = static_cast<char>(c);
         }
-        String_Eos(self, nullptr, n);
+        String_Eos(self, n);
     }
     return self;
 }
@@ -600,17 +600,17 @@ String* String_AssignRepeat(String* self, void* /*edx*/, std::uint32_t n, std::u
 S3RE_FUNCTION(0x005f3bf0, String_FromRepeat);
 
 // Purpose: Standard string constructor: n copies of one character.
-String* String_FromRepeat(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t c,
+String* String_FromRepeat(String* self, std::uint32_t n, std::uint32_t c,
                           const std::uint8_t* allocator) {
     self->allocator = *allocator;
     Clear(self);
-    return String_AssignRepeat(self, nullptr, n, c);
+    return String_AssignRepeat(self, n, c);
 }
 
 S3RE_FUNCTION(0x00407b10, String_Erase);
 
 // Purpose: Standard string: removes n characters starting at pos.
-String* String_Erase(String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n) {
+String* String_Erase(String* self, std::uint32_t pos, std::uint32_t n) {
     Erase(self, pos, n);
     return self;
 }
@@ -618,8 +618,8 @@ String* String_Erase(String* self, void* /*edx*/, std::uint32_t pos, std::uint32
 S3RE_FUNCTION(0x00409a90, String_AssignText);
 
 // Purpose: Standard string: assigns C text (string = "...").
-String* String_AssignText(String* self, void* /*edx*/, const char* s) {
-    return String_AssignChars(self, nullptr, s, Length(s));
+String* String_AssignText(String* self, const char* s) {
+    return String_AssignChars(self, s, Length(s));
 }
 
 S3RE_FUNCTION(0x00413d70, String_AssignTextOrEmpty);
@@ -627,17 +627,17 @@ S3RE_FUNCTION(0x00413d70, String_AssignTextOrEmpty);
 // Purpose: Assigns C text that may be null (then the empty text); probably a
 // game helper for optional texts. The text goes through a temporary string,
 // as in the original.
-String* String_AssignTextOrEmpty(String* self, void* /*edx*/, const char* s) {
+String* String_AssignTextOrEmpty(String* self, const char* s) {
     if (s != nullptr) {
         String text{};
         text.allocator = msvc6::AllocatorByteFrom(s);
-        String_AssignChars(&text, nullptr, s, Length(s));
-        String_AssignSubstr(self, nullptr, &text, 0, Npos());
+        String_AssignChars(&text, s, Length(s));
+        String_AssignSubstr(self, &text, 0, Npos());
         if (text.ptr != nullptr) {
             Release(text.ptr);
         }
     } else {
-        String_AssignChars(self, nullptr, EmptyText(), Length(EmptyText()));
+        String_AssignChars(self, EmptyText(), Length(EmptyText()));
     }
     return self;
 }
@@ -647,9 +647,9 @@ S3RE_FUNCTION(0x00414490, String_Freeze);
 // Purpose: Standard string helper: before the game gets a writable pointer
 // into a string, gives it an unshared buffer and marks the buffer as never
 // to be shared again (count 0xFF).
-void String_Freeze(String* self, void* /*edx*/) {
+void String_Freeze(String* self) {
     if (IsShared(self)) {
-        String_Grow(self, nullptr, self->len, 0);
+        String_Grow(self, self->len, 0);
     }
     if (self->ptr != nullptr) {
         RefCount(self->ptr) = kFrozen;
@@ -660,11 +660,11 @@ S3RE_FUNCTION(0x004142d0, String_At);
 
 // Purpose: Standard string: writable access to one character (s[pos]); a
 // position past the end gives the static empty string.
-char* String_At(String* self, void* /*edx*/, std::uint32_t pos) {
+char* String_At(String* self, std::uint32_t pos) {
     if (self->len < pos || self->ptr == nullptr) {
         return NullString();
     }
-    String_Freeze(self, nullptr);
+    String_Freeze(self);
     // A shared empty string loses its buffer in _Freeze; the original then
     // returns null + pos as well.
     return self->ptr + pos;
@@ -674,7 +674,7 @@ S3RE_FUNCTION(0x00414370, String_IndexConst);
 
 // Purpose: Standard string: read access to one character (s[pos] on a const
 // string); without a buffer the static empty string, whatever pos is.
-const char* String_IndexConst(const String* self, void* /*edx*/, std::uint32_t pos) {
+const char* String_IndexConst(const String* self, std::uint32_t pos) {
     if (self->ptr == nullptr) {
         return NullString();
     }
@@ -686,7 +686,7 @@ S3RE_FUNCTION(0x0042f920, String_AppendSubstr);
 // Purpose: Standard string: append part of another string
 // (append(x, pos, n)), e.g. when the console and the menus build texts.
 // The original has _Grow inlined; it behaves as String_Grow(total, false).
-String* String_AppendSubstr(String* self, void* /*edx*/, const String* x, std::uint32_t pos,
+String* String_AppendSubstr(String* self, const String* x, std::uint32_t pos,
                             std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
@@ -700,9 +700,9 @@ String* String_AppendSubstr(String* self, void* /*edx*/, const String* x, std::u
     }
     if (count > 0) {
         const std::uint32_t total = self->len + count;
-        if (String_Grow(self, nullptr, total, 0)) {
+        if (String_Grow(self, total, 0)) {
             CopyChars(self->ptr + self->len, CStr(x) + pos, count);
-            String_Eos(self, nullptr, total);
+            String_Eos(self, total);
         }
     }
     return self;
@@ -715,7 +715,7 @@ S3RE_FUNCTION(0x00409e60, String_PlusString);
 String* String_PlusString(String* result, const String* left, const String* right) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, nullptr, left, 0, Npos());
+    String_AssignSubstr(&sum, left, 0, Npos());
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
     return result;
@@ -728,7 +728,7 @@ String* String_CharsPlus(String* result, const char* left, const String* right) 
     String sum{};
     // The allocator byte is the low byte of `left` (its stack slot).
     sum.allocator = msvc6::AllocatorByteFrom(left);
-    String_AssignChars(&sum, nullptr, left, Length(left));
+    String_AssignChars(&sum, left, Length(left));
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
     return result;
@@ -740,15 +740,15 @@ S3RE_FUNCTION(0x00421aa0, String_PlusChar);
 String* String_PlusChar(String* result, const String* left, std::uint32_t c) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, nullptr, left, 0, Npos());
+    String_AssignSubstr(&sum, left, 0, Npos());
     // append(1, c); this one compares against a literal npos.
     if (0xFFFFFFFFu - sum.len <= 1) {
         GameXlen();
     }
     const std::uint32_t total = sum.len + 1;
-    if (String_Grow(&sum, nullptr, total, 0)) {
+    if (String_Grow(&sum, total, 0)) {
         sum.ptr[sum.len] = static_cast<char>(c);
-        String_Eos(&sum, nullptr, total);
+        String_Eos(&sum, total);
     }
     CopyAndDrop(result, &sum);
     return result;
@@ -775,7 +775,7 @@ String* ConcatCharsLeft(String* self, const char* left, const String* right) {
     } else {
         self->allocator = msvc6::AllocatorByteFrom(right);
         Clear(self);
-        String_AssignSubstr(self, nullptr, right, 0, 0xFFFFFFFFu);
+        String_AssignSubstr(self, right, 0, 0xFFFFFFFFu);
     }
     return self;
 }
@@ -813,7 +813,7 @@ String* String_ConcatChar(String* self, const String* left, std::uint32_t c) {
 // compare(pos, n0, const char* s, count) (0x0040a140)
 // ---------------------------------------------------------------------------
 
-std::int32_t String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
+std::int32_t String_CompareChars(const String* self, std::uint32_t pos, std::uint32_t n0,
                                  const char* s, std::uint32_t count);
 
 S3RE_FUNCTION(0x0040a140, String_CompareChars);
@@ -822,7 +822,7 @@ S3RE_FUNCTION(0x0040a140, String_CompareChars);
 // characters from pos) with `count` characters: -1, 0 or 1, comparing bytes
 // unsigned, a shorter equal prefix first. Used e.g. to test for an empty
 // tooltip text.
-std::int32_t String_CompareChars(const String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n0,
+std::int32_t String_CompareChars(const String* self, std::uint32_t pos, std::uint32_t n0,
                                  const char* s, std::uint32_t count) {
     if (self->len < pos) {
         GameXran();
@@ -847,14 +847,14 @@ std::int32_t String_CompareChars(const String* self, void* /*edx*/, std::uint32_
 }
 
 // compare(const char* s) (0x0040a0e0): compare(0, npos, s, strlen(s)).
-std::int32_t String_CompareText(const String* self, void* edx, const char* s);
+std::int32_t String_CompareText(const String* self, const char* s);
 
 S3RE_FUNCTION(0x0040a0e0, String_CompareText);
 
 // Purpose: Standard string comparison with C text (-1, 0 or 1); the menus
 // and the console use it to look up names.
-std::int32_t String_CompareText(const String* self, void* /*edx*/, const char* s) {
-    return String_CompareChars(self, nullptr, 0, 0xFFFFFFFFu, s, Length(s));
+std::int32_t String_CompareText(const String* self, const char* s) {
+    return String_CompareChars(self, 0, 0xFFFFFFFFu, s, Length(s));
 }
 
 }  // namespace s3re::msvc6

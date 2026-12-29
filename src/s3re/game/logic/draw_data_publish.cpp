@@ -20,11 +20,11 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CEvent_Set(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t Win32_CEvent_Set(framework::CEvent* self);  // framework/win32_synchronize.cpp
 
 // Purpose: Hands the draw data the logic thread just filled to the draw
 // thread (swapping buffers with it) and wakes the draw thread up.
-std::uint32_t CLogicThread_PublishDrawData(CLogicThread* self, void*) {
+std::uint32_t CLogicThread_PublishDrawData(CLogicThread* self) {
     self->draw_data = ExchangeDrawData(static_cast<DrawDataView**>(self->draw_slot), self->draw_data);
     return self->draw_event->Set();
 }

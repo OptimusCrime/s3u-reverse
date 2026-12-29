@@ -56,11 +56,11 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);  // ai/ai_computer_player.cpp
+void CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self);  // ai/ai_computer_player.cpp
 void AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
 ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
 ai::AiLandEvaluation* AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
@@ -118,9 +118,9 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
+ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, s3re::game::CGameData* world,
                                           s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
-void CComputerPlayer_Init(ComputerPlayer* self, void* edx);
+void CComputerPlayer_Init(ComputerPlayer* self);
 
 S3RE_FUNCTION(0x00550900, CComputerPlayer_Construct);
 S3RE_FUNCTION(0x00550a30, CComputerPlayer_Init);
@@ -147,7 +147,7 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
 
 // Purpose: Makes a computer player at the start of a game (or when a human
 // player drops out of a network game).
-ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
+ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, s3re::game::CGameData* world,
                                           s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
     return ::new (self) ComputerPlayer(world, queue, player, first);
 }
@@ -155,7 +155,7 @@ ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s
 // Purpose: Sets a computer player up: empty blackboard, its agents, the
 // shared land evaluation with a record per economy area it owns, and the
 // starting transport and production settings of those areas.
-void CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_Init(ComputerPlayer* self) {
     const auto playerWord = static_cast<std::uint16_t>(self->player);
     self->timer274 = 0;
     // A word store: the player number and the byte after it.

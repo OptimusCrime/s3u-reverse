@@ -56,9 +56,9 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
-void DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // framework/directx_com_start.cpp
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // framework/directx_draw_thread.cpp
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
+void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
 namespace {
 
@@ -74,9 +74,9 @@ using gfx::CDrawThread;
 // The try block (0x42c3ba..0x42c3fa).
 void StartDrawing(CDrawThread* self) {
     if (self->no_drawer != 0) {
-        DirectX_CGameThread_OnStart(self, nullptr);
+        DirectX_CGameThread_OnStart(self);
     } else {
-        DirectX_CGameDrawThread_OnStart(self, nullptr);
+        DirectX_CGameDrawThread_OnStart(self);
     }
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();
@@ -90,7 +90,7 @@ void LogDescription(framework::CException* caught) {
     msvc6::String text{};
     const msvc6::String* described = caught->Describe(&text);
     GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_Destroy(&text);
 }
 
 enum class Handled { kNone, kAppNotActive, kDirectDraw, kWin32, kAll };

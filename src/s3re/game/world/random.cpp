@@ -71,7 +71,7 @@ std::uint16_t Ror16(std::uint16_t value) {
 // decisions, map generation, animations that affect play) draws from it, and because its state
 // lives inside the world object, two games with the same seed and the same commands play out
 // identically. That is what makes multiplayer lockstep and our replays work.
-std::uint16_t CGameData_Random(CGameData* world, void* /*edx*/) {
+std::uint16_t CGameData_Random(CGameData* world) {
     std::uint16_t* state = world->random_state;
     const std::uint16_t a = state[0];
     const std::uint16_t b = state[1];
@@ -92,8 +92,8 @@ S3RE_FUNCTION(0x004feb70, CGameData_Random);
 // passed on to Random. Plain ret.
 // Purpose: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid. Used when
 // settlers pick a direction to face or wander, and by the landscape update.
-std::uint32_t CGameData_RandomBelow6(CGameData* world, void* /*edx*/) {
-    return (CGameData_Random(world, nullptr) & 0xffu) % 6u;
+std::uint32_t CGameData_RandomBelow6(CGameData* world) {
+    return (CGameData_Random(world) & 0xffu) % 6u;
 }
 
 S3RE_FUNCTION(0x00503880, CGameData_RandomBelow6);
@@ -102,7 +102,7 @@ S3RE_FUNCTION(0x00503880, CGameData_RandomBelow6);
 // Purpose: Starts the random number generator from a seed at the beginning of a game (each game gets a
 // different seed). Our hook also lets the launcher force a seed (--seed), so test runs are
 // repeatable.
-void CGameData_SeedRandom_Impl(CGameData* world, void* /*edx*/, std::uint32_t seed) {
+void CGameData_SeedRandom_Impl(CGameData* world, std::uint32_t seed) {
     std::uint16_t* state = world->random_state;
     state[0] = static_cast<std::uint16_t>(seed);
     state[1] = static_cast<std::uint16_t>(seed + 1000);
@@ -138,7 +138,7 @@ std::int32_t LastSeed() {
 }
 
 // The installed hook: logs the seed, applies the override, then seeds.
-void CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed) {
+void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     const std::int32_t forced = SeedOverride();
     if (forced >= 0) {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d",
@@ -158,7 +158,7 @@ void CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed) {
              static_cast<unsigned>(g_gameSettings->randomRaceAmazons),
              static_cast<unsigned>(g_config->has_amazons));
     g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
-    CGameData_SeedRandom_Impl(world, edx, seed);
+    CGameData_SeedRandom_Impl(world, seed);
 }
 
 // Stays installed in original mode, for --seed.

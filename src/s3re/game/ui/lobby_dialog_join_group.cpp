@@ -76,21 +76,21 @@ game::lobby::Group* GroupAt(CLobbyDialog* self, std::uint32_t index) {
 // temporary's allocator byte `secondAllocator`).
 void TextFrom(msvc6::String* text, const char* source, std::uint8_t allocator, std::uint8_t secondAllocator) {
     text->allocator = allocator;
-    msvc6::String_Tidy(text, nullptr, 0);
+    msvc6::String_Tidy(text, 0);
     if (source == nullptr) {
         return;
     }
     msvc6::String first;
     first.allocator = allocator;
-    msvc6::String_Tidy(&first, nullptr, 0);
-    msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+    msvc6::String_Tidy(&first, 0);
+    msvc6::String_AssignChars(&first, source, static_cast<std::uint32_t>(std::strlen(source)));
     msvc6::String second;
     second.allocator = secondAllocator;
-    msvc6::String_Tidy(&second, nullptr, 0);
-    msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-    msvc6::String_AssignSubstr(text, nullptr, &second, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&second, nullptr, 1);
-    msvc6::String_Tidy(&first, nullptr, 1);
+    msvc6::String_Tidy(&second, 0);
+    msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
+    msvc6::String_AssignSubstr(text, &second, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&second, 1);
+    msvc6::String_Tidy(&first, 1);
 }
 
 const char* Text(CLobbyDialog* self, std::uint32_t id) {
@@ -102,12 +102,12 @@ const char* Text(CLobbyDialog* self, std::uint32_t id) {
 // Purpose: Joins the lobby group at `index` of the dialog's group list:
 // a full group (probably) only shows a message; a password-protected group
 // asks for the password first.
-std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t /*unused*/,
+std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, std::uintptr_t /*unused*/,
                                                  std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     msvc6::String password;
     password.allocator = allocator;
-    msvc6::String_Tidy(&password, nullptr, 0);
+    msvc6::String_Tidy(&password, 0);
     if (index != jg::kNoIndex) {
         [&] {
             if (static_cast<std::uint8_t>(GroupAt(self, index)->GetFlag80()) != 0) {
@@ -115,7 +115,7 @@ std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t
                 msvc6::String text;
                 TextFrom(&text, Text(self, jg::kTextGroupFull), allocator, allocator);
                 self->menu_thread->ShowMessageBox(&text, 1u);
-                msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
+                msvc6::String_Erase(&text, 0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
                     auto* count = &text.ReferenceCount();
                     if (*count == 0 || *count == 0xff) {
@@ -132,8 +132,8 @@ std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t
                 TextFrom(&text, Text(self, jg::kTextPassword), allocator, 0);
                 const std::uint32_t result =
                     self->menu_thread->ShowMessageBox3(&text, &password, jg::kPasswordBoxKind);
-                msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
-                msvc6::String_Tidy(&text, nullptr, 1);
+                msvc6::String_Erase(&text, 0, g_stringNpos.get());
+                msvc6::String_Tidy(&text, 1);
                 if (result != 1) {
                     return;
                 }
@@ -145,8 +145,8 @@ std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t
             });
         }();
     }
-    msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&password, nullptr, 1);
+    msvc6::String_Erase(&password, 0, g_stringNpos.get());
+    msvc6::String_Tidy(&password, 1);
     return 0;
 }
 

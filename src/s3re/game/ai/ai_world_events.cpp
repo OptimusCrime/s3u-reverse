@@ -87,8 +87,8 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
-void Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -98,8 +98,8 @@ using layout::kPlayers;
 
 // Our replacements called here.
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::int32_t AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
-std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
+std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -209,7 +209,7 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
-        msvc6::Bitset_Xran_596570(orders.settlers_with_orders, nullptr);
+        msvc6::Bitset_Xran_596570(orders.settlers_with_orders);
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
@@ -283,7 +283,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
 // 0x5910a1..0x5911a3: event 2.
 void BuildingGone(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get(), nullptr);
+        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
     }
     g_aiGarrisonedBuildings.get()[building >> 5] &= ~(1u << (building & 31));
     AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -396,7 +396,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 // castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
     const std::int32_t castle =
-        AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), nullptr, player);
+        AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
     if (castle <= 0) {
         return;
     }
@@ -478,7 +478,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), nullptr,
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(),
                                                                                 record.x, record.y, kThreatDistance,
                                                                                 defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)
@@ -519,8 +519,8 @@ void RefreshHomeAreas() {
 
 }  // namespace
 
-void AI_ProcessWorldEvents(void* ecx, void* edx);
-std::int32_t AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
+void AI_ProcessWorldEvents(void* ecx);
+std::int32_t AI_MilitaryBuildingNearestStart(void* self, std::uint32_t player);
 
 S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
 S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
@@ -528,7 +528,7 @@ S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 // Purpose: Lets the computer players react to what happened in the world
 // since their last turn: dead settlers and catapults, lost, captured and
 // attacked buildings, changed areas.
-void AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
+void AI_ProcessWorldEvents(void* /*ecx*/) {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
         CGameData* world = g_aiMapWorld;
@@ -573,7 +573,7 @@ void AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
 // Purpose: The computer player's castle (else large, else small tower)
 // nearest to its start position: where its unit groups retreat when it is
 // attacked by a much stronger enemy.
-std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*edx*/, std::uint32_t player) {
+std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);
     const auto startY = static_cast<std::uint32_t>(record.start_y);

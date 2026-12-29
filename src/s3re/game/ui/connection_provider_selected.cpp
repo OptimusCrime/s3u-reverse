@@ -78,7 +78,7 @@ void NoOp();
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self,
                                                             std::uint32_t n);
 // ui/ui_group_members.cpp
 
@@ -113,7 +113,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     watcom::ErrorHook(self);
     watcom::ErrorHook(self);
     if (list.capacity == 0 &&
-        WCValOrderedVector_CConnectionShortcut_resize(self, nullptr, 1u) == 0) {
+        WCValOrderedVector_CConnectionShortcut_resize(self, 1u) == 0) {
         return 0;
     }
     self->Virtual().LengthChanged(0);
@@ -156,24 +156,24 @@ void BuildLocation(String* location) {
     }
     String text;
     ui::message::StartEmpty(&text, allocator);
-    msvc6::String_AssignChars(&text, nullptr, empty, msvc6::detail::Length(empty));
+    msvc6::String_AssignChars(&text, empty, msvc6::detail::Length(empty));
     S3RE_TRY {
         String copy;
-        msvc6::String_FromSubstr(&copy, nullptr, &text, 0, kAllChars, &allocator);
+        msvc6::String_FromSubstr(&copy, &text, 0, kAllChars, &allocator);
         S3RE_TRY {
-            msvc6::String_AssignSubstr(location, nullptr, &copy, 0, msvc6::detail::Npos());
+            msvc6::String_AssignSubstr(location, &copy, 0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&copy);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&copy, nullptr, 1);
+        msvc6::String_Tidy(&copy, 1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&text, 1);
 }
 
 // VERIFY(PulseEvent(lpNetToEvent->hHandle)) (0x47de22..0x47df3b).
@@ -203,13 +203,13 @@ void PulseNetThread(MenuSharedData& shared) {
     }
     if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
         S3RE_TRY {
-            msvc6::String_Erase(&location, nullptr, 0, msvc6::detail::Npos());
+            msvc6::String_Erase(&location, 0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&location);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&location, nullptr, 1);
+        msvc6::String_Tidy(&location, 1);
     }
 }
 
@@ -233,7 +233,7 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-void CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
+void CConnectionDialog_OnProviderSelected(CConnectionDialog* self,
                                                               std::uintptr_t /*sender*/, std::int32_t index) {
     if (self->shared->busy != 0) {
         MessageForm form;

@@ -85,7 +85,7 @@ namespace s3re::game {
 
 // Purpose: The handler of the main menu's quit button: nothing (the button's
 // result ends the menu): NoOp_ret4 (0x582530) under this type.
-void CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
+void CMainMenu_OnQuitButton(CMainMenu* /*self*/, ui::CScreenElement* /*sender*/) {}
 
 namespace {
 
@@ -144,9 +144,7 @@ void SetGraphics(CMainMenu* menu, std::uint32_t file) {
 }  // namespace
 
 CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMainMenu_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMainMenu))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       tutorial_button(ButtonAt(5), 0x900e9, 0, kButtonGfx),
@@ -251,11 +249,9 @@ S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* grap
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and
 // others; the Amazon add-on or another graphics set re-skins them), the
 // handlers behind them and the version text.
-s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMainMenu_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
-    });
+    return CMainMenu_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
 }
 
 S3RE_FUNCTION(0x00474010, CMainMenu_Construct);

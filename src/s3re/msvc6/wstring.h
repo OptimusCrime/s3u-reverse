@@ -6,8 +6,7 @@
 // (_Res + 2) * 2 bytes: one unused byte, the count byte (0 = unshared,
 // 0xFF = frozen), the characters and a terminating zero word; _Ptr points
 // 2 bytes into the block, so the count byte is the byte before _Ptr.
-// Members are __thiscall in the original, written as __fastcall with a
-// dummy EDX (registration.h). Implemented in wstring.cpp.
+// Implemented in wstring.cpp.
 
 #include "msvc6/string.h"
 
@@ -61,20 +60,20 @@ static_assert(sizeof(WString) == sizeof(String) && offsetof(WString, ptr) == off
 static_assert(offsetof(WString, len) == offsetof(String, len) && offsetof(WString, res) == offsetof(String, res));
 
 // _Copy(n) (0x004289e0, with its continuation 0x00428a62).
-void WString_Copy(WString* self, void* edx, std::uint32_t n);
+void WString_Copy(WString* self, std::uint32_t n);
 
 // _Grow(n, trim) (0x004288a0): false if the string is empty afterwards.
-bool WString_Grow(WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
+bool WString_Grow(WString* self, std::uint32_t n, std::uint32_t trim);
 
 // _Split() (0x00428af0).
-void WString_Split(WString* self, void* edx);
+void WString_Split(WString* self);
 
 // assign(const wstring& x, pos, n) (0x00428400).
-WString* WString_AssignSubstr(WString* self, void* edx, const WString* x, std::uint32_t pos,
+WString* WString_AssignSubstr(WString* self, const WString* x, std::uint32_t pos,
                               std::uint32_t n);
 
 // The copy constructor wstring(const wstring& x) (0x00534d30), EAX = this.
-WString* WString_CopyConstruct(WString* self, void* edx, const WString* x);
+WString* WString_CopyConstruct(WString* self, const WString* x);
 
 // operator+(const wchar_t* text, const wstring& right) (0x005418a0), cdecl,
 // the result object first; EAX = result.
@@ -82,25 +81,25 @@ WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WStr
 
 // wstring(const wstring& x, pos, n, const allocator& a) (0x00541410), ret 0x10,
 // EAX = this.
-WString* WString_SubstrConstruct(WString* self, void* edx, const WString* x, std::uint32_t pos,
+WString* WString_SubstrConstruct(WString* self, const WString* x, std::uint32_t pos,
                                  std::uint32_t n, const std::uint8_t* allocator);
 
 // erase(pos, n) (0x00428730), EAX = this.
-WString* WString_Erase(WString* self, void* edx, std::uint32_t pos, std::uint32_t n);
+WString* WString_Erase(WString* self, std::uint32_t pos, std::uint32_t n);
 
 // wstring(const wchar_t* s, const allocator& a) (0x0053ba60), ret 8,
 // EAX = this.
-WString* WString_FromWcs(WString* self, void* edx, const char16_t* text, const std::uint8_t* allocator);
+WString* WString_FromWcs(WString* self, const char16_t* text, const std::uint8_t* allocator);
 
 // operator+(const wstring& left, const wchar_t* text) (0x00534e50), cdecl,
 // the result object first; EAX = result.
 WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t* text);
 
 // operator=(const wstring& x) (0x00523a40), ret 4, EAX = this.
-WString* WString_AssignCopy(WString* self, void* edx, const WString* x);
+WString* WString_AssignCopy(WString* self, const WString* x);
 
 // assign(n, ch) (0x00428610), ret 8, EAX = this (wip/dialog-r9).
-WString* WString_AssignRepeat(WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
+WString* WString_AssignRepeat(WString* self, std::uint32_t n, std::uint32_t ch);
 
 // operator+(const wstring& left, const wstring& right) (0x00429600), cdecl,
 // the result object first; EAX = result (wip/dialog-r9).

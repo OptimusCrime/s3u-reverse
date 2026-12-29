@@ -49,24 +49,22 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextButton)),
-      CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
+    : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text, kCompleteObjectAllocator);
-    msvc6::String_AssignSubstr(&text, nullptr, label, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&text, label, 0, msvc6::detail::Npos());
     style = kTextButtonStyle;
 }
 
 ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextButton)),
-      CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
+    : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text, kCompleteObjectAllocator);
     style = kTextButtonStyle;
-    framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, nullptr, TextById(Element(), textId)); },
-                            [&] { msvc6::String_Destroy(&text, nullptr); });  // state 2
+    framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, TextById(Element(), textId)); },
+                            [&] { msvc6::String_Destroy(&text); });  // state 2
 }
 
 ui::CTextButton::~CTextButton() noexcept(false) {
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_Destroy(&text);
 }
 
 S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructPart, const PixelRect* place, const msvc6::String* label,
@@ -76,7 +74,7 @@ S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructTextIdPart, const Pixe
 S3RE_DESTROY_PART(ui::ElementThis<ui::CTextButton>, CTextButton_DestroyPart);
 
 // Purpose: Builds a button with a text label (most menu buttons).
-s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, const PixelRect* rect,
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
@@ -85,7 +83,7 @@ s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, void
 }
 
 // Purpose: Builds a button labelled with a text from the game's text table.
-s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
@@ -94,7 +92,7 @@ s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button
 }
 
 // Purpose: Destroys a text button (its label, then the button).
-void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*) {
+void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self) {
     CTextButton_DestroyPart(self);
 }
 

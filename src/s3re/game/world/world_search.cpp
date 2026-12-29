@@ -54,7 +54,7 @@ S3RE_FUNCTION(0x004ff320, TileDistance);
 // Purpose: Searches over the map mark the tiles they have visited. Instead of clearing all marks before
 // every search, the game uses a new mark number per search; this starts the next one, and only
 // clears the marks when the number runs out.
-void CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) {
+void CGameData_NextSearchGeneration(CGameData* world) {
     auto& generation = world->search_generation;
     world->draw_call_counter = 0;
     ++generation;

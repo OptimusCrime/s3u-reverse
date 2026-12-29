@@ -44,9 +44,9 @@ void* Crt_OperatorNew(std::uint32_t size);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -70,7 +70,7 @@ constexpr std::size_t kLocked = 0x3250;
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
+std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, s3re::game::ui::CScreenElement* element,
                                                    std::uint32_t unused);
 
 S3RE_FUNCTION(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected);
@@ -79,7 +79,7 @@ S3RE_FUNCTION(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected);
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
+std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, s3re::game::ui::CScreenElement* element,
                                                    std::uint32_t) {
     watcom::WCValOrderedVector<msvc6::String> unused;
     if (self->updating == 0) {

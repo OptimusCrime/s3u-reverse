@@ -33,10 +33,10 @@ namespace s3re::game {
 
 namespace s3re::game {
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
                                                             std::uint32_t size, std::int32_t maxSize);
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 
@@ -58,7 +58,7 @@ void AppendString(framework::CLMGeneric* self, const String* text) {
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
-framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
+framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, const String* name, std::uint32_t a,
                                               std::uint32_t b, std::uint32_t c) {
     return ::new (self) lobby::CLMGameDescription(name, a, b, c);
 }
@@ -72,7 +72,7 @@ lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t 
 }
 
 // Purpose: Rebuilds a received game description message from its bytes.
-framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
+framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data, std::uint32_t size) {
     return ::new (self) lobby::CLMGameDescription(data, size);
 }
 
@@ -81,14 +81,14 @@ lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t si
 
 // Purpose: Reads the name of the game a received game description message
 // describes.
-String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, String* result) {
+String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, String* result) {
     String text;
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
     result->allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(result, nullptr, 0);
-    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
-    msvc6::String_Destroy(&text, nullptr);
+    msvc6::String_Tidy(result, 0);
+    msvc6::String_AssignSubstr(result, &text, 0, kStringAll);
+    msvc6::String_Destroy(&text);
     return result;
 }
 

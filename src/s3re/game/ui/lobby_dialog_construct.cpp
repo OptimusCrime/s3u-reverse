@@ -83,8 +83,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
+void SetStringMember10_4181f0(ui::CControl* self, const msvc6::String* x);  // framework/string_members.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -125,17 +125,15 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
 }
 
 void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    SetStringMember10_4181f0(&button, nullptr, TextCopy(tip.c_str()).get());
+    SetStringMember10_4181f0(&button, TextCopy(tip.c_str()).get());
 }
 
 }  // namespace
 
-BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this, nullptr); }
+BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this); }
 
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLobbyDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLobbyDialog))),
-      CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
       menu_thread(owner),
       graphics(graphicsData),
       shared(sharedData),
@@ -413,12 +411,10 @@ S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
-s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, gfx::CGraphicsData* graphics,
                                                  menus::CDrawThread* owner, MenuSharedData* shared,
                                                  std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLobbyDialog_ConstructPart(dialog, graphics, owner, shared, mostDerived);
-    });
+    return CLobbyDialog_ConstructPart(dialog, graphics, owner, shared, mostDerived);
 }
 
 S3RE_FUNCTION(0x0043e800, CLobbyDialog_Construct);

@@ -46,13 +46,13 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_text_reflow.cpp
 // ui/ui_text_view_layout.cpp
-std::uint32_t CTextView_UpdateLayout(ui::CTextView* self, void*);
+std::uint32_t CTextView_UpdateLayout(ui::CTextView* self);
 
 namespace {
 
@@ -63,8 +63,8 @@ constexpr std::int32_t kResizeInset = 2;          // OnResized's client top/bott
 constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Thiscall2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
+using Thiscall2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -77,7 +77,7 @@ void SetScrollRange(ui::CTextView* view) {
 
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
-std::uint32_t CTextView_UpdateLayout(ui::CTextView* self, void*) {
+std::uint32_t CTextView_UpdateLayout(ui::CTextView* self) {
     // (the element is looked up for every field, as in the original)
     const bool showBar = self->line_count > self->visible_lines;
     PixelRect& client = self->client;
@@ -93,7 +93,7 @@ std::uint32_t CTextView_UpdateLayout(ui::CTextView* self, void*) {
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
-std::uint32_t CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
     PixelRect& client = view->client;
@@ -117,7 +117,7 @@ std::uint32_t CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, c
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.
-std::uint32_t CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, void*, Message message) {
+std::uint32_t CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, Message message) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);

@@ -76,11 +76,11 @@ struct PtrVector {
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(PtrVector) == 0x18, "must match the game's layout");
 
-using PtrVectorResizeFn = std::uint32_t (*)(PtrVector* self, void* edx, std::uint32_t n);
+using PtrVectorResizeFn = std::uint32_t (*)(PtrVector* self, std::uint32_t n);
 
-std::uint32_t PtrVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
-std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, void* edx, std::uint32_t n);
-std::uint32_t PtrVector_Index(PtrVector* self, void* edx, std::int32_t index);
+std::uint32_t PtrVector_Resize(PtrVector* self, std::uint32_t n);
+std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, std::uint32_t n);
+std::uint32_t PtrVector_Index(PtrVector* self, std::int32_t index);
 
 // The entry operator[](index) returns, after the index check above (which
 // may grow the vector). The address is computed with 32-bit wrap-around, as

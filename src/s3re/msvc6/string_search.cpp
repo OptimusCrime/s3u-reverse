@@ -41,14 +41,14 @@ void* Crt_memchr(const void* p, int c, std::size_t n);
 
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
-const char* String_CStr(const String* self, void*) {
+const char* String_CStr(const String* self) {
     return detail::CStr(self);
 }
 
 // Purpose: Standard string find(text, pos, n): where the first n characters
 // of `s` first occur at or after `pos` (npos if nowhere); the command-line
 // parser looks for its switches with it.
-std::uint32_t String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n) {
+std::uint32_t String_Find(const String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
     if (n == 0 && pos <= self->len) {
         return pos;
     }
@@ -75,11 +75,11 @@ std::uint32_t String_Find(const String* self, void*, const char* s, std::uint32_
 // Purpose: Standard string find(text, pos): where the C text `s` (null
 // meaning "") first occurs at or after `pos` (npos if nowhere); used by the
 // lobby client.
-std::uint32_t String_FindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
+std::uint32_t String_FindText(const String* self, const char* s, std::uint32_t pos) {
     if (s == nullptr) {
         s = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
-    return String_Find(self, edx, s, pos, detail::Length(s));
+    return String_Find(self, s, pos, detail::Length(s));
 }
 
 // Purpose: Standard string comparison with C text (null counts as ""):
@@ -99,7 +99,7 @@ std::uint32_t String_NotEqualText(const String* self, const char* text) {
 
 // Purpose: Standard string compare with another string (<0, 0, >0); the
 // lobby code orders its name lists with it.
-std::int32_t String_CompareString(const String* self, void*, const String* other) {
+std::int32_t String_CompareString(const String* self, const String* other) {
     const char* otherText = other->ptr != nullptr ? other->ptr : detail::CStr(other);
     const std::uint32_t common = self->len < other->len ? self->len : other->len;
     const int order = common != 0 ? std::memcmp(self->ptr, otherText, common) : 0;

@@ -73,25 +73,25 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
 // framework/framework_constant_slots.cpp
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // graphics/gfx_images.cpp
-s3re::game::gfx::SequenceFrame* CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, void*, s3re::game::gfx::SequenceFrame* out, std::uint32_t id,
+s3re::game::gfx::SequenceFrame* CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, s3re::game::gfx::SequenceFrame* out, std::uint32_t id,
                                                         std::uint32_t frame);
-s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);
+s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, const std::uint8_t* value);
+s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value);
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self);
 
 namespace {
 
@@ -179,7 +179,7 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const Pix
 }
 
 // CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).
-void CButton_DrawNothing(ui::ElementThis<CButton>*, void*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
+void CButton_DrawNothing(ui::ElementThis<CButton>*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
 
 // The buttons' fallback is an empty function (`ret 0Ch`, called on
 // the CButton part): EAX keeps what the call's setup left in it, the clip
@@ -189,7 +189,7 @@ std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    CButton_DrawNothing(ElementPlace(button), nullptr, state.surface, state.clip, b);
+    CButton_DrawNothing(ElementPlace(button), state.surface, state.clip, b);
     return msvc6::PointerLeftover(state.clip);
 }
 
@@ -265,7 +265,7 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 }  // namespace
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b) {
     ControlDrawState<CStaticImage> state{{surface, clip}, self};
     BeginDraw(state, self);
@@ -275,7 +275,7 @@ std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, frame
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b) {
     ControlDrawState<CStaticFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
@@ -286,7 +286,7 @@ std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, frame
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
-std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void*, framework::CSurface* surface,
+std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, framework::CSurface* surface,
                                             const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
@@ -300,7 +300,7 @@ std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedF
 }
 
 // Purpose: Draws an animated button's current animation frame.
-std::uint32_t CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, framework::CSurface* surface, const PixelRect* clip,
                                    const PixelRect* b) {
     auto* const button = ObjectFromElement<CAnimatedButton>(self);
     ControlDrawState<CAnimatedButton> state{{surface, clip}, button};
@@ -311,7 +311,7 @@ std::uint32_t CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, v
 }
 
 // Purpose: Draws an image button: its pressed, hover or normal frame.
-std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     ControlDrawState<CImageButton> state{{surface, clip}, button};

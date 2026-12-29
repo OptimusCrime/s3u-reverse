@@ -96,7 +96,7 @@ extern "C" {
 
 // Our replacements called here.
 void HostCrt_Free(void* block);                          // msvc6/host_crt_heap.cpp (naked)
-void Exception_Destroy(Exception* self, void* edx);  // msvc6/exception_classes.cpp
+void Exception_Destroy(Exception* self);  // msvc6/exception_classes.cpp
 
 namespace {
 
