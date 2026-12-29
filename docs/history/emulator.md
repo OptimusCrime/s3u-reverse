@@ -1,3 +1,5 @@
+*(History: the suite was deleted with the 32-bit build, `docs/cleanup_plan.md`, step 5.)*
+
 # Emulator differential tests (tools/emutest)
 
 **Where specs live (session 51):** `tools/emutest/specs/` is a package of

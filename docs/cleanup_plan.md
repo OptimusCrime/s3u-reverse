@@ -38,6 +38,9 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 
 **Then delete:**
 5. The build that runs inside S3.EXE: hooks, launcher, in-process tests, emulator specs.
+   **Done 2026-12-29** (291,000 lines). The portable program is byte for byte the one before; the one with Windows' functions has the same
+   functions and sizes. S3.EXE is run by the launcher and DLL kept in `evidence/programs`. The macro `S3RE_HOOK` stays until step 7: it
+   says which function stands for an address. The tests' names in `re/functions.csv` (`verified_by`) are found in the history.
 6. The compiler's stubs and tables: ordinary C++ objects instead.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**

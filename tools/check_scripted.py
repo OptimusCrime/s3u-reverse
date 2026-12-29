@@ -138,7 +138,7 @@ def main():
     parser.add_argument("--fullscreen", action="store_true", help="no --windowed")
     parser.add_argument("--only", choices=["original", "ours"])
     parser.add_argument("--build", default="x64/Release")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     parser.add_argument("--registry-setup", metavar="PRESET[,PRESET...]",

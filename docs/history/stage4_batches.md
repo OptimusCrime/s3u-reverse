@@ -1,3 +1,5 @@
+*(History: finished; its tools were deleted with the 32-bit build.)*
+
 # Doing one stage 4 batch
 
 For an agent (or a session) that makes a part of the code ordinary C++.

@@ -149,7 +149,7 @@ def main():
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
                              "of S3.EXE's code runs; docs/standalone_plan.md)")
     parser.add_argument("--build", default="x64/Release")

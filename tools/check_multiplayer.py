@@ -551,7 +551,7 @@ def main():
                              "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "
                              "counts with --computers too")
     parser.add_argument("--no-go-build", action="store_true", help="with --lobby: don't rebuild the server")
-    parser.add_argument("--standalone", action="store_true",
+    parser.add_argument("--standalone", action="store_true", default=True,
                         help="our instances in s3re_host.exe (s3re_launcher --host: none of S3.EXE's code; "
                              "docs/standalone_plan.md); no call counts are merged")
     parser.add_argument("--relay", action="store_true", help="our network layer through a relay on this computer")

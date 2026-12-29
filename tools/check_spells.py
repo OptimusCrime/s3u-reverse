@@ -163,7 +163,7 @@ def main():
     parser.add_argument("--map", help="play this map file (-map, its own players and races) "
                                       "instead of random maps; --races is then ignored")
     parser.add_argument("--build", default="x64/Release")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()

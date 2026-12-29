@@ -47,6 +47,29 @@
       },
       "files": 1016,
       "filesLeft": 927
+    },
+    {
+      "date": "2026-12-29",
+      "gameLines": 269363,
+      "scaffolding": {
+        "tests": 200,
+        "hooks": 4945,
+        "generated": 64856,
+        "tooling": 11918,
+        "emulator": 0,
+        "libraries": 39567
+      },
+      "habits": {
+        "conventions": 11133,
+        "casts": 419,
+        "addresses": 9802,
+        "hooks": 3168,
+        "unknown": 844,
+        "ownership": 389,
+        "layout": 1396
+      },
+      "files": 1016,
+      "filesLeft": 927
     }
   ],
   "steps": [
@@ -82,8 +105,8 @@
       "name": "The build inside S3.EXE",
       "what": "Hooks, launcher, function-level tests and emulator specs.",
       "when": "after macOS",
-      "status": "todo",
-      "result": null
+      "status": "done",
+      "result": "2026-12-29: 291,000 lines; the programs' machine code is the same before and after"
     },
     {
       "name": "The original compiler's stubs and tables",
@@ -195,7 +218,7 @@
       "name": "game/settlers",
       "files": 17,
       "left": 12,
-      "places": 293
+      "places": 294
     },
     {
       "name": "game/map",
