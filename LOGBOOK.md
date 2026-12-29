@@ -48,8 +48,8 @@ Linux) in their documents and the archive.
   checker or the lobby check: faults in the lobby logon, an edit field's text freed twice.
 - The lobby check that seemed to hang after "Result 9" was only a window without the focus, not a fault.
 - **Checks of the newest state** (code of `67432282`): 46 of 46 simulations with the 64-bit Windows program, the portable one and Linux; mixed network games with
-  the original, either one as host; lobby (`features`, `coverage`) and all 12 menu scripts; no findings by the memory checker; pictures: 19 of 38 sets the same at 15:09,
-  the rest still running (`build/all-screens.txt` in the worktree).
+  the original, either one as host; lobby (`features`, `coverage`) and all 12 menu scripts; no findings by the memory checker; pictures: all 38 sets
+  the same.
 - **Three of these failed once and passed when repeated alone:** menus `single-player` (its log: the window lost the focus, `WM_ACTIVATEAPP 0`, and never got it
   back), lobby `features` (the *original* didn't finish its script; cause unknown, its log was overwritten), pictures `place-egyptian` (the draw thread didn't answer; probably the
   focus too, the user was at the PC, but its log was overwritten). To do: the menu and picture checks should notice a lost focus and say so.
