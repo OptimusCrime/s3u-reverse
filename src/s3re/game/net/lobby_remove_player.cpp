@@ -1,82 +1,16 @@
-// CLobbySession::OnRemovePlayerFromGroup (0x005d6af0, was vf28_sub48;
-// Dirk\lobbyclient.cpp; r21-part3): (sender, message) ret 8 on the
-// CLMMessageHandler base (+0x48), the handler of Lobby::CLMRemovePlayerFromGroup
-// (GetDword4 0x5e7b60: the group's id, GetDword8 0x5e7db0: the player's id).
-// Shared parts: lobby_session_handlers.h.
-//
-// - ASSERT(lpFrom == lpServer) (line 1978; both strings by _Tidy(false) +
-//   two temporaries).
-// - The group found inline (FindGroup); ASSERT(index != -1) (line 1981; both
-//   strings default-constructed + two temporaries; ThrowSyncError).
-// - A local CPlayer_id (0x5d9ec0) of the player id; CGroup::RemovePlayer
-//   (0x5db7e0) on the group (base_index_check 0x44d600 (index)); the local
-//   destroyed.
-// - For i = 0 while i < the private chats' length (+0x138, re-read): the
-//   group and the chat i (both through their base_index_check, 0x44d600 /
-//   0x44db00; the block read after the check). When the chat's group
-//   (+4, GetServiceProvider 0x5bac80) has the group's id (EqualField4
-//   0x606ac0, AL) and the chat's partner (+0x120, GetPartner 0x5dc760; the
-//   chat taken again) is a local CPlayer_id of the player id (read again),
-//   DebugLog("LOB: PrivateChat partner left the group %i %i", GetDword4,
-//   GetDword8; read in the order GetDword8, GetDword4) and the chat removed
-//   (RemoveAt 0x5e0a30 at base_index_check (i); with no chats the error
-//   hook 0x59f200 instead); i stays. Otherwise i + 1.
-// - When the player is our own (LobbyIdObject::GetId 0x618250 on +0x5c equals
-//   GetDword8): the group removed (CGroup vector RemoveAt 0x5e0730 at
-//   base_index_check (index); with no groups the error hook), then for
-//   j = 0 while j < the chats' length: the group (index check on the old
-//   index) and the chat j as above; a chat of the group is removed
-//   (RemoveAtChecked 0x5dfce0 (j)), else j + 1.
-// EAX: GetDword8's value when the player is not ours, else the final j.
-// Unwinding (EH map 0x686398): the assertion strings and the search's
-// objects by stage (as lobby_session_handlers.h's helpers), each local
-// CPlayer while it lives (states 0x20 / 0x21).
-//
-// Known difference (uninitialized stack data): the assertion strings', the
-// search strings' and the temporaries' allocator bytes are uninitialized
-// frame bytes in the original, 0 in ours (as the other handlers).
+// CLobbySession::OnRemovePlayerFromGroup (0x005d6af0, Dirk\lobbyclient.cpp).
 
-#include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-// The functions called here.
-namespace s3re::game {
-void NoOp();  // 0x59f200
-std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self);  // 0x5e7b60
-std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self);  // 0x5e7db0
-}  // namespace s3re::game
-
-namespace s3re::watcom {
-std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t PrivateChatVector_RemoveAt(::s3re::watcom::VectorBase* self,
-                                         std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t GroupVector_RemoveAt(::s3re::watcom::VectorBase* self,
-                                   std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                        std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t PrivateChatVector_RemoveAtChecked(
-    ::s3re::watcom::VectorBase* self, std::uint32_t index);  // watcom/lobby_vector_members.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
+std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword4(framework::CLMGeneric* self);  // the group
+std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword8(framework::CLMGeneric* self);  // the player
 
 namespace {
 
@@ -85,124 +19,57 @@ using namespace lobby_handlers;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
 
-lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &lobby::ListOf(session->privateChats); }
-
-// The chat `i` after the vector's index check (0x44db00).
-lobby::PrivateChat* ChatAt(lobby::PrivateChatVector* chats, std::uint32_t i) {
-    const std::uint32_t at = watcom::LobbyPrivateChatVector_FixIndex(chats, i);
-    return &(*chats)[at];
-}
-
-bool ChatOfGroup(LobbySession* session, lobby::PrivateChatVector* chats, std::uint32_t index, std::uint32_t i) {
-    lobby::Group* const group = GroupAt(session, index);
-    lobby::PrivateChat* const chat = ChatAt(chats, i);
-    return (LobbyClient_CGroup_IsSame(chat->GetGroup(), group) & 0xff) != 0;
-}
-
-struct Options {
-    bool swapLogArguments = false;  // the wrong implementation of the tests
-};
-
-// The private chats of the group whose partner is the removed player are
-// closed.
-void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
-                       const Options& options) {
-    lobby::PrivateChatVector* const chats = ChatsOf(session);
-    lobby::Player partner{};
+void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32_t playerId) {
+    auto& chats = session->privateChats;
     std::uint32_t i = 0;
-    while (i < chats->length) {
-        if (ChatOfGroup(session, chats, index, i)) {
-            ::new (&partner) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-            c.Push(&lobby::Player::Destroy, &partner);
-            lobby::PrivateChat* const chat = ChatAt(chats, i);
-            const bool samePlayer =
-                (LobbyClient_CPlayer_IsSame(chat->GetPartner(), &partner) & 0xff) !=
-                0;
-            c.Pop();
-            partner.Destroy();
-            if (samePlayer) {
-                const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
-                const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
-                if (options.swapLogArguments) {
-                    DebugLog(texts::kLogChatPartnerLeftGroup, playerId, groupId);
-                } else {
-                    DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
-                }
-                if (chats->length == 0) {
-                    watcom::ErrorHook(chats);
-                } else {
-                    watcom::PrivateChatVector_RemoveAt(chats, watcom::LobbyPrivateChatVector_FixIndex(chats, i));
-                }
-                continue;
-            }
-        }
-        ++i;
-    }
-}
-
-// We left the group ourselves: the group and all its private chats go.
-std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
-    VectorBase* const groups = GroupsOf(session);
-    if (groups->length == 0) {
-        watcom::ErrorHook(groups);
-    } else {
-        watcom::GroupVector_RemoveAt(groups, watcom::LobbyGroupVector_FixIndex(groups, index));
-    }
-    lobby::PrivateChatVector* const chats = ChatsOf(session);
-    std::uint32_t j = 0;
-    while (j < chats->length) {
-        if (ChatOfGroup(session, chats, index, j)) {
-            watcom::PrivateChatVector_RemoveAtChecked(chats, j);
+    while (i < chats.length) {
+        const lobby::PrivateChat& chat = chats.data[i];
+        if (chat.group.id == groupId && chat.partner.id == playerId) {
+            DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
+            chats.RemoveAt(static_cast<std::int32_t>(i));
         } else {
-            ++j;
+            ++i;
         }
     }
-    return j;
 }
 
-void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
-    LobbySession* const session = self->Session();
-    Cleanups c;
-    lobby::Player player{};
-    Guarded(c, [&] {
-        if (sender != session->server) {
-            AssertFromServer(kTidyTemps, kFromServerLine);
+// The original compares the chats with the group at the dropped one's place
+// after dropping it: it closes the chats of the next group (or the last
+// one), not those of the group left. Kept.
+void DropOwnGroup(LobbySession* session, std::uint32_t index) {
+    session->groups.RemoveAt(static_cast<std::int32_t>(index));
+    auto& chats = session->privateChats;
+    std::uint32_t i = 0;
+    while (i < chats.length) {
+        if (chats.data[i].group.id == GroupAt(session, index)->id) {
+            chats.RemoveAt(static_cast<std::int32_t>(i));
+        } else {
+            ++i;
         }
-        const std::uint32_t index = FindGroup(c, session, message, &Lobby_CLMRemovePlayerFromGroup_GetDword4);
-        if (index == kNotFound) {
-            AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
-                          kDefaultTemps, &Lobby_ThrowSyncError, kIndexFoundLine});
-        }
-        lobby::Player* const made = ::new (&player) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-        c.Push(&lobby::Player::Destroy, &player);
-        GroupAt(session, index)->RemovePlayer(made);
-        c.Pop();
-        player.Destroy();
-        ClosePartnerChats(c, session, message, index, options);
-        const std::uint32_t ownId = session->ownPlayer->GetId();
-        const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
-        if (playerId == ownId) {
-            DropOwnGroup(session, index);
-        }
-    });
+    }
 }
 
 }  // namespace
-
-void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self,
-                                                                           s3re::game::lobby::SocketAddress* sender,
-                                                                           s3re::game::framework::CLMGeneric* message);
-
-S3RE_FUNCTION(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
 
 // Purpose: the lobby server removed a player from a group: the session's
 // copy of the group loses the player, private chats with that player in
 // the group are closed, and when the player is us, the group and all its
 // private chats are dropped.
-void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self,
-                                                                           s3re::game::lobby::SocketAddress* sender,
-                                                                           s3re::game::framework::CLMGeneric* message) {
-    HandleRemovePlayer(self, sender, message, Options{});
+void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
+                                                       framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(self);
+    AssertFromServer(session, sender, kFromServerLine);
+    const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
+    const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
+    lobby::Group* const group = FindGroup(session, groupId, kIndexFoundLine);
+    lobby::Player player(playerId);
+    group->RemovePlayer(&player);
+    ClosePartnerChats(session, groupId, playerId);
+    if (playerId == session->ownPlayer->id) {
+        DropOwnGroup(session, static_cast<std::uint32_t>(group - session->groups.data));
+    }
 }
+
+S3RE_FUNCTION(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
 
 }  // namespace s3re::game

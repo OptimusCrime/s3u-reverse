@@ -1,173 +1,43 @@
-// LobbyClient::priv::CLobbySession::CLobbySession (0x005c4930;
-// Dirk\lobbyclient.cpp; r20-part5): thiscall, no arguments; EAX = this.
-// Called by CLobbyClient::NewSession (0x5dcbd0) on a 0x24c-byte block.
-//
-// - The Lobby::CUDPSession base (0x5edfd0), +0x48 the CLMMessageHandler
-//   base's vtable (vtables::kCLMMessageHandler while constructing), +0x4c..+0x5c = 0.
-// - The members in order (Watcom vectors: constructor (10, 5) unless "bare"
-//   (10) with length 0 and grow 5 written after; then their vtable):
-//   +0x60 CSocketAddress vector; +0x7c..+0x7e = 0, +0x80 = 0x66; +0x84
-//   sorted strings (bare); +0xa0 strings; +0xbc unsigned ints; +0xdc
-//   CServerData; +0xf8 CSocketAddress; +0x114, +0x115 = 0, +0x118 = 2;
-//   +0x11c sorted CGroups; +0x138 CPrivateChats (bare); +0x154
-//   CChatMessages; +0x170 sorted unsigned ints; +0x18c the status message
-//   queue (0x5de110; +0x19c, +0x1a0 = 0); +0x1a4 = -1; +0x1a8 a string
-//   (_Tidy(false); its allocator byte an uninitialized frame byte, kept by
-//   the mirrored frame); +0x1b8 strings; +0x1d4 = 0; +0x1d8 an ofstream
-//   (0x61ccc8 (1)); +0x230 CChatMessages. Then the final vtables (vtables::kCLobbySession,
-//   +0x48 vtables::kCLobbySession_messageHandler).
-// - +0x4c = new CCriticalSection (0x18 bytes, 0x60d650); none:
-//   Win32::ThrowOutOfMemory("lpGuard", line 263).
-// - The UDP socket, port 3343 upwards:
-//     try { while (!bound) {
-//         try { CUDPSession::Open (0x5ee280) (port); bound = 1; }
-//         catch (Lobby::CSocketError* e) {
-//           if (e->code (+0x18, 0x613900) != WSAEADDRINUSE) throw;
-//           delete e (slot 0 with 1, if e); ++port; } } }
-//     catch (Lobby::CSocketError* e) { DebugLog "LOB: Fehler beim
-//       SocketInit %i" (code); +0x7c = 1 (connection lost); delete e; }
-//   (the rethrow goes straight to the outer catch: nothing lies between).
-// - +0x54 = new CLobbyProtocol (0x858 bytes, 0x606e00 (this + 0x48 (0 for a
-//   null this), this + 4, 250)); none: ThrowOutOfMemory("lpProtocol", 296).
-// - +0x50 = new CHelperThread (0x4c bytes, 0x5c43c0 (+0x54, this, +0x4c,
-//   1)); none: ThrowOutOfMemory("lpHelperThread", 300).
-// - The helper thread started (CMessagedThread::Start 0x60f390) with the
-//   application's virtual base (g_app + 4 + its vbtable's second entry; 0
-//   without an application).
-// Unwinding (EH map 0x6832e0): the members newest first, a new block freed
-// while its constructor runs.
+// CLobbySession's constructor (0x005c4930, Dirk\lobbyclient.cpp).
 
-#include "common/word_size.h"
+#include "game/debug_log.h"
+#include "game/framework/app_thread.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
-#include "game/net/lobby_udp_session_layout.h"
-#include "game/net/lobby_client_layout.h"
-#include "game/call.h"
-#include "game/debug_log.h"
-#include "game/globals.h"
-#include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "game/framework/app_thread.h"
-#include "game/framework/exceptions.h"
-#include "game/framework/framework_layout.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <vector>
-
-// Our replacements called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p,
-                                                              lobby::CLMMessageHandler* a,
-                                                              lobby::SocketAddress* b,
-                                                              std::uint32_t c);  // game/net/protocol_lifetime.cpp
-lobby::CHelperThread* LobbyClient_CHelperThread_Construct(lobby::CHelperThread* thread,
-                                                                    lobby_protocol::LobbyProtocol* protocol,
-                                                                    lobby::LobbySession* session,
-                                                                    framework::CCriticalSection* lock);  // game/net/lobby_helper_thread_lifetime.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-// The members' destructors, for the unwinding (watcom/vectors_*.cpp,
-// string_vector.cpp, slist_destructors.cpp).
-std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self);
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
-std::uint32_t VectorDestructor_44caa0(VectorBase* self);
-std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44c580(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);
-std::uint32_t VectorDestructor_457a10(VectorBase* self);
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
-}  // namespace s3re::watcom
-
-namespace s3re::game {
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // game/framework/win32_errors.cpp
 
 namespace {
-
-using namespace lobby_frames;
-using lobby::LobbySession;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
-constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
-constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (its last dword is unknown)
-constexpr std::uint32_t kHelperBytes = sizeof(lobby::CHelperThread);  // 0x4c
+
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
 constexpr std::int32_t kHelperLine = 300;
 
-constexpr std::uint32_t kValue80Initial = 0x66;
-constexpr std::uint32_t kValue118Initial = 2;
-using VectorDestroyFn = std::uint32_t (*)(VectorBase*);
-
-// A vector member: constructed, its destructor for the unwinding.
-template <typename Vector>
-void ConstructMember(Cleanups& c, Vector* vector, VectorDestroyFn destroy) {
-    ::new (vector) Vector();
-    c.Push(destroy, vector->Plain());
-}
-
-// The status message queue.
-void CloseChatLog(framework::GameFile* log) { log->~GameFile(); }
-
-void ConstructStatusQueue(Cleanups& c, lobby::StatusMessageQueue* queue) {
-    ::new (queue) lobby::StatusMessageQueue();
-    c.Push(&watcom::SListDestructor_5ddaf0, static_cast<watcom::IsvSList*>(queue));
-}
-
-std::uint32_t FreeBlock(void* block) {
-    return msvc6::GameOperatorDelete(block);
-}
-
-void ThrowOutOfMemory(const char* what, std::int32_t line) {
-    Win32_ThrowOutOfMemory(what, texts::kLobbyClientSourceFile.c_str(), line);
-}
-
-// new + constructor, the block freed if the constructor throws; null
-// without a block. `construct` makes the object in the block.
-template <class Construct>
-auto NewObjectWith(Cleanups& c, std::uint32_t bytes, Construct construct) -> decltype(construct(nullptr)) {
-    void* const block = msvc6::GameOperatorNew(bytes);
-    c.Push(&FreeBlock, block);
-    decltype(construct(nullptr)) made = nullptr;
-    if (block != nullptr) {
-        made = construct(block);
+void CheckMemory(const void* object, const GameText& what, std::int32_t line) {
+    if (object == nullptr) {
+        Win32_ThrowOutOfMemory(what.c_str(), texts::kLobbyClientSourceFile.c_str(), line);
     }
-    c.Pop();
-    return made;
-}
-template <class R, class T, class... Params, class... Args>
-R* NewObject(Cleanups& c, std::uint32_t bytes, R* (*construct)(T*, Params...), Args... args) {
-    return NewObjectWith(c, bytes, [&](void* block) { return construct(static_cast<T*>(block), args...); });
-}
-template <class R, class T>
-R* NewObject(Cleanups& c, std::uint32_t bytes, R* (T::*construct)()) {
-    return NewObjectWith(c, bytes, [&](void* block) { return (static_cast<T*>(block)->*construct)(); });
 }
 
-// The socket at the first free port; none at all: the session counts as not connected.
-void OpenSocket(LobbySession* self) {
+// Opens the session's socket on the first free port. Without a socket the
+// session is one whose connection is lost.
+void OpenSocket(lobby::LobbySession* session) {
     try {
         for (std::uint32_t port = kFirstPort;; ++port) {
             try {
-                self->Open(port);
+                session->Open(port);
                 return;
             } catch (lobby::CSocketError* exception) {
                 if (exception->GetCode() != kAddressInUse) {
@@ -178,7 +48,7 @@ void OpenSocket(LobbySession* self) {
         }
     } catch (lobby::CSocketError* exception) {
         DebugLog(texts::kLogSocketInitFailed, exception->GetCode());
-        self->connectionLost = 1;
+        session->connectionLost = 1;
         delete exception;
     }
 }
@@ -187,30 +57,17 @@ void OpenSocket(LobbySession* self) {
 
 S3RE_METHOD(0x005c4930, lobby::LobbySession::LobbySession);
 
-// The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
+// Purpose: the lobby client's session: its socket, the connection's protocol
+// and the thread that serves them.
 lobby::LobbySession::LobbySession() {
-    Cleanups c;
-    Guarded(c, [&] {
-        lock = static_cast<framework::CCriticalSection*>(
-            NewObject(c, kGuardBytes, &framework::CCriticalSection::Construct));
-        if (lock == nullptr) {
-            ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
-        }
-        OpenSocket(this);
-        // The protocol's listener is the session's message handler part (its
-        // virtual functions are the handlers), its second argument the
-        // session's own socket address.
-        lobby::CLMMessageHandler* const handler = this;
-        connection = NewObject(c, kProtocolBytes, &Lobby_CLobbyProtocol_Construct, handler, &local, kProtocolArg);
-        if (connection == nullptr) {
-            ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
-        }
-        helperThread = NewObject(c, kHelperBytes, &LobbyClient_CHelperThread_Construct, connection, this, lock);
-        if (helperThread == nullptr) {
-            ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
-        }
-        helperThread->CMessagedThread::Start(framework::AppThread());
-    });
+    lock = new framework::CCriticalSection();
+    CheckMemory(lock, texts::kLpGuard, kGuardLine);
+    OpenSocket(this);
+    connection = new lobby_protocol::LobbyProtocol(this, &local, kProtocolArg);
+    CheckMemory(connection, texts::kLpProtocol, kProtocolLine);
+    helperThread = new lobby::CHelperThread(connection, this, lock);
+    CheckMemory(helperThread, texts::kLpHelperThread, kHelperLine);
+    helperThread->CMessagedThread::Start(framework::AppThread());
 }
 
 }  // namespace s3re::game

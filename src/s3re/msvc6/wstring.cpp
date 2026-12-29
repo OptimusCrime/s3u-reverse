@@ -441,42 +441,34 @@ WString* WString::CopyConstruct(const WString* x) {
     return this;
 }
 
+namespace {
+
+// *result = `left` + `right`.
+WString* Join(WString* result, const char16_t* left, std::uint32_t leftLength, const char16_t* right,
+              std::uint32_t rightLength) {
+    if (0xFFFFFFFFu - leftLength <= rightLength) {
+        GameXlen();
+    }
+    WString joined;
+    const std::uint32_t length = leftLength + rightLength;
+    if (joined.Grow(length, 1)) {
+        std::memcpy(joined.ptr, left, leftLength * sizeof(char16_t));
+        std::memcpy(joined.ptr + leftLength, right, rightLength * sizeof(char16_t));
+        joined.len = length;
+        joined.ptr[length] = 0;
+    }
+    *result = static_cast<WString&&>(joined);
+    return result;
+}
+
+}  // namespace
+
 S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
 
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
 WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
-    WString local{};
-    const auto textLength =
-        static_cast<std::uint32_t>(Crt_wcslen(text));
-    if (CallGrow(&local, textLength, 1)) {
-        game::UI_CopyWords_418fb0(local.ptr, text, textLength);
-        CallEos(&local, textLength);
-    }
-    const std::uint32_t n = right->len;  // (min(len, npos) with the literal -1)
-    if (0xFFFFFFFFu - local.len <= n) {
-        GameXlen();
-    }
-    if (n > 0) {
-        const std::uint32_t length = local.len + n;
-        if (CallGrow(&local, length, 0)) {
-            game::UI_CopyWords_418fb0(local.ptr + local.len, CStr(right), n);
-            local.len = length;
-            local.ptr[length] = 0;
-        }
-    }
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    result->AssignSubstr(&local, 0, 0xFFFFFFFFu);
-    if (local.ptr != nullptr) {
-        if (IsShared(local.ptr)) {
-            --RefCount(local.ptr);
-        } else {
-            GameOperatorDelete(BlockOf(local.ptr));
-        }
-    }
-    return result;
+    return Join(result, text, static_cast<std::uint32_t>(Crt_wcslen(text)), CStr(right), right->len);
 }
 
 S3RE_METHOD(0x00541410, WString::SubstrConstruct);
@@ -585,33 +577,7 @@ S3RE_FUNCTION(0x00534e50, WString_ConcatWcs);
 
 // Purpose: Standard wide string: string + text as a new string.
 WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t* text) {
-    WString local{};
-    local.AssignSubstr(left, 0, game::g_wstringNpos);
-    // The inlined append(text).
-    const std::uint32_t n = GameWcslen(text);
-    if (0xFFFFFFFFu - local.len <= n) {
-        GameXlen();
-    }
-    if (n > 0) {
-        const std::uint32_t length = local.len + n;
-        if (CallGrow(&local, length, 0)) {
-            CopyWords(local.ptr + local.len, text, n);
-            local.len = length;
-            local.ptr[length] = 0;
-        }
-    }
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    result->AssignSubstr(&local, 0, game::g_wstringNpos);
-    if (local.ptr != nullptr) {
-        if (IsShared(local.ptr)) {
-            --RefCount(local.ptr);
-        } else {
-            GameOperatorDelete(BlockOf(local.ptr));
-        }
-    }
-    return result;
+    return Join(result, CStr(left), left->len, text, GameWcslen(text));
 }
 
 S3RE_METHOD(0x00523a40, WString::AssignCopy);
@@ -686,34 +652,7 @@ S3RE_FUNCTION(0x00429600, WString_Concat);
 
 // Purpose: Standard wide string: string + string as a new string.
 WString* WString_Concat(WString* result, const WString* left, const WString* right) {
-    const auto copyWords = &game::UI_CopyWords_418fb0;  // UI_CopyWords
-    WString local{};
-    local.AssignSubstr(left, 0, game::g_wstringNpos);
-    // The inlined append(right): n = min(right.len, npos) with the literal -1.
-    const std::uint32_t n = right->len;
-    if (0xFFFFFFFFu - local.len <= n) {
-        GameXlen();
-    }
-    if (n > 0) {
-        const std::uint32_t length = local.len + n;
-        if (CallGrow(&local, length, 0)) {
-            copyWords(local.ptr + local.len, CStr(right), n);
-            local.len = length;
-            local.ptr[length] = 0;
-        }
-    }
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    result->AssignSubstr(&local, 0, game::g_wstringNpos);
-    if (local.ptr != nullptr) {
-        if (IsShared(local.ptr)) {
-            --RefCount(local.ptr);
-        } else {
-            GameOperatorDelete(BlockOf(local.ptr));
-        }
-    }
-    return result;
+    return Join(result, CStr(left), left->len, CStr(right), right->len);
 }
 
 }  // namespace s3re::msvc6

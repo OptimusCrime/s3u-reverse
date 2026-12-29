@@ -42,12 +42,6 @@ using msvc6::String;
 
 namespace {
 
-void MakeEmpty(String* s) {
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 // The inlined std::string::compare(const string&): <0, 0 or >0 as the
 // original computes it (the bytes compared unsigned, then the lengths).
 int CompareStrings(const String& mine, const String& theirs) {
@@ -65,35 +59,6 @@ int CompareStrings(const String& mine, const String& theirs) {
 
 }  // namespace
 
-S3RE_METHOD(0x005c46b0, framework::CLobbyServer::Construct);
-
-// Purpose: constructor of an empty lobby server record.
-void* framework::CLobbyServer::Construct() {
-    MakeEmpty(&name);
-    MakeEmpty(&address);
-    return this;
-}
-
-S3RE_METHOD(0x005c46e0, framework::CLobbyServer::ConstructFrom);
-
-// Purpose: constructor of a lobby server record from its two strings.
-framework::CLobbyServer* framework::CLobbyServer::ConstructFrom(const String* first,
-                                                        const String* second) {
-    CLobbyServer* const server = this;
-    MakeEmpty(&server->name);
-    server->name = *first;
-    MakeEmpty(&server->address);
-    server->address = *second;
-    return this;
-}
-
-S3RE_METHOD(0x005c4820, framework::CLobbyServer::GetSecond);
-
-// Purpose: the record's sort key (the string at +0x10).
-msvc6::String* framework::CLobbyServer::GetSecond() {
-    return &address;
-}
-
 S3RE_METHOD(0x005c4830, framework::CLobbyServer::Less);
 
 // Purpose: the order of the Watcom container of lobby servers: by the
@@ -101,33 +66,13 @@ S3RE_METHOD(0x005c4830, framework::CLobbyServer::Less);
 std::uint32_t framework::CLobbyServer::Less(const s3re::game::framework::CLobbyServer* other) {
     const CLobbyServer* const mine = this;
     const CLobbyServer* const theirs = other;
-    if (CompareStrings(mine->address, theirs->address) < 0) {
+    if (CompareStrings(mine->name, theirs->name) < 0) {
         return 1;
     }
-    if (CompareStrings(mine->address, theirs->address) != 0) {
+    if (CompareStrings(mine->name, theirs->name) != 0) {
         return 0;
     }
-    return CompareStrings(mine->name, theirs->name) < 0 ? 1 : 0;
-}
-
-namespace {
-
-// The inlined `erase(0, npos)` and `_Tidy(true)` of a member going away.
-void EraseAndFree(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-}  // namespace
-
-S3RE_METHOD(0x005c5a70, framework::CLobbyServer::Destroy);
-
-// Purpose: destructor of a lobby server record (GetLobbyServer's local, when
-// an exception unwinds it).
-void framework::CLobbyServer::Destroy() {
-    CLobbyServer* const server = this;
-    EraseAndFree(&server->address);
-    EraseAndFree(&server->name);
+    return CompareStrings(mine->address, theirs->address) < 0 ? 1 : 0;
 }
 
 }  // namespace s3re::game

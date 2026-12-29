@@ -1,143 +1,27 @@
-// LobbyClient::CLobbyClient::LogonToServer (0x005dd090; our name; Dirk\lobbyclient.cpp;
-// r20-part5): (const string& server, bool a, bool b) ret 0xc, called by the
-// lobby menu (0x43b732) with the name of the chosen lobby server; EAX is used.
-//
-// - Logon flags: 1 for a, 4 for b, 2 when the last Login's first argument
-//   (+0x7c) is 1.
-// - Unless a logon is already running (+0xb1): mark it (+0xb1 = 1), keep the
-//   server's name (+0xa0, assign(server, 0, npos)), empty the address list
-//   (+0x40, bare_resize(0) 0x5deca0, length 0), and for every lobby server
-//   i of the list at +0x24 (0x20-byte CLobbyServer records; length re-read)
-//   whose name (GetSecond 0x5c4820, after the index check 0x5e00e0) has the
-//   same text as `server` (the inlined compare: same length, same bytes):
-//   the record again (the inlined non-const operator[]: an index out of
-//   range calls the vector's error hooks (NoOp 0x59f200) and clamps, or on
-//   an empty vector resizes it (0x5e1460 (1)) and default-constructs the
-//   element through vtable slot 1; unreachable here, kept as the original),
-//   a local Lobby::CSocketAddress from its address text (ReturnThis
-//   0x5b6c20, CSocketAddress_fromText 0x5eca70), appended to the address
-//   list (InsertAt 0x5def20 (length, &local)), and the local's host string
-//   erased and freed inline.
-// - CLobbySession::Logon (0x5c5c10) on the session (+4) with (&addresses,
-//   +0x80, +0x90, flags, +0x6c); result 0: logged in (+0xb0 = 1) and the
-//   logon mark cleared; 3: the mark stays; else cleared. EAX: the result.
-//
-// Unwinding (EH map 0x6872e0): the local by ~CSocketAddress (0x411980)
-// while it is appended, its host string by _Tidy(true) while erased.
+// CLobbyClient::LogonToServer (0x005dd090, Dirk\lobbyclient.cpp).
 
-#include "common/word_size.h"
-#include "game/call.h"
-#include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
-#include "game/tables.h"
-#include "registration.h"
+#include "game/net/socket_address.h"
 #include "msvc6/string.h"
-#include "watcom/error_hook.h"
-#include "watcom/vector_base.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-// The functions called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
-}  // namespace s3re::game
-namespace s3re::game::lobby {
-struct SocketAddress;
-}  // namespace s3re::game::lobby
-
-namespace s3re::game {
-void NoOp();  // 0x59f200
-}  // namespace s3re::game
-
-namespace s3re::watcom {
-std::uint32_t LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self,
-                                         std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
-                                           const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
-std::uint32_t SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self,
-                                             std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t index);  // watcom/lobby_vector_members.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using namespace lobby_frames;
-using lobby::LobbyClient;
-using lobby::SocketAddress;
-using watcom::VectorBase;
-
+// CLobbySession::Logon's flags: LogonToServer's two arguments, and whether
+// the client's loginArg is 1.
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
 constexpr std::uint32_t kFlagB = 4;
 constexpr std::uint32_t kLoginArgFlagged = 1;
 
+// Logon's results.
 constexpr std::uint32_t kLogonDone = 0;
 constexpr std::uint32_t kLogonPending = 3;
-
-// The locals.
-struct LogonToServerLocals {
-    SocketAddress local;
-};
-
-bool SameText(const String& a, const String& b) {
-    const char* const bText = b.ptr != nullptr ? b.ptr : g_stringNullBuffer.get();
-    return a.len == b.len && (a.len == 0 || std::memcmp(a.ptr, bText, a.len) == 0);
-}
-
-// The inlined non-const operator[] (see above).
-framework::CLobbyServer* ServerAt(lobby::LobbyServerVector* servers, std::uint32_t i) {
-    const auto index = static_cast<std::int32_t>(i);
-    const auto length = static_cast<std::int32_t>(servers->length);
-    std::uint32_t at = i;
-    if (index < 0 || index > length - 1) {
-        if (length == 0) {
-            watcom::ErrorHook(servers);
-            watcom::ErrorHook(servers);
-            if (servers->capacity == 0) {
-                if (watcom::LobbyPairVector_BareResize(servers->Plain(), 1) == 0) {
-                    return servers->Elements();
-                }
-                if (servers->length > 1) {
-                    servers->length = 1;
-                }
-            }
-            servers->InitUpTo(0);
-            servers->length = 1;
-            at = 0;
-        } else {
-            at = index < 0 ? 0 : static_cast<std::uint32_t>(length - 1);
-            watcom::ErrorHook(servers);
-        }
-    }
-    return &(*servers)[at];
-}
-
-void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServer* server, SocketAddress* local) {
-    Cleanups c;
-    Guarded(c, [&] {
-        lobby::SocketAddress* const made = ::new (local) lobby::SocketAddress(static_cast<const s3re::msvc6::String*>(ReturnThis(server)));
-        c.Push(&DestroyStringMember14_411980, local);
-        watcom::SocketAddressVector_InsertAt(addresses->Plain(),
-                                             addresses->length, made);
-        c.Pop();
-        c.Push(&msvc6::String::TidyFree, &local->host);
-        local->host.Erase(0, Npos());
-        c.Pop();
-        local->host.Tidy(1);
-    });
-}
 
 }  // namespace
 
@@ -145,45 +29,26 @@ S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
-// session log on to them.
-std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
-                                                std::uint32_t a, std::uint32_t b) {
-    msvc6::ObjectBytes<LogonToServerLocals> storage{};
-    LogonToServerLocals* const locals = storage.get();
-    LobbyClient* const client = this;
-    std::uint32_t flags = 0;
-    if (static_cast<std::uint8_t>(a) != 0) {
-        flags = kFlagA;
-    }
-    if (static_cast<std::uint8_t>(b) != 0) {
-        flags |= kFlagB;
-    }
-    if (client->loginArg == kLoginArgFlagged) {
-        flags |= kFlagLoginArg;
-    }
-    lobby::SocketAddressVector* const addresses = &client->addresses;
-    if (client->unkB1 == 0) {
-        client->unkB1 = 1;
-        client->serverName = *server;
-        watcom::SocketAddressVector_BareResize(addresses->Plain(), 0);
-        addresses->length = 0;
-        lobby::LobbyServerVector* const servers = &client->servers;
-        for (std::uint32_t i = 0; i < servers->length; ++i) {
-            const std::uint32_t at =
-                watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), i);
-            const String* const name = (*servers)[at].GetSecond();
-            if (SameText(*name, *server)) {
-                AppendAddress(addresses, ServerAt(servers, i), &locals->local);
+// session log on to them. Called again until the logon isn't pending any more.
+std::uint32_t lobby::LobbyClient::LogonToServer(const msvc6::String* server, bool a, bool b) {
+    const std::uint32_t flags =
+        (a ? kFlagA : 0) | (b ? kFlagB : 0) | (loginArg == kLoginArgFlagged ? kFlagLoginArg : 0);
+    if (unkB1 == 0) {
+        unkB1 = 1;
+        serverName = *server;
+        addresses.Clear();
+        for (const framework::CLobbyServer& known : servers) {
+            if (known.name == *server) {
+                addresses.Append(lobby::SocketAddress(&known.address));
             }
         }
     }
-    const std::uint32_t result =
-        client->session->Logon(addresses->Plain(), &client->logon80, &client->logon90, flags, &client->logon6c);
+    const std::uint32_t result = session->Logon(addresses.Plain(), &logon80, &logon90, flags, &logon6c);
     if (result == kLogonDone) {
-        client->loggedIn = 1;
+        loggedIn = 1;
     }
     if (result != kLogonPending) {
-        client->unkB1 = 0;
+        unkB1 = 0;
     }
     return result;
 }

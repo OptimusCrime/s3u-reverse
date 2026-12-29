@@ -98,7 +98,7 @@ framework::CThread::~CThread() noexcept(false) {
 }
 
 // Purpose: Frees a Windows critical section.
-void framework::CCriticalSection::Destroy() {
+framework::CCriticalSection::~CCriticalSection() {
     DropLock(this);
 }
 
@@ -107,13 +107,10 @@ framework::CGameThread::~CGameThread() noexcept(false) {
         DebugLog(texts::kGameThreadCoInitOpen);
     }
     delete event;
-    if (section != nullptr) {
-        section->Destroy();
-        msvc6::GameOperatorDelete(section);
-    }
+    delete section;
 }
 
 S3RE_METHOD(0x0060beb0, framework::CWin32Handle::Destroy);
-S3RE_METHOD(0x0060d660, framework::CCriticalSection::Destroy);
+S3RE_METHOD(0x0060d660, framework::CCriticalSection::~CCriticalSection);
 
 }  // namespace s3re::game

@@ -1,198 +1,99 @@
-// CLobbySession::OnResult (0x005cd820, was vf30_sub48; Dirk\lobbyclient.cpp;
-// r21-part3): (sender, message) ret 8 on the CLMMessageHandler base
-// (+0x48), the handler of Lobby::CLMResult (the result codes of logon,
-// logoff and private chat requests). Session fields (offsets from the
-// session): +0x54 the protocol, +0x58 the server, +0x7e
-// bProtocolAnswerReceived, +0x80 the last result, +0x114 bIndexServer,
-// +0x115 bLobbyServer, +0x118 LogonRetval (3: LogonPending), +0x138 the
-// private chats, +0x18c the status list.
-//
-// - found: whether a private chat's address (CPrivateChat::GetAddress
-//   0x5dc770, on the element at base_index_check 0x44db00 (i)) is the
-//   sender (the count re-read; stops at the first). ASSERT(found ||
-//   (lpServer == NULL) || (lpServer == lpFrom)) (line 1540; both strings
-//   by _Tidy(false); ThrowDataError).
-// - result = CLMResult::GetDword4 (0x5e1e30); +0x80 = result;
-//   DebugLog("LOB: Result %i", result); then by result:
-//   - the logon answers 1, 2, 3, 5, 6, 7, 103, 104, 105, 109, 102:
-//     ASSERT(bLobbyServer) and ASSERT(LogonRetval == LogonPending) (for 102
-//     in the other order), LogonRetval = 1, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-//     0 (the lines and string recipes in kLogonResults), then the tail;
-//   - 8 and 9: ASSERT(bIndexServer) (lines 1616 / 1621), +0x7e = 1, the tail;
-//   - 100 (a private chat accepted): DebugLog("LOB: Accept private chat
-//     %i", GetDword8 0x5e2080); index = the private chats' index
-//     (0x5dfca0) of a temporary CPrivateChat (GetDword8) (0x5dc5f0,
-//     destroyed by 0x5dc6f0); ASSERT(index != -1) (1629, ThrowSyncError);
-//     ASSERT(vPrivateChats [index].GetAddress () == lpFrom) (1630);
-//     ASSERT(! vPrivateChats [index].Accepted ()) (+0x174; 1631); the chat
-//     accepted (SetFlag174 0x5dc800); a status message (4, 0, the
-//     partner's id (GetPartner 0x5dc760, LobbyIdObject::GetId 0x618250));
-//   - 101 (a private chat refused): the same without DebugLog and accepting
-//     (lines 1637..1639); status messages (4, 3, the partner's id) and (1,
-//     4, GetDword8);
-//   - 10, 12, 98, 11, 106, 108: a status message (1, 4), (1, 0), (2, 6), (2,
-//     5), (7, 3), (7, 0) with GetDword8;
-//   - else DebugLog("Unknown result %i", result).
-//   The status messages: CStatusMessage (0x5dc820) appended to +0x18c
-//   (0x5dfef0).
-// - The tail: +0x58 = the sender; with bLobbyServer, for each player of the
-//   protocol (GetPlayerCount 0x608f70, re-read; signed) unless LogonRetval
-//   is 0 and the player's key (GetPlayerKeyAt 0x608f80) is the sender:
-//   Update_608ea0 (key); with bIndexServer the same, the sender skipped
-//   unless the result is 8.
-// EAX: the last status append's, else in the paths through the tail the
-// last GetPlayerCount, or result - 1 with its low byte the last flag byte
-// read (bIndexServer, 0 there); the unknown result: result - 1.
-// Unwinding (EH handler 0x6494aa): the temporary CPrivateChat, the assertion
-// strings by stage.
-//
-// Known difference (uninitialized stack data): the assertion strings' and
-// the temporaries' allocator bytes are uninitialized frame bytes in the
-// original, 0 in ours; the status messages are built in reused frame slots
-// in the original (only their addresses reach the callees).
+// CLobbySession::OnResult (0x005cd820, Dirk\lobbyclient.cpp): a result code
+// from the lobby or index server or from a chat partner.
 
-#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-// The functions called here.
-namespace s3re::game {
-std::uint32_t Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self);  // 0x5e1e30
-std::uint32_t Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self);  // 0x5e2080
-}  // namespace s3re::game
 
 namespace s3re::game {
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self,
-                                        const void* value);  // watcom/lobby_containers.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::game {
+std::uint32_t Lobby_CLMResult_GetDword4(framework::CLMGeneric* self);  // the result
+std::uint32_t Lobby_CLMResult_GetDword8(framework::CLMGeneric* self);  // its value (a player, for a private chat)
 
 namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kLogonPending = 3;    // LogonRetval while the logon runs
+constexpr std::uint32_t kLogonPending = 3;      // LogonRetval while the logon runs
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated
+
 constexpr std::int32_t kFoundLine = 1540;
 
-// The logon answers: two ASSERTs, then the new LogonRetval.
+// The lobby server's answers to a logon.
 struct LogonResult {
     std::uint32_t result;
-    bool retvalFirst;  // ASSERT(LogonRetval == LogonPending) before ASSERT(bLobbyServer)
-    StringRecipe lobbyFile, lobbyCondition;
-    std::int32_t lobbyLine;
-    StringRecipe retvalFile, retvalCondition;
-    std::int32_t retvalLine;
+    std::int32_t lobbyLine;   // ASSERT(bLobbyServer)
+    std::int32_t retvalLine;  // ASSERT(LogonRetval == LogonPending); the lower line comes first
     std::uint32_t newRetval;
 };
-
 constexpr LogonResult kLogonResults[] = {
-    {1, false, kTidyTemps, kTidyTemps, 1556, kTidyTemps, kDefaultTemps, 1557, 1},
-    {2, false, kDefaultTemps, kDefaultTemps, 1562, kDefaultTemps, kDefaultTemps, 1563, 4},
-    {3, false, kDefaultTemps, kDefaultTemps, 1568, kDefaultTemps, kDefaultTemps, 1569, 5},
-    {5, false, kDefaultTemps, kDefaultTemps, 1574, kDefaultTemps, kDefaultTemps, 1575, 6},
-    {6, false, kDefaultTemps, kDefaultTemps, 1580, kDefaultTemps, kDefaultTemps, 1581, 7},
-    {7, false, kDefaultTemps, kDefaultTemps, 1586, kDefaultTemps, kDefaultTemps, 1587, 8},
-    {103, false, kDefaultTemps, kDefaultTemps, 1592, kDefaultTemps, kDefaultTemps, 1593, 9},
-    {104, false, kDefaultTemps, kDefaultTemps, 1598, kDefaultTemps, kDefaultTemps, 1599, 10},
-    {105, false, kDefaultTemps, kDefaultTemps, 1604, kFromChars, kFromChars, 1605, 11},
-    {109, false, kFromChars, kFromChars, 1610, kFromChars, kFromChars, 1611, 12},
-    {102, true, kTidyTemps, kTidyTemps, 1551, kTidyTemps, kTidyTemps, 1550, 0},
+    {1, 1556, 1557, 1},    {2, 1562, 1563, 4},     {3, 1568, 1569, 5},     {5, 1574, 1575, 6},
+    {6, 1580, 1581, 7},    {7, 1586, 1587, 8},     {103, 1592, 1593, 9},   {104, 1598, 1599, 10},
+    {105, 1604, 1605, 11}, {109, 1610, 1611, 12},  {102, 1551, 1550, 0},
 };
 
-// The results that only append a status message (category, code, GetDword8).
+// The index server's answers.
+struct IndexServerResult {
+    std::uint32_t result;
+    std::int32_t line;  // ASSERT(bIndexServer)
+};
+constexpr IndexServerResult kIndexServerResults[] = {{8, 1616}, {9, 1621}};
+
+// A chat partner's answers.
+constexpr std::uint32_t kAcceptPrivateChat = 100;
+constexpr std::uint32_t kRefusePrivateChat = 101;
+constexpr std::int32_t kAcceptLine = 1629;
+constexpr std::int32_t kRefuseLine = 1637;
+constexpr std::uint32_t kStatusPrivateChat = 4;
+constexpr std::uint32_t kStatusChatAccepted = 0;
+constexpr std::uint32_t kStatusChatRefused = 3;
+
+// The results that only become a status message.
 struct StatusResult {
     std::uint32_t result;
     std::uint32_t category;
     std::uint32_t code;
 };
-
 constexpr StatusResult kStatusResults[] = {
-    {10, 1, 4}, {12, 1, 0}, {98, 2, 6}, {11, 2, 5}, {106, 7, 3}, {108, 7, 0},
+    {10, 1, 4}, {12, 1, 0}, {98, 2, 6}, {11, 2, 5}, {106, 7, 3}, {108, 7, 0}, {kRefusePrivateChat, 1, 4},
 };
 
-constexpr std::uint32_t kAcceptPrivateChat = 100;
-constexpr std::uint32_t kRefusePrivateChat = 101;
-constexpr std::uint32_t kIndexServerResults[] = {8, 9};
-constexpr std::int32_t kIndexServerLines[] = {1616, 1621};
-constexpr std::uint32_t kStatusPrivateChat = 4;
-constexpr std::uint32_t kStatusChatAccepted = 0;
-constexpr std::uint32_t kStatusChatRefused = 3;
-constexpr StatusResult kRefuseFollowUp = {kRefusePrivateChat, 1, 4};
-
-struct Options {
-    bool wrongRetval = false;  // the wrong implementation of the tests
-};
-
-void Assert(const StringRecipe& fileRecipe, const GameText& condition, const StringRecipe& conditionRecipe,
-            ThrowFn thrower, std::int32_t line) {
-    AssertFailed({texts::kLobbyClientSourceFile.c_str(), fileRecipe, condition.c_str(), conditionRecipe, thrower,
-                  line});
-}
-
-std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t code, std::uint32_t value) {
-    lobby::StatusMessage status{};
-    lobby::StatusMessage* const made =
-        LobbyClient_CStatusMessage_Construct(&status, category, code, value);
-    return watcom::StatusList_Append(&session->statusList, made);
-}
-
-lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &lobby::ListOf(session->privateChats); }
-
-lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
-    lobby::PrivateChatVector* const chats = ChatsOf(session);
-    const std::uint32_t at =
-        watcom::LobbyPrivateChatVector_FixIndex(chats, index);
-    return &(*chats)[at];
-}
-
-lobby::SocketAddress* ChatAddress(LobbySession* session, std::uint32_t index) {
-    return *ChatAt(session, index)->GetAddress();
-}
-
-// Whether the sender is one of our private chat partners.
-bool FromChatPartner(LobbySession* session, s3re::game::lobby::SocketAddress* sender) {
-    bool found = false;
-    for (std::uint32_t i = 0; i < ChatsOf(session)->length && !found; ++i) {
-        if (ChatAddress(session, i) == sender) {
-            found = true;
+template <class Entry, std::size_t n>
+const Entry* EntryOf(const Entry (&table)[n], std::uint32_t result) {
+    for (const Entry& entry : table) {
+        if (entry.result == result) {
+            return &entry;
         }
     }
-    return found;
+    return nullptr;
 }
 
-// The protocol's players updated (all but the sender when `keepSender`).
-void UpdatePlayers(LobbySession* session, s3re::game::lobby::SocketAddress* sender, bool keepSender) {
+bool FromChatPartner(const LobbySession* session, const lobby::SocketAddress* sender) {
+    for (const lobby::PrivateChat& chat : session->privateChats) {
+        if (chat.address == sender) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void UpdatePlayers(LobbySession* session, const lobby::SocketAddress* sender, bool keepSender) {
     auto* const protocol = session->connection;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(protocol->GetPlayerCount()); ++i) {
-        if (!keepSender || protocol->GetPlayerKeyAt(i) != sender) {
-            protocol->Update_608ea0(protocol->GetPlayerKeyAt(i));
+    for (std::uint32_t i = 0; i < protocol->GetPlayerCount(); ++i) {
+        lobby::SocketAddress* const key = protocol->GetPlayerKeyAt(i);
+        if (!keepSender || key != sender) {
+            protocol->Update_608ea0(key);
         }
     }
 }
 
-// After a logon or index server answer: the sender is the server now.
-void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender) {
+// The sender is our server from now on.
+void TakeServer(LobbySession* session, lobby::SocketAddress* sender) {
     session->server = sender;
     if (session->lobbyServer != 0) {
         UpdatePlayers(session, sender, session->logonRetval == 0);
@@ -202,116 +103,86 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
     }
 }
 
-// Results 100 and 101: the private chat of GetDword8's player, checked;
-// returns its partner's id.
-std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
-                           std::int32_t firstLine, bool accept) {
-    lobby::PrivateChat key(Lobby_CLMResult_GetDword8(message));
-    c.Push(&lobby::PrivateChat::Destroy, &key);
-    const std::uint32_t index =
-        watcom::SortedVector_Index_5dfca0(ChatsOf(session), &key);
-    c.Pop();
-    if (index == kNotFound) {
-        Assert(kFromChars, texts::kIndexFound, kFromChars, &Lobby_ThrowSyncError, firstLine);
+void OnLogonResult(LobbySession* session, lobby::SocketAddress* sender, const LogonResult& r) {
+    const auto checkRetval = [&] {
+        if (session->logonRetval != kLogonPending) {
+            FailWithDataError(texts::kLogonRetvalPending, r.retvalLine);
+        }
+    };
+    if (r.retvalLine < r.lobbyLine) {
+        checkRetval();
     }
-    if (ChatAddress(session, index) != sender) {
-        Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, &Lobby_ThrowDataError, firstLine + 1);
+    if (session->lobbyServer == 0) {
+        FailWithDataError(texts::kLobbyServer, r.lobbyLine);
     }
-    if ((ChatAt(session, index)->IsFlag174() & 0xff) != 0) {
-        Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, &Lobby_ThrowDataError, firstLine + 2);
-    }
-    if (accept) {
-        ChatAt(session, index)->SetFlag174();
-    }
-    return ChatAt(session, index)->GetPartner()->GetId();
+    checkRetval();
+    session->logonRetval = r.newRetval;
+    TakeServer(session, sender);
 }
 
-void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
-                  const Options& options) {
-    if (!FromChatPartner(session, sender) && session->server != 0 && session->server != sender) {
-        Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, &Lobby_ThrowDataError, kFoundLine);
+// The private chat a partner answered.
+lobby::PrivateChat* AnsweredChat(LobbySession* session, const lobby::SocketAddress* sender, std::uint32_t partner,
+                                 std::int32_t firstLine) {
+    lobby::PrivateChat* const chat = FindPrivateChat(session, partner);
+    if (chat == nullptr) {
+        FailWithSyncError(texts::kIndexFound, firstLine);
     }
-    const std::uint32_t result = Lobby_CLMResult_GetDword4(message);
-    session->answerCode = result;
-    DebugLog(texts::kLogResult, result);
-
-    for (const LogonResult& r : kLogonResults) {
-        if (r.result != result) {
-            continue;
-        }
-        auto checkLobby = [&] {
-            if (session->lobbyServer == 0) {
-                Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, &Lobby_ThrowDataError, r.lobbyLine);
-            }
-        };
-        auto checkRetval = [&] {
-            if (session->logonRetval != kLogonPending) {
-                Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, &Lobby_ThrowDataError, r.retvalLine);
-            }
-        };
-        if (r.retvalFirst) {
-            checkRetval();
-            checkLobby();
-        } else {
-            checkLobby();
-            checkRetval();
-        }
-        session->logonRetval = r.newRetval + (options.wrongRetval && r.result == 2 ? 1 : 0);
-        TakeServer(session, sender);
-        return;
+    if (chat->address != sender) {
+        FailWithDataError(texts::kChatIndexAddressIsSender, firstLine + 1);
     }
-    for (int k = 0; k < 2; ++k) {
-        if (kIndexServerResults[k] == result) {
-            if (session->indexServer == 0) {
-                Assert(kFromChars, texts::kIndexServer, kFromChars, &Lobby_ThrowDataError, kIndexServerLines[k]);
-            }
-            session->answerReceived = 1;
-            TakeServer(session, sender);
-            return;
-        }
+    if (chat->flag174 != 0) {
+        FailWithDataError(texts::kChatIndexNotAccepted, firstLine + 2);
     }
-    if (result == kAcceptPrivateChat) {
-        DebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message));
-        const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
-        AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
-        return;
-    }
-    if (result == kRefusePrivateChat) {
-        const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1637, false);
-        AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
-        AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
-                            Lobby_CLMResult_GetDword8(message));
-        return;
-    }
-    for (const StatusResult& r : kStatusResults) {
-        if (r.result == result) {
-            AppendStatus(session, r.category, r.code, Lobby_CLMResult_GetDword8(message));
-            return;
-        }
-    }
-    DebugLog(texts::kLogUnknownResult, result);
-}
-
-void Handle(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
-    LobbySession* const session = self->Session();
-    Cleanups c;
-    Guarded(c, [&] { HandleResult(c, session, sender, message, options); });
+    return chat;
 }
 
 }  // namespace
-
-void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
-                                                            s3re::game::framework::CLMGeneric* message);
-
-S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
 
 // Purpose: a result code from the lobby or index server or from a chat
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender,
-                                                            s3re::game::framework::CLMGeneric* message) {
-    Handle(self, sender, message, Options{});
+void LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
+                                        framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(self);
+    if (!FromChatPartner(session, sender) && session->server != nullptr && session->server != sender) {
+        FailWithDataError(texts::kFoundOrNoServerOrServer, kFoundLine);
+    }
+    const std::uint32_t result = Lobby_CLMResult_GetDword4(message);
+    session->answerCode = result;
+    DebugLog(texts::kLogResult, result);
+
+    if (const LogonResult* const logon = EntryOf(kLogonResults, result); logon != nullptr) {
+        OnLogonResult(session, sender, *logon);
+        return;
+    }
+    if (const IndexServerResult* const answer = EntryOf(kIndexServerResults, result); answer != nullptr) {
+        if (session->indexServer == 0) {
+            FailWithDataError(texts::kIndexServer, answer->line);
+        }
+        session->answerReceived = 1;
+        TakeServer(session, sender);
+        return;
+    }
+    if (result == kAcceptPrivateChat) {
+        const std::uint32_t partner = Lobby_CLMResult_GetDword8(message);
+        DebugLog(texts::kLogAcceptPrivateChat, partner);
+        AnsweredChat(session, sender, partner, kAcceptLine)->flag174 = 1;
+        AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
+        return;
+    }
+    if (result == kRefusePrivateChat) {
+        const std::uint32_t partner = Lobby_CLMResult_GetDword8(message);
+        AnsweredChat(session, sender, partner, kRefuseLine);
+        AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
+    }
+    if (const StatusResult* const status = EntryOf(kStatusResults, result); status != nullptr) {
+        AppendStatus(session, status->category, status->code, Lobby_CLMResult_GetDword8(message));
+        return;
+    }
+    DebugLog(texts::kLogUnknownResult, result);
 }
+
+S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
 
 }  // namespace s3re::game

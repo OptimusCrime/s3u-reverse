@@ -135,20 +135,6 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     lock.Unlock();
 }
 
-S3RE_METHOD(0x005db790, lobby::Group::InsertVector9c);
-
-// Purpose: inserts a value into the group's sorted vector at +0x9c at its
-// place (probably the group's member list).
-std::uint32_t lobby::Group::InsertVector9c(lobby::Player* value) {
-    watcom::VectorBase* const vector = players.Plain();
-    std::int32_t index = 0;
-    if (players.length != 0) {
-        vector->Find(value, kFindInsertPoint, &index);
-    }
-    return watcom::LobbyPlayerVector_InsertAt(
-        vector, static_cast<std::uint32_t>(index), value);
-}
-
 S3RE_METHOD(0x005dc460, lobby::ChatMessage::Equal);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and

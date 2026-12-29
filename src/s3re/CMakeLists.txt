@@ -780,9 +780,7 @@ set(S3RE_SOURCES
     game/net/net_thread_execute_to.cpp
     game/net/net_thread_ping.cpp
     game/net/net_thread_request.cpp
-    game/net/lobby_text_reply.cpp
-    game/net/lobby_message18_lists.cpp
-    game/net/lobby_get_servers.cpp
+    game/net/lobby_server_messages.cpp
     game/net/lobby_group_players.cpp
     game/net/lobby_remove_player.cpp
     game/net/lobby_chat_received.cpp
@@ -886,7 +884,6 @@ set(S3RE_SOURCES
     game/framework/win32_app_constructors.cpp
     game/framework/console_command_line.cpp
     game/framework/win32_cdaudio_init.cpp
-    game/net/lobby_read_text_list.cpp
     game/net/lobby_read_dword_list.cpp
     game/net/protocol_block_messages.cpp
     game/net/protocol_send_message.cpp
@@ -895,12 +892,9 @@ set(S3RE_SOURCES
     game/net/protocol_receive.cpp
     game/net/lobby_udp_receive.cpp
     game/net/protocol_player_index_copy.cpp
-    game/net/lobby_session_set_fields.cpp
-    game/net/lobby_hide_group.cpp
     game/net/protocol_take_in_sequence.cpp
     game/net/lobby_user_description_data.cpp
     game/net/protocol_lobby_tick.cpp
-    game/net/lobby_read_id_list.cpp
     game/net/lobby_invalid_message.cpp
     game/net/lobby_server_names.cpp
     game/net/lobby_chat_partner.cpp

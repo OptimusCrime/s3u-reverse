@@ -75,7 +75,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
+#include "game/net/message_bytes.h"
 #include "game/net/lobby_group_access.h"
 #include "game/net/lobby_message_fields.h"
 #include "game/tables.h"
@@ -144,7 +144,7 @@ std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, st
 
 String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
-    const char* chars = lobby_frames::MessageText(self, offset);
+    const char* chars = MessageAs<char>(FieldAt(self, offset));
     String text;
     if (chars != nullptr) {
         text = chars;
@@ -579,27 +579,5 @@ S3RE_FUNCTION(0x005e7530, Lobby_CLMMessage38_GetCount);
 S3RE_FUNCTION(0x005e7900, Lobby_CLMMessage38_GetCount2);
 S3RE_FUNCTION(0x005eac10, Lobby_CLMUpdateGroup_GetCount);
 S3RE_FUNCTION(0x005eb9c0, Lobby_CLMMessage33_GetCount);
-
-// ---------------------------------------------------------------------------
-// CLMMessage35::GetTexts
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
-
-}  // namespace
-
-s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, s3re::watcom::StringVector* result);
-
-S3RE_FUNCTION(0x005e2cf0, Lobby_CLMMessage35_GetTexts);
-
-// Purpose: Reads the list of texts of a lobby message (id 35; the texts
-// after its first dword), probably a list of names.
-s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, s3re::watcom::StringVector* result) {
-    std::int32_t cursor = kTextsCursor;
-    self->ReadTextList(result, &cursor);
-    return result;
-}
 
 }  // namespace s3re::game

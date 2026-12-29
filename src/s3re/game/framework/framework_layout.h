@@ -676,8 +676,8 @@ namespace s3re::game::lobby {
 // vectors' code is byte-identical, so our shared code uses this struct for
 // both.
 struct ServerData {
-    msvc6::String name;     // +0x00 (probably the server's name)
-    msvc6::String address;  // +0x10 (probably its address)
+    msvc6::String address;  // +0x00 "host:port" (LogonToServer connects to it)
+    msvc6::String name;     // +0x10 the name the player chooses it by
 };
 static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
 
@@ -687,15 +687,9 @@ namespace s3re::game::framework {
 
 // LobbyClient::priv::CLobbyServer (0x20 bytes, no vtable; RTTI name from
 // the Watcom container it sits in): two strings, ordered by +0x10 first
-// (operator< 0x5c4830). What they hold is not known yet.
-// (A CServerData sorted by its address: GetSecond 0x5c4820.)
+// (operator< 0x5c4830).
 struct CLobbyServer : lobby::ServerData {
-    void* Construct();
-    CLobbyServer* ConstructFrom(const msvc6::String* first, const msvc6::String* second);
-    msvc6::String* GetSecond();
     std::uint32_t Less(const CLobbyServer* other);
-
-    void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -757,7 +751,7 @@ struct CLMGeneric {
     std::uint32_t ReadDword(std::int32_t* offset);
     watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
     msvc6::String* ReadString(msvc6::String* result, std::int32_t* offset);
-    watcom::VectorBase* ReadTextList(watcom::VectorBase* result, std::int32_t* cursor);
+    watcom::WCValOrderedVector<msvc6::String> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const msvc6::String* s);
@@ -786,7 +780,7 @@ struct CLMMessageBlock {
     CLMMessageBlock(lobby::SocketAddress* key, std::uint32_t messageId);               // 0x601370
     CLMMessageBlock(lobby::SocketAddress* key, const void* data, std::uint32_t size);  // 0x601400
     CLMMessageBlock(const CLMMessageBlock& other);     // 0x601470
-    CLMMessageBlock& operator=(const CLMMessageBlock&) = delete;  // Assign 0x601510
+    CLMMessageBlock& operator=(const CLMMessageBlock& other) { return *Assign(&other); }
     virtual ~CLMMessageBlock() noexcept(false);        // slot 0 (0x6013e0); 0x6014b0
     S3RE_GAME_HEAP_OPERATORS
     // (the vptr)              // +0x00

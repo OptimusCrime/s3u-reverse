@@ -1,132 +1,60 @@
-// The user description data getters of two lobby messages (Dirk\Lobby.cpp;
-// r18-part7; our names): () ret 0, EAX = a pointer into the message's data
-// or null.
-//   0x005eae00 CLMUpdateGroup::GetUserDescriptionData (was Lobby_sub_5eae00;
-//     texts 0x5ea450 / 0x5ea580 / 0x5ea720, the size GetCount 0x5eac10,
-//     fixed bytes 0x47, line 1603);
-//   0x005ebbb0 CLMMessage33::GetUserDescriptionData (was Lobby_sub_5ebbb0;
-//     0x5eb1c0 / 0x5eb2f0 / 0x5eb490, 0x5eb9c0, 0x4f, line 1709).
-// pos = fixed + the lengths of the three texts (each read into a temporary:
-// the first two destroyed with erase(0, npos) 0x407b10 and _Tidy(true)
-// (third, then second), the first with erase and the inlined release). The
-// check "GetSize () >= pos + GetUserDescriptionDatasize ()" (signed;
-// GetSize 0x6021b0): its two strings are built through temporaries (the
-// file "E:\Siedler3\Dirk\Lobby.cpp", then the expression; _Tidy, assign
-// 0x4021c0, a substring copy 0x4078a0, assign 0x401d60, both temporaries
-// _Tidy(true)) and Lobby::ThrowDataError 0x5ffcc0 throws; the original's
-// unwinding destroys them (~string 0x401b60, the expression first). Then:
-// with a non-zero size, CheckedAt(GetData(), pos) (0x602580, 0x600f10),
-// else null.
+// The "user description" data behind an "update group" message's texts and
+// group record: CLMUpdateGroup's (0x005eae00) and message 33's (0x005ebbb0)
+// (Dirk\lobby.cpp).
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_message_fields.h"
+#include "game/net/lobby_message_reader.h"
 #include "game/texts.h"
-#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::game {
-void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                          std::int32_t line);               // game/framework/win32_exceptions.cpp
-// game/net/lobby_message_fields.cpp
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, ::s3re::msvc6::String* result);
-std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self);
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
-using TextFn = decltype(&Lobby_CLMUpdateGroup_GetText1);
-using CountFn = decltype(&Lobby_CLMUpdateGroup_GetCount);
-
-// The message's own getters (the original calls them out of line).
 struct Layout {
-    TextFn text1;
-    TextFn text2;
-    TextFn text3;
-    CountFn size;
-    std::uint32_t fixedBytes;
+    ReadMessageTextFn texts[3];
+    ReadMessageDwordFn size;
+    std::uint32_t fixedBytes;  // everything before the data but the texts
     std::int32_t line;
 };
+constexpr Layout kUpdateGroup{
+    {&Lobby_CLMUpdateGroup_GetText1, &Lobby_CLMUpdateGroup_GetText2, &Lobby_CLMUpdateGroup_GetText3},
+    &Lobby_CLMUpdateGroup_GetCount,
+    71,
+    1603};
+constexpr Layout kMessage33{
+    {&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3},
+    &Lobby_CLMMessage33_GetCount,
+    79,
+    1709};
 
-Layout UpdateGroupLayout() {
-    return {&Lobby_CLMUpdateGroup_GetText1, &Lobby_CLMUpdateGroup_GetText2, &Lobby_CLMUpdateGroup_GetText3, &Lobby_CLMUpdateGroup_GetCount, 0x47, 1603};
-}
-Layout Message33Layout() {
-    return {&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3, &Lobby_CLMMessage33_GetCount, 0x4f, 1709};
-}
-
-std::uint32_t TextLength(framework::CLMGeneric* self, TextFn getter, String* temp) {
-    return getter(self, temp)->len;
-}
-
-// One string of the failed check: target = string(string(text)).
-void BuildCheckString(String* target, const char* text) {
-    target->Tidy(0);
-    String fromText = text;
-    String copy;
-    const String* made = copy.FromSubstr(&fromText, 0,
-                                                                          0xFFFFFFFFu);
-    *target = *made;
-}
-
-void FailCheck(std::int32_t line) {
-    String file;
-    String expression;
-    BuildCheckString(&file, texts::kLobbyFile.c_str());
-    BuildCheckString(&expression, texts::kUserDescriptionFits.c_str());
-    S3RE_TRY {
-        Lobby_ThrowDataError(&expression, &file, line);
-    } S3RE_FINALLY {
-    } S3RE_END;
-}
-
-const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {
-    String first;
-    String second;
-    String third;
-    const std::uint32_t length1 = TextLength(self, layout.text1, &first);
-    const std::uint32_t length2 = TextLength(self, layout.text2, &second);
-    const std::uint32_t length3 = TextLength(self, layout.text3, &third);
-    const std::uint32_t pos = length3 + length2 + length1 + layout.fixedBytes;
-    const std::uint32_t needed = layout.size(self) + pos;
-    if (static_cast<std::int32_t>((self)->GetSize()) <
-        static_cast<std::int32_t>(needed)) {
-        FailCheck(layout.line);
+const void* DataOf(framework::CLMGeneric* message, const Layout& layout) {
+    std::uint32_t pos = layout.fixedBytes;
+    for (const ReadMessageTextFn read : layout.texts) {
+        msvc6::String text;
+        pos += read(message, &text)->len;
     }
-    if (layout.size(self) == 0) {
-        return 0;
+    const std::uint32_t size = layout.size(message);
+    if (static_cast<std::int32_t>(message->GetSize()) < static_cast<std::int32_t>(pos + size)) {
+        lobby_message::Fail(texts::kUserDescriptionFits, layout.line);
     }
-    return self->GetData()->CheckedAt(pos);
+    return size != 0 ? message->GetData()->CheckedAt(pos) : nullptr;
 }
 
 }  // namespace
 
-// Purpose: The user description bytes of a lobby group update message
-// (after its three texts and fixed fields), or null without any.
-const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self) {
-    return GetUserDescriptionData(self, UpdateGroupLayout());
+// Purpose: the data a group's owner gave it, in a group update.
+const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* message) {
+    return DataOf(message, kUpdateGroup);
 }
 
-// Purpose: The same for lobby message 33 (another group/user description
-// message, probably).
-const void* Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self) {
-    return GetUserDescriptionData(self, Message33Layout());
+// Purpose: the same in the message's second form.
+const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* message) {
+    return DataOf(message, kMessage33);
 }
 
 S3RE_FUNCTION(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData);

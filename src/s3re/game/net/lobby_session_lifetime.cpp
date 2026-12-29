@@ -115,10 +115,7 @@ lobby::LobbySession::~LobbySession() noexcept(false) {
         framework::DestructorOf(connection).DeletingDestructor(kDeleteFlag);
     }
     connection = nullptr;
-    if (lock != nullptr) {
-        lock->Destroy();
-        msvc6::GameOperatorDelete(lock);
-    }
+    delete lock;
     lock = nullptr;
     Close();
 }

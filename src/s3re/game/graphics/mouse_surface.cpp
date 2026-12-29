@@ -157,7 +157,6 @@ S3RE_METHOD(0x00468fe0, gfx::CMouseSurface::CMouseSurface);
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
 gfx::CMouseSurface::CMouseSurface() {
-    lock.Construct();
     target = nullptr;
     hotspot_x = 0;
     hotspot_y = 0;
@@ -169,9 +168,7 @@ gfx::CMouseSurface::CMouseSurface() {
 S3RE_METHOD(0x00469070, gfx::CMouseSurface::~CMouseSurface);
 
 // (The original stores no vtable: the compiler saw that nothing reads it.)
-gfx::CMouseSurface::~CMouseSurface() noexcept(false) {
-    lock.Destroy();
-}
+gfx::CMouseSurface::~CMouseSurface() noexcept(false) = default;
 
 S3RE_METHOD(0x004690c0, gfx::CMouseSurface::Create);
 

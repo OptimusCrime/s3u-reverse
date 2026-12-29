@@ -8,6 +8,8 @@
 // into a result CSocketAddress, a group record into a result CGroupEntry,
 // and the data pointer behind a group record.
 
+#include "game/net/lobby_client_layout.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -72,5 +74,34 @@ msvc6::String* Lobby_CLMMessage38_GetText1(framework::CLMGeneric* self, msvc6::S
 msvc6::String* Lobby_CLMMessage38_GetText3(framework::CLMGeneric* self, msvc6::String* result);
 std::uint32_t Lobby_CLMMessage38_GetCount(framework::CLMGeneric* self);
 std::uint32_t Lobby_CLMMessage38_GetCount2(framework::CLMGeneric* self);
+
+// Groups removed from and updated in a group.
+std::uint32_t Lobby_CLMRemoveGroupFromGroup_GetDword4(framework::CLMGeneric* self);
+std::uint32_t Lobby_CLMRemoveGroupFromGroup_GetDword8(framework::CLMGeneric* self);
+lobby::GroupRecord* Lobby_CLMUpdateGroup_GetGroup(framework::CLMGeneric* self, lobby::GroupRecord* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, msvc6::String* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, msvc6::String* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, msvc6::String* result);
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self);
+const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* message);
+lobby::GroupRecord* Lobby_CLMMessage33_GetGroup(framework::CLMGeneric* self, lobby::GroupRecord* result);
+msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, msvc6::String* result);
+std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self);
+const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* message);
+void* Lobby_ReadGamePlayerStatus(framework::CLMGeneric* self, void* result);  // lobby_socket_address.cpp
+// Texts, images, ids and servers (the lists: lobby_message_readers.cpp).
+msvc6::String* Lobby_CLMMessage21_GetText(framework::CLMGeneric* self, msvc6::String* result);
+lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message);
+lobby::TextVector Lobby_CLMMessage35_GetTexts(framework::CLMGeneric* message);
+lobby::ImageVector Lobby_CLMImageList_GetImageList(framework::CLMGeneric* message);
+watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGeneric* message);
+lobby::ServerDataVector Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message);
+// The index server's patch infos (message 18).
+std::uint32_t Lobby_CLMMessage18_GetDword4(framework::CLMGeneric* self);
+watcom::WCValSortedVector<msvc6::String> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message);
+lobby::TextVector Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message);
+watcom::WCValOrderedVector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message);
 
 }  // namespace s3re::game

@@ -77,7 +77,7 @@ struct CLobbyManager {
     void CreateChatGroup(const msvc6::String* name, const msvc6::String* description, const msvc6::String* password);
     std::uint32_t EnterState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     std::uint32_t FindSelectedEntry();
-    watcom::VectorBase* GetSelectedStrings(watcom::VectorBase* result);
+    lobby::TextVector GetSelectedStrings();
     msvc6::String* GetSelectedText(msvc6::String* result);
     std::uint32_t GetSelection(std::uint32_t* index, std::uint32_t* count);
     std::uint32_t GetSelectionPosition();
@@ -87,7 +87,7 @@ struct CLobbyManager {
                   std::uint32_t mode, std::uint32_t amazons);
     void JoinStateGroup(std::uint32_t unused, const lobby::Group* group, const msvc6::String* password);
     void LeaveState(std::uint32_t state);
-    lobby::GroupVector* MergeGroupLists(lobby::GroupVector* result);
+    lobby::Groups MergeGroupLists();
     void MoveSelection(std::uint32_t direction);
     std::uint32_t RefreshGroupFromVector(lobby::GroupVector* groups, lobby::Group* group);
     void ReleaseGroup(lobby::Group* group);
@@ -100,7 +100,7 @@ struct CLobbyManager {
     CLobbyManager* Start(const msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
     void StartGame(std::uint32_t mask);
     void SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const msvc6::String* password);
-    lobby::ChatMessageVector* TakeChatMessages(lobby::ChatMessageVector* result);
+    lobby::ChatMessages TakeChatMessages();
     std::uint32_t TakeSelectionChanged();
     std::uint32_t TakeStatusMessage(lobby::StatusMessage* message);
     void UnlinkGameGroups(std::uint32_t unused);

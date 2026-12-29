@@ -31,7 +31,6 @@ S3RE_METHOD(0x005db130, lobby::Group::GetName);
 S3RE_METHOD(0x005db260, lobby::Group::GetText);
 S3RE_METHOD(0x005db590, lobby::Group::operator=);
 S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
-S3RE_METHOD(0x005dbe30, lobby::Group::AssignTextIds);
 S3RE_METHOD(0x005dd3d0, lobby::LobbyClient::GetGroups);
 
 // Purpose: an empty group.
@@ -55,42 +54,15 @@ void lobby::Group::Clear() { *this = Group(); }
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
 void lobby::Group::RemovePlayer(lobby::Player* player) {
-    auto* const players = &this->players;
     std::int32_t index = 0;
-    if (players->length == 0) {
-        return;
+    if (players.length != 0 && players.Find(player, watcom::FindMode::Any, &index) != 0) {
+        players.RemoveAt(index);
     }
-    if (players->Find(player, watcom::FindMode::Any, &index) == 0) {
-        return;
-    }
-    lobby::Player* const elements = players->Elements();
-    for (std::int32_t i = index; i < static_cast<std::int32_t>(players->length - 1); ++i) {
-        elements[i].Assign(&elements[i + 1]);
-    }
-    lobby::Player* const last = &elements[players->length - 1];
-    last->~Player();
-    players->length -= 1;
-    players->filled -= 1;
-}
-
-// Purpose: replaces the ids of the group's texts by a copy of another list.
-std::uint32_t lobby::Group::AssignTextIds(const s3re::watcom::VectorBase* other) {
-    text_ids = *watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(const_cast<watcom::VectorBase*>(other));
-    return 0;
 }
 
 // Purpose: returns a copy of the lobby's group list (empty without a
 // session), probably for the lobby dialogs.
-s3re::game::lobby::GroupVector* lobby::LobbyClient::GetGroups(lobby::GroupVector* result) {
-    using GroupList = watcom::WCValSortedVector<Group>;
-    auto* const out = watcom::VectorOf<GroupList>(result);
-    if (session == nullptr) {
-        ::new (out) GroupList();
-    } else {
-        ::new (out) GroupList(*watcom::VectorOf<GroupList>(session->GetMember11c()));
-    }
-    return result;
-}
+lobby::Groups lobby::LobbyClient::GetGroups() { return session != nullptr ? session->groups : Groups(); }
 
 // Purpose: a copy of the group's name.
 String* lobby::Group::GetName(String* result) { return ::new (result) String(name); }

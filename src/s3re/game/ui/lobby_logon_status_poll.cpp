@@ -51,6 +51,7 @@
 
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
@@ -86,11 +87,6 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
-// net/lobby_client.cpp
-// net/lobby_logon_to_server.cpp
-// net/lobby_server_names.cpp
-watcom::VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, watcom::VectorBase* result,
-                                                    std::uint32_t);
 // ui/ui_list_vectors.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 // ui/ui_static_text.cpp
@@ -123,7 +119,6 @@ namespace poll {
 enum State : std::int32_t { kLoggingOn = 1, kListingServers = 2, kConnecting = 3, kConnected = 4 };
 
 constexpr std::uint32_t kWaitKind = 8;           // App::WaitTime(8): the log-on timeout
-constexpr std::uint32_t kServerListWait = 15000;  // GetLobbyServerNames' argument
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kBoxOk = 1;              // ShowMessageBox kinds
@@ -162,14 +157,6 @@ namespace callee {
 
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
-
-// The function's locals that live through it.
-struct Locals {
-    VectorBase servers;
-    VectorBase files;
-    VectorBase ids;
-    framework::CLock lock;
-};
 
 const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
     return self->graphics->TextAddress(id, poll::kAllChars);
@@ -245,44 +232,33 @@ void CheckTimeout(CLogonStatusDialog* self) {
     Close(self);
 }
 
-// The inlined operator= of a string vector.
-void AssignStrings(VectorBase* target, VectorBase* source) {
-    if (target != source) {
-        watcom::LobbyStringVector_Resize_44e340(target, 0);
-        watcom::LobbyStringVector_Assign_44cf10(target, source);
-    }
-}
-
 // 0x43b128..0x43b1bf: the download the lobby offered was accepted.
-void AcceptDownload(CLogonStatusDialog* self, Locals* locals, std::uint32_t download) {
+void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     MenuSharedData* const shared = self->shared;
-    AssignStrings(&shared->patch_servers, &locals->servers);
-    AssignStrings(&shared->patch_files, &locals->files);
-    if (&shared->patch_versions != &locals->ids) {
-        shared->patch_versions.ResizeClampLength(0);
-        shared->patch_versions.Assign(&locals->ids);
+    shared->patch_servers.Clear();
+    for (const String& server : infos.servers) {
+        shared->patch_servers.Append(server);
     }
-    shared->patch_offered = download;
+    shared->patch_files = infos.files;
+    shared->patch_versions = infos.versions;
+    shared->patch_offered = infos.offered;
     self->RunDownloadDialog();
 }
 
 // 0x43af6c..0x43b1cd: the try block of state 1.
-void LogOn(CLogonStatusDialog* self, Locals* locals) {
-    std::uint32_t download = 0;  // uninitialized in the original (Login sets it)
-    const std::uint32_t dword28 = g_config.get().Dword28();
-    const std::uint32_t ok = Client(self)->GetPatchInfos(
-        static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(), dword28, &locals->servers,
-        &locals->files, &locals->ids, &download);
-    if ((ok & 0xff) == 0) {
+void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
+    const lobby::GameVersion version{static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(),
+                                     g_config.get().Dword28()};
+    if (!Client(self)->GetPatchInfos(version, &infos)) {
         return;
     }
-    if (download == 0) {
+    if (infos.offered == 0) {
         self->state = poll::kListingServers;
         SetStatusText(self, poll::kTextLoggedOn);
         return;
     }
     if (ShowMessage(self, poll::kTextDownload, poll::kBoxYesNo) == poll::kAnswerYes) {
-        AcceptDownload(self, locals, download);
+        AcceptDownload(self, infos);
     } else {
         Close(self);
     }
@@ -297,9 +273,9 @@ void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
     Close(self);
 }
 
-void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
+void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     try {
-        LogOn(self, locals);
+        LogOn(self, infos);
     } catch (lobby::CLobbyClientError* error) {
         const std::uint32_t code = ErrorCode(error);
         if (!IsLogonCode(code)) {
@@ -326,11 +302,7 @@ void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* 
 
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
-    VectorBase names;
-    VectorBase* result = LobbyClient_GetLobbyServerNames(
-        Client(self), &names, poll::kServerListWait);
-    AssignStrings(self->servers.Plain(), result);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<msvc6::String>>(&names);
+    self->servers = Client(self)->GetLobbyServerNames();
     if (self->servers.length == 0) {
         return;
     }
@@ -398,10 +370,10 @@ void Connect(CLogonStatusDialog* self) {
     Close(self);
 }
 
-void PollStates(CLogonStatusDialog* self, Locals* locals) {
+void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     CheckTimeout(self);
     if (State(self) == poll::kLoggingOn) {
-        TryLogOn(self, locals);
+        TryLogOn(self, infos);
     }
     if (State(self) == poll::kListingServers) {
         TryListServers(self);
@@ -411,14 +383,6 @@ void PollStates(CLogonStatusDialog* self, Locals* locals) {
     }
 }
 
-// 0x43be82..0x43beb6 (and the unwinding): the locals destroyed.
-std::uint32_t DestroyLocals(Locals* locals) {
-    locals->lock.Unlock();
-    watcom::VectorDestructor_44caa0(&locals->ids);
-    watcom::StringVectorDestructor_409d50(&locals->files);
-    return watcom::StringVectorDestructor_44c980(&locals->servers);
-}
-
 }  // namespace
 
 // Purpose: Advances the lobby log-on dialog: logs on (offering a download
@@ -426,23 +390,10 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
 std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement*/*unused*/) {
-    Locals locals;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&locals.servers, poll::kVectorCapacity, poll::kVectorGrow);
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&locals.files, poll::kVectorCapacity, poll::kVectorGrow);
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&locals.ids, poll::kVectorCapacity, poll::kVectorGrow);
-    locals.lock.Lock(shared->GetLock());
-    bool done = false;
-    std::uint32_t eax = 0;
-    S3RE_TRY {
-        PollStates(this, &locals);
-        done = true;
-        eax = DestroyLocals(&locals);
-    } S3RE_FINALLY {
-        if (!done) {  // an exception leaves: the original's unwinding
-            DestroyLocals(&locals);
-        }
-    } S3RE_END;
-    return eax;
+    lobby::PatchInfos infos;
+    const GameLock locked(shared->GetLock());
+    PollStates(this, infos);
+    return 0;
 }
 
 S3RE_METHOD(0x0043adb0, CLogonStatusDialog::OnPoll);

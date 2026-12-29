@@ -1,110 +1,22 @@
-// The lobby chat log of LobbyClient::priv::CLobbySession (Dirk\lobbyclient.cpp;
-// r21-part2). The session keeps every chat line (+0x154); while the chat log
-// is on (+0x1d4) each line is also written to the log file stream (+0x1d8,
-// an MSVCIRT ofstream on "Chatlog.txt", opened in append mode on first use);
-// while it is off the last 100 lines are kept in a backlog (+0x230), which
-// goes to the file when the log is switched on.
-//
-// AddChatMessage (0x005cbd00) (const CChatMessage& message) ret 4:
-// - Two local strings, the group's and the sender's name, both "None"
-//   (string(alloc) 0x407880, then assigned through two temporaries).
-// - The message appended to the chat lines (insertAt 0x458ad0 (length,
-//   message)).
-// - Its group looked up (FindGroup inlined: two strings "", a CGroupEntry,
-//   a CGroup with the message's group id (+4), the groups' slot 3 (group,
-//   1, &index)); when found: the group's name (CGroup::GetName 0x5db130);
-//   the sender (+8, Folded_GetMember8 0x451100): 0 means the server
-//   ("[Server]"); otherwise a CPlayer with that id (0x5d9ec0) is looked up
-//   in the group's players (slot 3 (player, 1, &index)) and, when found,
-//   gives the sender's name (CPlayer::GetName 0x5da3b0).
-// - Log on: the stream opened if its filebuf (0x5c9e10) has no file
-//   (+0x4c == -1): open("Chatlog.txt", out | app, filebuf::openprot), three
-//   empty lines, "New Chatsession", two empty lines. Then time(), and the
-//   line "<asctime's first 24 characters> [<group>] <sender>: <text>" (or
-//   " [whispered]: " when bit 0 of the message's +0x1c is set), each line
-//   ended by put('\n') and the flush manipulator.
-// - Log off: the message appended to the backlog; while it holds more than
-//   100 lines the first is removed (removeAt 0x5e0ab0 at base_index_check
-//   0x44ddb0 (0)).
-// - Both names erased and freed; EAX: _Tidy's.
-//
-// ToggleChatLog (0x005c8e50, was Lobby_sub_5c8e50) (CGroup* group) ret 4, the
-// "/CHATLOG" command (RunChatCommand 0x5c67a0):
-// - The same two "None" names.
-// - Log on: the line "Chat log deactivated" (a CChatMessage of `group` from
-//   the own player, 0x5dc210 (id of the group, id of the own player, &text,
-//   0)) through AddChatMessage, then the log is off.
-// - Log off: the log is on; the stream opened as above; a non-empty backlog
-//   is written: time() once, "Backlog start: ", then for each of the first
-//   (at most 100) lines its group and sender looked up as in AddChatMessage
-//   (a sender not in the group: "[PID <id>]" by sprintf), the names kept
-//   from the line before when the group isn't found, and the line written
-//   with that one time stamp; then the backlog emptied (bare_resize(0)
-//   0x44e980, length 0) and "Backlog end". Then the line "Chat log
-//   activated" through AddChatMessage.
-// - The sender's name erased and freed; the group's name erased inline
-//   (_Split, memmove, _Grow, _Eos) and freed. EAX: _Tidy's.
-//
-// Unwinding (EH maps 0x684700 / 0x683f58) by stage through the Cleanups
-// stack.
+// CLobbySession::AddChatMessage (0x005cbd00) and ToggleChatLog (0x005c8e50)
+// (Dirk\lobbyclient.cpp): the lobby's chat lines and their log file
+// "Chatlog.txt".
 
-#include "common/word_size.h"
-#include "game/framework/framework_layout.h"
-#include "game/call.h"
-#include "game/globals.h"
+#include "game/framework/game_file.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
 #include "game/net/lobby_session_handlers.h"
-#include "game/tables.h"
 #include "game/texts.h"
-#include "registration.h"
-#include "msvc6/string.h"
-#include "watcom/error_hook.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
-#include "game/net/lobby_group_methods.h"
-#include "game/net/lobby_player_methods.h"
 #include "msvc6/format.h"
+#include "msvc6/string.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
-// Our replacements called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::game {
-void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);  // 0x450ae0
-}  // namespace s3re::game
-namespace s3re::game::lobby {
-struct GroupRecord;
-}  // namespace s3re::game::lobby
-
-namespace s3re::game {
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);     // game/net/lobby_socket_address.cpp
-}  // namespace s3re::game
-namespace s3re::game {
-std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
-                                         const lobby::ChatMessage* value);  // game/net/lobby_chat_vector_insert.cpp
-}  // namespace s3re::game
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyRecordVector_RemoveAt(::s3re::watcom::VectorBase* self,
-                                         std::int32_t index);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t LobbyChatMessageVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-}  // namespace s3re::watcom
 namespace s3re::msvc6 {
-std::int32_t HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
-struct Msvc6Tm;                                                        // msvc6/host_crt_time.cpp
-Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);         // msvc6/host_crt_time.cpp
-char* HostCrt_Asctime(const Msvc6Tm* time);                    // msvc6/host_crt_time.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+struct Msvc6Tm;
+std::int32_t HostCrt_Time(std::int32_t* timer);         // msvc6/host_crt_time.cpp
+Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
+char* HostCrt_Asctime(const Msvc6Tm* time);             // msvc6/host_crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -112,32 +24,14 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_handlers;
-
-// The CRT's clock (platform library).
-// The chat log stream (MSVCIRT, platform library).
-
-constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
-constexpr std::uint32_t kBacklogLines = 100;
-constexpr std::uint32_t kFindPlayerMode = 1;
-
-const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
-
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-VectorBase* ChatLinesOf(LobbySession* session) { return &lobby::ListOf(session->chatMessages); }
-VectorBase* BacklogOf(LobbySession* session) { return &lobby::ListOf(session->chatBacklog); }
 using framework::GameFile;
 
-GameFile& LogOf(LobbySession* session) { return session->chatLog; }
+constexpr std::uint32_t kStampChars = 24;  // asctime's text without its line end
+constexpr std::uint32_t kBacklogLines = 100;
+constexpr std::uint32_t kWhispered = 1;  // ChatMessage::unk1c's bit of a whispered line
 
-// --- the stream --------------------------------------------------------------
+const char* CStr(const String& text) { return msvc6::detail::CStr(&text); }
 
-// The stream opened (with the session header) unless it has a file.
 void OpenIfClosed(GameFile& log) {
     if (log.IsOpen()) {
         return;
@@ -148,302 +42,102 @@ void OpenIfClosed(GameFile& log) {
     log.EndLine().EndLine();
 }
 
-// --- the names ---------------------------------------------------------------
+// Who said a line, and where; a group or player not known (any more) keeps
+// the names of the line before.
+struct LineNames {
+    String group = texts::kChatNone.c_str();
+    String sender = texts::kChatNone.c_str();
 
-// FindGroup (lobby_session_handlers.h) with the id read by `readId` (called
-// after the entry is made).
-template <class ReadId>
-std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId) {
-    String first;
-    String second;
-    lobby::GroupRecord entry{};
-    lobby::Group group;
-    const char* const empty = texts::kEmpty.c_str();
-    BuildString(c, &first, empty, kDefaultTemps);
-    BuildString(c, &second, empty, kDefaultTemps);
-    const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
-    c.Push(&DestroyStringMember14_450ae0, &entry);
-    const std::uint32_t id = readId()->GetMember4();
-    ::new (&group) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
-    c.Push(&lobby::Group::Destroy, &group);
-    VectorBase* const groups = GroupsOf(session);
-    std::uint32_t found = 0;
-    std::uint32_t index = kNotFound;
-    if (groups->length != 0) {
-        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
-            index = found;
+    void Resolve(LobbySession* session, const lobby::ChatMessage& line, bool showUnknownIds) {
+        lobby::Group* const known = FindGroup(session, line.unk04);
+        if (known == nullptr) {
+            return;
+        }
+        group = known->name;
+        if (line.unk08 == 0) {
+            sender = texts::kServerName.c_str();
+        } else if (const lobby::Player* const player = FindSame(known->players, lobby::Player(line.unk08));
+                   player != nullptr) {
+            sender = player->name;
+        } else if (showUnknownIds) {
+            char id[64];
+            msvc6::Sprintf(id, texts::kPidName.c_str(), line.unk08);
+            sender = id;
         }
     }
-    c.Pop();
-    c.Pop();
-    entry.address.host.Destroy();
-    EraseAndFree(c, &second);
-    EraseAndFree(c, &first);
-    return index;
-}
+};
 
-// `target` = the string a getter (CGroup::GetName 0x5db130, CPlayer::GetName
-// 0x5da3b0) returns in a temporary: `getName(String* result)`.
-template <class GetName>
-void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
-    String temporary;
-    const msvc6::String* const made = getName(&temporary);
-    c.Push(&msvc6::String::Destroy, &temporary);
-    *target = *made;
-    EraseAndFree(c, &temporary);
-}
-
-// `target` = `text` through a temporary string(text).
-void AssignFromText(Cleanups& c, String* target, const char* text) {
-    String temporary(text);
-    c.Push(&msvc6::String::TidyFree, &temporary);
-    *target = temporary;
-    c.Pop();
-}
-
-lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
-    return GroupAt(session, group)->GetPlayers();
-}
-
-// The group's and the sender's names of a message whose group is group
-// `index` (0x5cc0a6..0x5cc22e; ToggleChatLog 0x5c9461..0x5c9740).
-// `message()` gives the message (ToggleChatLog indexes its backlog each
-// time); `pidFallback`: a sender not in the group gets "[PID <id>]"
-// (ToggleChatLog) instead of keeping the name it had.
-template <class Message>
-void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Message message, bool pidFallback,
-                  String* groupName, String* sender) {
-    lobby::Group* const group = GroupAt(session, index);
-    AssignFromTemporary(c, groupName, [group](String* result) { return group->GetName(result); });
-    if (message()->GetMember8() == 0) {
-        AssignFromText(c, sender, texts::kServerName.c_str());
-        return;
-    }
-    lobby::Player player(message()->GetMember8());
-    c.Push(&lobby::Player::Destroy, &player);
-    auto* const players = PlayersOf(session, index);
-    std::uint32_t found = 0;
-    std::uint32_t at = kNotFound;
-    if (players->length != 0) {
-        if (players->Find(&player, kFindPlayerMode, &found) != 0) {
-            at = found;
-        }
-    }
-    c.Pop();
-    if (static_cast<std::int32_t>(at) >= 0) {
-        auto* const list = PlayersOf(session, index);
-        const std::uint32_t checked =
-            watcom::LobbyPlayerVector_FixIndex(list, at);
-        lobby::Player* const named = &(*list)[checked];
-        AssignFromTemporary(c, sender, [named](String* result) { return named->GetName(result); });
-    } else if (pidFallback) {
-        char buffer[0x800];
-        msvc6::Sprintf(
-            buffer, texts::kPidName.c_str(), message()->GetMember8());
-        AssignFromText(c, sender, buffer);
-    }
-}
-
-// --- one line of the log -------------------------------------------------------
-
-// How the time stamp string starts: string(alloc) (AddChatMessage) or
-// _Tidy(false) (ToggleChatLog).
-enum class StampStart { Default, Tidy };
-
-// "<stamp> [<group>] <sender>: <text>" (or " [whispered]: ") with the time
-// `now` (0x5cc2f5..0x5cc770; ToggleChatLog 0x5c9740..0x5c9bd7).
-template <class Message>
-void WriteLine(Cleanups& c, GameFile& log, Message message, const std::int32_t* now, StampStart start,
-               const String* groupName, const String* sender, bool whispered) {
-    const msvc6::Msvc6Tm* const calendar =
-        msvc6::HostCrt_Localtime(now);
-    const char* const asctime = msvc6::HostCrt_Asctime(calendar);
-    String stamp;
-    if (start == StampStart::Default) {
-        stamp.Default();
-    } else {
-        stamp.Tidy(0);
-    }
-    c.Push(&msvc6::String::TidyFree, &stamp);
-    if (asctime != nullptr) {
-        AssignThroughTemporaries(c, &stamp, asctime, FirstTemp::FromText);
-    }
-    c.Retarget(&msvc6::String::Destroy);
-    String text;
-    const auto* const textMade = LobbyClient_CChatMessage_GetText(message(), &text);
-    c.Push(&msvc6::String::Destroy, &text);
-    String clock;
-    clock.FromSubstr(&stamp, 0, kStampChars);
-    c.Push(&msvc6::String::Destroy, &clock);
-    log << CStr(clock) << texts::kSpaceBracket << CStr(*groupName) << texts::kBracketSpace << CStr(*sender)
-        << (whispered ? texts::kWhispered : texts::kColonSpace) << CStr(*textMade);
+void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
+    const String stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
+    const bool whispered = (line.unk1c & kWhispered) != 0;
+    log << CStr(Substring(stamp, 0, kStampChars)) << texts::kSpaceBracket << CStr(names.group)
+        << texts::kBracketSpace << CStr(names.sender) << (whispered ? texts::kWhispered : texts::kColonSpace)
+        << CStr(line.text);
     log.EndLine();
-    EraseAndFree(c, &clock);
-    EraseAndFree(c, &text);
-    EraseAndFree(c, &stamp);
 }
 
-// A name string = "None" (0x5cbd1e..0x5cbe54).
-void StartName(Cleanups& c, String* name) {
-    name->Default();
-    c.Push(&msvc6::String::TidyFree, name);
-    AssignThroughTemporaries(c, name, texts::kChatNone.c_str(), FirstTemp::FromText);
-    c.Retarget(&msvc6::String::Destroy);
-}
-
-}  // namespace
-
-// ---------------------------------------------------------------------------
-// AddChatMessage
-// ---------------------------------------------------------------------------
-
-S3RE_METHOD(0x005cbd00, lobby::LobbySession::AddChatMessage);
-
-// Purpose: keeps a chat line (sent, received or a status text) in the lobby
-// session and writes it to the chat log file when the log is on (otherwise
-// into the backlog of the last 100 lines).
-void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message) {
-    LobbySession* const session = this;
-    Cleanups c;
-    String groupName;
-    String sender;
-    Guarded(c, [&] {
-        StartName(c, &groupName);
-        StartName(c, &sender);
-        VectorBase* const lines = ChatLinesOf(session);
-        ChatMessageVector_InsertAt(lines, static_cast<std::int32_t>(lines->length),
-                                   message);
-        const auto theMessage = [message] { return message; };
-        const std::uint32_t index = FindMessageGroup(c, session, theMessage);
-        if (static_cast<std::int32_t>(index) >= 0) {
-            ResolveNames(c, session, index, theMessage, false, &groupName, &sender);
-        }
-        if (session->chatLogEnabled != 0) {
-            GameFile& log = LogOf(session);
-            OpenIfClosed(log);
-            std::int32_t now = 0;  // a time_t
-            msvc6::HostCrt_Time(&now);
-            const bool whispered =
-                (message->GetUnk1c() & 1) != 0;
-            WriteLine(c, log, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
-        } else {
-            VectorBase* const backlog = BacklogOf(session);
-            ChatMessageVector_InsertAt(backlog,
-                                       static_cast<std::int32_t>(backlog->length), message);
-            while (backlog->length > kBacklogLines) {
-                if (backlog->length == 0) {
-                    watcom::ErrorHook(backlog);  // removeAt(0) inlined: never with more than 100 lines
-                } else {
-                    watcom::LobbyRecordVector_RemoveAt(backlog, watcom::LobbyChatMessageVector_FixIndex(backlog, 0));
-                }
-            }
-        }
-        EraseAndFree(c, &sender);
-        c.Retarget(&msvc6::String::TidyFree);
-        groupName.Erase(0, Npos());
-        c.Pop();
-        groupName.Tidy(1);
-    });
-}
-
-// ---------------------------------------------------------------------------
-// ToggleChatLog
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// A chat line of `group` from the own player (0x5c905b..0x5c90ab).
-void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
-    lobby::ChatMessage chat;
-    const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = ::new (&chat) lobby::ChatMessage(group->GetId(), own, text, 0);
-    c.Push(&lobby::ChatMessage::Destroy, &chat);
-    session->AddChatMessage(made);
-    c.Pop();
-}
-
-lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
-    lobby::ChatMessageVector* const backlog = &lobby::ListOf(session->chatBacklog);
-    const std::uint32_t at = watcom::LobbyChatMessageVector_FixIndex(backlog, i);
-    return &(*backlog)[at];
-}
-
-// 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
-void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
-    GameFile& log = LogOf(session);
-    std::int32_t now = 0;  // a time_t
+void FlushBacklog(LobbySession* session, LineNames& names) {
+    GameFile& log = session->chatLog;
+    std::int32_t now = 0;  // a time_t: all lines get the time of the switch
     msvc6::HostCrt_Time(&now);
     log << texts::kBacklogStart;
     log.EndLine();
-    VectorBase* const backlog = BacklogOf(session);
-    for (std::uint32_t i = 0; i < (backlog->length > kBacklogLines ? kBacklogLines : backlog->length); ++i) {
-        const auto line = [session, i] { return BacklogAt(session, i); };
-        const std::uint32_t index = FindMessageGroup(c, session, line);
-        if (static_cast<std::int32_t>(index) >= 0) {
-            ResolveNames(c, session, index, line, true, groupName, sender);
-        }
-        const bool whispered = (line()->GetUnk1c() & 1) != 0;
-        WriteLine(c, log, line, &now, StampStart::Tidy, groupName, sender, whispered);
+    for (const lobby::ChatMessage& line : session->chatBacklog) {
+        names.Resolve(session, line, true);
+        WriteLine(log, line, now, names);
     }
-    watcom::LobbyChatMessageVector_BareResize(backlog, 0);
-    backlog->length = 0;
+    session->chatBacklog.Clear();
     log << texts::kBacklogEnd;
     log.EndLine();
 }
 
+void AddStatusLine(LobbySession* session, const lobby::Group* group, const GameText& text) {
+    const String line = text.c_str();
+    lobby::ChatMessage chat(group->id, session->ownPlayer->id, &line, 0);
+    session->AddChatMessage(&chat);
+}
+
 }  // namespace
 
+S3RE_METHOD(0x005cbd00, lobby::LobbySession::AddChatMessage);
 S3RE_METHOD(0x005c8e50, lobby::LobbySession::ToggleChatLog);
+
+// Purpose: keeps a chat line (sent, received or a status text) in the lobby
+// session and writes it to the chat log file when the log is on (otherwise
+// into the backlog of the last 100 lines).
+void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
+    chatMessages.Append(*message);
+    if (chatLogEnabled != 0) {
+        LineNames names;
+        names.Resolve(this, *message, false);
+        OpenIfClosed(chatLog);
+        std::int32_t now = 0;  // a time_t
+        msvc6::HostCrt_Time(&now);
+        WriteLine(chatLog, *message, now, names);
+        return;
+    }
+    chatBacklog.Append(*message);
+    while (chatBacklog.length > kBacklogLines) {
+        chatBacklog.RemoveAt(0);
+    }
+}
 
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so
 // in the chat.
 void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
-    LobbySession* const session = this;
-    Cleanups c;
-    String groupName;
-    String sender;
-    Guarded(c, [&] {
-        StartName(c, &groupName);
-        StartName(c, &sender);
-        String line;
-        if (session->chatLogEnabled != 0) {
-            line.Default();
-            c.Push(&msvc6::String::TidyFree, &line);
-            AssignThroughTemporaries(c, &line, texts::kChatLogOff.c_str(), FirstTemp::FromText);
-            c.Retarget(&msvc6::String::Destroy);
-            AddStatusLine(c, session, group, &line);
-            EraseAndFree(c, &line);
-            session->chatLogEnabled = 0;
-        } else {
-            session->chatLogEnabled = 1;
-            OpenIfClosed(LogOf(session));
-            if (BacklogOf(session)->length != 0) {
-                FlushBacklog(c, session, &groupName, &sender);
-            }
-            line.Tidy(0);
-            c.Push(&msvc6::String::TidyFree, &line);
-            AssignThroughTemporaries(c, &line, texts::kChatLogOn.c_str(), FirstTemp::TidyAssign);
-            c.Retarget(&msvc6::String::Destroy);
-            AddStatusLine(c, session, group, &line);
-            EraseAndFree(c, &line);
-        }
-        EraseAndFree(c, &sender);
-        // erase(0, npos) inlined: _Split, the rest moved down, _Grow, _Eos.
-        c.Retarget(&msvc6::String::TidyFree);
-        const std::uint32_t npos = Npos();
-        groupName.Split();
-        const std::uint32_t erased = groupName.len < npos ? groupName.len : npos;
-        if (erased != 0) {
-            msvc6::Crt_memmove(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
-            const std::uint32_t left = groupName.len - erased;
-            if (static_cast<std::uint8_t>(groupName.Grow(left, 0)) != 0) {
-                groupName.Eos(left);
-            }
-        }
-        c.Pop();
-        groupName.Tidy(1);
-    });
+    if (chatLogEnabled != 0) {
+        AddStatusLine(this, group, texts::kChatLogOff);
+        chatLogEnabled = 0;
+        return;
+    }
+    chatLogEnabled = 1;
+    OpenIfClosed(chatLog);
+    if (chatBacklog.length != 0) {
+        LineNames names;
+        FlushBacklog(this, names);
+    }
+    AddStatusLine(this, group, texts::kChatLogOn);
 }
 
 }  // namespace s3re::game

@@ -51,12 +51,15 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
+    S3RE_GAME_HEAP_OPERATORS
+    CCriticalSection();   // 0x60d650
+    ~CCriticalSection();  // 0x60d660
+    CCriticalSection(const CCriticalSection&) = delete;
+    CCriticalSection& operator=(const CCriticalSection&) = delete;
+
     alignas(void*) std::uint8_t section[0x28];  // (Windows wants it aligned)
 
-    void Destroy();
     std::uint32_t Enter();
-
-    void* Construct();
     std::uint32_t Leave();
 
     // <generated methods: python tools/class_methods.py gen>

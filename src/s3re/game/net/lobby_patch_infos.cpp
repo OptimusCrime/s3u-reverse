@@ -1,211 +1,65 @@
-// LobbyClient::priv::CLobbySession::GetPatchInfos (0x005c50a0; was
-// LobbyClient::priv::CLobbySession::Login; Dirk\lobbyclient.cpp; r21-part2):
-// (a, b, c, files*, versions*, ids*, dword*) ret 0x1c; AL: whether the
-// answer was there. The name is the original's: the error texts of its
-// throws are "Lobby::priv::CLobbySession::GetPatchInfos" and
-// "LobbyClient::priv::CLobbySession::GetPatchInfos". Called by
-// CLobbyClient::GetPatchInfos (0x5dcc70) with the same seven arguments.
-//
-// A poll in two calls: the first sends the request, a later one collects
-// the answer (the message handler fills +0x7e/+0x80/+0x84..+0xd8).
-// - Connection lost (IsConnectionLost 0x5cb7d0, AL): throw new
-//   CLobbyClientError("Lobby::priv::CLobbySession::GetPatchInfos", 7, 1)
-//   (0x1c bytes, constructor 0x5d9a30; thrown as CLobbyClientError*).
-// - The session's critical section entered (Enter 0x60d670 on +0x4c); from
-//   here a catch (...) leaves it and rethrows.
-// - No request pending (+0x7d clear): +0x114 = 1; the three result vectors
-//   emptied (string vectors +0x84 / +0xa0: resize(0) 0x40a580; dword vector
-//   +0xbc: resize(0) 0x429a00; length 0 each); +0xd8 = 0, +0x7d = 1, +0x7e
-//   = 0. Then in a try block every address of the server list (+0x60,
-//   CSocketAddress records of 0x24 bytes, CheckIndex 0x5dee90) is resolved
-//   (CSocketAddress::GetText 0x5ecee0 (&text, 1), the text discarded); its
-//   catch (Lobby::CSocketError* e): e deleted (virtual slot 0 (1)) and
-//   throw new CLobbyClientError("LobbyClient::priv::CLobbySession::
-//   GetPatchInfos", code, 1) with code 6 when e's code (GetMemberDword18
-//   0x613900) is WSAHOST_NOT_FOUND (11001) or WSATRY_AGAIN (11002), else 7.
-//   Then for every address: the text "Searching Index Server at " +
-//   GetText(1) made and discarded (the log call is compiled out); the
-//   address added as a sender (CUDPSession::AddSender 0x5ee8a0), opened on
-//   the connection (+0x54, CLobbyProtocol::OpenPlayer 0x608a80), and a
-//   Lobby::CLMCheckFileVersion (0x5e8380 (a, b, c)) sent to it (SendMessage
-//   0x606ff0 (sender, message, 0)) and destroyed (0x602190).
-// - Answer there (+0x7e set): AL = 1, +0x7e = +0x7d = 0; a result code
-//   (+0x80) other than 102 and 9: throw new CLobbyClientError("Lobby::priv::
-//   CLobbySession::GetPatchInfos", 10, 1). Else the three vectors copied
-//   into the caller's (unless the same object: resize(0) (length 0 when it
-//   returns non-zero and the length is set), base_copy 0x40a380 / 0x4732f0,
-//   grow copied, length copied when there is a block, else 0) and *dword =
-//   +0xd8.
-// - The section left (0x60d680). EAX: Leave's with AL the flag. The new error's block pointer
-// is stored over the argument slots a / b in the original (the EH map frees
-// it from there); the caller never reads them. Unwinding (EH map 0x683550):
-// the error's block freed and its text destroyed (flag bits 1, 2, 4, 8 of
-// the original's [ebp-18h]) while a constructor runs, the temporaries, the
-// message (0x434680), and the catch (...)'s Leave.
+// CLobbySession::GetPatchInfos (0x005c50a0, Dirk\lobbyclient.cpp).
 
-#include "game/net/lobby_message_classes.h"
-#include "game/net/lobby_errors_layout.h"
-#include "game/net/lobby_udp_session_layout.h"
-#include "game/call.h"
-#include "game/framework/exceptions.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
 #include "game/net/lobby_errors_layout.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
-#include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "msvc6/virtual_class.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-#include <functional>
-
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self,
-                                             std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self,
-                                  std::uint32_t n);  // watcom/string_vector.cpp
-void StringVector_BaseCopy(VectorBase* self, const VectorBase* from);   // watcom/string_vector.cpp
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
-}  // namespace s3re::watcom
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 namespace {
 
-using namespace lobby_frames;
 using lobby::LobbySession;
-using watcom::VectorBase;
 
-constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
-constexpr std::uint32_t kWithPort = 1;            // GetText's argument
-constexpr std::uint32_t kHostNotFound = 11001;    // WSAHOST_NOT_FOUND
-constexpr std::uint32_t kTryAgain = 11002;        // WSATRY_AGAIN
-constexpr std::uint32_t kCodeLost = 7;            // the CLobbyClientError codes thrown here
-constexpr std::uint32_t kCodeUnresolved = 6;
-constexpr std::uint32_t kCodeAnswer = 10;
-constexpr std::uint32_t kAnswerOk = 102;          // the answer codes that count as success
+constexpr std::uint32_t kWithPort = 1;          // GetText's argument
+constexpr std::uint32_t kHostNotFound = 11001;  // WSAHOST_NOT_FOUND
+constexpr std::uint32_t kTryAgain = 11002;      // WSATRY_AGAIN
+constexpr std::uint32_t kAnswerOk = 102;        // the answer codes that count as success
 constexpr std::uint32_t kAnswerOkToo = 9;
 
-// The original's flag word [ebp-18h]: which error text was built.
-constexpr std::uint32_t kLostTextBuilt = 1;
-constexpr std::uint32_t kUnresolvedTextBuilt = 2;
-constexpr std::uint32_t kSocketTextBuilt = 4;
-constexpr std::uint32_t kAnswerTextBuilt = 8;
+// CLobbyClientError's codes.
+constexpr std::uint32_t kErrorLost = 7;
+constexpr std::uint32_t kErrorUnresolved = 6;
+constexpr std::uint32_t kErrorAnswer = 10;
 
-std::uint32_t FreeBlock(void* block) {
-    return msvc6::GameOperatorDelete(block);
+[[noreturn]] void Fail(const GameText& where, std::uint32_t code) {
+    const msvc6::String text(where.c_str());
+    throw new lobby::CLobbyClientError(&text, code);
 }
 
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-// throw new CLobbyClientError(text, code, 1); `text` lives in the caller
-// (destroyed by the unwinding once built).
-void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, std::uint32_t code, volatile std::uint32_t& flags, std::uint32_t built) {
-    const int base = c.Depth();
-    void* const block = msvc6::GameOperatorNew(kErrorBytes);
-    c.Push(&FreeBlock, block);
-    lobby::CLobbyClientError* error = nullptr;
-    if (block != nullptr) {
-        text->Tidy(0);
-        c.Push(&msvc6::String::TidyFree, text);
-        AssignThroughTemporaries(c, text, message, how);
-        c.Pop();
-        flags = flags | built;
-        c.PushIf(&msvc6::String::Destroy, text, &flags, built);
-        error = ::new (block) lobby::CLobbyClientError(text, code);
-    }
-    c.PopTo(base);
-    c.PushIf(&msvc6::String::Destroy, text, &flags, built);
-    throw error;
-}
-
-lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
-    auto* const addresses = &session->indexServerAddresses;
-    const std::uint32_t at =
-        watcom::SocketAddressVector_CheckIndex(addresses->Plain(), i);
-    return &(*addresses)[at];
-}
-
-// 0x5c5205..0x5c524f: every server address resolved, the texts discarded.
-void ResolveAddresses(Cleanups& c, LobbySession* session) {
-    auto* const addresses = &session->indexServerAddresses;
-    for (std::uint32_t i = 0; i < addresses->length; ++i) {
-        String text;
-        AddressAt(session, i)->GetText(&text, kWithPort);
-        c.Push(&msvc6::String::TidyFree, &text);
-        c.Pop();
-    }
-}
-
-// The try block and its catch; true, with the error's code, when it failed.
-bool ResolvingFailed(Cleanups& c, LobbySession* session, std::uint32_t* code) {
-    const int depth = c.Depth();
+// Looks the servers' addresses up, so that a server that isn't found is an
+// error before anything is sent.
+void ResolveAddresses(LobbySession* session) {
+    std::uint32_t code = 0;
     try {
-        ResolveAddresses(c, session);
-        return false;
-    } catch (lobby::CSocketError* exception) {
-        c.UnwindTo(depth);
-        *code = exception->GetCode();
-        delete exception;
-        return true;
-    }
-}
-
-// 0x5c540f..0x5c54f2: the request sent to every server address.
-void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&version)[3]) {
-    auto* const addresses = &session->indexServerAddresses;
-    for (std::uint32_t i = 0; i < addresses->length; ++i) {
-        String host;
-        const msvc6::String* const hostMade =
-            AddressAt(session, i)->GetText(&host, kWithPort);
-        c.Push(&msvc6::String::Destroy, &host);
-        String line;
-        msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
-        c.Push(&msvc6::String::TidyFree, &line);
-        c.Pop();
-        EraseAndFree(c, &host);
-        lobby::SocketAddress* const server = session->AddSender(AddressAt(session, i));
-        session->connection->OpenPlayer(server);
-        lobby::CLMCheckFileVersion request(version[0], version[1], version[2]);
-        auto* const made = &request;
-        c.Push(MessageUnwind(), &request);
-        session->connection->SendProtocolMessage(server, made, 0);
-        c.Pop();
-    }
-}
-
-// The caller's vector `target` = `from` (0x5c5608..0x5c56e3), unless the same.
-using CopyPartFn = void (*)(VectorBase*, const VectorBase* from);
-template <typename Resize>
-void CopyVector(VectorBase* target, VectorBase* from, Resize resize, CopyPartFn copyPart) {
-    if (target == from) {
+        for (lobby::SocketAddress& address : session->indexServerAddresses) {
+            msvc6::String text;
+            address.GetText(&text, kWithPort);
+        }
         return;
+    } catch (lobby::CSocketError* exception) {
+        code = exception->GetCode();
+        delete exception;
     }
-    if (std::invoke(resize, target, 0) != 0 && target->length != 0) {
-        target->length = 0;
+    Fail(texts::kLobbyClientGetPatchInfos,
+         code == kHostNotFound || code == kTryAgain ? kErrorUnresolved : kErrorLost);
+}
+
+void AskServers(LobbySession* session, const lobby::GameVersion& version) {
+    for (const lobby::SocketAddress& address : session->indexServerAddresses) {
+        lobby::SocketAddress* const server = session->AddSender(&address);
+        session->connection->OpenPlayer(server);
+        lobby::CLMCheckFileVersion request(version.number, version.group, version.build);
+        session->connection->SendProtocolMessage(server, &request, 0);
     }
-    copyPart(target, from);
-    target->grow = from->grow;
-    target->length = target->data != 0 ? from->length : 0;
 }
 
 }  // namespace
@@ -214,74 +68,30 @@ S3RE_METHOD(0x005c50a0, lobby::LobbySession::GetPatchInfos);
 
 // Purpose: asks the lobby's index servers which patches exist for this
 // version of the game (a CheckFileVersion request to every server address)
-// and, on a later call, hands back their answer: probably the patch files,
-// their versions and ids.
-std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
-                                                 std::uint32_t b, std::uint32_t c,
-                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                 watcom::VectorBase* ids, std::uint32_t* dword) {
-    LobbySession* const session = this;
-    const std::uint32_t version[3] = {a, b, c};
-    Cleanups cleanups;
-    volatile std::uint32_t flags = 0;
-    String errorText;  // [ebp-28h] / [ebp-38h]
-    std::uint32_t eax = 0;
-    Guarded(cleanups, [&] {
-        if (static_cast<std::uint8_t>(
-                session->IsConnectionLost()) != 0) {
-            ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::FromText, kCodeLost, flags, kLostTextBuilt);
-        }
-        session->lock->Enter();
-        cleanups.Push(&framework::CCriticalSection::Leave, session->lock);  // catch (...) { Leave; throw; }
-        std::uint8_t answered = 0;
-        if (session->protocolPending == 0) {
-            session->indexServer = 1;
-            VectorBase* const fileList = session->patchFiles.Plain();
-            watcom::StringVector_Resize(fileList, 0);
-            fileList->length = 0;
-            VectorBase* const versionList = session->patchVersions.Plain();
-            watcom::StringVector_Resize(versionList, 0);
-            versionList->length = 0;
-            VectorBase* const idList = session->patchIds.Plain();
-            idList->Resize(0);
-            idList->length = 0;
-            session->patchDword = 0;
-            session->protocolPending = 1;
-            session->answerReceived = 0;
-            std::uint32_t code = 0;
-            if (ResolvingFailed(cleanups, session, &code)) {
-                const bool unresolved = code == kHostNotFound || code == kTryAgain;
-                if (unresolved) {
-                    ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
-                               kCodeUnresolved, flags, kUnresolvedTextBuilt);
-                }
-                ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
-                           kCodeLost, flags, kSocketTextBuilt);
-            }
-            SendRequests(cleanups, session, version);
-        }
-        if (session->answerReceived != 0) {
-            answered = 1;
-            session->answerReceived = 0;
-            session->protocolPending = 0;
-            const std::uint32_t code = session->answerCode;
-            if (code != kAnswerOk && code != kAnswerOkToo) {
-                ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
-                           kCodeAnswer, flags, kAnswerTextBuilt);
-            }
-            CopyVector(files, session->patchFiles.Plain(), &watcom::StringVector_Resize,
-                       &watcom::StringVector_BaseCopy);
-            CopyVector(versions, session->patchVersions.Plain(),
-                       &watcom::StringVector_Resize,
-                       &watcom::StringVector_BaseCopy);
-            CopyVector(ids, session->patchIds.Plain(), &watcom::PtrVector::Resize,
-                       &watcom::VectorBaseCopy_4732f0);
-            *dword = session->patchDword;
-        }
-        cleanups.Pop();
-        eax = (session->lock->Leave() & ~0xFFu) | answered;
-    });
-    return eax;
+// and, on a later call, hands back their answer.
+bool lobby::LobbySession::GetPatchInfos(const GameVersion& version, PatchInfos* infos) {
+    if (connectionLost != 0) {
+        Fail(texts::kLobbyGetPatchInfos, kErrorLost);
+    }
+    const GameLock locked(lock);
+    if (protocolPending == 0) {
+        indexServer = 1;
+        patch = PatchInfos();
+        protocolPending = 1;
+        answerReceived = 0;
+        ResolveAddresses(this);
+        AskServers(this, version);
+    }
+    if (answerReceived == 0) {
+        return false;
+    }
+    answerReceived = 0;
+    protocolPending = 0;
+    if (answerCode != kAnswerOk && answerCode != kAnswerOkToo) {
+        Fail(texts::kLobbyGetPatchInfos, kErrorAnswer);
+    }
+    *infos = patch;
+    return true;
 }
 
 }  // namespace s3re::game

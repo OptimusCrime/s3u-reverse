@@ -1,63 +1,16 @@
-// LobbyClient::priv::CLobbySession::SendChatMessage (0x005c62b0;
-// Dirk\lobbyclient.cpp; r20-part5): (group, const string& text) ret 8.
-//
-// Under the session's lock (Win32::CLock 0x60da00 on +0x4c, a local), with a
-// copy of the text (string(text, 0, npos)):
-// - connection lost (IsConnectionLost 0x5cb7d0): the copy erased and freed,
-//   ~CLock. EAX: ~CLock's.
-// - Else a local CGroup (0x5da750) and an empty string (_Tidy(false)); when
-//   the session's groups (+0x11c) hold `group` (slot 3 (group, 0, &index)):
-//   - the copy's first character upper-cased (Lobby_ToUpperCopy 0x444580 of
-//     string(copy, 0, 1)) equal to "/" (compare 0x40a0e0): a command, handed
-//     to CLobbySession::RunChatCommand (0x5c67a0) (group, &copy);
-//   - else every run of five spaces loses one space (find 0x409b40 twice,
-//     the copy = string(copy, 0, at) + string(copy, at + 1) (operator+
-//     0x4077f0), repeated until none is left); the group copied into the
-//     local (WCValSortedVector<CGroup>::find 0x458810); for each of its
-//     players (CGroup::GetPlayers 0x5db530, length re-read) other than the
-//     own player (+0x5c; Lobby::EqualField4 0x606ac0): Lobby::
-//     CLMChatMessage2 (0x5e2ad0) (id of the group, id of the own player,
-//     &copy, 0) sent to the player's address (SendMessage 0x606ff0 (address,
-//     message, 1)) and destroyed; then a CChatMessage (0x5dc210) (id of
-//     `group`, id of the own player, &copy, 0) handed to
-//     CLobbySession::AddChatMessage (0x5cbd00) and destroyed (0x5dc350).
-//   The empty string erased and freed, ~CGroup, ~string, ~CLock.
-// Unwinding (EH map 0x683950) by stage.
+// CLobbySession::SendChatMessage (0x005c62b0, Dirk\lobbyclient.cpp).
 
-#include "game/net/lobby_message_classes.h"
-#include "common/word_size.h"
-#include "game/call.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::game::ui {
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
-                                 msvc6::String* result);  // game/ui/lobby_manager_members.cpp
-}  // namespace s3re::game::ui
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, const s3re::game::lobby::Group* value,
-                                    s3re::game::lobby::Group* result);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -65,101 +18,19 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kFindGroupExact = 0;  // the groups' slot 3 mode used here
-constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
-constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)
+constexpr std::uint32_t kNowhere = 0xFFFFFFFFu;  // String::Find's result without a match
+constexpr std::uint32_t kSendDirect = 1;         // SendProtocolMessage's last argument
+constexpr std::uint32_t kSpaceRun = 5;           // the length of texts::kChatSpaceRun
 
-// The locals.
-struct SendChatLocals {
-    String copy;
-    framework::CLock lock;
-    std::uint32_t index;
-    String low;  // the first character / the head
-    String high;  // its upper-case copy / the tail
-    String empty;
-    union {  // one after the other
-        String joined;
-        msvc6::ObjectBytes<framework::CLMGeneric> message;
-        lobby::ChatMessage chat;
-    };
-    lobby::Group group;
-};
-
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-bool IsCommand(Cleanups& c, SendChatLocals* locals, String* copy) {
-    String* const first = &locals->low;
-    String* const upper = &locals->high;
-    first->FromSubstr(copy, 0, 1);
-    c.Push(&msvc6::String::Destroy, first);
-    const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(first, upper);
-    c.Push(&msvc6::String::Destroy, upper);
-    const bool command =
-        made->CompareText(texts::kSlash.c_str()) == 0;
-    EraseAndFree(c, upper);
-    EraseAndFree(c, first);
-    return command;
-}
-
-// Every run of five spaces loses one space, until none is left.
-void ShortenSpaceRuns(Cleanups& c, SendChatLocals* locals, String* copy) {
-    const char* const run = texts::kChatSpaceRun.c_str();
-    String* const head = &locals->low;
-    String* const tail = &locals->high;
-    String* const joined = &locals->joined;
-    while (copy->Find(run, 0, kSpaceRun) != Npos()) {
-        const std::uint32_t at = copy->Find(run, 0, kSpaceRun);
-        tail->FromSubstr(copy, at + 1, Npos());
-        c.Push(&msvc6::String::Destroy, tail);
-        head->FromSubstr(copy, 0, at);
-        c.Push(&msvc6::String::Destroy, head);
-        msvc6::Join(joined, head, tail);
-        c.Push(&msvc6::String::Destroy, joined);
-        *copy = *joined;
-        EraseAndFree(c, joined);
-        EraseAndFree(c, head);
-        EraseAndFree(c, tail);
-    }
-}
-
-void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, const lobby::Group* group, String* copy) {
-    lobby::Group* const local = &locals->group;
-    framework::CLMGeneric* const message = locals->message.get();
-    watcom::LobbyGroupVector_Find(GroupsOf(session), group, local);
-    auto* players =
-        local->GetPlayers();
-    for (std::uint32_t i = 0; i < players->length;
-         ++i, players = local->GetPlayers()) {
-        players = local->GetPlayers();
-        const lobby::Player* const player =
-            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, i)];
-        if (static_cast<std::uint8_t>(
-                LobbyClient_CPlayer_IsSame(player, session->ownPlayer)) != 0) {
-            continue;
+// At most four spaces in a row.
+void ShortenSpaceRuns(String& text) {
+    for (;;) {
+        const std::uint32_t at = text.Find(texts::kChatSpaceRun.c_str(), 0, kSpaceRun);
+        if (at == kNowhere) {
+            return;
         }
-        const std::uint32_t from = session->ownPlayer->GetId();
-        framework::CLMGeneric* const made = ::new (message) lobby::CLMChatMessage2(local->GetId(), from, copy, 0);
-        c.Push(MessageUnwind(), message);
-        players = local->GetPlayers();
-        lobby::Player* const to =
-            &(*players)[watcom::LobbyPlayerVector_FixIndex(players, i)];
-        lobby::SocketAddress* const address = to->GetAddress();
-        session->connection->SendProtocolMessage(address, made, kSendDirect);
-        c.Pop();
-        message->Destroy();
+        text = Substring(text, 0, at) + Substring(text, at + 1);
     }
-    const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const block = &locals->chat;  // the same bytes, now a chat message
-    lobby::ChatMessage* const chat = ::new (block) lobby::ChatMessage(group->GetId(), own, copy, 0);
-    c.Push(&lobby::ChatMessage::Destroy, block);
-    session->AddChatMessage(chat);
-    c.Pop();
-    block->Destroy();
 }
 
 }  // namespace
@@ -169,54 +40,30 @@ S3RE_METHOD(0x005c62b0, lobby::LobbySession::SendChatMessage);
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
-                                                   const String* text) {
-    msvc6::ObjectBytes<SendChatLocals> storage{};
-    SendChatLocals* const locals = storage.get();
-    LobbySession* const session = this;
-    String* const copy = &locals->copy;
-    framework::CLock* const lock = &locals->lock;
-    Cleanups c;
-    Guarded(c, [&] {
-        lock->Lock(session->lock);
-        c.Push(&framework::CLock::Unlock, lock);
-        copy->FromSubstr(text, 0, Npos());
-        c.Push(&msvc6::String::Destroy, copy);
-        if (static_cast<std::uint8_t>(
-                session->IsConnectionLost()) != 0) {
-            EraseAndFree(c, copy);
-            c.Pop();
-            lock->Unlock();
-            return;
+void lobby::LobbySession::SendChatMessage(const lobby::Group* group, const String* text) {
+    const GameLock locked(lock);
+    if (connectionLost != 0) {
+        return;
+    }
+    const lobby::Group* const found = FindSame(groups, *group);
+    if (found == nullptr) {
+        return;
+    }
+    String line = *text;
+    if (Substring(line, 0, 1) == texts::kSlash.c_str()) {
+        RunChatCommand(group, &line);
+        return;
+    }
+    ShortenSpaceRuns(line);
+    lobby::Group known = *found;
+    for (lobby::Player& player : known.players) {
+        if (!player.IsSame(ownPlayer)) {
+            lobby::CLMChatMessage2 message(known.id, ownPlayer->id, &line, 0);
+            connection->SendProtocolMessage(&player.address, &message, kSendDirect);
         }
-        lobby::Group* const local = &locals->group;
-        ::new (local) lobby::Group();
-        c.Push(&lobby::Group::Destroy, local);
-        String* const empty = &locals->empty;
-        empty->Tidy(0);
-        c.Push(&msvc6::String::Destroy, empty);
-        VectorBase* const groups = GroupsOf(session);
-        auto* const index = &locals->index;
-        *index = 0;
-        if (groups->length != 0) {
-            if (groups->Find(group, kFindGroupExact, index) != 0) {
-                if (IsCommand(c, locals, copy)) {
-                    session->RunChatCommand(group, copy);
-                } else {
-                    ShortenSpaceRuns(c, locals, copy);
-                    SendToGroup(c, locals, session, group, copy);
-                }
-            }
-        }
-        EraseAndFree(c, empty);
-        c.Pop();
-        local->Destroy();
-        c.Pop();
-        copy->Destroy();
-        c.Pop();
-        lock->Unlock();
-    });
-    return 0;  // (left over in the original, no caller reads it)
+    }
+    lobby::ChatMessage chat(group->id, ownPlayer->id, &line, 0);
+    AddChatMessage(&chat);
 }
 
 }  // namespace s3re::game

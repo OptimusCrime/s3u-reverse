@@ -44,9 +44,6 @@ namespace s3re::game {
 
 namespace {
 
-using PatchServers = watcom::WCValSortedVector<msvc6::String>;
-using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
-using PatchVersions = watcom::WCValOrderedVector<unsigned int>;
 
 // An event object: deleted through the vtable of its base at +4.
 void DeleteEvent(framework::CEvent* event) {
@@ -83,9 +80,9 @@ void MenuSharedData::Destroy() {
     } S3RE_END;
     lock.Unlock();
 
-    watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&patch_versions));
-    watcom::DestroyInPlace(watcom::VectorOf<PatchFiles>(&patch_files));
-    watcom::DestroyInPlace(watcom::VectorOf<PatchServers>(&patch_servers));
+    watcom::DestroyInPlace(&patch_versions);
+    watcom::DestroyInPlace(&patch_files);
+    watcom::DestroyInPlace(&patch_servers);
     lobby_group.Destroy();
     DestroyString(&password);
     DestroyString(&player_name);

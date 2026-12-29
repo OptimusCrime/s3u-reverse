@@ -1,194 +1,192 @@
-// Readers of lists in the lobby server's messages (Dirk\Lobby.cpp): each
-// builds a local Watcom vector from the message's fields (the protocol's
-// readers ReadDword 0x602e20 (this, &cursor) and ReadString 0x602af0
-// (this, result, &cursor), cursor starting at 4), then constructs the
-// hidden result vector as a copy of it and destroys the local one. thiscall
-// (result) ret 4; EAX = result. lobby-r16.
-//
-// GetImageList (0x005ec000, was Lobby_sub_5ec000; the reply to
-//   CLMGetImageList, CLobbySession::vf39 0x5d4e50): a local
-//   WCValOrderedVector<CImageDescription> (0x5ddf10 (10, 5), vtable
-//   0x65d240) and a local CImageDescription (Lobby::CImageDescription::CImageDescription); n =
-//   ReadDword; n > 0 (signed) times: the image's dwords +0 and +4 =
-//   ReadDword, ReadDword; a string read (ReadString into a temporary),
-//   assigned to the image's text (assign(x, 0, npos)), the temporary
-//   destroyed (erase(0, npos) 0x407b10, then _Tidy(true) inlined); the image
-//   appended (insertAt(length, &image) 0x5f4390). Then the result: 0x5ddf10
-//   (0, 0), vtable 0x65d240, base copy 0x5e07b0 from the local vector, grow
-//   = its grow, length = its length when the result has a block, else 0;
-//   the image's text destroyed (erase 0x407b10, _Tidy(true) inlined); the
-//   local vector destroyed (vtable 0x65d268, ~WCBareVectorBase 0x5de5e0).
-// GetTextList (0x005ea0f0, was Lobby_sub_5ea0f0; CLobbySession::vf34
-//   0x5d8270): a local WCValOrderedVector<String> (0x414510 (10, 5),
-//   vtable 0x655440); the message's first text read by
-//   CLMMessage21::GetText 0x5e9fc0 into a temporary only to skip it (cursor
-//   = 4 + its length + 1), the temporary destroyed (erase 0x407b10, _Tidy
-//   (true) inlined); n = ReadDword; n > 0 times: ReadString into a
-//   temporary, appended (insertAt(length, &text) 0x4148a0), the temporary
-//   destroyed (erase(0, npos) and _Tidy(true) inlined). Then the result:
-//   0x414510 (0, 0), vtable 0x655440, base copy 0x40a380, grow, length as
-//   above; the local vector destroyed (vtable 0x655a24, ~WCBareVectorBase
-//   <String> 0x414770).
-// The base copies give each copied string the low byte of `from` (the local
-// vector's address) as allocator byte; the original's local vector lies at
-// 0x28 below its return address slot in both readers, so ours sets that
-// byte afterwards (FixAllocators).
-// When a reader throws (a malformed message), the original's unwinding
-// destroys the temporary, the image and the local vector, and a result
-// whose construction had begun; ours does the same (UndoOnUnwind, the local
-// vector as a C++ object).
+// The lists in the lobby server's messages (Dirk\lobby.cpp): texts, ids,
+// images and servers.
 
-#include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "registration.h"
-#include "msvc6/game_heap.h"
+#include "game/net/lobby_message_fields.h"
+#include "game/net/lobby_message_reader.h"
+#include "game/texts.h"
 #include "msvc6/string.h"
-#include "system/compiler.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
+#include "registration.h"
+#include "watcom/value_vector.h"
 
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::game {
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // game/framework/framework_helpers.cpp
-::s3re::msvc6::String* Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self,
-                                                  ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                        const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
-std::uint32_t LobbyImageVector_CopyPart(VectorBase* self,
-                                        const VectorBase* from);  // watcom/lobby_image_vectors.cpp
-void StringVector_BaseCopy(VectorBase* self, const VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
-                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
 
+using lobby_message::Reader;
 using msvc6::String;
-using watcom::VectorBase;
 
-constexpr std::int32_t kFirstField = 4;  // the cursor's start (after the message header's id)
+constexpr std::int32_t kFirstField = 4;  // behind the message's header
 
-using lobby::ImageDescription;
-using lobby::ImageVector;
-using TextVector = watcom::WCValOrderedVector<String>;
+// The index server's patch infos: a header with a count, that many texts,
+// then a count and that many entries of a text and a number.
+constexpr std::uint32_t kPatchInfosHeader = 16;  // the smallest message
+constexpr std::uint32_t kPatchInfosFirstList = 8;
 
-// erase(0, npos) out of line, then _Tidy(true) inlined.
-void DestroyWithCall(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
+void AssertPatchInfosSize(framework::CLMGeneric* message, std::int32_t line) {
+    if (message->GetSize() <= kPatchInfosHeader) {
+        lobby_message::Fail(texts::kSizeAboveHeaderThreeUints, line);
+    }
+}
+void AssertInside(const Reader& reader, std::int32_t line) {
+    if (reader.AtEnd()) {
+        lobby_message::Fail(texts::kPosBelowSize, line);
+    }
+}
+// The number of entries, with the reader at the first one.
+std::uint32_t SkipToEntries(Reader& reader, std::int32_t textLine, std::int32_t countLine) {
+    for (std::uint32_t count = reader.Dword(); count != 0; --count) {
+        AssertInside(reader, textLine);
+        reader.Text();
+    }
+    AssertInside(reader, countLine);
+    return reader.Dword();
 }
 
-// erase(0, npos) and _Tidy(true), both inlined.
-void DestroyInline(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
+constexpr std::int32_t kServersSizeLine = 1215;
+constexpr std::int32_t kFilesSizeLine = 1237;
+constexpr std::int32_t kFilesSkipLine = 1244;
+constexpr std::int32_t kFilesCountLine = 1249;
+constexpr std::int32_t kFilesEntryLine = 1255;
+constexpr std::int32_t kVersionsSizeLine = 1274;
+constexpr std::int32_t kVersionsSkipLine = 1281;
+constexpr std::int32_t kVersionsCountLine = 1286;
+constexpr std::int32_t kVersionsEntryLine = 1292;
+constexpr std::int32_t kVersionsValueLine = 1296;
 
-// The result: constructed empty, a copy of `list`'s elements (`copy`: the
-// vectors' base copy), its grow and (with a block) its length.
-template <typename Vector, typename Copy>
-void CopyResult(Vector* result, const Vector& list, Copy copy) {
-    ::new (result) Vector(0, 0);
-    copy(result->Plain(), list.Plain());
-    result->grow = list.grow;
-    result->length = result->data != nullptr ? list.length : 0;
-}
+constexpr std::int32_t kServerInsideLine = 99;
+
+constexpr std::uint32_t kIdCount = 8;
+constexpr std::uint32_t kFirstId = 12;
+constexpr std::int32_t kIdsHasCountLine = 1337;
+constexpr std::int32_t kIdsSizeLine = 1340;
 
 }  // namespace
 
-VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result);
-VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, VectorBase* result);
-S3RE_FUNCTION(0x005ec000, Lobby_CLMImageList_GetImageList);
-S3RE_FUNCTION(0x005ea0f0, Lobby_CLMTextList_GetTextList);
+// Purpose: the FTP servers of the patch the index server offers.
+watcom::WCValSortedVector<String> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
+    AssertPatchInfosSize(message, kServersSizeLine);
+    watcom::WCValSortedVector<String> servers;
+    Reader reader(message, kPatchInfosFirstList);
+    for (std::uint32_t count = reader.Dword(); count != 0; --count) {
+        servers.Insert(reader.Text());
+    }
+    return servers;
+}
+
+// Purpose: the patch's files.
+lobby::TextVector Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message) {
+    AssertPatchInfosSize(message, kFilesSizeLine);
+    lobby::TextVector files;
+    Reader reader(message, kPatchInfosFirstList);
+    for (std::uint32_t count = SkipToEntries(reader, kFilesSkipLine, kFilesCountLine); count != 0; --count) {
+        AssertInside(reader, kFilesEntryLine);
+        files.Append(reader.Text());
+        reader.Skip(sizeof(std::uint32_t));
+    }
+    return files;
+}
+
+// Purpose: the number of each of the patch's files (probably its version).
+watcom::WCValOrderedVector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message) {
+    AssertPatchInfosSize(message, kVersionsSizeLine);
+    watcom::WCValOrderedVector<std::uint32_t> versions;
+    Reader reader(message, kPatchInfosFirstList);
+    for (std::uint32_t count = SkipToEntries(reader, kVersionsSkipLine, kVersionsCountLine); count != 0; --count) {
+        AssertInside(reader, kVersionsEntryLine);
+        reader.Text();
+        AssertInside(reader, kVersionsValueLine);
+        versions.Append(reader.Dword());
+    }
+    return versions;
+}
+
+// Purpose: the lobby servers a server list message names (each an address
+// and a name).
+lobby::ServerDataVector Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message) {
+    lobby::ServerDataVector servers;
+    Reader reader(message, kFirstField);
+    while (!reader.AtEnd()) {
+        lobby::ServerData server;
+        server.address = reader.Text();
+        if (reader.AtEnd()) {
+            lobby_message::Fail(texts::kIBelowLength, kServerInsideLine);
+        }
+        server.name = reader.Text();
+        servers.Append(server);
+    }
+    return servers;
+}
+
+// Purpose: the ids of a group's texts.
+watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGeneric* message) {
+    if (message->GetSize() < kFirstId) {
+        lobby_message::Fail(texts::kIdListHasCount, kIdsHasCountLine);
+    }
+    Reader reader(message, kIdCount);
+    const std::uint32_t count = reader.Dword();
+    if (message->GetSize() != count * sizeof(std::uint32_t) + kFirstId) {
+        lobby_message::Fail(texts::kIdListSizeMatches, kIdsSizeLine);
+    }
+    watcom::WCValSortedVector<std::uint32_t> ids;
+    for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
+        ids.Insert(reader.Dword());
+    }
+    return ids;
+}
+
+// Purpose: a counted list of texts in a lobby message at the cursor (a
+// dword count, then the texts).
+lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* cursor) {
+    lobby::TextVector texts;
+    for (auto left = static_cast<std::int32_t>(ReadDword(cursor)); left > 0; --left) {
+        String text;
+        ReadString(&text, cursor);
+        texts.Append(text);
+    }
+    return texts;
+}
+
+// Purpose: the texts of a chat response.
+lobby::TextVector Lobby_CLMMessage35_GetTexts(framework::CLMGeneric* message) {
+    std::int32_t cursor = 2 * kFirstField;
+    return message->ReadTextList(&cursor);
+}
+
+// Purpose: a text's arguments (the list behind the message's first text).
+lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message) {
+    String first;
+    Lobby_CLMMessage21_GetText(message, &first);
+    std::int32_t cursor = kFirstField + static_cast<std::int32_t>(first.len) + 1;
+    return message->ReadTextList(&cursor);
+}
 
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.
-VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
-    ImageVector* const images = watcom::VectorOf<ImageVector>(result);
-    ImageVector list;
-    ImageDescription image;
-    String temp;
-    bool tempLive = false;
-    bool resultBegun = false;
+lobby::ImageVector Lobby_CLMImageList_GetImageList(framework::CLMGeneric* message) {
+    lobby::ImageVector images;
     std::int32_t cursor = kFirstField;
-    Lobby_CImageDescription_Construct(&image);
-    framework::UndoOnUnwind(
-        [&] {
-            const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
-            for (std::int32_t i = count; i > 0; --i) {
-                image.id = self->ReadDword(&cursor);
-                image.second = self->ReadDword(&cursor);
-                tempLive = true;
-                const String* read = self->ReadString(&temp, &cursor);
-                image.name = *read;
-                tempLive = false;
-                DestroyWithCall(&temp);
-                watcom::LobbyImageVector_InsertAt(
-                    list.Plain(), static_cast<std::int32_t>(list.length), &image);
-            }
-            resultBegun = true;
-            CopyResult(images, list, &watcom::LobbyImageVector_CopyPart);
-        },
-        [&] {
-            if (tempLive) {
-                temp.Destroy();
-            }
-            if (resultBegun) {
-                watcom::DestroyInPlace(images);
-            }
-            DestroyWithCall(&image.name);
-        });
-    DestroyWithCall(&image.name);
-    return result;
+    for (auto left = static_cast<std::int32_t>(message->ReadDword(&cursor)); left > 0; --left) {
+        lobby::ImageDescription image;
+        image.id = message->ReadDword(&cursor);
+        image.second = message->ReadDword(&cursor);
+        message->ReadString(&image.name, &cursor);
+        images.Append(image);
+    }
+    return images;
 }
 
-// Purpose: Reads a list of texts out of a lobby server message (after its
-// first text, which is skipped).
-VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
-    TextVector* const texts = watcom::VectorOf<TextVector>(result);
-    TextVector list;
-    String temp;
-    bool tempLive = false;
-    bool resultBegun = false;
-    framework::UndoOnUnwind(
-        [&] {
-            std::int32_t cursor = kFirstField;
-            tempLive = true;
-            const String* first = Lobby_CLMMessage21_GetText(self, &temp);
-            cursor += first->len + 1;
-            tempLive = false;
-            DestroyWithCall(&temp);
-            const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
-            for (std::int32_t i = count; i > 0; --i) {
-                tempLive = true;
-                const String* read = self->ReadString(&temp, &cursor);
-                watcom::StringVector_InsertAt(
-                    list.Plain(), static_cast<std::int32_t>(list.length), read);
-                tempLive = false;
-                DestroyInline(&temp);
-            }
-            resultBegun = true;
-            CopyResult(texts, list, &watcom::StringVector_BaseCopy);
-        },
-        [&] {
-            if (tempLive) {
-                temp.Destroy();
-            }
-            if (resultBegun) {
-                watcom::DestroyInPlace(texts);
-            }
-        });
-    return result;
-}
+S3RE_FUNCTION(0x005e1710, Lobby_CLMLobbyServerList_GetServers);
+S3RE_FUNCTION(0x005e2cf0, Lobby_CLMMessage35_GetTexts);
+S3RE_FUNCTION(0x005e8640, Lobby_CLMMessage18_GetSortedTexts);
+S3RE_FUNCTION(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts);
+S3RE_FUNCTION(0x005e9220, Lobby_CLMMessage18_GetEntryIds);
+S3RE_FUNCTION(0x005e9b70, Lobby_CLMIdList_GetIds);
+S3RE_FUNCTION(0x005ea0f0, Lobby_CLMTextList_GetTextList);
+S3RE_FUNCTION(0x005ec000, Lobby_CLMImageList_GetImageList);
+S3RE_METHOD(0x00602e40, framework::CLMGeneric::ReadTextList);
 
 }  // namespace s3re::game

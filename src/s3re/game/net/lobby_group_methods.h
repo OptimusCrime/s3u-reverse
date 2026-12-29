@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::watcom {
-
-void LobbyClient_CGroup_SetVector100(s3re::game::lobby::Group* self, const s3re::watcom::VectorBase* other);
-
-}  // namespace s3re::watcom
-
 namespace s3re::game::lobby {
 
-__forceinline void Group::SetVector100(const s3re::watcom::VectorBase* other) {
-    return s3re::watcom::LobbyClient_CGroup_SetVector100(this, other);
-}
 
 }  // namespace s3re::game::lobby

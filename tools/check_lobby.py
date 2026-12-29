@@ -285,7 +285,11 @@ def run_mode(mode, args, out, index_port, lobby_port):
         elif args.host:
             launcher.append("--host")
         launcher += ["--lobby-server", f"{args.server_host}:{index_port}", "--lobby-logon", args.name,
-                     "--exit-after-seconds", str(args.seconds)]
+                     "--exit-after-seconds", str(args.seconds),
+                     # A run that loses the focus goes on (Windows' firewall asks
+                     # about a new copy of the program; the game waits without
+                     # the focus, and the log-on stopped after "Result 9").
+                     "--stay-active"]
         if args.password:
             launcher += ["--lobby-password", args.password]
         if args.logon_plan:
@@ -295,9 +299,7 @@ def run_mode(mode, args, out, index_port, lobby_port):
         if args.chat:
             launcher += ["--lobby-chat", args.chat]
         if args.script:
-            # --stay-active: a run that loses the focus goes on (the menu
-            # thread would wait for the activation, inside a message box too).
-            launcher += ["--lobby-script", args.script, "--stay-active"]
+            launcher += ["--lobby-script", args.script]
         if args.host_game:
             launcher += ["--lobby-host", "--windowed"]
         if args.ftp:

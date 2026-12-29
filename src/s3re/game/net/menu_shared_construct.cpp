@@ -56,9 +56,6 @@ namespace s3re::game {
 
 namespace {
 
-using PatchServers = watcom::WCValSortedVector<msvc6::String>;
-using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
-using PatchVersions = watcom::WCValOrderedVector<unsigned int>;
 
 constexpr std::uint32_t kStatusTextNone = 0x90010;  // raw-ok: a text id, not an offset
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
@@ -117,9 +114,9 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
     lobby_manager = lobbyManager;
     lobby_client = lobbyClient;
     ::new (&lobby_group) lobby::Group();
-    ::new (watcom::VectorOf<PatchServers>(&patch_servers)) PatchServers();
-    ::new (watcom::VectorOf<PatchFiles>(&patch_files)) PatchFiles();
-    ::new (watcom::VectorOf<PatchVersions>(&patch_versions)) PatchVersions();
+    ::new (&patch_servers) decltype(patch_servers)();
+    ::new (&patch_files) decltype(patch_files)();
+    ::new (&patch_versions) decltype(patch_versions)();
 
     net_to_event = NewEvent();
     CheckAndCreate(net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);

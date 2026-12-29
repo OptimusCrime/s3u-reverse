@@ -45,7 +45,6 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
-#include "game/net/lobby_frames.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"

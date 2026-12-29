@@ -109,7 +109,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
-#include "game/net/lobby_frames.h"
+#include "game/net/message_bytes.h"
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
@@ -413,18 +413,8 @@ S3RE_METHOD(0x00602af0, framework::CLMGeneric::ReadString);
 // Purpose: Reads a zero-terminated text of a protocol message's payload at
 // *offset into a string.
 String* framework::CLMGeneric::ReadString(String* result, std::int32_t* offset) {
-    String text;
-    StringTidy(&text, 0);
     const std::uint32_t pos = ReadPos(offset);
-    const char* chars = lobby_frames::MessageText(this, pos);
-    if (chars != nullptr) {
-        String copy;
-        StringTidy(&copy, 0);
-        StringAssignChars(&copy, chars, static_cast<std::uint32_t>(std::strlen(chars)));
-        StringAssign(&text, &copy, static_cast<std::uint32_t>(g_stringNpos));
-    } else {
-        StringAssignChars(&text, texts::kEmpty, static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
-    }
+    const String text(MessageAs<char>(CheckedAt(Data(this), pos)));
     const std::uint32_t length = text.len;
     if (MessageSize(this) < pos + length + 1) {
         protocol::CheckFailed(texts::kSizeCoversString, kLineReadString);
@@ -432,9 +422,7 @@ String* framework::CLMGeneric::ReadString(String* result, std::int32_t* offset) 
     if (offset != nullptr) {
         *offset += static_cast<std::int32_t>(length + 1);
     }
-    StringTidy(result, 0);
-    StringAssign(result, &text, 0xFFFFFFFFu);
-    StringErase(&text, static_cast<std::uint32_t>(g_stringNpos));
+    *result = text;
     return result;
 }
 

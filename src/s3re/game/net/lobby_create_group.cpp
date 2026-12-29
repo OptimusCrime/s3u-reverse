@@ -1,134 +1,28 @@
-// LobbyClient::priv::CLobbySession::CreateGroup (0x005cab50; Dirk\lobbyclient.cpp;
-// r20-part5): (group, parent) ret 8, both objects whose id is their +4
-// (LobbyIdObject::GetId 0x618250).
-//
-// Under the session's lock (Win32::CLock 0x60da00 on +0x4c, a local); unless
-// IsConnectionLost (0x5cb7d0, AL; then only ~CLock):
-// - three "" strings, each _Tidy(false) and assigned through two
-//   temporaries (the first one's first temporary by _Tidy(false) +
-//   assign(text, strlen), the others' by string(text));
-// - a local Lobby::CGroupInfo (0x5e2d20; a CAddress with a host string at
-//   +0x14, then 0x14 bytes);
-// - Lobby::CLMAddGroupToGroup (0x5e2d60) in a local, with (id of group, id
-//   of parent (read first), third string, second, first, 0, 0, &info), sent
-//   by the connection (+0x54: CLobbyProtocol::SendProtocolMessage 0x606ff0 (+0x58,
-//   message, 0)) and destroyed (~CLMGeneric 0x602190);
-// - the info's host string, then the third, second and first strings
-//   erased and _Tidy(true) (inline); ~CLock. EAX: ~CLock's.
-// Unwinding (EH map 0x6843e8) by stage: the message by 0x434680, the info
-// by 0x455170, the strings, the lock.
-//
-// Known difference (uninitialized stack data): the strings' and
-// temporaries' allocator bytes are uninitialized frame bytes in the
-// original, 0 in ours; the message's constructor only reads the texts.
+// CLobbySession::CreateGroup (0x005cab50, Dirk\lobbyclient.cpp).
 
-#include "game/net/lobby_message_classes.h"
-#include "game/call.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
-#include "game/texts.h"
-#include "registration.h"
 #include "msvc6/string.h"
-#include "game/net/lobby_group_access.h"
-#include "msvc6/virtual_class.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
-// Our replacements called here.
-// The functions called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::game {
-void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);  // 0x455170
-}  // namespace s3re::game
-namespace s3re::game::lobby {
-struct GroupRecord;
-}  // namespace s3re::game::lobby
+#include "registration.h"
 
 namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::game::framework {
-struct CLMGeneric;
-}  // namespace s3re::game::framework
-namespace s3re::game::lobby {
-struct GroupRecord;
-}  // namespace s3re::game::lobby
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);              // game/net/lobby_socket_address.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-namespace {
-
-using namespace lobby_frames;
-using lobby::LobbySession;
-
-constexpr StringRecipe kFirstRecipe{Make::TidyThenTemps, FirstTemp::TidyAssign};
-constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
-
-// A finished string (top entry, ~string) erased and freed inline.
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-}  // namespace
 
 S3RE_METHOD(0x005cab50, lobby::LobbySession::CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.
-void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
-                                                               const s3re::game::lobby::Group* parent) {
-    Cleanups c;
-    framework::CLock lock{};
-    String first;
-    String second;
-    String third;
-    lobby::GroupRecord info{};
-    msvc6::ObjectBytes<framework::CLMGeneric> message{};
-    Guarded(c, [&] {
-        lock.Lock(this->lock);
-        c.Push(&framework::CLock::Unlock, &lock);
-        if (static_cast<std::uint8_t>(
-                IsConnectionLost()) != 0) {
-            c.Pop();
-            lock.Unlock();
-            return;
-        }
-        const char* const empty = texts::kEmpty.c_str();
-        BuildString(c, &first, empty, kFirstRecipe);
-        BuildString(c, &second, empty, kOtherRecipe);
-        BuildString(c, &third, empty, kOtherRecipe);
-        const lobby::GroupRecord* const madeInfo = info.ConstructInfo();
-        c.Push(&DestroyStringMember14_455170, &info);
-        const std::uint32_t parentId = parent->GetId();
-        const std::uint32_t groupId = group->GetId();
-        framework::CLMGeneric* const made = ::new (message.get()) lobby::CLMAddGroupToGroup(groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
-        c.Push(MessageUnwind(), message.get());
-        connection->SendProtocolMessage(server, made, 0);
-        c.Pop();
-        message->Destroy();
-        c.Pop();
-        String* const host = &info.address.host;
-        c.Push(&msvc6::String::Destroy, host);
-        EraseAndFree(c, host);
-        EraseAndFree(c, &third);
-        EraseAndFree(c, &second);
-        EraseAndFree(c, &first);
-        c.Pop();
-        lock.Unlock();
-    });
+void lobby::LobbySession::CreateGroup(const lobby::Group* group, const lobby::Group* parent) {
+    const GameLock locked(lock);
+    if (connectionLost != 0) {
+        return;
+    }
+    const msvc6::String empty;
+    lobby::GroupRecord info;
+    lobby::CLMAddGroupToGroup message(group->id, parent->id, &empty, &empty, &empty, 0, 0, info.ConstructInfo());
+    connection->SendProtocolMessage(server, &message, 0);
 }
 
 }  // namespace s3re::game

@@ -1,161 +1,42 @@
-// LobbyClient::priv::CLobbySession::OpenPrivateChat (0x005cb0b0;
-// Dirk\lobbyclient.cpp; r20-part5): (group, partner, a3) ret 0xc, called by
-// CLobbyClient::OpenPrivateChat (0x5dd650). `group` is a CGroup of the
-// session's list, `partner` a CPlayer of that group.
-//
-// - A local CPlayer (0x5d9e20), destroyed last (EAX: ~CPlayer's).
-// - Unless IsConnectionLost (0x5cb7d0, AL), inside a try block whose
-//   catch (...) leaves the critical section and rethrows:
-//   Enter (0x60d670) the session's critical section (+0x4c);
-//   - the group's index in the session's groups (+0x11c; slot 3 (group, 1,
-//     &index) when there are groups, else or not found -1), its element
-//     (base_index_check 0x44d600), its players (CGroup::GetPlayers
-//     0x5db530); the partner found there (slot 3 (partner, 1, &index)) is
-//     assigned to the local (CPlayer::operator= 0x5da500), else a
-//     default-constructed temporary CPlayer is;
-//   - the partner's address added to the UDP session (CUDPSession::
-//     AddSender 0x5ee8a0 (CPlayer::GetAddress 0x5da4e0)), the result (the
-//     peer) opened by the connection (CLobbyProtocol::OpenPlayer 0x608a80);
-//   - three "" strings (_Tidy(false), then two temporaries each), a CGroupInfo, and Lobby::
-//     CLMAddGroupToGroup (0x5e2d60) (id of group, 0, third, second, first,
-//     a3, -1, &info) sent to the peer (SendMessage 0x606ff0 (peer, message,
-//     0)); the message, the info's host string and the strings destroyed
-//     (inline erase + _Tidy(true));
-//   - a CPrivateChat (0x5dc570 (group, &local, peer, 1)) inserted at the end
-//     of the session's private chats (+0x138, InsertAt 0x5df950), destroyed
-//     (0x5dc6f0); Leave (0x60d680).
-// Unwinding (EH map 0x684500) by stage.
+// CLobbySession::OpenPrivateChat (0x005cb0b0, Dirk\lobbyclient.cpp).
 
-#include "game/net/lobby_message_classes.h"
-#include "common/word_size.h"
-#include "game/net/lobby_udp_session_layout.h"
-#include "game/call.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
-#include "game/texts.h"
-#include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
+#include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <vector>
-
-// Our replacements called here.
-// The functions called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::game {
-void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);  // 0x455170
-}  // namespace s3re::game
-namespace s3re::game::lobby {
-struct GroupRecord;
-}  // namespace s3re::game::lobby
-
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::game::framework {
-struct CLMGeneric;
-}  // namespace s3re::game::framework
-namespace s3re::game::lobby {
-struct GroupRecord;
-}  // namespace s3re::game::lobby
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);             // game/net/lobby_socket_address.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
-                                         const s3re::game::lobby::PrivateChat* value);  // watcom/lobby_vector_members.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
 
 using namespace lobby_handlers;
-using lobby::Player;
 
 constexpr std::uint32_t kMessageNoTarget = 0xFFFFFFFFu;  // CLMAddGroupToGroup's seventh argument
-constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last argument
+constexpr std::uint8_t kChatOpened = 1;                  // CPrivateChat's last argument
 
-// The locals.
-struct OpenPrivateChatLocals {
-    lobby::PrivateChat chat;
-    Player temporaryPlayer;
-    Player player;
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    String third;
-    String second;
-    String first;
+// The session's record of a player of a group; an empty one when it has none.
+// (A group it doesn't know is looked for in the first one instead.)
+lobby::Player KnownPlayer(LobbySession* session, const lobby::Group& group, const lobby::Player& player) {
+    lobby::Group* known = FindSame(session->groups, group);
+    if (known == nullptr) {
+        known = GroupAt(session, 0);
+    }
+    const lobby::Player* const found = FindSame(known->players, player);
+    return found != nullptr ? *found : lobby::Player();
+}
+
+void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lobby::Group& group, std::uint32_t flags) {
+    const String empty;
     lobby::GroupRecord info;
-};
-
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-std::uint32_t FindIn(VectorBase* vector, const void* value, std::uint32_t* found) {
-    return vector->Find(value, kFindGroupMode, found);
-}
-
-// The partner's record from the group's players, else a default one.
-void TakePartner(Cleanups& c, LobbySession* session, const lobby::Group* group, const Player* partner, Player* local,
-                 Player* temporary) {
-    std::uint32_t found = 0;
-    std::uint32_t index = kNotFound;
-    VectorBase* const groups = GroupsOf(session);
-    if (groups->length != 0 && FindIn(groups, group, &found) != 0) {
-        index = found;
-    }
-    auto* const players = GroupAt(session, index)->GetPlayers();
-    found = 0;
-    if (players->length != 0 && FindIn(players, partner, &found) != 0) {
-        local->Assign(&(*players)[found]);
-        return;
-    }
-    ::new (temporary) lobby::Player();
-    c.Push(&lobby::Player::Destroy, temporary);
-    local->Assign(temporary);
-    c.Pop();
-    temporary->Destroy();
-}
-
-void SendOpenMessage(Cleanups& c, OpenPrivateChatLocals* locals, LobbySession* session, lobby::SocketAddress* peer,
-                     const lobby::Group* group, std::uint32_t a3) {
-    String* const first = &locals->first;
-    String* const second = &locals->second;
-    String* const third = &locals->third;
-    auto* const info = &locals->info;
-    auto* const message = locals->message.get();
-    // The original reads [ebp+0Bh]: the high byte of the group's address.
-    const char* const empty = texts::kEmpty.c_str();
-    BuildString(c, first, empty, kTidyTemps);
-    BuildString(c, second, empty, kTidyTemps);
-    BuildString(c, third, empty, kTidyTemps);
-    const lobby::GroupRecord* const madeInfo = info->ConstructInfo();
-    c.Push(&DestroyStringMember14_455170, info);
-    framework::CLMGeneric* const made = ::new (message) lobby::CLMAddGroupToGroup(group->GetId(), 0, third, second, first, a3, kMessageNoTarget, madeInfo);
-    c.Push(MessageUnwind(), message);
-    session->connection->SendProtocolMessage(peer, made, 0);
-    c.Pop();
-    message->Destroy();
-    c.Pop();
-    String* const host = &info->address.host;
-    c.Push(&msvc6::String::Destroy, host);
-    EraseAndFree(c, host);
-    EraseAndFree(c, third);
-    EraseAndFree(c, second);
-    EraseAndFree(c, first);
+    lobby::CLMAddGroupToGroup message(group.id, 0, &empty, &empty, &empty, flags, kMessageNoTarget,
+                                      info.ConstructInfo());
+    session->connection->SendProtocolMessage(peer, &message, 0);
 }
 
 }  // namespace
@@ -165,39 +46,16 @@ S3RE_METHOD(0x005cb0b0, lobby::LobbySession::OpenPrivateChat);
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the
 // session's list.
-std::uint32_t lobby::LobbySession::OpenPrivateChat(const lobby::Group* group,
-                                                   const Player* partner, std::uint32_t a3) {
-    msvc6::ObjectBytes<OpenPrivateChatLocals> storage{};
-    OpenPrivateChatLocals* const locals = storage.get();
-    LobbySession* const session = this;
-    Player* const local = &locals->player;
-    Cleanups c;
-    Guarded(c, [&] {
-        ::new (local) lobby::Player();
-        c.Push(&lobby::Player::Destroy, local);
-        if (static_cast<std::uint8_t>(
-                session->IsConnectionLost()) == 0) {
-            session->lock->Enter();
-            c.Push(&framework::CCriticalSection::Leave, session->lock);  // the catch (...)
-            TakePartner(c, session, group, partner, local, &locals->temporaryPlayer);
-            lobby::SocketAddress* const peer = session->AddSender(local->GetAddress());
-            session->connection->OpenPlayer(peer);
-            SendOpenMessage(c, locals, session, peer, group, a3);
-            auto* const chat = &locals->chat;
-            const lobby::PrivateChat* const made =
-                ::new (chat) lobby::PrivateChat(group, local, peer, static_cast<std::uint8_t>(kChatOpened));
-            c.Push(&lobby::PrivateChat::Destroy, chat);
-            auto* const chats = &lobby::ListOf(session->privateChats);
-            watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
-            c.Pop();
-            chat->Destroy();
-            c.Pop();
-            session->lock->Leave();
-        }
-        c.Pop();
-        local->Destroy();
-    });
-    return 0;  // (left over in the original, no caller reads it)
+void lobby::LobbySession::OpenPrivateChat(const lobby::Group* group, const Player* partner, std::uint32_t flags) {
+    if (connectionLost != 0) {
+        return;
+    }
+    const GameLock locked(lock);
+    lobby::Player player = KnownPlayer(this, *group, *partner);
+    lobby::SocketAddress* const peer = AddSender(&player.address);
+    connection->OpenPlayer(peer);
+    SendOpenMessage(this, peer, *group, flags);
+    privateChats.Append(lobby::PrivateChat(group, &player, peer, kChatOpened));
 }
 
 }  // namespace s3re::game

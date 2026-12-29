@@ -380,7 +380,7 @@ std::uint32_t ClassElement<game::lobby::StatusMessage>::Equal(const game::lobby:
 // LobbyClient::priv::CLobbyServer
 template <>
 void ClassElement<game::framework::CLobbyServer>::Construct(game::framework::CLobbyServer* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::framework::CLobbyServer();
 }
 template <>
 void ClassElement<game::framework::CLobbyServer>::Destroy(game::framework::CLobbyServer* element) {
@@ -610,8 +610,17 @@ void ClassElement<game::lobby::ImageDescription>::Copy(game::lobby::ImageDescrip
     ::new (to) game::lobby::ImageDescription(from);
 }
 template <>
+void ClassElement<game::framework::CLobbyServer>::Copy(game::framework::CLobbyServer* to, const game::framework::CLobbyServer& from) {
+    ::new (to) game::framework::CLobbyServer(from);
+}
+template <>
 void ClassElement<game::lobby::ServerData>::Copy(game::lobby::ServerData* to, const game::lobby::ServerData& from) {
     ::new (to) game::lobby::ServerData(from);
+}
+template <>
+void ClassElement<game::framework::CLMMessageBlock>::Copy(game::framework::CLMMessageBlock* to,
+                                                          const game::framework::CLMMessageBlock& from) {
+    ::new (to) game::framework::CLMMessageBlock(from);
 }
 template <>
 void ClassElement<game::framework::CLMGeneric>::Copy(game::framework::CLMGeneric* to, const game::framework::CLMGeneric& from) {

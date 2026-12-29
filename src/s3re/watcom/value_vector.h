@@ -102,6 +102,7 @@ struct WCVectorBase : WCBareVectorBase<T> {
     // Behind the last element at most; a full vector that doesn't grow stays
     // as it is.
     void InsertAt(std::int32_t index, const T& value);
+    void RemoveAt(std::int32_t index);
     void Append(const T& value) { InsertAt(static_cast<std::int32_t>(length), value); }
     void Clear() {
         Resize(0);
@@ -373,6 +374,17 @@ void WCVectorBase<T>::InsertAt(std::int32_t index, const T& value) {
     }
     ++length;
     ++this->filled;
+}
+
+template <typename T>
+void WCVectorBase<T>::RemoveAt(std::int32_t index) {
+    T* const elements = this->data;
+    std::move(elements + index + 1, elements + length, elements + index);
+    if constexpr (!VectorElement<T>::kTrivialDestructor) {
+        VectorElement<T>::Destroy(elements + length - 1);
+    }
+    --length;
+    --this->filled;
 }
 
 template <typename T>

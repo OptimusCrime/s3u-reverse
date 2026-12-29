@@ -83,10 +83,9 @@ S3RE_METHOD(0x005dcc70, lobby::LobbyClient::GetPatchInfos);
 // Purpose: asks the lobby's index servers for the patch infos of this
 // game version (CheckFileVersion), and collects their answer on a later
 // call; remembers the second argument.
-std::uint32_t lobby::LobbyClient::GetPatchInfos(D a0, D a1, D a2, watcom::VectorBase* files,
-                                                                 watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword) {
-    loginArg = a1;
-    return Session(this)->GetPatchInfos(a0, a1, a2, files, versions, ids, dword);
+bool lobby::LobbyClient::GetPatchInfos(const GameVersion& version, PatchInfos* infos) {
+    loginArg = version.group;
+    return Session(this)->GetPatchInfos(version, infos);
 }
 
 S3RE_METHOD(0x005dd380, lobby::LobbyClient::Logout);
@@ -116,16 +115,13 @@ lobby::Player lobby::LobbyClient::GetOwnPlayer() {
 S3RE_METHOD(0x005dd4c0, lobby::LobbyClient::TakeChatMessages);
 
 // Purpose: the chat messages received since the last call.
-s3re::game::lobby::ChatMessageVector* lobby::LobbyClient::TakeChatMessages(lobby::ChatMessageVector* result) {
-    (Session(this))->TakeChatMessages(result);
-    return result;
-}
+lobby::ChatMessages lobby::LobbyClient::TakeChatMessages() { return Session(this)->TakeChatMessages(); }
 
 S3RE_METHOD(0x005dd4e0, lobby::LobbyClient::SendChatMessage);
 
 // Purpose: sends a chat message to the players of a group.
-std::uint32_t lobby::LobbyClient::SendChatMessage(const lobby::Group* group, const String* text) {
-    return Session(this)->SendChatMessage(group, text);
+void lobby::LobbyClient::SendChatMessage(const lobby::Group* group, const String* text) {
+    Session(this)->SendChatMessage(group, text);
 }
 
 S3RE_METHOD(0x005dd500, lobby::LobbyClient::JoinGroup);
@@ -210,10 +206,7 @@ std::uint32_t lobby::LobbyClient::AnswerPrivateChat(const s3re::game::lobby::Pri
 S3RE_METHOD(0x005dd690, lobby::LobbyClient::GetPrivateChats);
 
 // Purpose: a copy of the open private chats.
-lobby::PrivateChatVector* lobby::LobbyClient::GetPrivateChats(lobby::PrivateChatVector* result) {
-    (Session(this))->GetPrivateChats(result);
-    return result;
-}
+lobby::PrivateChats lobby::LobbyClient::GetPrivateChats() { return Session(this)->GetPrivateChats(); }
 
 S3RE_METHOD(0x005dd6b0, lobby::LobbyClient::SendPrivateChatMessage);
 

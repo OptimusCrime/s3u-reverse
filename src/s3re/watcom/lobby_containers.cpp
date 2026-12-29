@@ -73,7 +73,6 @@ std::uint32_t VectorResize_5e0a10(VectorBase* self, std::uint32_t n);
 std::uint32_t VectorResize_5e1140(VectorBase* self, std::uint32_t n);
 void VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
 void VectorAssignFull_5df650(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
-void LobbyClient_CGroup_SetVector100(game::lobby::Group* self, const s3re::watcom::VectorBase* other);
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other);
 
 // Our replacements called here: the vectors' own
@@ -161,15 +160,6 @@ S3RE_FUNCTION(0x005df650, VectorAssignFull_5df650);
 void VectorAssignFull_5df650(VectorBase* self, const s3re::watcom::VectorBase* other) {
     AssignFull(&LobbyPairVector_BareResize,
                &LobbyPairVector_CopyPart, self, other);
-}
-
-S3RE_FUNCTION(0x005dbf00, LobbyClient_CGroup_SetVector100);
-
-// Purpose: replaces the group's vector at +0x100.
-void LobbyClient_CGroup_SetVector100(game::lobby::Group* self, const s3re::watcom::VectorBase* other) {
-    VectorBase* const vector = self->images.Plain();
-    AssignFull(&LobbyImageVector_BareResize,
-               &LobbyImageVector_CopyPart, vector, other);
 }
 
 S3RE_FUNCTION(0x005c5040, LobbyClient_CLobbySession_SetVector60);

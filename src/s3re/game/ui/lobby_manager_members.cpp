@@ -353,22 +353,11 @@ void CLobbyManager::SendGroupChat(const msvc6::String* text) {
 
 // Purpose: Hands the chat messages received since the last call to the
 // lobby screen: moves the message vector into *result and empties it.
-lobby::ChatMessageVector* CLobbyManager::TakeChatMessages(lobby::ChatMessageVector* result) {
-    lobby::ChatMessageVector& messages = chat_messages;
-    // The vector's copy constructor, inlined.
-    auto copyInto = [](lobby::ChatMessageVector* target, const lobby::ChatMessageVector* source) {
-        watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(target, 0, 0);
-        target->CopyPart(source);
-        target->grow = source->grow;
-        target->length = target->data != 0 ? source->length : 0;
-    };
-    lobby::ChatMessageVector temporary;
-    copyInto(&temporary, &messages);
-    messages.BareResize(0);
-    messages.length = 0;
-    copyInto(result, &temporary);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&temporary);
-    return result;
+lobby::ChatMessages CLobbyManager::TakeChatMessages() {
+    lobby::ChatMessages& messages = *watcom::VectorOf<lobby::ChatMessages>(&chat_messages);
+    lobby::ChatMessages taken = messages;
+    messages.Clear();
+    return taken;
 }
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
@@ -895,30 +884,11 @@ S3RE_METHOD(0x00457330, CLobbyManager::MoveSelection);
 namespace s3re::game {
 using namespace ui;
 
-// ---- CLobbyManager::GetSelectedStrings 0x457790 (lobbydialogs-r17)
+// ---- CLobbyManager::GetSelectedStrings 0x457790
 //
-//   0x00457790 GetSelectedStrings              (result) ret 4: hidden result
-//              WCValOrderedVector<String>. A local string vector (0x414510,
-//              capacity 10, grow 5); when an entry is selected (+0xe00 != -1)
-//              and its key (index through 0x428ee0) is in the skip list
-//              +0xe90 (search key +0xe90+0x78, base_find 0x60bab0, done
-//              twice), the local becomes a copy of the found record's string
-//              vector (found pointer - 0x1c; the inline operator=: resize(0)
-//              0x40a580, base copy 0x40a380, grow and length). *result is
-//              built from it (0x428c10 capacity 0, assign 0x44cf10), then the
-//              local destroyed inline (bare-base vtable, the strings' deleting
-//              destructors 0x44e300(0) over `filled`, operator delete). EAX =
-//              result. Unwinding (EH map 0x6738d0, handler 0x638cdf): the
-//              local (state 1, ~WCValOrderedVector<String> 0x409d50), the
-//              result while assigned (2, 0x40a280), the local's base part
-//              while it is destroyed inline (3, 0x423a10) and then the
-//              built result (0, 0x409d50); ours: framework::UndoOnUnwind
-//              per state (c5).
+// The selected entry's key is looked up in the skip list +0xe90.
 
 namespace {
-
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 
 // The selected entry's key looked up in the skip list +0xe90.
 watcom::SkipLinks* FindSelectedStrings(CLobbyManager* self) {
@@ -932,47 +902,12 @@ watcom::SkipLinks* FindSelectedStrings(CLobbyManager* self) {
 // Purpose: Gives a copy of the string list stored for the lobby list's
 // selected entry (probably the selected group's or player's details),
 // empty when nothing is selected.
-watcom::VectorBase* CLobbyManager::GetSelectedStrings(watcom::VectorBase* result) {
-    watcom::VectorBase local{};
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local, kLocalCapacity, kLocalGrow);
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            if (selected_index != -1 && FindSelectedStrings(this) != nullptr) {
-                const watcom::VectorBase* const source =
-                    watcom::ValueOfNode<watcom::VectorBase>(FindSelectedStrings(this));
-                if (source == nullptr) {
-                    watcom::ErrorHook(&text_lists);
-                }
-                // 0x457844: the inline operator= (its self check never holds).
-                if (&local != source) {
-                    if (watcom::StringVector_Resize(&local, 0u) != 0 && local.length != 0) {
-                        local.length = 0;
-                    }
-                    watcom::StringVector_BaseCopy(&local, source);
-                    const auto* from = source;
-                    local.grow = from->grow;
-                    local.length = local.data != 0 ? from->length : 0;
-                }
-            }
-            // 0x45788a: the result.
-            watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
-            framework::UndoOnUnwind(  // state 2
-                [&] {
-                    watcom::LobbyStringVector_Assign_44cf10(result, &local);
-                },
-                [&] { watcom::StringVectorDestructor_40a280(result); });
-        },
-        [&] { watcom::StringVectorDestructor_409d50(&local); });
-    framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] {
-            framework::UndoOnUnwind(  // state 3
-                [&] {
-                    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);  // 0x4578bb
-                },
-                [&] { watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(&local)); });
-        },
-        [&] { watcom::StringVectorDestructor_409d50(result); });
-    return result;
+lobby::TextVector CLobbyManager::GetSelectedStrings() {
+    watcom::SkipLinks* const found = selected_index != -1 ? FindSelectedStrings(this) : nullptr;
+    if (found == nullptr) {
+        return lobby::TextVector();
+    }
+    return *watcom::VectorOf<lobby::TextVector>(watcom::ValueOfNode<watcom::VectorBase>(found));
 }
 
 S3RE_METHOD(0x00457790, CLobbyManager::GetSelectedStrings);
@@ -982,85 +917,18 @@ S3RE_METHOD(0x00457790, CLobbyManager::GetSelectedStrings);
 namespace s3re::game {
 using namespace ui;
 
-// ---- CLobbyManager::MergeGroupLists 0x4570f0 (lobbydialogs-r17)
-//
-//   0x004570f0 MergeGroupLists                 (result) ret 4: hidden result
-//              WCValSortedVector<CGroup>. A local sorted group vector
-//              (0x458500, capacity 10, grow 5); for each group of the vector
-//              +0x6c8 (index check 0x44d600) every element of its vector +0xb8
-//              (CGroup::GetGroups 0x5db540, re-read per element; inline
-//              index check with the bare resize 0x44e400) is inserted into the
-//              local at its sorted place (the local's find slot 3 with mode 3
-//              when it is not empty, then insertAt 0x4591f0). *result is built
-//              from the local (0x4586f0 capacity 0, copy part 0x44e5b0, grow
-//              and length), then the local destroyed inline (bare-base vtable,
-//              the groups' virtual deleting destructors (0) over `filled`,
-//              operator delete). EAX = result. Unwinding (EH map 0x673858,
-//              handler 0x638c5f), as GetSelectedStrings: the local (state
-//              1, ~WCValSortedVector<CGroup> 0x44c580), the result while
-//              copied (2, 0x458980), the local's base part while destroyed
-//              inline (3, 0x423a10), then the built result (0, 0x44c580);
-//              ours: framework::UndoOnUnwind per state (c5).
-
-namespace {
-
-constexpr std::uint32_t kFindInsertPlace = 3;
-
-// Group i's own group vector (+0xb8).
-lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
-    const std::uint32_t index = groups.FixIndex(i);
-    return *(groups.Elements() + index)->GetGroups();
-}
-
-}  // namespace
+// ---- CLobbyManager::MergeGroupLists 0x4570f0
 
 // Purpose: Gives one sorted list of the groups listed under all groups of
 // the lobby's group list (probably the games or players of every channel).
-lobby::GroupVector* CLobbyManager::MergeGroupLists(lobby::GroupVector* result) {
-    lobby::GroupVector local{};
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local, kLocalCapacity, kLocalGrow);
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            lobby::GroupVector& groups = zone_groups;
-            for (std::uint32_t i = 0; i < groups.length; ++i) {
-                if (GroupSubList(groups, i).length == 0) {
-                    continue;
-                }
-                std::uint32_t j = 0;
-                do {
-                    lobby::GroupVector& sub = GroupSubList(groups, i);
-                    const std::int32_t k = ClampedIndex(sub, static_cast<std::int32_t>(j),
-                                                        &watcom::LobbyGroupVector_Resize);
-                    const lobby::Group* const element = sub.Elements() + k;
-                    std::int32_t place = 0;
-                    if (local.length != 0) {
-                        local.Virtual().Find(element, kFindInsertPlace, &place);
-                    }
-                    local.InsertAt(place, element);
-                    ++j;
-                } while (j < GroupSubList(groups, i).length);
-            }
-            // 0x457278: the result.
-            watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(result, 0, 0);
-            framework::UndoOnUnwind(  // state 2
-                [&] {
-                    watcom::LobbyGroupVector_CopyPart(result, &local);
-                },
-                [&] { watcom::ElementVectorDestructor_458980(result); });
-            result->grow = local.grow;
-            result->length = result->data != 0 ? local.length : 0;
-        },
-        [&] { watcom::ElementVectorDestructor_44c580(&local); });
-    framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] {
-            framework::UndoOnUnwind(  // state 3
-                [&] {
-                    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local);  // 0x4572c2
-                },
-                [&] { watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(&local)); });
-        },
-        [&] { watcom::ElementVectorDestructor_44c580(result); });
-    return result;
+lobby::Groups CLobbyManager::MergeGroupLists() {
+    lobby::Groups merged;
+    for (lobby::Group& zone : *watcom::VectorOf<lobby::Groups>(&zone_groups)) {
+        for (const lobby::Group& group : zone.groups) {
+            merged.Insert(group);
+        }
+    }
+    return merged;
 }
 
 S3RE_METHOD(0x004570f0, CLobbyManager::MergeGroupLists);

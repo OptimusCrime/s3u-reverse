@@ -30,35 +30,35 @@ void LobbyClient_CLobbySession_OnChatMessage(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnChatMessage2(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf18_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnChatResponse(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf21_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnPlayerCounts(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf22_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnServerList(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf27_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnRemoveGroup(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf29_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnPatchInfos(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf31_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnServerNumbers(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnMessage14(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf34_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnText(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf35_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnGroupTextIds(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf36_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnUpdateGroup(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf37_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnUpdateGroup2(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void LobbyClient_CLobbySession_vf39_sub48(lobby::CLMMessageHandler* self,
+void LobbyClient_CLobbySession_OnGroupImages(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 
 std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
@@ -99,19 +99,19 @@ void lobby::LobbySession::OnMessage30(SocketAddress* sender, framework::CLMGener
 }
 
 void lobby::LobbySession::OnMessage35(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf18_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnChatResponse(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage26(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf21_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnPlayerCounts(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage06(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf22_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnServerList(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage16(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf27_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnRemoveGroup(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage13(SocketAddress* sender, framework::CLMGeneric* message) {
@@ -119,7 +119,7 @@ void lobby::LobbySession::OnMessage13(SocketAddress* sender, framework::CLMGener
 }
 
 void lobby::LobbySession::OnMessage18(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf29_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnPatchInfos(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage09(SocketAddress* sender, framework::CLMGeneric* message) {
@@ -127,7 +127,7 @@ void lobby::LobbySession::OnMessage09(SocketAddress* sender, framework::CLMGener
 }
 
 void lobby::LobbySession::OnMessage27(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf31_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnServerNumbers(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage14(SocketAddress* sender, framework::CLMGeneric* message) {
@@ -139,23 +139,23 @@ void lobby::LobbySession::OnMessage36(SocketAddress* sender, framework::CLMGener
 }
 
 void lobby::LobbySession::OnMessage21(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf34_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnText(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage20(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf35_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnGroupTextIds(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage25(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf36_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnUpdateGroup(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf37_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnUpdateGroup2(this, sender, message);
 }
 
 void lobby::LobbySession::OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) {
-    LobbyClient_CLobbySession_vf39_sub48(this, sender, message);
+    LobbyClient_CLobbySession_OnGroupImages(this, sender, message);
 }
 
 }  // namespace s3re::game

@@ -43,8 +43,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 namespace {
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kLockBytes = sizeof(framework::CCriticalSection);  // 0x18
-static_assert(sizeof(void*) != 4 || kLockBytes == 0x18);
 constexpr std::uint32_t kLineBuffer = 14;
 constexpr std::uint32_t kLineEvent = 17;
 constexpr std::uint32_t kLineLock = 23;
@@ -95,16 +93,13 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
     ThrowIfNull(event, texts::kLpEvent, kLineEvent);
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
-    lock = NewObject(kLockBytes, &framework::CCriticalSection::Construct);
+    lock = new framework::CCriticalSection();
     ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 
 MessageQueue::~MessageQueue() noexcept(false) {
     DebugLog(texts::kQueueMaxQueued, peak);
-    if (lock != nullptr) {
-        lock->Destroy();
-        msvc6::GameOperatorDelete(lock);
-    }
+    delete lock;
     if (event != nullptr) {
         delete event;
     }

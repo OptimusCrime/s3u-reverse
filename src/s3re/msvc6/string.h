@@ -236,6 +236,19 @@ std::uint32_t Length(const char* s);
 std::uint32_t TidyFreeReturningEax(String* s);
 }  // namespace detail
 
+// The characters from `pos` on (which must not lie behind the end), at most `n`.
+inline String Substring(const String& text, std::uint32_t pos, std::uint32_t n = 0xFFFFFFFFu) {
+    String part;
+    part.FromSubstr(&text, pos, n);
+    return part;
+}
+inline String operator+(const String& left, const String& right) {
+    String joined;
+    Join(&joined, &left, &right);
+    return joined;
+}
+inline bool operator==(const String& a, const String& b) { return a.Compare(&b) == 0; }
+
 }  // namespace s3re::msvc6
 
 #include "msvc6/string_methods.h"

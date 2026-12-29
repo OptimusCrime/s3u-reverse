@@ -61,7 +61,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kSectionBytes = sizeof(framework::CCriticalSection);  // 0x18
 constexpr std::uint32_t kLineSigActive = 330;     // Gamebase.cpp
 constexpr std::uint32_t kLineSignalGuard = 337;
 constexpr std::uint32_t kLineDetach = 290;        // Classes.cpp
@@ -109,10 +108,7 @@ namespace {
 // 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
 void CreateEventAndSection(framework::CGameThread* thread) {
     thread->event->Create(0, 1, 1, 0);
-    thread->section =
-        NewObjectFreedOnUnwind<framework::CCriticalSection>(kSectionBytes, [](framework::CCriticalSection* block) {
-            return static_cast<framework::CCriticalSection*>(block->Construct());
-        });
+    thread->section = new framework::CCriticalSection();
     if (thread->section == nullptr) {
         Win32_ThrowOutOfMemory(
             texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(), kLineSignalGuard);

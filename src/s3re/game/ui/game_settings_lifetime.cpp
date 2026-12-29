@@ -133,7 +133,7 @@ void GameSettings::Reset() {
 
 // Purpose: Builds the global game settings object at program start.
 GameSettings* GameSettings::Construct() {
-    this->lock.Construct();
+    ::new (&this->lock) framework::CCriticalSection();
     framework::MakeEmpty(&string18);
     msvc6::detail::Clear(&map_name);
     ::new (teams.get()) TeamVector();
@@ -155,7 +155,7 @@ void GameSettings::Destruct() {
     watcom::DestroyInPlace(teams.get());
     framework::EraseAndFree(&map_name);
     framework::EraseAndFree(&string18);
-    lock.Destroy();
+    lock.~CCriticalSection();
 }
 
 S3RE_METHOD(0x00433810, GameSettings::Reset);

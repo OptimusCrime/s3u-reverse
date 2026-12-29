@@ -98,28 +98,14 @@ constexpr std::uint32_t kGrowBy = 5;
 // WCValOrderedVector<String>.
 using StringVector = watcom::VectorBase;
 
-void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
-    self->RefreshGroupFromVector(&groups, group);
+void Refresh(CLobbyManager* self, game::lobby::Groups& groups, Group* group) {
+    self->RefreshGroupFromVector(&ListOf(groups), group);
 }
 
-Group* GroupAt(GroupVector& groups, Dword index) {
-    Group* const elements = groups.Elements();
-    return elements + groups.FixIndex(index);
-}
+Group* GroupAt(game::lobby::Groups& groups, Dword index) { return &groups[index]; }
 
-ChatMessage* MessageAt(ChatMessageVector& messages, Dword index) {
-    ChatMessage* const elements = messages.Elements();
-    return elements + messages.FixIndex(index);
-}
 
 // target = source through resize(0) + assign, unless they are the same.
-template <typename Vector>
-void AssignVector(Vector& target, const Vector* source) {
-    if (&target != source) {
-        target.Resize(0);
-        target.Assign(source);
-    }
-}
 
 // The position of *key in the ids (find mode 1), or -1.
 std::int32_t FindId(CLobbyManager* self, const void* key) {
@@ -146,16 +132,16 @@ void TakeIds(CLobbyManager* self, Group* group) {
 
 // The lookup shared by states 1 and 6: true when the texts of `key` are new
 // and were fetched into text and lines.
-bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines) {
+bool FetchText(CLobbyManager* self, Dword key, String* text, game::lobby::TextVector& lines) {
     self->texts.lookup_key = key;
     if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) != nullptr) {
         return false;
     }
-    return (self->client->GetTextMessage(key, text, &lines) & 0xff) != 0;
+    return (self->client->GetTextMessage(key, text, lines.Plain()) & 0xff) != 0;
 }
 
 // 0x4534f1..0x4536c1.
-void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
+void UpdateSavegameTexts(CLobbyManager* self, game::lobby::Groups& groups, String* text, game::lobby::TextVector& lines) {
     Group* const group = &self->lobby_group;
     Refresh(self, groups, group);
     if (!group->IsJoined()) {
@@ -179,7 +165,7 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
-    watcom::KeyedStringVector_Construct(&keyedLines, &key, &lines);
+    watcom::KeyedStringVector_Construct(&keyedLines, &key, lines.Plain());
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.value);
     self->selection_changed = 1;
@@ -200,15 +186,14 @@ void SwitchToTheme(CLobbyManager* self, Theme theme) {
 }
 
 // 0x453770..0x453d63.
-void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& themeGroups, Group* english,
-                         const char* const* themes, String* text, StringVector& lines) {
+void UpdateMessageThemes(CLobbyManager* self, game::lobby::Groups& groups, game::lobby::Groups& themeGroups, Group* english,
+                         const char* const* themes, String* text, game::lobby::TextVector& lines) {
     Group* const parent = &self->group824;
     Group* const themeGroup = &self->group940;
     Refresh(self, groups, parent);
     Refresh(self, groups, themeGroup);
     if (parent->IsValid() && !themeGroup->IsValid()) {
-        AssignVector(themeGroups,
-                     static_cast<const GroupVector*>(parent->GetGroups()));
+        themeGroups = parent->groups;
         if (themeGroups.length != 0) {
             for (Dword i = 0; i < themeGroups.length; ++i) {
                 const auto language = static_cast<std::int32_t>(self->language);
@@ -254,7 +239,7 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     Destroy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
     keyedLines.key = key;
-    watcom::StringVector_CopyConstruct(&keyedLines.value, &lines);
+    watcom::StringVector_CopyConstruct(&keyedLines.value, lines.Plain());
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     watcom::StringVectorDestructor_409d50(&keyedLines.value);
     if (self->selected_key != -1) {
@@ -265,26 +250,13 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
 }
 
 // 0x453d6a..0x454041.
-void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
-    for (Dword i = 0; i < messages.length; ++i) {
-        String first, second;
-        BuildEmpty(&first, EmptyStart::kTidy);
-        BuildEmpty(&second, EmptyStart::kTidy);
-        GroupRecord entry{};  // what CGroupEntry() leaves unset is a frame leftover in the original
-        const GroupRecord* const builtEntry = entry.ConstructEntry();
-        const Dword id = MessageAt(messages, i)->GetMember4();
-        game::lobby::Group group(id, 0, &second, &first, 0, builtEntry, nullptr, 0);
-        bool take = self->chat_group.IsSame(&group);
-        if (!take) {
-            take = MessageAt(messages, i)->GetMember8() == 0;
-        }
-        EraseAndTidy(&entry.address.host);
-        EraseAndTidy(&second);
-        EraseAndTidy(&first);
-        if (take) {
-            const ChatMessage* const message = MessageAt(messages, i);
-            ChatMessageVector_InsertAt(
-                &self->chat_messages, static_cast<std::int32_t>(self->chat_messages.length), message);
+void CollectChatMessages(CLobbyManager* self, const game::lobby::ChatMessages& messages) {
+    for (const ChatMessage& message : messages) {
+        const String none;
+        const GroupRecord entry{};
+        const game::lobby::Group group(message.GetMember4(), 0, &none, &none, 0, &entry, nullptr, 0);
+        if (self->chat_group.IsSame(&group) || message.GetMember8() == 0) {
+            watcom::VectorOf<game::lobby::ChatMessages>(&self->chat_messages)->Append(message);
         }
     }
 }
@@ -298,17 +270,11 @@ S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
 std::uint32_t CLobbyManager::Update(Dword) {
-    GroupVector groups;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
-    ChatMessageVector messages;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&messages, up::kInitialCapacity, up::kGrowBy);
-    GroupVector themeGroups;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
+    game::lobby::Groups groups = client->GetGroups();
+    const game::lobby::ChatMessages messages = client->TakeChatMessages();
+    game::lobby::Groups themeGroups;
     String text;
-    StringVector lines;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
-    StatusMessage unused;
-    LobbyClient_CStatusMessage_ConstructEmpty(&unused);
+    game::lobby::TextVector lines;
     game::lobby::Group english;
     const char* const themes[up::kLanguages] = {
         texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
@@ -316,17 +282,6 @@ std::uint32_t CLobbyManager::Update(Dword) {
         texts::kMessageThemesKorean,
     };
 
-    LobbyClient* const client = this->client;
-    {
-        GroupVector temporary;
-        AssignVector(groups, client->GetGroups(&temporary));
-        watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&temporary);
-    }
-    {
-        ChatMessageVector temporary;
-        AssignVector(messages, client->TakeChatMessages(&temporary));
-        watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&temporary);
-    }
     Refresh(this, groups, &lobby_group);
     switch (state) {
     case 1:
@@ -342,7 +297,7 @@ std::uint32_t CLobbyManager::Update(Dword) {
     case 4:
         Refresh(this, groups, &group5ac);
         for (Dword i = 0; i < zone_groups.length; ++i) {
-            Refresh(this, groups, GroupAt(zone_groups, i));
+            Refresh(this, groups, zone_groups.Elements() + i);
         }
         break;
     case 5:
@@ -356,10 +311,6 @@ std::uint32_t CLobbyManager::Update(Dword) {
     }
     CollectChatMessages(this, messages);
 
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&messages);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&groups);
     return 0;
 }
 

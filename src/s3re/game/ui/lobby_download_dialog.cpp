@@ -195,9 +195,9 @@ menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
     menus::CFTPThread* thread = nullptr;
     framework::UndoOnUnwind(
         [&] {
-            const String* const server = StringAt(&shared->patch_servers, 0, Resize::Inline);
-            thread = ::new (block) menus::CFTPThread(server, &shared->patch_files,
-                                                                            &shared->patch_versions, 0);
+            const String* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
+            thread = ::new (block) menus::CFTPThread(server, shared->patch_files.Plain(),
+                                                                            shared->patch_versions.Plain(), 0);
         },
         [&] { msvc6::GameOperatorDelete(block); });
     return thread;
@@ -209,11 +209,11 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;
     for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
         DebugLog(texts::kPatchUsingFtpServer,
-                     CStr(StringAt(&shared->patch_servers, static_cast<std::int32_t>(i), Resize::Call44e340)));
+                     CStr(StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)));
     }
     for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
         DebugLog(texts::kPatchDownloadingPatchfile,
-                     CStr(StringAt(&shared->patch_files, static_cast<std::int32_t>(i), Resize::Call40a580)));
+                     CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
     }
     dialog->thread = NewDownloadThread(shared);
     if (dialog->thread == nullptr) {

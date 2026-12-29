@@ -1,144 +1,26 @@
-// LobbyClient::CLobbyClient::GetLobbyServerNames (0x005dccb0; r18-part7):
-// (hidden result WCValSortedVector<String>*, an unused dword) ret 8, on the lobby client
-// (+4 its session, +0x24 the lobby servers, a vector of 32-byte
-// CLobbyServer records, length +0x38).
-//
-// A local WCValSortedVector<String> (0x414510(10, 5), vtable 0x656d04). The
-// servers are refreshed: a temporary vector from the session's
-// GetLobbyServer (0x5c5730); unless it is the member itself, the member is
-// resized to 0 (0x5e1140) and assigned from it (0x5e00a0); the temporary
-// destroyed (vtable 0x65d1d8, 0x5dff70). Then for each server i: its name
-// (CLobbyServer::GetSecond 0x5c4820 on the entry at the checked index
-// 0x5e00e0(i)) is skipped when the local vector is not empty and its slot 3
-// (find (name, 0, &at)) finds it; otherwise the name is fetched again the
-// same way, at = 0, slot 3 (name, 3, &at) when not empty, and insertAt(at,
-// name) 0x4148a0. The result: WCBareVectorBase<String>(0) 0x428c10, length
-// and grow 0, vtable 0x656d04, base copy 0x40a380, grow = the local's,
-// length = the local's when the result has a block, else 0; the local
-// destroyed (vtable 0x655a24, ~WCBareVectorBase<String> 0x414770). EAX =
-// result. The base copy gives each copied string the low byte of the local
-// vector's address as allocator byte; the original's local lies 0x44 below
-// its return address slot, so ours sets that byte afterwards.
-// Unwinding (handler 0x64bb9f, EH map 0x6872a0; the callees are container
-// members that throw only on an allocation failure): the local vector
-// (state 1, ~WCValSortedVector<String> 0x44c980), the temporary (state 2,
-// 0x5ddba0), the result while it is copied (state 3, 0x5df310) and, while
-// the local is destroyed, the finished result (state 0, 0x44c980); ours:
-// framework::UndoOnUnwind per state (c5).
+// CLobbyClient::GetLobbyServerNames (0x005dccb0, Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_frames.h"
-#include "registration.h"
 #include "msvc6/string.h"
-#include "system/compiler.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t index);  // watcom/lobby_vector_members.cpp
-::s3re::watcom::VectorBase* VectorConstructor_414510(::s3re::watcom::VectorBase* self,
-                                                     std::uint32_t capacity,
-                                                     std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t VectorResize_5e1140(VectorBase* self, std::uint32_t n);  // watcom/lobby_containers.cpp
-void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self,
-                                             const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
-std::uint32_t ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self);  // watcom/vectors_lobby.cpp
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
-                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-::s3re::watcom::VectorBase* BareVectorConstructor_428c10(
-    ::s3re::watcom::VectorBase* self, std::uint32_t capacity);  // watcom/vectors_values.cpp
-void StringVector_BaseCopy(::s3re::watcom::VectorBase* self,
-                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self);  // watcom/string_vector.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-lobby::LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self,
-                                                                       lobby::LobbyServerVector* result);  // game/net/lobby_get_lobby_server.cpp (naked)
-}  // namespace s3re::game
+#include "registration.h"
+#include "watcom/value_vector.h"
 
 namespace s3re::game {
 
-namespace {
+S3RE_METHOD(0x005dccb0, lobby::LobbyClient::GetLobbyServerNames);
 
-using msvc6::String;
-using watcom::VectorBase;
-
-using lobby::LobbyServerVector;
-using NameVector = watcom::WCValSortedVector<String>;
-
-const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
-    const std::uint32_t index =
-        watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), i);
-    return (*servers)[index].GetSecond();
-}
-
-}  // namespace
-
-// Purpose: The sorted list of the lobby servers' names (refreshed from the
-// session first), probably for the server selection list.
-VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, VectorBase* result,
-                                                     std::uint32_t /*unused*/) {
-    auto* const self = static_cast<lobby::LobbyClient*>(selfPtr);
-    NameVector* const names = watcom::VectorOf<NameVector>(result);
-    msvc6::ObjectBytes<NameVector> list;  // destroyed while the result is still undone (state 0)
-    ::new (list.get()) NameVector();
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            msvc6::ObjectBytes<LobbyServerVector> temp;  // built by GetLobbyServer
-            const LobbyServerVector* fresh = LobbyClient_CLobbySession_GetLobbyServer(
-                self->session, temp.get());
-            LobbyServerVector* const servers = &self->servers;
-            framework::UndoOnUnwind(  // state 2
-                [&] {
-                    if (servers != fresh) {
-                        watcom::VectorResize_5e1140(servers->Plain(), 0);
-                        watcom::VectorAssign_5e00a0(servers->Plain(),
-                                                    fresh->Plain());
-                    }
-                },
-                [&] { watcom::DestroyInPlace(temp.get()); });
-            watcom::DestroyInPlace(temp.get());
-            for (std::uint32_t i = 0; i < servers->length; ++i) {
-                std::int32_t found = 0;
-                const String* const name = ServerName(servers, i);
-                if (list->length != 0 && list->Find(name, watcom::FindMode::First, &found) != 0) {
-                    continue;
-                }
-                const String* const again = ServerName(servers, i);
-                std::int32_t at = 0;
-                if (list->length != 0) {
-                    list->Find(again, watcom::FindMode::AfterLast, &at);
-                }
-                watcom::StringVector_InsertAt(list->Plain(), at, again);
-            }
-            ::new (names) NameVector(0, 0);
-            framework::UndoOnUnwind(  // state 3
-                [&] {
-                    watcom::StringVector_BaseCopy(result, list->Plain());
-                },
-                [&] { watcom::DestroyInPlace(names); });
-            names->grow = list->grow;
-            names->length = names->data != nullptr ? list->length : 0;
-        },
-        [&] { watcom::DestroyInPlace(list.get()); });
-    for (std::int32_t k = 0; names->data != nullptr && k < names->filled; ++k) {
+// Purpose: the names of the lobby servers the player can choose from
+// (none while the answer is awaited).
+watcom::WCValSortedVector<msvc6::String> lobby::LobbyClient::GetLobbyServerNames() {
+    servers = session->GetLobbyServer();
+    watcom::WCValSortedVector<msvc6::String> names;
+    for (const framework::CLobbyServer& server : servers) {
+        if (!names.Contains(server.name)) {
+            names.Insert(server.name);
+        }
     }
-    framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] { watcom::DestroyInPlace(list.get()); }, [&] { watcom::DestroyInPlace(names); });
-    return result;
+    return names;
 }
-
-S3RE_FUNCTION(0x005dccb0, LobbyClient_GetLobbyServerNames);
 
 }  // namespace s3re::game

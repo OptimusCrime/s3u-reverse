@@ -1,227 +1,26 @@
-// LobbyClient::priv::CLobbySession's members that hand out a copy of one of
-// its Watcom vectors (Dirk\lobbyclient.cpp; layout lobby::LobbySession in
-// lobby_client_layout.h; lobbyclient-r17). thiscall with a hidden result
-// pointer (ret 4, EAX = the result); names are ours.
-//
-// TakeChatMessages (0x005c6160): EBP frame. A local
-// WCValOrderedVector<CChatMessage> (WCBareVectorBase ctor 0x458a60 with
-// capacity 10, length 0, grow 5, vtable 0x657144); the session's critical
-// section entered (0x60d670 on +0x4c); in a try block: the local assigned
-// the chat messages (+0x154; the inlined operator=: unless the same object,
-// bare_resize(0) 0x44e980 and, when that returned non-zero and the length
-// is above 0, length = 0; then assign 0x44e480), then the messages'
-// bare_resize(0) and their length = 0; catch(...) leaves the section and
-// rethrows. The section left (0x60d680). The result built as a copy of the
-// local (ctor 0x458a60 with capacity 0, length = grow = 0, vtable 0x657144,
-// base_construct 0x44e750, grow = the local's, length = the local's when the
-// result got a block, else 0); the local destroyed inline (vtable 0x657164;
-// with a block: the error hook 0x59f200, slot 0 (0) of each of the `filled`
-// (signed) 0x20-byte elements, operator delete).
-// Unwinding (EH map 0x6838d8): the local by ~WCValOrderedVector 0x44cbe0;
-// during base_construct the result's ~WCBareVectorBase 0x458d80 first;
-// during the local's inline destruction the local's ~WCSkipNonTempBase
-// 0x423a10 and then the finished result's 0x44cbe0.
-//
-// GetPrivateChats (0x005c9e20): the same shape for the private chats
-// (+0x138): the local WCValOrderedVector<CPrivateChat> (ctor 0x5df8d0,
-// vtable 0x657038) gets each chat i < the chats' length (re-read each
-// round) by insert-at 0x5df950 (at the local's length; the element at the
-// chats' block + base_index_check(i) 0x44db00 * 0x17c, the block read after
-// the check); no lock. The result: ctor 0x5df8d0 (0), base_construct
-// 0x44e680; the local destroyed inline (vtable 0x65704c, 0x17c-byte
-// elements). Unwinding (EH map 0x684150): the local by 0x44cb20; during
-// base_construct the result's 0x5dfd90 first; during the inline
-// destruction 0x423a10 on the local, then 0x44cb20 on the result.
+// The lobby session's lists handed out as copies (Dirk\lobbyclient.cpp):
+// TakeChatMessages (0x005c6160), GetPrivateChats (0x005c9e20).
 
-#include "game/call.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/error_hook.h"
-#include "msvc6/try_finally.h"
-#include "watcom/except.h"
-#include "watcom/vector_lifetime.h"
-
-#include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-void NoOp();                                                               // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyChatMessageVector_CopyPart(VectorBase* self, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPrivateChatVector_CopyPart(VectorBase* self, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);  // watcom/vectors_lobby.cpp
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self);  // watcom/vectors_lobby.cpp
-std::uint32_t ElementVectorDestructor_458d80(VectorBase* self);  // watcom/vectors_lobby.cpp
-std::uint32_t ElementVectorDestructor_5dfd90(VectorBase* self);  // watcom/vectors_lobby.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
-std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-void* LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self,
-                                                       const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self,
-                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
-                                         const s3re::game::lobby::PrivateChat* value);  // watcom/lobby_vector_members.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::game {
-
-using lobby::LobbySession;
-
-namespace {
-
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
-
-// One element type's functions.
-struct VectorKind {
-    watcom::VectorBase* (*construct)(watcom::VectorBase* self, std::uint32_t capacity, std::uint32_t grow);  // WCValOrderedVector<T>
-    std::uint32_t (*destroyInline)(watcom::VectorBase* self);  // its destructor, inlined in the original
-    std::uint32_t(* baseConstruct)(watcom::VectorBase* self, const watcom::VectorBase* from);  // WCValVector<T>::base_construct
-    std::uint32_t(* destroy)(watcom::VectorBase* self);      // ~WCValOrderedVector<T>
-    std::uint32_t(* bareDestroy)(watcom::VectorBase* self);  // ~WCBareVectorBase<T>
-};
-
-VectorKind Chats() {
-    return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>, std::uint32_t, std::uint32_t>,
-            &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>,
-            &watcom::LobbyChatMessageVector_CopyPart,
-            &watcom::ElementVectorDestructor_44cbe0,
-            &watcom::ElementVectorDestructor_458d80};
-}
-VectorKind PrivateChats() {
-    return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>, std::uint32_t, std::uint32_t>,
-            &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>,
-            &watcom::LobbyPrivateChatVector_CopyPart,
-            &watcom::ElementVectorDestructor_44cb20,
-            &watcom::ElementVectorDestructor_5dfd90};
-}
-
-// Where an exception would leave the function (the EH map's states).
-enum class Stage { None, LocalBuilt, ResultBuilding, LocalDestroying };
-
-// The returned copy of the local, then the local destroyed.
-void BuildResult(const VectorKind& kind, watcom::VectorBase* local, watcom::VectorBase* result,
-                 volatile Stage* stage) {
-    kind.construct(result, 0, 0);
-    *stage = Stage::ResultBuilding;
-    kind.baseConstruct(result, local);
-    result->grow = local->grow;
-    result->length = result->data != 0 ? local->length : 0;
-    *stage = Stage::LocalDestroying;
-    kind.destroyInline(local);
-}
-
-// The unwinding of the EH maps 0x6838d8 / 0x684150.
-void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watcom::VectorBase* result) {
-    switch (stage) {
-    case Stage::None:
-        break;
-    case Stage::LocalBuilt:
-        kind.destroy(local);
-        break;
-    case Stage::ResultBuilding:
-        kind.bareDestroy(result);
-        kind.destroy(local);
-        break;
-    case Stage::LocalDestroying:
-        watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(local));
-        kind.destroy(result);
-        break;
-    }
-}
-
-// The try block of TakeChatMessages (the section left on the way out by
-// its catch(...)).
-void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
-    auto* const messages = &lobby::ListOf(session->chatMessages);
-    S3RE_TRY {
-        if (local != messages) {  // the inlined operator=
-            if (watcom::LobbyChatMessageVector_BareResize(
-                    local, 0) != 0 &&
-                local->length > 0) {
-                local->length = 0;
-            }
-            watcom::LobbyChatMessageVector_Assign(
-                local, messages);
-        }
-        watcom::LobbyChatMessageVector_BareResize(
-            messages, 0);
-        messages->length = 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            session->lock->Leave();
-        }
-    } S3RE_END;
-    session->lock->Leave();
-}
-
-void TakeChatMessagesBody(LobbySession* session, watcom::VectorBase* local, lobby::ChatMessageVector* result,
-                      volatile Stage* stage) {
-    Chats().construct(local, kLocalCapacity, kLocalGrow);
-    *stage = Stage::LocalBuilt;
-    session->lock->Enter();
-    TakeUnderSection(session, local);
-    BuildResult(Chats(), local, result, stage);
-}
-
-void GetPrivateChatsBody(LobbySession* session, watcom::VectorBase* local, lobby::PrivateChatVector* result,
-                     volatile Stage* stage) {
-    PrivateChats().construct(local, kLocalCapacity, kLocalGrow);
-    *stage = Stage::LocalBuilt;
-    auto* const chats = &lobby::ListOf(session->privateChats);
-    for (std::uint32_t i = 0; i < chats->length; ++i) {
-        const std::uint32_t index = watcom::LobbyPrivateChatVector_FixIndex(
-            chats, i);
-        watcom::PrivateChatVector_InsertAt(
-            local, local->length,
-            chats->Elements() + index);
-    }
-    BuildResult(PrivateChats(), local, result, stage);
-}
-
-}  // namespace
 
 S3RE_METHOD(0x005c6160, lobby::LobbySession::TakeChatMessages);
 S3RE_METHOD(0x005c9e20, lobby::LobbySession::GetPrivateChats);
 
-// Purpose: hands the lobby screen the chat messages received since the last
-// call (a copy) and empties the session's list.
-s3re::game::lobby::ChatMessageVector* lobby::LobbySession::TakeChatMessages(s3re::game::lobby::ChatMessageVector* result) {
-    watcom::VectorBase local;
-    volatile Stage stage = Stage::None;
-    S3RE_TRY {
-        TakeChatMessagesBody(this, &local, result, &stage);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(Chats(), stage, &local, result);
-        }
-    } S3RE_END;
-    return result;
+// Purpose: the chat messages received since the last call; they leave the
+// session.
+lobby::ChatMessages lobby::LobbySession::TakeChatMessages() {
+    const GameLock locked(lock);
+    ChatMessages taken = chatMessages;
+    chatMessages.Clear();
+    return taken;
 }
 
-// Purpose: a copy of the session's open private chats (for the lobby
-// screen).
-s3re::game::lobby::PrivateChatVector* lobby::LobbySession::GetPrivateChats(lobby::PrivateChatVector* result) {
-    watcom::VectorBase local;
-    volatile Stage stage = Stage::None;
-    S3RE_TRY {
-        GetPrivateChatsBody(this, &local, result, &stage);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(PrivateChats(), stage, &local, result);
-        }
-    } S3RE_END;
-    return result;
-}
+// Purpose: a copy of the open private chats.
+lobby::PrivateChats lobby::LobbySession::GetPrivateChats() { return privateChats; }
 
 }  // namespace s3re::game
