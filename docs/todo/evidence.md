@@ -7,7 +7,9 @@ so the older list of missing emulator specs and tests is gone (git history has i
 - **Endings seen once and never explained.** None came back in dozens of later runs; if one does, keep its `s3re.log` before the next run
   overwrites it. In host mode, December: a start that hung after the CD music was opened (0a1365f3), an end with 0xC0000409 before
   a game started (43484f69), a lobby script that stopped at `/s3re invite` (705a2a04). `input-single-player` of
-  `check_menus.py` failed once (LOGBOOK, "Open questions").
+  `check_menus.py` failed once (LOGBOOK, "Open questions"). The portable program, 2026-12-29 01:04: mission 1 through the menus made no picture
+  in 400 seconds, as the first run after three idle hours; eight repeats and all other missions passed. `check_screens.py` keeps the log of a failed run now
+  (`build/screens-failed-*.log`): look there if it happens again.
 - **Player input in a network game** is in no comparison of traces: the recorder knows only single player. Each program's own
   commands would have to be recorded by step and replayed there, with `--net-fixed-delay`.
 - **Reachable, but called by no whole-game check** (915 functions have tests only, most of them unreachable: `python

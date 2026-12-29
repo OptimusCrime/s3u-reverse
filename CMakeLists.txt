@@ -9,6 +9,12 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "The program is a 64-bit one (cmake --preset x64, linux or macos).")
 endif()
 
+# A cache whose compiler options got lost builds without optimization and without exception handling, and says
+# nothing (build/x64, found 2026-12-29).
+if(WIN32 AND NOT CMAKE_CXX_FLAGS MATCHES "EHsc")
+    message(FATAL_ERROR "No /EHsc in CMAKE_CXX_FLAGS (\"${CMAKE_CXX_FLAGS}\"): make the cache again with cmake --fresh --preset ...")
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

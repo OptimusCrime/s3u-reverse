@@ -3,6 +3,51 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-28 (106): the original and our program in one network game
+- **Our network layer speaks Windows' DirectPlay packets** (`S3RE_NETWORK_PROTOCOL=directplay`; stages 0 to 3 of `docs/original_network_plan.md`):
+  `direct_play.cpp` is split into calls, session and transport; `check_directplay.py` passes in all combinations with Windows' objects.
+- **`check_multiplayer.py --mixed --directplay --portable ...`: S3.EXE and the portable program, traces identical over 1,500 ticks, each as host once.**
+  Also the 64-bit program, three players, a computer player, and with a third of our messages lost, doubled or delayed.
+  A game set up through our lobby server, a player who gives up, a kick; host or guest killed: those left stay identical, the new host too.
+  A "stalled" S3.EXE as host was the check's fault: a guest's window without focus never began its menus (`--stay-active` in `platform_sdl.cpp`).
+- **The internet lobby works in the portable program** (Windows, Linux; not tried on the Mac yet): it said "Internet connection not detected", because the lobby loads
+  `wsock32.dll` by name. Now `src/portable/system/internet_library.cpp`. Still missing there: the lobby's downloads by FTP (`docs/todo/network.md`).
+- `--fixed-delay` crashed 64-bit programs (32-bit pointers in `net_schedule.cpp`, a test option only): put right.
+- **`docs/enhancements_plan.md`** (user's wish: widescreen, zoom, History Edition, Settlers United): research and plan, **the very last phase**.
+- **A plan of everything left was drafted for the user's review**: network, Mac, backlog, what the game's folder still offers, clean-up, enhancements.
+  Its later steps wait for their word. Open: one program with a switch or two builds for the enhancements.
+- `capture_packets.py` records without Wireshark, `directplay_packets.py` shows the packets; all of them are read without a byte left over.
+- The Mac's fixes built everywhere: in-process tests 2299 of 2299, simulations 12 of 12 (64-bit, portable, Linux).
+  `check_portable_use.py` failed on Linux only because its windows shared a screen: one at a time there now.
+- **`docs/game_folder.md`:** every file of the original's folder (user's question). Found by it: our names of Ctrl and Alt were swapped (put right,
+  names only); `0.dat` of the Amazons is used; what `SETUPS3.EXE` sets has no place on a Mac (`docs/todo/ui.md`).
+- For the Mac: `build/mac-saves.tar.gz` on the PC (`docs/todo/macos.md`), film hashes in the repository.
+- **Next, for the user:** the Mac's long game (`docs/todo/macos.md`, keys in `docs/game_folder.md`); then stage 5, the Mac against S3.EXE on the PC, by hand.
+- **Next, without the user:** stage 6 (a killed program, wrong password in real games); `player_actions.txt` with new pictures of the original
+  (`docs/todo/evidence.md`).
+
+### 2026-12-28 (105): the game runs on macOS
+- First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
+  sound mix as on Windows, all 21 picture sets identical, thread check without new kinds of reports, a real window with music.
+- `portable_launcher.py` has the four options it lacked; `virtual_screen.py` runs unseen on macOS; Microsoft Sans Serif for the
+  missing MS Sans Serif. With Windows' own two font files (copied by the user) all 12 menu scripts pass.
+- `tools/mac_app.py` makes `Settlers 3.app`: asks for the game's folder once, settings and log in `~/Library`. Tried windowed and full screen.
+- Two faults of the portable layer found by real use, both fixed: a crash when quitting during the intro film (pens freed twice), and
+  the right button did not scroll (`docs/portable_plan.md`, "macOS").
+- Then four more faults, found by tests and Clang's checkers, all fixed: the view jumped when a drag began (macOS), quitting in the first tenths
+  of a second crashed (a null throw record), joining a LAN game read a freed name (every system), a race when the window closes during
+  the film. `tools/check_portable_use.py` (new, 18 s) quits at 30 moments and scrolls with an SDL mouse.
+- Address and undefined checkers: no report in 46 simulations and 28 runs of the whole program.
+- `docs/original_network_plan.md`: 17 of DirectPlay's 49 messages are needed; every player needs open ports, not only the host.
+- Stage 1 of it is written and merged: `host/directplay_messages.cpp`, checked by `tools/check_directplay_messages.py` (`--self-test`: 12
+  mistakes put in, 12 found). The game doesn't use it, and nothing shows yet that Windows accepts these bytes.
+- **State of the checks, on the merged code:** 46 of 46 simulations, 12 of 12 menu scripts, LAN on one Mac, files and system, quits and scrolling:
+  pass. Pictures: 20 of 21 sets at once; `player_actions.txt` failed by 1 picture of 60 beside other work and passed alone (it depends
+  on timing, `docs/todo/evidence.md`). The pictures and menus were taken before stage 1's unused files were added.
+- **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
+  the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
+  `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.
+
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
   after a crash, look for them first. Windows Update and apt are slowed down on purpose.

@@ -40,10 +40,12 @@ SETS = {
     "trade": ("trade_routes", "--seed 1234 --trade-test 100 --ticks 2650"),
     **{f"mission-{n}": ("mission", f"--mission {n} --ticks 200") for n in (1, 5, 12, 23, 34, 41, 56)},
 }
+# Only when asked for by name (`mission-` runs all of them).
+ON_REQUEST = {f"mission-{n}": ("mission", f"--mission {n} --ticks 200") for n in range(1, 73) if f"mission-{n}" not in SETS}
 
 
 def options_of(name):
-    script, options = SETS[name]
+    script, options = {**SETS, **ON_REQUEST}[name]
     words = [quoted or plain for quoted, plain in re.findall(r"'([^']*)'|(\S+)", options)]
     return ["--script", os.path.join("tools", "input_scripts", script + ".txt"), "--runs", "3", "--seconds", "400", *words]
 
@@ -53,7 +55,7 @@ def main():
     parser.add_argument("filter", nargs="*")
     parser.add_argument("--list", action="store_true")
     args, more = parser.parse_known_args()
-    names = [n for n in SETS if not args.filter or any(f in n for f in args.filter)]
+    names = list(SETS) if not args.filter else [n for n in {**SETS, **ON_REQUEST} if any(f in n for f in args.filter)]
     failed = []
     for name in names:
         command = [sys.executable, "-u", os.path.join("tools", "check_screens.py"), *options_of(name), *more]
