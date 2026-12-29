@@ -50,26 +50,26 @@
     },
     {
       "date": "2026-12-29",
-      "gameLines": 265823,
+      "gameLines": 207437,
       "scaffolding": {
-        "tests": 200,
-        "hooks": 4945,
-        "generated": 8525,
-        "tooling": 11918,
+        "tests": 169,
+        "hooks": 4309,
+        "generated": 2688,
+        "tooling": 11762,
         "emulator": 0,
-        "libraries": 39109
+        "libraries": 25636
       },
       "habits": {
-        "conventions": 11133,
-        "casts": 418,
-        "addresses": 4306,
-        "hooks": 3168,
-        "unknown": 844,
-        "ownership": 389,
-        "layout": 1396
+        "conventions": 0,
+        "casts": 378,
+        "addresses": 2801,
+        "hooks": 0,
+        "unknown": 690,
+        "ownership": 289,
+        "layout": 1216
       },
-      "files": 1016,
-      "filesLeft": 924
+      "files": 978,
+      "filesLeft": 679
     }
   ],
   "steps": [
@@ -168,117 +168,117 @@
   "folders": [
     {
       "name": "game/ui",
-      "files": 288,
-      "left": 285,
-      "places": 4978
+      "files": 259,
+      "left": 187,
+      "places": 1039
     },
     {
       "name": "game/net",
-      "files": 191,
-      "left": 185,
-      "places": 4610
+      "files": 182,
+      "left": 143,
+      "places": 933
     },
     {
       "name": "game/framework",
-      "files": 178,
-      "left": 164,
-      "places": 4269
+      "files": 179,
+      "left": 101,
+      "places": 890
     },
     {
       "name": "game/ai",
       "files": 68,
-      "left": 68,
-      "places": 2376
+      "left": 58,
+      "places": 627
     },
     {
       "name": "game/graphics",
       "files": 60,
-      "left": 58,
-      "places": 1589
-    },
-    {
-      "name": "game/logic",
-      "files": 57,
       "left": 49,
-      "places": 832
-    },
-    {
-      "name": "game",
-      "files": 18,
-      "left": 10,
-      "places": 773
+      "places": 562
     },
     {
       "name": "host",
       "files": 44,
-      "left": 18,
-      "places": 572
+      "left": 15,
+      "places": 357
+    },
+    {
+      "name": "game/logic",
+      "files": 57,
+      "left": 38,
+      "places": 245
+    },
+    {
+      "name": "game",
+      "files": 17,
+      "left": 7,
+      "places": 217
+    },
+    {
+      "name": "game/fileformats",
+      "files": 8,
+      "left": 6,
+      "places": 93
     },
     {
       "name": "game/map",
       "files": 15,
       "left": 15,
-      "places": 275
-    },
-    {
-      "name": "game/settlers",
-      "files": 17,
-      "left": 12,
-      "places": 238
-    },
-    {
-      "name": "game/environment",
-      "files": 7,
-      "left": 7,
-      "places": 220
-    },
-    {
-      "name": "game/fileformats",
-      "files": 8,
-      "left": 8,
-      "places": 181
+      "places": 84
     },
     {
       "name": "game/world",
       "files": 17,
       "left": 16,
-      "places": 164
+      "places": 50
+    },
+    {
+      "name": "game/environment",
+      "files": 7,
+      "left": 5,
+      "places": 49
+    },
+    {
+      "name": "game/sound",
+      "files": 4,
+      "left": 3,
+      "places": 48
+    },
+    {
+      "name": "game/settlers",
+      "files": 17,
+      "left": 11,
+      "places": 42
     },
     {
       "name": "game/buildings",
       "files": 6,
       "left": 6,
-      "places": 131
-    },
-    {
-      "name": "game/sound",
-      "files": 4,
-      "left": 4,
-      "places": 125
-    },
-    {
-      "name": "game/spells",
-      "files": 6,
-      "left": 6,
-      "places": 119
+      "places": 36
     },
     {
       "name": "game/pathing",
       "files": 3,
       "left": 3,
-      "places": 85
+      "places": 35
+    },
+    {
+      "name": "game/spells",
+      "files": 6,
+      "left": 6,
+      "places": 32
     },
     {
       "name": "game/economy",
       "files": 6,
       "left": 6,
-      "places": 82
+      "places": 23
     },
     {
       "name": "game/mapgen",
       "files": 2,
       "left": 2,
-      "places": 31
+      "places": 8
     },
     {
       "name": "system",
