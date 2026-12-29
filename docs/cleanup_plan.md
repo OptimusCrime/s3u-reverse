@@ -42,6 +42,7 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
    functions and sizes. S3.EXE is run by the launcher and DLL kept in `evidence/programs`. The macro `S3RE_HOOK` stays until step 7: it
    says which function stands for an address. The tests' names in `re/functions.csv` (`verified_by`) are found in the history.
 6. The compiler's stubs and tables: ordinary C++ objects instead.
+   **Begun 2026-12-29:** the start-up and exit stubs of 3,493 objects nothing reads are deleted (11,386 functions, `re/dropped_functions.txt`); 182 objects are left.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**
 7. Member functions without `__fastcall` and its unused second argument; addresses only in comments that help.

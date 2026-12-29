@@ -141,6 +141,12 @@ def load_inventory() -> tuple[list[str], list[dict[str, str]]]:
 ONLY_32_BIT = {0x61fb53, 0x61fb6d, 0x61fbc7, 0x61fcc0, 0x61fdf8}
 
 
+def dropped_functions() -> set[int]:
+    """Verified functions deleted since, as nothing needs them (re/dropped_functions.txt)."""
+    lines = (ROOT / "re" / "dropped_functions.txt").read_text(encoding="utf-8").splitlines()
+    return {int(line.split()[0], 16) for line in lines if line and not line.startswith("#")}
+
+
 def scan_sources() -> dict[int, tuple[str, str]]:
     """Returns {address: (hook kind, file)}. (The tests verified_by names are in the history: docs/cleanup_plan.md, step 5.)"""
     hooks: dict[int, tuple[str, str]] = {}
@@ -173,6 +179,7 @@ def check() -> int:
     seen_names: dict[str, str] = {}
     previous = -1
     inventory_hooks: dict[int, str] = {}
+    dropped = dropped_functions()
     for line, row in enumerate(rows, start=2):
         where = f"functions.csv:{line}"
         # A row with too many fields (DictReader puts the rest under None)
@@ -226,7 +233,7 @@ def check() -> int:
         if row["hook"] != "none":
             inventory_hooks[address] = row["hook"]
             code = code_hooks.get(address)
-            if code is None and address in ONLY_32_BIT:
+            if code is None and (address in ONLY_32_BIT or address in dropped):
                 continue
             if code is None:
                 errors.append(f"{where}: hook '{row['hook']}' but no S3RE_HOOK/"

@@ -11,17 +11,11 @@
 //   reg     push dtor; call atexit; pop ecx; ret
 //   dtor    mov ecx, global; jmp ~Class (run by exit() at shutdown)
 //
-// A global without a destructor has `jmp init` as its entry (5 bytes, then
-// padding; Detours hooks it, relocating the jump into the trampoline).
-// tools/static_inits.py finds every stub
-// from the table, classifies it by byte pattern and generates the
-// static_stub_*.cpp files: one replacement and hook per stub, each a call
-// of one of the helpers below with the operands read from its bytes.
-// The helpers and the in-process tests are in static_stubs.cpp; each
-// class's emulator specs are generated into tools/emutest/specs/msvc6.py.
+// A global without a destructor has `jmp init` as its entry.
 //
-// Our hooks are installed by DllMain (Detours loads s3re.dll before
-// S3.EXE's entry point), so S3.EXE's _initterm already runs these.
+// The static_stub_*.cpp files hold one function per stub, a call of one of the helpers below with the operands of
+// the original's bytes. Of the original's 3,675 objects 3,493 have no reader (constants of headers, repeated in
+// every source file): their stubs are deleted (re/dropped_functions.txt).
 
 #pragma once
 
@@ -83,37 +77,9 @@ void FloatRatio(std::uintptr_t destination, RatioLoad a1, RatioLoad a0, RatioLoa
 // init: `static std::string g = left + "text";` (static_string_inits.cpp).
 void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t text);
 
-// A generated stub, for the in-process tests: its name and address, the
-// original (trampoline) and our replacement, and its operands (per class:
-// entry init/reg, reg function, dtor function/self, string self/text,
-// float destination, concat destination/left, guard guard/reg, jump init).
-struct StubEntry {
-    const char* name;
-    std::uintptr_t address;
-    const void* original;  // the Original_ pointer (StubFn* or VoidStubFn*)
-    const void* ours;      // our replacement (StubFn or VoidStubFn)
-    std::uintptr_t operand0;
-    std::uintptr_t operand1;
-};
-
-struct StubTable {
-    const StubEntry* entries;
-    std::size_t count;
-};
-
 // The C++ initializer table __xc_a..__xc_z as our functions, in its order
 // (generated: static_init_table.cpp; the host runs it instead of the table
 // in S3.EXE's data, standalone stage 3 step 2).
 void ForEachCppInitializer(void (*visit)(std::uintptr_t function));
-
-// The generated tables (static_stub_*.cpp).
-extern const StubTable kEntryStubs;     // call_jump
-extern const StubTable kAtexitStubs;    // atexit_reg
-extern const StubTable kDtorStubs;      // this_jump, role dtor
-extern const StubTable kStringStubs;    // this_call of std::string(const char*, n)
-extern const StubTable kFloatStubs;     // float_ratio
-extern const StubTable kConcatStubs;    // concat_init (the ones wip/logic-r4 did not do)
-extern const StubTable kGuardStubs;     // guarded_reg
-extern const StubTable kJumpStubs;      // jump, role entry
 
 }  // namespace s3re::msvc6

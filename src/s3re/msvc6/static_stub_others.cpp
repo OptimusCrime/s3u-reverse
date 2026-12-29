@@ -1,6 +1,4 @@
-// The static-initializer stubs that tools/static_inits.py's byte-pattern
-// classes don't cover (its class `other` and the constructor stubs; round 9,
-// wip/small-r9). What the compiler generates and why: static_stubs.h.
+// The static-initializer stubs of no common form. What the compiler generates and why: static_stubs.h.
 //
 //   ctor jump    `mov ecx, global; jmp ctor` (a constructor without
 //                arguments as the initializer itself)
@@ -105,8 +103,6 @@ S3RE_HOOK(0x0040d0b0, StaticInit_7a7a00, StubFn, Original_StaticInit_7a7a00, Sta
 // linker folded with it (identical bytes); kept as it is.
 std::uint32_t __cdecl StaticInit_7a7a18_470e00() { return JumpWithThis(CallAddress(&game::GameSettings_IsHost), S3RE_DATA(0x7a7a18)); }  // raw-ok
 S3RE_HOOK(0x00470e00, StaticInit_7a7a18_470e00, StubFn, Original_StaticInit_7a7a18_470e00, StaticInit_7a7a18_470e00);
-std::uint32_t __cdecl StaticInit_7e33f8() { return JumpWithThis(CallAddress(&game::AI_WrappedPos_Construct), S3RE_DATA(0x7e33f8)); }  // raw-ok
-S3RE_HOOK(0x0058e160, StaticInit_7e33f8, StubFn, Original_StaticInit_7e33f8, StaticInit_7e33f8);
 std::uint32_t __cdecl StaticInit_7e5ef8() { return JumpWithThis(CallAddress(&game::AI_Census_Construct), S3RE_DATA(0x7e5ef8)); }  // raw-ok
 S3RE_HOOK(0x0058f820, StaticInit_7e5ef8, StubFn, Original_StaticInit_7e5ef8, StaticInit_7e5ef8);
 std::uint32_t __cdecl StaticInit_7e5de8() { return JumpWithThis(CallAddress(&game::AI_InitBattleSpellSlots), S3RE_DATA(0x7e5de8)); }  // raw-ok

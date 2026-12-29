@@ -1,18 +1,8 @@
 #pragma once
 
-// The functions outside the static-initializer stubs that the generated
-// stubs (static_stub_*.cpp, tools/static_inits.py gen) call or register:
-// constructors and destructors of globals, and the host's iostream
-// initializers. Standalone stage 3, step 2 (docs/standalone_plan.md): the
-// stubs name them through S3RE_CALL (game/call.h), so the direct-call build
-// calls (and registers with atexit) our functions instead of S3.EXE's
-// addresses. Every pointer parameter is only declared here; a wrong
-// declaration fails to link in the direct-call build. The stubs among
-// themselves are declared in the generated static_stub_decls.h.
-//
-// When `static_inits.py gen` meets a callee that is neither a stub nor in
-// its HAND_DECLARED table, it stops: declare the function here and add it
-// to that table.
+// The functions outside the static-initializer stubs that the stubs (static_stub_*.cpp) call or register:
+// constructors and destructors of globals, and the C runtime's iostream initializers. Every pointer parameter is
+// only declared here; a wrong declaration fails to link. The stubs among themselves are declared in static_stub_decls.h.
 
 #include <cstdint>
 

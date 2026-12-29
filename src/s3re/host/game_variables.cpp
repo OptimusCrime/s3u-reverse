@@ -22,7 +22,6 @@ constinit const GameVariable<std::int32_t> g_filebufOpenprot{0x65da4c};  // raw-
 constinit const GameVariable<std::int32_t> g_filebufShNone{0x65da50};  // raw-ok
 constinit const GameVariable<std::int32_t> g_filebufShRead{0x65da54};  // raw-ok
 constinit const GameVariable<std::int32_t> g_filebufShWrite{0x65da58};  // raw-ok
-constinit const GameVariable<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  // raw-ok
 constinit const GameVariable<CrtInitFn[5]> g_crtCInitializers{0x695974};  // raw-ok
 constinit const GameVariable<CrtInitFn[2]> g_crtPreTerminators{0x69598c};  // raw-ok
 constinit const GameVariable<CrtInitFn[2]> g_crtTerminators{0x695998};  // raw-ok
@@ -350,7 +349,6 @@ static_assert(sizeof(void*) != 4 || 0x65da4c + sizeof(decltype(g_filebufOpenprot
 static_assert(sizeof(void*) != 4 || 0x65da50 + sizeof(decltype(g_filebufShNone.get())) <= 0x65da54, "g_filebufShNone overlaps g_filebufShRead");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x65da54 + sizeof(decltype(g_filebufShRead.get())) <= 0x65da58, "g_filebufShRead overlaps g_filebufShWrite");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x65da58 + sizeof(decltype(g_filebufShWrite.get())) <= 0x65db90, "g_filebufShWrite overlaps g_cxxExceptionTemplate");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x692000 + sizeof(decltype(g_crtCppInitializers.get())) <= 0x695974, "g_crtCppInitializers overlaps g_crtCInitializers");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c, "g_crtCInitializers overlaps g_crtPreTerminators");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
@@ -676,7 +674,6 @@ static_assert(sizeof(void*) != 4 || (0x65545c >= 0x65545c && 0x65545c + sizeof(c
 static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialPermute is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCppInitializers.get())) == 14704);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCInitializers.get())) == 20);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPreTerminators.get())) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtTerminators.get())) == 8);
@@ -824,7 +821,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_filebufShNone", g_filebufShNone.original(), reinterpret_cast<std::uint8_t*>(g_filebufShNone.address()), sizeof(decltype(g_filebufShNone.get())), sizeof(decltype(g_filebufShNone.get())), nullptr},
         {"g_filebufShRead", g_filebufShRead.original(), reinterpret_cast<std::uint8_t*>(g_filebufShRead.address()), sizeof(decltype(g_filebufShRead.get())), sizeof(decltype(g_filebufShRead.get())), nullptr},
         {"g_filebufShWrite", g_filebufShWrite.original(), reinterpret_cast<std::uint8_t*>(g_filebufShWrite.address()), sizeof(decltype(g_filebufShWrite.get())), sizeof(decltype(g_filebufShWrite.get())), nullptr},
-        {"g_crtCppInitializers", g_crtCppInitializers.original(), reinterpret_cast<std::uint8_t*>(g_crtCppInitializers.address()), sizeof(decltype(g_crtCppInitializers.get())), 14704, WidenOf<decltype(g_crtCppInitializers.get())>()},
         {"g_crtCInitializers", g_crtCInitializers.original(), reinterpret_cast<std::uint8_t*>(g_crtCInitializers.address()), sizeof(decltype(g_crtCInitializers.get())), 20, WidenOf<decltype(g_crtCInitializers.get())>()},
         {"g_crtPreTerminators", g_crtPreTerminators.original(), reinterpret_cast<std::uint8_t*>(g_crtPreTerminators.address()), sizeof(decltype(g_crtPreTerminators.get())), 8, WidenOf<decltype(g_crtPreTerminators.get())>()},
         {"g_crtTerminators", g_crtTerminators.original(), reinterpret_cast<std::uint8_t*>(g_crtTerminators.address()), sizeof(decltype(g_crtTerminators.get())), 8, WidenOf<decltype(g_crtTerminators.get())>()},

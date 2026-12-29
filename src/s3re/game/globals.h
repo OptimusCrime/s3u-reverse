@@ -1490,7 +1490,6 @@ S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, msvc6::ObjectBytes<framework:
 using CrtInitFn = void(__cdecl*)();
 S3RE_GLOBAL(g_crtFpInit, 0x7a5778, CrtInitFn);                 // _FPinit 0x61ef6a
 S3RE_GLOBAL(g_crtCInitializers, 0x695974, CrtInitFn[5]);      // __xi_a..__xi_z
-S3RE_GLOBAL(g_crtCppInitializers, 0x692000, CrtInitFn[3676]);  // __xc_a..__xc_z
 S3RE_GLOBAL(g_crtPreTerminators, 0x69598c, CrtInitFn[2]);     // __xp_a..__xp_z
 S3RE_GLOBAL(g_crtTerminators, 0x695998, CrtInitFn[2]);        // __xt_a..__xt_z
 

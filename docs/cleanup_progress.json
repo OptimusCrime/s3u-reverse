@@ -50,18 +50,18 @@
     },
     {
       "date": "2026-12-29",
-      "gameLines": 265828,
+      "gameLines": 265823,
       "scaffolding": {
         "tests": 200,
         "hooks": 4945,
-        "generated": 64854,
+        "generated": 8525,
         "tooling": 11918,
         "emulator": 0,
-        "libraries": 39343
+        "libraries": 39109
       },
       "habits": {
         "conventions": 11133,
-        "casts": 419,
+        "casts": 418,
         "addresses": 4306,
         "hooks": 3168,
         "unknown": 844,
@@ -212,7 +212,7 @@
       "name": "host",
       "files": 44,
       "left": 18,
-      "places": 573
+      "places": 572
     },
     {
       "name": "game/map",
