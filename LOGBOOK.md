@@ -21,7 +21,7 @@ the clean-up, and the enhancements as the very last thing.
 3. **Backlog:** gone through on 2026-12-28, short now (`TODO.md`).
 4. **The game's folder:** done (`docs/game_folder.md`).
 5. **Clean-up** (`docs/cleanup_plan.md`): step 4, freezing the evidence, is complete (`tools/evidence.py`; **only on this PC, a copy elsewhere is the user's to make**).
-   **Nothing is deleted on `main` before the user's long game on the Mac is over;** steps 5 and part of 7 are ready on the branch `cleanup/drop-32bit` (entry 108). Then the 32-bit build goes (decided).
+   **Nothing is deleted on `main` before the user's long game on the Mac is over;** step 5 and most of 6 and 7 are ready on the branch `cleanup/drop-32bit` (entries 108 and 109). Then the 32-bit build goes (decided).
 6. **Enhancements** (`docs/enhancements_plan.md`): a switch in the one program, off by default. With a tab on the progress page. Last.
 
 **Rules for now:** one agent at a time, no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load). After each step
@@ -37,6 +37,25 @@ Linux) in their documents and the archive.
 - Endings seen once and never explained: `docs/todo/evidence.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-29 (109): the clean-up goes on, on the branch only
+- **`main` is unchanged but for the documents**, so the Mac can stay on it for the long game. All of this is on `cleanup/drop-32bit`; merging is as in entry 108.
+- **Steps 6 and 7 of `docs/cleanup_plan.md` are mostly done there** (against `main`: 471,000 lines out, 46,000 in, generated files included). Member functions are members, calls are plain calls;
+  classes, their members and the global objects are built and freed by C++'s own constructors and destructors; strings are values; locks free themselves; the imitated
+  `__finally` is gone. What is left, by place: `docs/todo/cleanup.md` on the branch.
+- **Faults found by it and put right on the branch:** an exception while the mouse overlay was updated ended the program; the report of a credits text that can't
+  be read was never written (whether `main` has these two was not checked; both only on errors). Made by the clean-up itself and caught by the memory
+  checker or the lobby check: faults in the lobby logon, an edit field's text freed twice.
+- The lobby check that seemed to hang after "Result 9" was only a window without the focus, not a fault.
+- **Checks of the newest state** (code of `67432282`): 46 of 46 simulations with the 64-bit Windows program, the portable one and Linux; mixed network games with
+  the original, either one as host; lobby (`features`, `coverage`) and all 12 menu scripts; no findings by the memory checker; pictures: 19 of 38 sets the same at 15:09,
+  the rest still running (`build/all-screens.txt` in the worktree).
+- **Three of these failed once and passed when repeated alone:** menus `single-player` (its log: the window lost the focus, `WM_ACTIVATEAPP 0`, and never got it
+  back), lobby `features` (the *original* didn't finish its script; cause unknown, its log was overwritten), pictures `place-egyptian` (the draw thread didn't answer; probably the
+  focus too, the user was at the PC, but its log was overwritten). To do: the menu and picture checks should notice a lost focus and say so.
+- Known differences new with the clean-up (a clan's team search that hangs in the original, empty lists, out of memory, the order of frees after an
+  exception): `docs/known_differences.md` on the branch.
+- **Next, for the user:** as in "Current focus": update and rebuild on the Mac (`main`), the long game, a copy of `evidence/` on another disk.
 
 ### 2026-12-29 (108): the 32-bit build dropped, on a branch; all 72 missions
 - **Branch `cleanup/drop-32bit`** (worktree `../wt-drop32`, pushed, **not merged: waits for the user's long game on the Mac**): step 5 of the clean-up. Tests, hooks'
@@ -67,26 +86,3 @@ Linux) in their documents and the archive.
 - **All 12 menu scripts pass in the portable program.** Two failed at first (`game-end`, `single-player-end`): the kept originals of 11 December were traced without
   `--trace-skip-local-view`, so they could never match. Made again with S3.EXE, put in with `evidence.py replace`. Checksums don't show such a fault, a run of every check does.
 - 25 scripts that had done their one job deleted (`tools/typing/`, in git before).
-
-### 2026-12-28 (106): the original and our program in one network game
-- **Our network layer speaks Windows' DirectPlay packets** (`S3RE_NETWORK_PROTOCOL=directplay`; stages 0 to 3 of `docs/original_network_plan.md`):
-  `direct_play.cpp` is split into calls, session and transport; `check_directplay.py` passes in all combinations with Windows' objects.
-- **`check_multiplayer.py --mixed --directplay --portable ...`: S3.EXE and the portable program, traces identical over 1,500 ticks, each as host once.**
-  Also the 64-bit program, three players, a computer player, and with a third of our messages lost, doubled or delayed.
-  A game set up through our lobby server, a player who gives up, a kick; host or guest killed: those left stay identical, the new host too.
-  A "stalled" S3.EXE as host was the check's fault: a guest's window without focus never began its menus (`--stay-active` in `platform_sdl.cpp`).
-- **The internet lobby works in the portable program** (Windows, Linux; not tried on the Mac yet): it said "Internet connection not detected", because the lobby loads
-  `wsock32.dll` by name. Now `src/portable/system/internet_library.cpp`. Still missing there: the lobby's downloads by FTP (`docs/todo/network.md`).
-- `--fixed-delay` crashed 64-bit programs (32-bit pointers in `net_schedule.cpp`, a test option only): put right.
-- **`docs/enhancements_plan.md`** (user's wish: widescreen, zoom, History Edition, Settlers United): research and plan, **the very last phase**.
-- **A plan of everything left was drafted for the user's review**: network, Mac, backlog, what the game's folder still offers, clean-up, enhancements.
-  Its later steps wait for their word. Open: one program with a switch or two builds for the enhancements.
-- `capture_packets.py` records without Wireshark, `directplay_packets.py` shows the packets; all of them are read without a byte left over.
-- The Mac's fixes built everywhere: in-process tests 2299 of 2299, simulations 12 of 12 (64-bit, portable, Linux).
-  `check_portable_use.py` failed on Linux only because its windows shared a screen: one at a time there now.
-- **`docs/game_folder.md`:** every file of the original's folder (user's question). Found by it: our names of Ctrl and Alt were swapped (put right,
-  names only); `0.dat` of the Amazons is used; what `SETUPS3.EXE` sets has no place on a Mac (`docs/todo/ui.md`).
-- For the Mac: `build/mac-saves.tar.gz` on the PC (`docs/todo/macos.md`), film hashes in the repository.
-- **Next, for the user:** the Mac's long game (`docs/todo/macos.md`, keys in `docs/game_folder.md`); then stage 5, the Mac against S3.EXE on the PC, by hand.
-- **Next, without the user:** stage 6 (a killed program, wrong password in real games); `player_actions.txt` with new pictures of the original
-  (`docs/todo/evidence.md`).
