@@ -108,8 +108,6 @@ namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 Fstream* Host_Fstream_Ctor(Fstream* self);  // msvc6/host_crt_iostream.cpp
-void Host_Fstream_Dtor(IosPlaceOf<Fstream>* self);                   // msvc6/host_crt_iostream.cpp
-void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self);          // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
@@ -236,6 +234,7 @@ CRequestType::CRequestType(std::uint32_t a, std::uint32_t b) {
     byte5 = b;
 }
 
+// Purpose: Destructor: frees the packet.
 CRequestType::~CRequestType() noexcept(false) {
     byte4 = 0xffffffffu;
     byte5 = 0xffffffffu;
@@ -243,21 +242,6 @@ CRequestType::~CRequestType() noexcept(false) {
 }
 
 }  // namespace net
-
-// Purpose: Destructor: frees the packet.
-void net::CRequestType::Destroy() {
-    this->CRequestType::~CRequestType();
-}
-
-net::CRequestType* net::CRequestType::ScalarDeletingDestructor(std::uint32_t flags) {
-    // ~CRequestType through its S3.EXE address (hooked to CRequestType::Destroy),
-    // a call as in the original; its emulator spec probes that call.
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
 
 // Purpose: Request keys are equal when both packet bytes are.
 std::uint32_t net::CRequestType::Equal(s3re::game::net::CRequestType* other) {
@@ -400,14 +384,9 @@ net::CEventFile::CEventFile() {
     header[1] = 0;
 }
 
-net::CEventFile::~CEventFile() noexcept(false) {
-    msvc6::old_ios::DestroyWholeStream(stream.get(), &msvc6::old_ios::Host_Fstream_Dtor,
-                                       &msvc6::old_ios::Host_Ios_Dtor);
-}
-
 // Purpose: Destructor of the event file (closes the stream).
-void net::CEventFile::Destroy() {
-    this->CEventFile::~CEventFile();
+net::CEventFile::~CEventFile() noexcept(false) {
+    msvc6::old_ios::DestroyWholeStream(stream.get());
 }
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
@@ -419,8 +398,7 @@ S3RE_FUNCTION(0x0049cc00, CLMPlayerdata_ClanPack);
 S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
 S3RE_METHOD(0x0049d760, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7b0, net::CRequestType::CRequestType);
-S3RE_METHOD(0x0049d7d0, net::CRequestType::Destroy);
-S3RE_METHOD(0x0049d790, net::CRequestType::ScalarDeletingDestructor);
+S3RE_METHOD(0x0049d7d0, CRequestType::~CRequestType);
 S3RE_METHOD(0x0049d7f0, net::CRequestType::Equal);
 S3RE_METHOD(0x0049d900, net::CAnnounceType::Less);
 S3RE_METHOD(0x0049d940, net::CAnnounceType::Equal);
@@ -437,6 +415,6 @@ S3RE_METHOD(0x0049d8e0, net::CAnnounceType::Resends);
 S3RE_METHOD(0x0049d8f0, net::CAnnounceType::GetSentTime);
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 S3RE_METHOD(0x0049da20, net::CEventFile::CEventFile);
-S3RE_METHOD(0x0049dab0, net::CEventFile::Destroy);
+S3RE_METHOD(0x0049dab0, net::CEventFile::~CEventFile);
 
 }  // namespace s3re::game

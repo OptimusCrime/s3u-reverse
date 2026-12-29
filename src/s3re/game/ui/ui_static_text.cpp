@@ -72,16 +72,12 @@ using ui::CStaticText;
 
 }  // namespace
 
-S3RE_METHOD(0x0041c580, ui::CStaticText::Destroy);
-
-ui::CStaticText::~CStaticText() noexcept(false) {
-    text.Destroy();
-}
+S3RE_METHOD(0x0041c580, ui::CStaticText::~CStaticText);
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-void ui::CStaticText::Destroy() {
-    this->CStaticText::~CStaticText();
+ui::CStaticText::~CStaticText() noexcept(false) {
+    text.Destroy();
 }
 
 S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);

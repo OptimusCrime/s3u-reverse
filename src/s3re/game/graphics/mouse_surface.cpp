@@ -185,12 +185,7 @@ gfx::CMouseSurface::CMouseSurface() {
     shown = 1;
 }
 
-S3RE_METHOD(0x00469070, gfx::CMouseSurface::Destroy);
-
-// Purpose: destructor of the cursor surface.
-void gfx::CMouseSurface::Destroy() {
-    this->CMouseSurface::~CMouseSurface();
-}
+S3RE_METHOD(0x00469070, gfx::CMouseSurface::~CMouseSurface);
 
 // (The original stores no vtable: the compiler saw that nothing reads it.)
 gfx::CMouseSurface::~CMouseSurface() noexcept(false) {

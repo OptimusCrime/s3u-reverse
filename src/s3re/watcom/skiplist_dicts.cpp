@@ -95,13 +95,6 @@ std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self) {
     return DestroySkipList<SystemWindow*, game::framework::CCDAudio*>(self);
 }
 
-// Purpose: the key/value pair at the sound data's effect iterator.
-s3re::watcom::KeyValue<std::uint32_t>* SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self) {
-    SkipLinks* const node = self->current;
-    return node != nullptr ? &SkipNode<KeyValue<std::uint32_t>>::Of(node)->pair : nullptr;
-}
-
 S3RE_FUNCTION(0x00616050, SkipListDestructor_616050);
-S3RE_FUNCTION(0x005ffc80, SoundEffectDictIter_KeyValue);
 
 }  // namespace s3re::watcom

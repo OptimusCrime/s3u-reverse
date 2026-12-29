@@ -26,7 +26,6 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::int32_t position;             // +0x7c the read position
 
     void Close();
-    void Destroy();
     std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);

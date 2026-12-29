@@ -69,7 +69,7 @@
 #include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <array>
@@ -241,7 +241,6 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     msvc6::Sprintf(version, texts::kVersionFormat.c_str(), number / kVersionDivisor, number % kVersionDivisor);
     SetLabel(version_text, version);
 }
-
 
 S3RE_METHOD(0x00474010, CMainMenu::CMainMenu);
 

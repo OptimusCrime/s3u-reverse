@@ -474,17 +474,6 @@ framework::CLMGeneric::CLMGeneric() {
     Lobby_CMemoryBlock_Construct(block.get());
 }
 
-S3RE_METHOD(0x00601e60, framework::CLMGeneric::ScalarDeletingDestructor);
-
-// Purpose: Destroys a protocol message and frees it when asked (`delete`).
-s3re::game::framework::CLMGeneric* framework::CLMGeneric::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 // --- the message classes ----------------------------------------------------
 
 S3RE_METHOD(0x006032b0, lobby::CLMMessageId::CLMMessageId);
@@ -613,17 +602,6 @@ void framework::CLMMessageBlock::Destroy() {
 framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) {
     Clear();
     block->Destroy();
-}
-
-S3RE_METHOD(0x006013e0, framework::CLMMessageBlock::ScalarDeletingDestructor);
-
-// Purpose: Destroys a block of protocol messages and frees it when asked.
-s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 S3RE_METHOD(0x00601510, framework::CLMMessageBlock::Assign);

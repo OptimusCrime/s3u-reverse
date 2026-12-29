@@ -52,7 +52,7 @@
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "msvc6/throw.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
 #include <algorithm>
@@ -87,16 +87,13 @@ using lobby::SocketAddress;
 
 }  // namespace
 
-void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self);
-lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags);
 String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
-S3RE_FUNCTION(0x005ed990, Lobby_CSocketError_Destroy);
-S3RE_FUNCTION(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor);
+S3RE_METHOD(0x005ed990, CSocketError::~CSocketError);
 S3RE_FUNCTION(0x005eda90, Lobby_CSocketError_Describe);
 S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
@@ -106,20 +103,6 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
     : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Lobby_CSocketError_Describe);
-}
-
-// Purpose: Destructor of the lobby's WinSock exception.
-void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self) {
-    self->CSocketError::~CSocketError();
-}
-
-// Purpose: The deleting destructor of the lobby's WinSock exception.
-lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags) {
-    Lobby_CSocketError_Destroy(self);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: The error report's text of the lobby's WinSock exception:

@@ -303,15 +303,6 @@ framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt
     owns = static_cast<std::uint8_t>(ownsIt);
 }
 
-// Purpose: destroys an Internet handle object and frees it when asked.
-framework::CInternetHandle* framework::CInternetHandle::ScalarDeletingDestructor(std::uint32_t flags) {
-    static_cast<framework::CInternetHandle*>(this)->Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 // Purpose: closes the handle when the object goes away.
 void framework::CInternetHandle::Destroy() {
     this->CInternetHandle::~CInternetHandle();
@@ -371,7 +362,6 @@ std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status,
 }
 
 S3RE_METHOD(0x00618510, framework::CInternetHandle::CInternetHandle);
-S3RE_METHOD(0x00618540, framework::CInternetHandle::ScalarDeletingDestructor);
 S3RE_METHOD(0x00618560, framework::CInternetHandle::Destroy);
 S3RE_METHOD(0x00618580, framework::CInternetHandle::Close);
 S3RE_METHOD(0x006187c0, framework::CInternetHandle::Assign);

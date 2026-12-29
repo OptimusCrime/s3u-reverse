@@ -212,12 +212,6 @@ void GameConfig::SetByte24(std::uint32_t value) {
     clan_flag = static_cast<std::uint8_t>(value);
 }
 
-// Purpose: Stores a flag of the game's configuration.
-std::uint32_t GameConfig::SetByte5C(std::uint32_t value) {
-    bytes58[4] = static_cast<std::uint8_t>(value);
-    return bytes58[4];
-}
-
 // Purpose: Stores a flag of the game's configuration (the campaign flag GameConfig::GetByte189 reads).
 void GameConfig::SetByte189(std::uint32_t value) {
     unk189 = static_cast<std::uint8_t>(value);
@@ -274,7 +268,6 @@ S3RE_METHOD(0x00412820, GameConfig::Byte5F);
 S3RE_METHOD(0x00412800, GameConfig::Byte6C);
 S3RE_METHOD(0x00414020, GameConfig::Byte15A);
 S3RE_METHOD(0x00412280, GameConfig::SetByte24);
-S3RE_METHOD(0x004122f0, GameConfig::SetByte5C);
 S3RE_METHOD(0x00414040, GameConfig::SetByte189);
 S3RE_METHOD(0x00412110, GameConfig::Object3C);
 S3RE_METHOD(0x00412120, GameConfig::String14);

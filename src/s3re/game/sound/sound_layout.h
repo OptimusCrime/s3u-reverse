@@ -86,8 +86,6 @@ struct CSoundData : framework::CDirectSound {
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
 
     void Close();
-    CSoundData* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
     framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();

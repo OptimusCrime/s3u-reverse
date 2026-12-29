@@ -335,8 +335,10 @@ s3re::game::gfx::CGraphicsData* gfx::CGraphicsData::Construct() {
     return ::new (this) CGraphicsData();
 }
 
-S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::Destroy);
+S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::~CGraphicsData);
 
+// Purpose: destructor of the graphics data: unmaps the files and deletes
+// the mapping objects.
 gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
@@ -348,23 +350,6 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
         }
     }
     name.Destroy();
-}
-
-// Purpose: destructor of the graphics data: unmaps the files and deletes
-// the mapping objects.
-void gfx::CGraphicsData::Destroy() {
-    this->CGraphicsData::~CGraphicsData();
-}
-
-S3RE_METHOD(0x005f6890, gfx::CGraphicsData::DeletingDestroy);
-
-// Purpose: the compiler-generated "delete this object" entry of the vtable.
-gfx::CGraphicsData* gfx::CGraphicsData::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);

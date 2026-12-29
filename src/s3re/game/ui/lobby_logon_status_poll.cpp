@@ -88,7 +88,6 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
-std::uint32_t GetMemberDword18(const framework::CHResult* self);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
 // net/lobby_logon_to_server.cpp
 // net/lobby_server_names.cpp

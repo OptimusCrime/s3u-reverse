@@ -167,15 +167,6 @@ framework::CConnectionShortcut::CConnectionShortcut() {
     flags = 0;
 }
 
-// Purpose: destroys a connection record and frees it when asked.
-framework::CConnectionShortcut* framework::CConnectionShortcut::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        DeleteBlock(this);
-    }
-    return this;
-}
-
 framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size,
                                                     const DirectPlayName* name, std::uint32_t connectionFlags) {
     connectionSize = size;
@@ -264,7 +255,6 @@ Guid* framework::CConnectionShortcut::GetServiceProvider() {
 }
 
 S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::CConnectionShortcut);
-S3RE_METHOD(0x005ba360, framework::CConnectionShortcut::ScalarDeletingDestructor);
 S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::Destroy);

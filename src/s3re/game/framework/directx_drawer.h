@@ -13,14 +13,8 @@ namespace s3re::game {
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 std::uint32_t DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self, const ddraw::SurfaceDesc* other);
 void* ReturnThis(void* self);
-std::uint32_t DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* window);
-std::uint32_t DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* device);
-std::uint32_t DirectX_CGameDrawer_Connect(framework::CGameDrawer* self, const void* guid);
-void DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self);
 std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);
 void DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, std::uint32_t unused);
-s3re::watcom::IsvSListIter* WCListIterBase_Construct(s3re::watcom::IsvSListIter* self, s3re::watcom::IsvSList* list);
 std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self);
-std::uint32_t DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, std::uint32_t unused);
 
 }  // namespace s3re::game

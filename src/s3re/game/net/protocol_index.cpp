@@ -144,8 +144,6 @@ std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* se
                                             s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result);
 
-S3RE_METHOD(0x00603f00, lobby_protocol::PlayerProtocol::ScalarDeletingDestructor);
-S3RE_METHOD(0x00606ed0, lobby_protocol::LobbyProtocol::ScalarDeletingDestructor);
 S3RE_METHOD(0x00608ee0, lobby_protocol::LobbyProtocol::HasPlayer);
 S3RE_METHOD(0x00608f80, lobby_protocol::LobbyProtocol::GetPlayerKeyAt);
 S3RE_METHOD(0x00609010, lobby_protocol::LobbyProtocol::GetPlayer);
@@ -154,24 +152,6 @@ S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
 S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
 S3RE_FUNCTION(0x00609b10, Lobby_MessageBlockDict_Insert);
 S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
-
-// Purpose: The deleting destructor of a player's lobby protocol state.
-s3re::game::lobby_protocol::PlayerProtocol* lobby_protocol::PlayerProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
-// Purpose: The deleting destructor of the lobby protocol.
-s3re::game::lobby_protocol::LobbyProtocol* lobby_protocol::LobbyProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
 
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {

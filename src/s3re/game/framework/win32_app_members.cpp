@@ -80,7 +80,6 @@ S3RE_METHOD(0x006100a0, framework::CMainWindow::CMainWindow);
 S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::CDirectXMainWindow);
 S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::CGameMainWindow);
 S3RE_FUNCTION(0x0060c770, Win32_CSemaphore_Construct);
-S3RE_METHOD(0x0060c500, framework::CWin32Waitable::IsSame);
 S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
 S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
@@ -108,12 +107,6 @@ framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
 }
 
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
-}
-
-// Purpose: Whether two waitable objects are the same object (used when
-// waiting for one of several).
-std::uint32_t framework::CWin32Waitable::IsSame(void* other) {
-    return this == other ? 1 : 0;
 }
 
 // Purpose: The framework's wait times (ms) for its thread waits.

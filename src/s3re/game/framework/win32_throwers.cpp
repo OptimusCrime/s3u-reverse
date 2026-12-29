@@ -95,7 +95,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "game/net/lobby_errors_layout.h"
 #include "system/media.h"
 #include "system/program.h"
@@ -158,7 +158,6 @@ String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, S
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, String* result);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);
 
 // ---------------------------------------------------------------------------
 // CHResult
@@ -468,11 +467,6 @@ framework::CException::~CException() noexcept(false) {
     framework::DestroyMember(&message);
 }
 
-S3RE_FUNCTION(0x0060e490, Win32_CStructuredException_Destroy);
-
-// Purpose: destructor of the structured (Windows) exception (frees its message).
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self) {
-    self->CStructuredException::~CStructuredException();
-}
+S3RE_METHOD(0x0060e490, CStructuredException::~CStructuredException);
 
 }  // namespace s3re::game

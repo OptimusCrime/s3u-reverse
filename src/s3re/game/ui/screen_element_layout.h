@@ -18,7 +18,7 @@
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
@@ -89,8 +89,6 @@ struct CScreenElement {
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
 
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
-    CScreenElement* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DrawClipped(framework::CSurface* surface, const PixelRect* clip);
     ddraw::DeviceContext GetClippedDC(framework::CSurface* surface, std::int32_t left, std::int32_t top,
                                       std::int32_t right, std::int32_t bottom);
@@ -143,7 +141,6 @@ struct CStaticText : CStaticControl {
     // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
     std::uint32_t font_type;
 
-    void Destroy();
     void SetColor(std::uint32_t colour);
     void SetFontType(std::uint32_t fontType);
     void SetFormat(std::uint32_t format);
@@ -311,7 +308,6 @@ struct CGroupControl : CControl, CScreenGroup {
     std::uint32_t SetEnabled(std::uint32_t enabled) override;     // the control's own slot 0: 0x41a680
 
     using CControl::Element;  // both parts lead to the same element
-
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

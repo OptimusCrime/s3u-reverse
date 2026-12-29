@@ -49,10 +49,6 @@ char* HostCftof(const double* value, char* buffer, std::int32_t precision);
 char* HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
 std::int32_t HostAtodbl(void* result, const char* text);
 std::int32_t HostAtoflt(void* result, const char* text);
-std::int32_t HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum);
-std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                   std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                   std::uint32_t codePage);
 
 namespace {
 
@@ -61,26 +57,16 @@ const auto CrtCftof = &HostCftof;                       // _cftof
 const auto CrtCftog = &HostCftog;                       // _cftog
 const auto CrtAtodbl = &HostAtodbl;                     // _atodbl
 const auto CrtAtoflt = &HostAtoflt;                     // _atoflt
-const auto CrtAddl = &HostAddLong;                      // ___addl: carry out
-const auto CrtCompareStringA = &HostCrtCompareStringA;  // __crtCompareStringA
 
-constexpr std::uint32_t kIgnoreCase = 1;           // NORM_IGNORECASE
-constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR
 
 }  // namespace
 
 char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
                   std::int32_t capitals);
 void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
-double Crt_frnd(double value);
-std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
-std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
 
 S3RE_FUNCTION(0x0062498c, Crt_cfltcvt);
 S3RE_FUNCTION(0x0062469c, Crt_fassign);
-S3RE_FUNCTION(0x0062d28f, Crt_frnd);
-S3RE_FUNCTION(0x0062d513, Crt_add_12);
-S3RE_FUNCTION(0x0062decc, Crt_mbsnbicoll);
 
 // Purpose: Formats a floating point value for printf's %e / %f / %g.
 char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
@@ -106,38 +92,6 @@ void* Crt_fassign(std::int32_t isDouble, void* target, char* text) {
         std::memcpy(target, &value, 4);
     }
     return target;
-}
-
-// Purpose: Rounds a value to an integer (the C runtime's pow helpers).
-double Crt_frnd(double value) {
-    return std::nearbyint(value);
-}
-
-// Purpose: Adds two 96-bit numbers (the long double arithmetic of the
-// floating point conversion code).
-std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
-    if (CrtAddl(x[0], y[0], &x[0]) != 0 && CrtAddl(x[1], 1, &x[1]) != 0) {
-        ++x[2];
-    }
-    if (CrtAddl(x[1], y[1], &x[1]) != 0) {
-        ++x[2];
-    }
-    return CrtAddl(x[2], y[2], &x[2]);
-}
-
-// Purpose: Compares the first bytes of two texts ignoring case, by the
-// multi-byte code page's collation (C runtime _mbsnbicoll).
-std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count) {
-    if (count == 0) {
-        return 0;
-    }
-    const auto length = static_cast<std::int32_t>(count);
-    const std::int32_t result = CrtCompareStringA(game::g_crtMbLocaleId, kIgnoreCase, a, length, b, length,
-                                                  game::g_crtMbCodePage);
-    if (result == 0) {
-        return kCompareError;
-    }
-    return result - 2;
 }
 
 }  // namespace s3re::msvc6

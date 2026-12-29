@@ -60,7 +60,6 @@ struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct SkipNonTempBase;
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b);  // 0x457c10
 }  // namespace s3re::watcom
 
 namespace s3re::game {

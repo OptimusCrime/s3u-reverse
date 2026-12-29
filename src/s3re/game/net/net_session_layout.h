@@ -74,7 +74,6 @@ struct NetSession : framework::CGameNetSession {
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
-    void Destroy();
     watcom::VectorBase* GetUsableConnections(watcom::VectorBase* result);
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
@@ -83,7 +82,6 @@ struct NetSession : framework::CGameNetSession {
     std::uint32_t ReceiveSetupMessage();
     void RememberRemotePlayer(framework::CPlayer* player);
     framework::CPlayer* RemotePlayer();
-    NetSession* ScalarDeletingDestructor(std::uint32_t flags);
     void SendAliveToPlayers();
     void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);

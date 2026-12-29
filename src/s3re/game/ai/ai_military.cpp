@@ -585,10 +585,9 @@ void AttackPart(std::uint32_t player) {
 
 void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset);
-void T_ATTACK_AGENT_Run(ai::AttackAgent* self);
 
 S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
-S3RE_FUNCTION(0x0055ec10, T_ATTACK_AGENT_Run);
+S3RE_METHOD(0x0055ec10, AttackAgent::Run);
 
 // Purpose: The computer players' military turn: reacts to the world's
 // events, then does one military task (hunts, attacks, garrisons, patrols,
@@ -637,15 +636,11 @@ void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
 
 }  // namespace
 
+// Purpose: The attack agent's turn: runs the military AI for the current
+// computer player.
 void AttackAgent::Run() {
     RunMilitaryGuarded(g_aiPlayer.get()->message_queue, g_aiMilitaryResetRequest);
     g_aiMilitaryResetRequest = 0;
-}
-
-// Purpose: The attack agent's turn: runs the military AI for the current
-// computer player.
-void T_ATTACK_AGENT_Run(ai::AttackAgent* self) {
-    self->AttackAgent::Run();
 }
 
 }  // namespace s3re::game

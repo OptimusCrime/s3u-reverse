@@ -67,12 +67,6 @@ std::uint8_t GameConfig::GetByte189() const {
     return unk189;
 }
 
-// Purpose: Reads a dword field of an object (the same code serves many classes), e.g. the
-// Windows handle of a file or another handle object.
-std::uint32_t framework::LobbyIdObject::GetId() const {
-    return id;
-}
-
 // Purpose: Reads a dword field of an object (the same code serves several classes): a player
 // setup's +0x10 value for the savegame, the error code of a map file's stream.
 std::uint32_t GetMemberDword10(const DirkPlayer* self) {
@@ -111,8 +105,6 @@ std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b,
     *c = saved_values[2];
     return saved_values[2];
 }
-
-S3RE_METHOD(0x00618250, framework::LobbyIdObject::GetId);
 
 // The same function (0x618250) as the handle getters of the classes whose
 // +4 is a handle or a pointer (the methods

@@ -643,30 +643,14 @@ void ai::ComputerPlayer::Shutdown() {
     AI_CEvaLand_Release();  // a tail call in the original
 }
 
-S3RE_METHOD(0x005509d0, ai::ComputerPlayer::Destroy);
+S3RE_METHOD(0x005509d0, ai::ComputerPlayer::~ComputerPlayer);
 
+// Purpose: CComputerPlayer's destructor (a computer player leaves the
+// game, or the game ends).
 ai::ComputerPlayer::~ComputerPlayer() noexcept(false) {
     world = nullptr;
     message_queue = nullptr;
     this->Shutdown();
-}
-
-// Purpose: CComputerPlayer's destructor (a computer player leaves the
-// game, or the game ends).
-void ai::ComputerPlayer::Destroy() {
-    this->ComputerPlayer::~ComputerPlayer();
-}
-
-S3RE_METHOD(0x005509b0, ai::ComputerPlayer::DeletingDestroy);
-
-// Purpose: The compiler-generated "delete this computer player" entry of
-// its vtable: destroys it and frees it if asked to.
-ai::ComputerPlayer* ai::ComputerPlayer::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);  // the game's operator delete
-    }
-    return this;
 }
 
 // ---------------------------------------------------------------- building

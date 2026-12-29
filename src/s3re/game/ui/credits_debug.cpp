@@ -97,7 +97,6 @@ cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, credits::Taktbar* owner
 std::uint32_t cmy_impuls_Timer_Fire(cmy::Timer* self, std::int32_t now);
 void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now);
 void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now);
-std::uint32_t Credits_FileHandle_Destroy(msvc6::Msvc6File** self);
 
 S3RE_FUNCTION(0x0059e6f0, Credits_DebugPrint);
 S3RE_FUNCTION(0x0059e700, Credits_DebugPrintLine);
@@ -110,7 +109,6 @@ S3RE_FUNCTION(0x0059f210, cmy_impuls_Timer_Construct);
 S3RE_FUNCTION(0x0059f230, cmy_impuls_Timer_Fire);
 S3RE_FUNCTION(0x0059f250, cmy_impuls_Timer_Update);
 S3RE_FUNCTION(0x0059f2a0, cmy_impuls_Timer_Restart);
-S3RE_FUNCTION(0x0059fdf0, Credits_FileHandle_Destroy);
 
 // Purpose: The credits code's debug output of a text.
 void Credits_DebugPrint(const char* text) { TellDebugger(text); }
@@ -200,16 +198,6 @@ void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now) {
 // Purpose: Restarts the credits' timer: the next tick one interval from now.
 void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now) {
     self->next = self->interval + now;
-}
-
-// Purpose: Closes the credits text loader's file when an exception leaves it
-// (the destructor of its local file holder).
-std::uint32_t Credits_FileHandle_Destroy(msvc6::Msvc6File** self) {
-    msvc6::Msvc6File* const file = *self;
-    if (file == nullptr) {
-        return 0;
-    }
-    return static_cast<std::uint32_t>(msvc6::HostCrt_Fclose(file));
 }
 
 }  // namespace s3re::game

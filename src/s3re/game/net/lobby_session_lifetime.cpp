@@ -70,8 +70,6 @@ std::uint32_t VectorDestructor_457a10(VectorBase* self);
 std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
 }  // namespace s3re::watcom
 namespace s3re::msvc6::old_ios {
-void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self);    // msvc6/host_crt_iostream.cpp
-void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
@@ -197,8 +195,7 @@ void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
     msvc6::old_ios::Ofstream* const log = session->chatLog.get();
-    msvc6::old_ios::DestroyWholeStream(log, &msvc6::old_ios::Host_Ofstream_Dtor,
-                                       &msvc6::old_ios::Host_Ios_Dtor);
+    msvc6::old_ios::DestroyWholeStream(log);
     DestroyMember(state, 12, session->textArguments.get());
     *state = kStateTextErase;
     session->text.Erase(0, msvc6::detail::Npos());
@@ -255,14 +252,10 @@ void lobby::LobbySession::StopHelperThread() {
     session->helperThread = nullptr;
 }
 
-S3RE_METHOD(0x005c4d30, lobby::LobbySession::Destroy);
+S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-void lobby::LobbySession::Destroy() {
-    this->LobbySession::~LobbySession();
-}
-
 lobby::LobbySession::~LobbySession() noexcept(false) {
     DestroySessionMembers(this);
 }

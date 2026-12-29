@@ -41,7 +41,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -134,7 +134,6 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
         input_field->Element()->SetFocus(nullptr);
     }
 }
-
 
 S3RE_METHOD(0x004927e0, CMessageBox::CMessageBox);
 

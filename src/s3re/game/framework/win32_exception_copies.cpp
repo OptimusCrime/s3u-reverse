@@ -25,7 +25,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -50,11 +50,9 @@ void CopyString(String* target, const String* source) {
 }  // namespace
 
 String* GetMemberString1c(const framework::CHResult* self, String* result);
-std::uint32_t GetMemberDword18(const framework::CHResult* self);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x00613910, GetMemberString1c);
-S3RE_FUNCTION(0x00613900, GetMemberDword18);
 
 framework::CException::CException(const CException& other)
     : CObject(other) {
@@ -77,12 +75,6 @@ String* GetMemberString1c(const framework::CHResult* self, String* result) {
 String* LobbyPlayer_GetText1c(const lobby::Player* self, String* result) {
     CopyString(result, &self->text1c);
     return result;
-}
-
-// Purpose: returns an object's dword member at +0x18 (a getter shared by
-// several classes).
-std::uint32_t GetMemberDword18(const framework::CHResult* self) {
-    return self->code;
 }
 
 // The same function for the callers that hold the exception's base class (the

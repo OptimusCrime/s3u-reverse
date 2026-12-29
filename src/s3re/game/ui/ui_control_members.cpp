@@ -381,14 +381,6 @@ std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn
     return a->Equal(b) & 0xff;
 }
 
-// Purpose: Frees a link of a Watcom intrusive list.
-void WCIsvSListBase_ListDelete(watcom::SLink* link) {
-    if (link == nullptr) {
-        return;
-    }
-    msvc6::GameOperatorDelete(link);
-}
-
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
 // field's text when inserting or deleting).
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
@@ -428,6 +420,5 @@ S3RE_METHOD(0x00422d90, CUpDown::OnResized);
 S3RE_METHOD(0x004267c0, ui::CListView::Draw);
 S3RE_METHOD(0x004273f0, ui::CListView::FillBackground);
 S3RE_FUNCTION(0x00427fc0, CColumnVector_BaseEquivalent);
-S3RE_FUNCTION(0x00428300, WCIsvSListBase_ListDelete);
 
 }  // namespace s3re::game

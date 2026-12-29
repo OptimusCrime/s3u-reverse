@@ -46,7 +46,6 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 // framework/framework_small.cpp
 watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
 // ui/game_settings_vectors.cpp
 std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
 std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, std::uint32_t n);

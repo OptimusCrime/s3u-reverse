@@ -49,7 +49,6 @@ struct String {
 
     String* AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
     String* AssignRepeat(std::uint32_t n, std::uint32_t c);
-    String* AssignText(const char* s);
     String* AssignTextOrEmpty(const char* s);
     char* At(std::uint32_t pos);
     const char* CStr() const;

@@ -69,7 +69,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -214,10 +213,9 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 }  // namespace
 
 s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);
-void CNetBounceThread_Step(s3re::game::net::BounceThread* self);
 
 S3RE_FUNCTION(0x0046f4e0, CNetBounceThread_Construct);
-S3RE_FUNCTION(0x0046f6f0, CNetBounceThread_Step);
+S3RE_METHOD(0x0046f6f0, net::BounceThread::Step);
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
@@ -259,10 +257,6 @@ net::BounceThread::BounceThread() {
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
-void CNetBounceThread_Step(BounceThread* thread) {
-    thread->BounceThread::Step();
-}
-
 void net::BounceThread::Step() {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;

@@ -59,7 +59,7 @@
 #include "game/debug_log.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
 #include <cstdarg>

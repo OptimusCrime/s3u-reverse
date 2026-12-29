@@ -466,13 +466,15 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x,
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
 
-void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self);
 void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
                                         const std::uint16_t* x, const std::uint16_t* y);
 
-S3RE_FUNCTION(0x0057cde0, T_MAP_WORKER_AGENT_Run);
+S3RE_METHOD(0x0057cde0, MapWorkerAgent::Run);
 S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
 
+// Purpose: Every 14th run the map worker turns each building type the
+// computer player has taken for building into a build order, and clears
+// the taken candidate.
 void MapWorkerAgent::Run() {
     ++run_count;
     if (run_count < kRunsPerWork) {
@@ -494,13 +496,6 @@ void MapWorkerAgent::Run() {
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].b = kNoPlace;
         data = g_aiPlayerData;
     }
-}
-
-// Purpose: Every 14th run the map worker turns each building type the
-// computer player has taken for building into a build order, and clears
-// the taken candidate.
-void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self) {
-    self->MapWorkerAgent::Run();
 }
 
 // Purpose: The map worker's build order for one building type: takes the

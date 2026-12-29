@@ -17,7 +17,7 @@
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/windowing.h"
@@ -60,8 +60,6 @@ struct CFileMapping : CWin32Handle {
 
     void* Create(CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
                  const char* name);
-    CFileMapping* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow,
                           std::uint32_t size);
     std::uint32_t UnmapView(std::uint8_t* view);
@@ -82,7 +80,6 @@ struct CWindowBase : CObject {
     WindowHandle window;           // +0x04 the window handle
 
     void Destroy();
-    void Destructor();
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
 
@@ -102,7 +99,6 @@ struct CWindow : CWindowBase {
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
 
     SystemWindow* CreateEx(const void* createStruct);
-    void Destructor();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -115,7 +111,6 @@ struct CMainWindow : CWindow {
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x6100e0
     virtual std::uint32_t OnDestroy(SystemWindow* hwnd);      // slot 4: 0x6100d0
 
-
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
@@ -126,7 +121,6 @@ struct CDirectXMainWindow : CMainWindow {
     ~CDirectXMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (CMainWindow's)
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b9020
     virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
-
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -144,8 +138,6 @@ struct CGameMainWindow : CDirectXMainWindow {
     virtual std::uint32_t OnPaint(SystemWindow* hwnd);  // slot 8: 0x5b5df0
     virtual std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // slot 9: 0x5b5e20
     virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // slot 10: 0x5b5e50
-
-    void Destructor();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -283,8 +275,6 @@ struct CSurface : CSimpleSurface {
     std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDRestore();
-    CSurface* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void ReleaseDC(ddraw::DeviceContext dc);
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
@@ -310,7 +300,6 @@ struct COffscreenSurface : CSurface {
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     void Create(std::uint32_t width, std::uint32_t height);
-    COffscreenSurface* DeletingDestroy(std::uint32_t flags);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -388,7 +377,6 @@ struct CDirectDraw : CObject {
     std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
-    CDirectDraw* DeletingDestroy(std::uint32_t flags);
     void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
@@ -426,7 +414,6 @@ struct CGameDrawer : CDirectDraw {
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     void AddSurface(void* surface);
-    void Destroy();
     CSurface* RemoveSurface(void* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 
@@ -508,7 +495,6 @@ struct CDirectSound {
 
     std::uint32_t Connect(const void* device);
     std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
-    CDirectSound* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void Disconnect();
 
@@ -539,12 +525,10 @@ struct CDirectSoundBuffer {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
-    CDirectSoundBuffer* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void SetCreateFlags(std::uint32_t flags);
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CDirectSoundBuffer* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectSoundBuffer, buffer) == 0x04);
@@ -557,7 +541,6 @@ struct CPrimaryBuffer : CDirectSoundBuffer {
     CPrimaryBuffer();  // 0x5c2180
 
     DirectSoundBuffer* Create();
-    CPrimaryBuffer* DeletingDestroy(std::uint32_t flags);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -780,7 +763,6 @@ struct CLMGeneric {
     watcom::VectorBase* ReadDwordList(watcom::VectorBase* result);
     msvc6::String* ReadString(msvc6::String* result, std::int32_t* offset);
     watcom::VectorBase* ReadTextList(watcom::VectorBase* result, std::int32_t* cursor);
-    CLMGeneric* ScalarDeletingDestructor(std::uint32_t flags);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const msvc6::String* s);
@@ -831,7 +813,6 @@ struct CLMMessageBlock {
     watcom::VectorBase* GetMessages(watcom::VectorBase* result);
     std::uint32_t* GetResendAt(std::uint32_t* out);
     std::uint32_t GetSize();
-    CLMMessageBlock* ScalarDeletingDestructor(std::uint32_t flags);
     void ScheduleResend(std::uint32_t now);
     void SetSent(std::uint32_t time);
 
@@ -854,8 +835,6 @@ struct LobbyIdObject {
     std::uint32_t id;      // +0x04 after it
     msvc6::String unk08;   // +0x08
     msvc6::String unk18;   // +0x18
-
-    std::uint32_t GetId() const;
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

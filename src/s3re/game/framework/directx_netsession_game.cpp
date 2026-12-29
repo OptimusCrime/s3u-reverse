@@ -292,7 +292,6 @@ std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescrip
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
                                             std::uint32_t flags);  // framework/directx_play.cpp
-void DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self);      // framework/directx_play_players.cpp
 std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);
 std::uint32_t DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self);  // framework/directx_netsession_game.cpp
 std::uint32_t DirectX_CGameNetSession_ResizeIndex(watcom::VectorBase* self, std::uint32_t count);  // below
@@ -567,25 +566,12 @@ void CloseUnwinding(CGameNetSession* session) {
 
 }  // namespace
 
+// Purpose: destructor of the session (closes it, frees the lists).
 framework::CGameNetSession::~CGameNetSession() noexcept(false) {
     CloseUnwinding(this);
     shortcut->Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex);
-}
-
-// Purpose: destructor of the session (closes it, frees the lists).
-void framework::CGameNetSession::Destroy() {
-    this->CGameNetSession::~CGameNetSession();
-}
-
-// Purpose: destroys the session object and frees it when asked.
-framework::CGameNetSession* framework::CGameNetSession::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 namespace {
@@ -981,8 +967,7 @@ std::uint32_t framework::CGameRemotePlayer::DestroyPlayer() {
 }
 
 S3RE_METHOD(0x005bb410, framework::CGameNetSession::CGameNetSession);
-S3RE_METHOD(0x005bb500, framework::CGameNetSession::ScalarDeletingDestructor);
-S3RE_METHOD(0x005bb520, framework::CGameNetSession::Destroy);
+S3RE_METHOD(0x005bb520, framework::CGameNetSession::~CGameNetSession);
 S3RE_METHOD(0x005bb790, framework::CGameNetSession::Close);
 S3RE_METHOD(0x005bb810, framework::CGameNetSession::Connect);
 S3RE_METHOD(0x005bb840, framework::CGameNetSession::Open);

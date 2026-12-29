@@ -76,7 +76,6 @@ std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self);
 std::uint32_t T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self);
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self);
 std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self);
-std::uint32_t* std_multimap_end_580220(const TreeHeader* self, std::uint32_t* out);
 SiteTreeInsertResult* AI_Pair5_Construct(SiteTreeInsertResult* self, SiteTreeNode* const* where,
                                          const std::uint8_t* inserted);
 std::uint32_t AI_CountPlayersTakingPart();
@@ -195,15 +194,6 @@ CentrumCheckAgent::CentrumCheckAgent() {
 }
 
 // ---------------------------------------------------------------- helpers
-
-S3RE_FUNCTION(0x00580220, std_multimap_end_580220);
-
-// Purpose: end() of the computer player's build-order tree (an iterator at
-// its head node, returned through a pointer; inlined container code).
-std::uint32_t* std_multimap_end_580220(const TreeHeader* self, std::uint32_t* out) {
-    *out = self->head;
-    return out;
-}
 
 S3RE_FUNCTION(0x0059c5a0, AI_Pair5_Construct);
 

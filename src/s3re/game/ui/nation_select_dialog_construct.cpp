@@ -39,7 +39,7 @@
 #include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -194,7 +194,6 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
     }
     SetCancelButton(&close_button);
 }
-
 
 S3RE_METHOD(0x00476f10, CNationSelectDialog::CNationSelectDialog);
 

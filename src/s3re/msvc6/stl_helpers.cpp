@@ -20,29 +20,4 @@ namespace s3re::msvc6 {
 // Our replacement called here (msvc6/crt_strings.cpp).
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 
-namespace {
-
-
-}  // namespace
-
-void* CharTraits_Move(void* to, const void* from, std::size_t n);
-void Construct8(std::uint32_t* to, const std::uint32_t* from);
-
-S3RE_FUNCTION(0x00459650, CharTraits_Move);
-S3RE_FUNCTION(0x00596650, Construct8);
-
-// Purpose: Moves characters of a string within its buffer (overlap-safe).
-void* CharTraits_Move(void* to, const void* from, std::size_t n) {
-    return Crt_memmove(to, from, n);
-}
-
-// Purpose: Copies an 8-byte element into new vector storage (placement
-// copy construction).
-void Construct8(std::uint32_t* to, const std::uint32_t* from) {
-    if (to != nullptr) {
-        to[0] = from[0];
-        to[1] = from[1];
-    }
-}
-
 }  // namespace s3re::msvc6

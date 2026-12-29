@@ -241,17 +241,13 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
     surface->DDBlt(0, 0, 0, ddraw::kBltColorFill, fx);
 }
 
+// Purpose: Destroys a surface control: frees its off-screen surface and
+// takes it off the game drawer's list.
 ui::CStaticSurface::~CStaticSurface() noexcept(false) {
     delete surface;
     framework::COffscreenSurface* const stale = surface;  // read before the cast, as compiled
     GameDrawer()->RemoveSurface(stale);
     surface = nullptr;
-}
-
-// Purpose: Destroys a surface control: frees its off-screen surface and
-// takes it off the game drawer's list.
-void ui::CStaticSurface::Destroy() {
-    this->CStaticSurface::~CStaticSurface();
 }
 
 // The cursor stands behind the start text; no length limit.
@@ -270,7 +266,6 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText)
     cursor = startText->len;
     max_length = kNone;
 }
-
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
@@ -319,7 +314,6 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
         [&] { text.Destroy(); });
 }
 
-
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
 ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
@@ -364,7 +358,6 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     UpdateLayout();
 }
 
-
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
 CDropdown::CDropdown(const PixelRect* place)
@@ -390,9 +383,8 @@ CDropdown::CDropdown(const PixelRect* place)
     CScreenGroup::AddChild(arrow.Element());
 }
 
-
 S3RE_METHOD(0x0041dd60, ui::CStaticSurface::CStaticSurface);
-S3RE_METHOD(0x0041dea0, ui::CStaticSurface::Destroy);
+S3RE_METHOD(0x0041dea0, ui::CStaticSurface::~CStaticSurface);
 S3RE_FUNCTION(0x00418820, CEditControl_Construct);
 S3RE_METHOD(0x00420510, ui::CTextView::CTextView);
 S3RE_METHOD(0x0041ea20, ui::CListBox::CListBox);

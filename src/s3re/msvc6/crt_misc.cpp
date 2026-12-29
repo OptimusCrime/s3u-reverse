@@ -35,7 +35,6 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
-int Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
 
 std::int32_t Crt_isdigit(std::int32_t c);
 std::int32_t Crt_isspace(std::int32_t c);
@@ -44,7 +43,6 @@ std::int32_t Crt_atoi(const char* text);
 std::size_t Crt_wcslen(const char16_t* text);
 char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);
 char* Crt_strcpy(char* to, const char* from);
-std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other);
 SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);
 
 S3RE_FUNCTION(0x0061f824, Crt_isdigit);
@@ -54,7 +52,6 @@ S3RE_FUNCTION(0x0061f39d, Crt_atoi);
 S3RE_FUNCTION(0x0061fe1b, Crt_wcslen);
 S3RE_FUNCTION(0x00621582, Crt_wcscpy);
 S3RE_FUNCTION(0x00627330, Crt_strcpy);
-S3RE_FUNCTION(0x0061f00c, TypeInfo_Equals);
 S3RE_FUNCTION(0x00622a47, Crt_set_se_translator);
 
 namespace {
@@ -63,7 +60,6 @@ constexpr std::int32_t kDigit = 4;  // _DIGIT
 constexpr std::int32_t kSpace = 8;  // _SPACE
 
 const auto CrtIsCtype = &HostCrt_Isctype;  // _isctype
-const auto CrtStrcmp = &Crt_strcmp;        // strcmp
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
@@ -135,11 +131,6 @@ char* Crt_strcpy(char* to, const char* from) {
         to[i] = from[i];
     } while (from[i++] != 0);
     return to;
-}
-
-// Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
-std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other) {
-    return CrtStrcmp(other->name + 1, self->name + 1) == 0 ? 1 : 0;
 }
 
 // Purpose: Installs the function that turns Win32 structured exceptions

@@ -16,20 +16,6 @@
 
 namespace s3re::msvc6 {
 
-// type_info, the class typeid gives a reference to. The game builds none: the
-// compiler's type descriptors (rtti::TypeDescriptor) have its layout and are
-// read as data, by address and by name, never through this class's vtable.
-#pragma pack(push, 1)
-struct TypeInfo {
-    S3RE_GAME_HEAP_OPERATORS
-    virtual ~TypeInfo() noexcept(false);  // 0x61efc7; slot 0: 0x61eff0
-
-    char* undecoratedName;  // +0x04 type_info::name()'s cached text (heap), or null
-    char decoratedName[1];  // +0x08
-};
-#pragma pack(pop)
-static_assert(sizeof(void*) != 4 || (offsetof(TypeInfo, undecoratedName) == 4 && offsetof(TypeInfo, decoratedName) == 8));
-
 namespace rtti {
 
 #pragma pack(push, 1)

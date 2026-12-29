@@ -467,14 +467,10 @@ sound::CSoundData::CSoundData()
     }
 }
 
-S3RE_METHOD(0x005fdc90, sound::CSoundData::Destroy);
+S3RE_METHOD(0x005fdc90, sound::CSoundData::~CSoundData);
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
-void sound::CSoundData::Destroy() {
-    this->CSoundData::~CSoundData();
-}
-
 sound::CSoundData::~CSoundData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
@@ -482,17 +478,6 @@ sound::CSoundData::~CSoundData() noexcept(false) {
     for (framework::CFileMapping* const mapping : mappings) {
         delete mapping;
     }
-}
-
-S3RE_METHOD(0x005fdc70, sound::CSoundData::DeletingDestroy);
-
-// Purpose: the compiler-generated "delete this object" entry of the vtable.
-sound::CSoundData* sound::CSoundData::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 S3RE_METHOD(0x005ff1c0, sound::CSoundData::Close);

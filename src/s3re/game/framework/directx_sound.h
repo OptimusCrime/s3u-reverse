@@ -12,7 +12,6 @@ namespace s3re::game {
 
 const char* DirectX_DSErrorText(std::int32_t hr);
 std::uint32_t DirectX_CheckDSResult(void* self, std::int32_t hr, const char* where);
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, const s3re::game::framework::CDirectSoundBuffer* other);
 framework::DirectSoundBuffer* DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(
     framework::CDirectSoundBuffer* self, framework::SoundBufferDescription* description);
 

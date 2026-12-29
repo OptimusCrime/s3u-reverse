@@ -24,9 +24,7 @@ struct CRequestType {
     std::uint32_t byte5;    // +0x0c the packet's byte 5
     std::uint32_t value;    // +0x10
 
-    void Destroy();
     std::uint32_t Equal(CRequestType* other);
-    CRequestType* ScalarDeletingDestructor(std::uint32_t flags);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

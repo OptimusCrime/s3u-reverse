@@ -277,18 +277,14 @@ CTextSurface::CTextSurface() {
     busy = 0;
 }
 
-S3RE_METHOD(0x004a7860, CTextSurface::Destroy);
+S3RE_METHOD(0x004a7860, CTextSurface::~CTextSurface);
 
+// Purpose: destructor of the text surface (frees the bitmap and the fonts).
 CTextSurface::~CTextSurface() noexcept(false) {
     if (bitmap != nullptr) {
         DestroyBitmapAndFonts();
     }
     watcom::DestroyInPlace(fonts.get());
-}
-
-// Purpose: destructor of the text surface (frees the bitmap and the fonts).
-void CTextSurface::Destroy() {
-    this->CTextSurface::~CTextSurface();
 }
 
 S3RE_METHOD(0x004a7d30, CTextSurface::DestroyBitmapAndFonts);

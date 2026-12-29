@@ -155,7 +155,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
     std::uint32_t ChangeDisplayMode(const DrawDataView* data);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-    void Destroy();
     std::uint32_t DoFlip();
     std::uint32_t DrawFrame(DrawDataView* data, std::uint32_t fullRedraw);
     void DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);

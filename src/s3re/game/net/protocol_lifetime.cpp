@@ -279,10 +279,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
 
 // Purpose: destroys a lobby player's protocol state (its queues and
 // lists).
-void lobby_protocol::PlayerProtocol::Destroy() {
-    this->PlayerProtocol::~PlayerProtocol();
-}
-
 lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
     watcom::LobbyMessageVector_BareResize(sendQueue.Plain(), 0);
     sendQueue.length = 0;
@@ -332,6 +328,7 @@ s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(LobbyP
     return ::new (p) LobbyProtocol(a, b, c);
 }
 
+// Purpose: destroys the lobby protocol object and every player's entry.
 lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
     for (std::int32_t i = 0; i < players.filled; ++i) {
@@ -342,11 +339,6 @@ lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
     players.filled = players.filled < 0 ? players.filled : 0;
     players.capacity = 0;
     players.length = 0;
-}
-
-// Purpose: destroys the lobby protocol object and every player's entry.
-void lobby_protocol::LobbyProtocol::Destroy() {
-    this->LobbyProtocol::~LobbyProtocol();
 }
 
 // Purpose: the size of a lobby message block's data, checked to fit the
@@ -409,8 +401,8 @@ S3RE_FUNCTION(0x00603f20, Lobby_CPlayerProtocol_Construct);
 S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
 S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
 S3RE_FUNCTION(0x00606e00, Lobby_CLobbyProtocol_Construct);
-S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::Destroy);
-S3RE_METHOD(0x00604120, lobby_protocol::PlayerProtocol::Destroy);
+S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::~LobbyProtocol);
+S3RE_METHOD(0x00604120, lobby_protocol::PlayerProtocol::~PlayerProtocol);
 S3RE_METHOD(0x006091c0, lobby_protocol::LobbyProtocol::AdjustPlayerTimeout);
 S3RE_METHOD(0x00609420, lobby_protocol::LobbyProtocol::AcknowledgeMessageIds);
 S3RE_METHOD(0x00606310, lobby_protocol::PlayerProtocol::CheckIdle);

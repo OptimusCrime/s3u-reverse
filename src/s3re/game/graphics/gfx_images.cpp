@@ -459,14 +459,6 @@ void ClearSequenceFrame(SequenceFrame* frame) {
 
 }  // namespace
 
-S3RE_METHOD(0x005fd7d0, gfx::SequenceFrame::ConstructEmpty);
-
-// Purpose: an empty sequence frame (no images).
-s3re::game::gfx::SequenceFrame* gfx::SequenceFrame::ConstructEmpty() {
-    ClearSequenceFrame(this);
-    return this;
-}
-
 S3RE_METHOD(0x005fd800, gfx::SequenceFrame::Construct);
 
 // Purpose: resolves a frame record of an animation sequence into the

@@ -224,7 +224,6 @@ struct GameConfig {
     msvc6::String* SerialNumber(msvc6::String* out) const;
     void SetByte189(std::uint32_t value);
     void SetByte24(std::uint32_t value);
-    std::uint32_t SetByte5C(std::uint32_t value);
     msvc6::String* SetCDDrive(std::int32_t which, const msvc6::String* path);
     void SetCampaignId(std::int32_t id, std::uint32_t add);
     void SetDword28(std::uint32_t value);

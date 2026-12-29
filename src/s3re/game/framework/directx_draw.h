@@ -17,10 +17,8 @@ std::uint32_t DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, const vo
 std::uint32_t DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self);
 std::uint32_t DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, std::uint32_t flags,
                                                      ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, s3re::game::framework::EnumModesFn callback);
-std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDirectDraw* self);
 
 // ---- DirectX::CSimpleSurface / CSurface
-std::uint32_t DirectX_CSurface_RestoreIfLost(framework::CSurface* self);
 
 // ---- DirectX::CFlipSurface (`base` = the CSurface part where noted)
 void* DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
@@ -30,7 +28,6 @@ std::int32_t DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* se
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
 s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self);
-void* DirectX_CPrimarySurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
 s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurface* self, std::uint32_t backBuffers);
 void* DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
@@ -38,7 +35,6 @@ void DirectX_CPrimaryFlipSurface_Destroy(void* base);
 std::uint32_t DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurface* self);
 
 // ---- DirectX::COffscreenSurface / COverlaySurface / CPalette
-std::uint32_t DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self);
 std::uint32_t DirectX_CPalette_Release(s3re::game::framework::CPalette* self);
 
 }  // namespace s3re::game

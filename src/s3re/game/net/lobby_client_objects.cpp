@@ -56,7 +56,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // game/framework/win32_thread_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -75,7 +74,6 @@ namespace s3re::game {
 using lobby::LobbyClient;
 using lobby::LobbySession;
 using lobby::Player;
-
 
 namespace {
 

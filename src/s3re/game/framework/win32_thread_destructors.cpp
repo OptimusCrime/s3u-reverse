@@ -91,12 +91,6 @@ framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     }
 }
 
-// Purpose: Destroys a thread object; destroying a thread that still runs
-// is a programming error (an assertion).
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self) {
-    ObjectOf<framework::CThread>(self)->CThread::~CThread();
-}
-
 framework::CThread::~CThread() noexcept(false) {
     if ((state & kThreadRunning) != 0) {
         Win32_ThrowAssertmentFailed(
@@ -121,7 +115,6 @@ framework::CGameThread::~CGameThread() noexcept(false) {
 }
 
 S3RE_METHOD(0x0060beb0, framework::CWin32Handle::Destroy);
-S3RE_FUNCTION(0x0060dff0, Win32_CThread_Destroy);
 S3RE_METHOD(0x0060d660, framework::CCriticalSection::Destroy);
 
 }  // namespace s3re::game

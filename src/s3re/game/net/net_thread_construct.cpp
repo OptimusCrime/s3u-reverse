@@ -41,7 +41,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,

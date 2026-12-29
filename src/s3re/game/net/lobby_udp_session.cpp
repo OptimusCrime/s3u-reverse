@@ -231,8 +231,7 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 }  // namespace
 
 S3RE_METHOD(0x005edfd0, lobby::CUDPSession::CUDPSession);
-S3RE_METHOD(0x005ee0e0, lobby::CUDPSession::Destroy);
-S3RE_METHOD(0x005ee0c0, lobby::CUDPSession::ScalarDeletingDestructor);
+S3RE_METHOD(0x005ee0e0, lobby::CUDPSession::~CUDPSession);
 S3RE_METHOD(0x005ee280, lobby::CUDPSession::Open);
 S3RE_METHOD(0x005ee520, lobby::CUDPSession::Close);
 S3RE_METHOD(0x005ee580, lobby::CUDPSession::SendTo);
@@ -252,10 +251,6 @@ lobby::CUDPSession::CUDPSession() {
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
-void lobby::CUDPSession::Destroy() {
-    this->CUDPSession::~CUDPSession();
-}
-
 lobby::CUDPSession::~CUDPSession() noexcept(false) {
     CloseAndCleanUp(this);
     for (std::uint32_t i = 0; i < senders.length; ++i) {
@@ -269,17 +264,6 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
     senders.length = 0;
     watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
     framework::EraseAndFree(&local->host);
-}
-
-// Purpose: The deleting destructor of the lobby's UDP socket object.
-lobby::CUDPSession* lobby::CUDPSession::ScalarDeletingDestructor(std::uint32_t flags) {
-    // Through the original's address, as the original calls it (the hook
-    // runs ours; the emulator spec probes it there).
-    static_cast<lobby::CUDPSession*>(this)->Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the

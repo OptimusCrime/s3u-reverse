@@ -617,18 +617,12 @@ void BuildSurfacesProtected(Setup& s) {
 
 }  // namespace
 
-std::uint32_t CDrawer_InitSurfaces(CDrawer* self, std::uint32_t keepGraphics);
-
-S3RE_FUNCTION(0x0042e430, CDrawer_InitSurfaces);
+S3RE_METHOD(0x0042e430, CDrawer::InitSurfaces);
 
 // Purpose: (re)creates the in-game drawer's surfaces after a display mode
 // change or at the start: primary / back surfaces, the graphics and sound
 // files when needed, the loading screen, the cursor, landscape and text
 // surfaces, and picks the fastest copy routines.
-std::uint32_t CDrawer_InitSurfaces(CDrawer* self, std::uint32_t keepGraphics) {
-    return self->CDrawer::InitSurfaces(keepGraphics);
-}
-
 std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
     s.self = this;

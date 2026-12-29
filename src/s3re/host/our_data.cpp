@@ -104,10 +104,6 @@ bool CopiedAsItIs(std::uintptr_t address) {
     return place != nullptr && !place->widened;
 }
 
-bool InOurData(std::uintptr_t address) {
-    return FindPlace<&Place::storage>(OurPlaces().by_storage, address) != nullptr;
-}
-
 namespace {
 
 std::vector<host::OriginalRange> g_tableStrings;

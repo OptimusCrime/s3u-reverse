@@ -86,7 +86,6 @@ struct CAnimatedButton : CButton {
     std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
-
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
@@ -111,7 +110,6 @@ struct CStaticSurface : CStaticControl {
 
     framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
-    void Destroy();
     framework::CSurface* GetSurface();
 
     // <generated methods: python tools/class_methods.py gen>

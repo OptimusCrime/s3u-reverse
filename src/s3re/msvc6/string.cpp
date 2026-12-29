@@ -598,13 +598,6 @@ String* String::Erase(std::uint32_t pos, std::uint32_t n) {
     return this;
 }
 
-S3RE_METHOD(0x00409a90, String::AssignText);
-
-// Purpose: Standard string: assigns C text (string = "...").
-String* String::AssignText(const char* s) {
-    return this->AssignChars(s, Length(s));
-}
-
 S3RE_METHOD(0x00413d70, String::AssignTextOrEmpty);
 
 // Purpose: Assigns C text that may be null (then the empty text); probably a

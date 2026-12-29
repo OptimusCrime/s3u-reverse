@@ -65,7 +65,7 @@
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/throw.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -88,8 +88,6 @@ Ostream* Host_Ostream_PutPointer(Ostream* self, const void* value);  // ../msvc6
 Ostream* Host_Ostream_PutUnsignedLong(Ostream* self,
                                       std::uint32_t value);  // ../msvc6/host_crt_iostream.cpp
 char* Host_Strstreambuf_Str(Strstreambuf* self);      // ../msvc6/host_crt_streambuf.cpp
-void Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self);  // ../msvc6/host_crt_iostream.cpp
-void Host_Ios_Dtor(Ios* self);                        // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
@@ -170,7 +168,6 @@ struct DescribeFrame {
 
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result);
-void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self);
 
 // ~ios with the EAX it leaves (the unwinding code gets it).
 
@@ -179,7 +176,6 @@ S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
 S3RE_METHOD(0x00614610, framework::CStructuredException::CStructuredException);
 S3RE_METHOD(0x006103c0, framework::CStructuredException::CStructuredException);
 S3RE_FUNCTION(0x00614870, Win32_CStructuredException_Describe);
-S3RE_FUNCTION(0x00614c40, OstrstreamCompleteDestructor);
 S3RE_METHOD(0x00610800, framework::CObject::CObject);
 
 // Purpose: the framework threads' translator of Windows structured
@@ -261,8 +257,7 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
     framework::MakeEmpty(result);
     result->String::AssignSubstr(&whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
-    msvc6::old_ios::DestroyWholeStream(out, &msvc6::old_ios::Host_Ostrstream_Dtor,
-                                       &msvc6::old_ios::Host_Ios_Dtor);
+    msvc6::old_ios::DestroyWholeStream(out);
     return result;
 }
 
@@ -277,13 +272,6 @@ String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredEx
 
 String* framework::CStructuredException::Describe(String* result) {
     return DescribeStructured(this, result, -1);
-}
-
-// Purpose: destroys Describe's string stream when an exception unwinds it
-// (the stream, then its ios virtual base).
-void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self) {
-    msvc6::old_ios::DestroyWholeStream(self, &msvc6::old_ios::Host_Ostrstream_Dtor,
-                                       &msvc6::old_ios::Host_Ios_Dtor);
 }
 
 }  // namespace s3re::game

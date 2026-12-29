@@ -73,7 +73,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -407,7 +407,6 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
 namespace s3re::game {
 using namespace ui;
-
 
 S3RE_METHOD(0x0043e800, CLobbyDialog::CLobbyDialog);
 

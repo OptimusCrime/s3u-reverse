@@ -67,7 +67,6 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t type, std
                                                 std::uint32_t y, std::uint32_t value);
 void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
-void BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self);
 
 // Our replacements called here.
 
@@ -207,6 +206,7 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType,
 // ---------------------------------------------------------------- the note classes
 
 BlackBoardNote::BlackBoardNote() {}
+// Purpose: The base notes' destructor (only the vtable).
 BlackBoardNote::~BlackBoardNote() noexcept(false) {}
 
 // The slots (the injected build calls the shared originals' replacements,
@@ -236,11 +236,6 @@ HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-S3RE_FUNCTION(0x00565590, BLACK_BOARD_NOTE_Destroy);
-
-// Purpose: The base notes' destructor (only the vtable).
-void BLACK_BOARD_NOTE_Destroy(BlackBoardNote* self) {
-    self->BlackBoardNote::~BlackBoardNote();
-}
+S3RE_METHOD(0x00565590, BlackBoardNote::~BlackBoardNote);
 
 }  // namespace s3re::game

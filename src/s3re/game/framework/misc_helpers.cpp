@@ -34,8 +34,6 @@ void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 
 namespace s3re::game {
 
-const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other);
 void png_free(const void* a, void* b);
 
 S3RE_METHOD(0x00437400, GameSettings::GameGuid);
@@ -49,25 +47,6 @@ void* GameSettings::GameGuid(std::uint32_t* out) {
         out[k] = settings->game_guid[k];
     }
     return out;
-}
-
-S3RE_FUNCTION(0x004584f0, Watcom_CopyByte);
-
-// Purpose: Copies one byte (used by the Watcom container code, probably
-// for an empty allocator or a one-byte element).
-const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src) {
-    *dst = *src;
-    return src;
-}
-
-S3RE_FUNCTION(0x00606ac0, Lobby_EqualField4);
-
-// Purpose: Whether two lobby objects have the same id (the dword at +4);
-// probably an operator== of the online protocol code.
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other) {
-    const std::uint32_t mine = self->id;
-    const bool same = mine == other->id;
-    return (mine & 0xffffff00u) | (same ? 1u : 0u);
 }
 
 S3RE_FUNCTION(0x005aa0a0, png_free);

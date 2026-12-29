@@ -104,7 +104,6 @@ void png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
 void png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 std::uint32_t png_get_uint_32(const std::uint8_t* bytes);
 void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-std::int32_t png_crc_error(PngStruct* png);
 std::int32_t png_crc_finish(PngStruct* png, std::uint32_t skip);
 void png_set_bgr(PngStruct* png);
 void png_set_strip_16(PngStruct* png);
@@ -127,7 +126,6 @@ S3RE_FUNCTION(0x005a9af0, png_set_read_fn);
 S3RE_FUNCTION(0x005a9b50, png_default_read_data);
 S3RE_FUNCTION(0x005aa8d0, png_get_uint_32);
 S3RE_FUNCTION(0x005aa900, png_crc_read);
-S3RE_FUNCTION(0x005aaa80, png_crc_error);
 S3RE_FUNCTION(0x005aa930, png_crc_finish);
 S3RE_FUNCTION(0x005a5dc0, png_set_bgr);
 S3RE_FUNCTION(0x005a61f0, png_set_strip_16);
@@ -217,11 +215,6 @@ std::uint32_t png_get_uint_32(const std::uint8_t* bytes) {
 // Purpose: Reads chunk data and adds it to the chunk's CRC.
 void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     ReadAndChecksum(png, data, length);
-}
-
-// Purpose: Reads a chunk's stored CRC and says whether it doesn't match.
-std::int32_t png_crc_error(PngStruct* png) {
-    return CrcMismatch(png) ? 1 : 0;
 }
 
 // Purpose: Skips the rest of a chunk (still checksummed) and checks its CRC.

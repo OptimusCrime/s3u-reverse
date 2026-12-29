@@ -30,7 +30,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "game/logic/event_queue_overflow.h"
 
 #include <cstdint>
@@ -51,11 +51,9 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 
 }  // namespace
 
-String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, String* result);
-
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x00430410, CEventQueueOverflow::CEventQueueOverflow);
-S3RE_FUNCTION(0x00430560, CEventQueueOverflow_Describe);
+S3RE_METHOD(0x00430560, CEventQueueOverflow::Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
@@ -66,10 +64,6 @@ CEventQueueOverflow::CEventQueueOverflow(const String* text)
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error
 // report.
-String* CEventQueueOverflow_Describe(CEventQueueOverflow* self, String* result) {
-    return self->CEventQueueOverflow::Describe(result);
-}
-
 String* CEventQueueOverflow::Describe(String* result) {
     // deliberate: the low byte of `result` (see the header)
     String head;

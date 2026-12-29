@@ -79,6 +79,8 @@ LogicError::LogicError(const LogicError& source) : Exception(source) {
     CopyMessage(&message, &source.message);
 }
 
+// Purpose: Destructor of std::logic_error (and the errors derived from it):
+// releases the message, then runs exception's destructor.
 LogicError::~LogicError() noexcept(false) {
     if (message.ptr != nullptr) {
         detail::Release(message.ptr);
@@ -88,10 +90,14 @@ LogicError::~LogicError() noexcept(false) {
     message.res = 0;
 }
 
+// Purpose: The error message of a standard library error (what()), shown
+// when the game reports one.
 const char* LogicError::What() const {
     return detail::CStr(&message);
 }
 
+// Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
+// copy of the error (throw *this).
 void LogicError::Doraise() const {
     ObjectBytes<LogicError> copy;  // destroyed through the throw info, not by this frame
     ::new (copy.get()) LogicError(*this);
@@ -107,6 +113,7 @@ OutOfRange::OutOfRange(const OutOfRange& source) : LogicError(source) {
 // (logic_error's destructor 0x5597e0 in the original.)
 OutOfRange::~OutOfRange() noexcept(false) {}
 
+// Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
 void OutOfRange::Doraise() const {
     ObjectBytes<OutOfRange> copy;  // destroyed through the throw info, not by this frame
     ::new (copy.get()) OutOfRange(*this);
@@ -116,10 +123,6 @@ void OutOfRange::Doraise() const {
 void Bitset_Xran(const void* self);
 void Bitset_Xran_58b520(const void* self);
 void Bitset_Xran_596570(const void* self);
-void LogicError_Doraise(const LogicError* self);
-void OutOfRange_Doraise(const OutOfRange* self);
-LogicError* LogicError_Copy(LogicError* self, const LogicError* x);
-OutOfRange* OutOfRange_Copy(OutOfRange* self, const OutOfRange* x);
 
 S3RE_FUNCTION(0x00559550, Bitset_Xran);
 S3RE_FUNCTION(0x0058b520, Bitset_Xran_58b520);
@@ -142,65 +145,11 @@ void Bitset_Xran_596570(const void* /*self*/) {
     ThrowInvalidBitsetPosition();
 }
 
-S3RE_FUNCTION(0x005597a0, LogicError_Doraise);
-S3RE_FUNCTION(0x00559830, OutOfRange_Doraise);
+S3RE_METHOD(0x005597a0, LogicError::Doraise);
+S3RE_METHOD(0x00559830, OutOfRange::Doraise);
 
-// Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
-// copy of the error (throw *this).
-void LogicError_Doraise(const LogicError* self) {
-    self->LogicError::Doraise();
-}
+S3RE_METHOD(0x00559630, LogicError::What);
 
-// Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
-void OutOfRange_Doraise(const OutOfRange* self) {
-    self->OutOfRange::Doraise();
-}
-
-const char* LogicError_What(const LogicError* self);
-void LogicError_Destroy(LogicError* self);
-LogicError* LogicError_DeletingDestructor(LogicError* self, std::uint32_t flags);
-S3RE_FUNCTION(0x00559630, LogicError_What);
-
-// Purpose: The error message of a standard library error (what()), shown
-// when the game reports one.
-const char* LogicError_What(const LogicError* self) {
-    return self->LogicError::What();
-}
-
-S3RE_FUNCTION(0x005597e0, LogicError_Destroy);
-
-// Purpose: Destructor of std::logic_error (and the errors derived from it):
-// releases the message, then runs exception's destructor.
-void LogicError_Destroy(LogicError* self) {
-    self->LogicError::~LogicError();
-}
-
-S3RE_FUNCTION(0x005597c0, LogicError_DeletingDestructor);
-
-// Purpose: The compiler's deleting destructor of std::logic_error: destroys
-// the object and frees it when bit 0 of flags is set.
-LogicError* LogicError_DeletingDestructor(LogicError* self, std::uint32_t flags) {
-    LogicError_Destroy(self);
-    if ((flags & 1) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
-}
-
-S3RE_FUNCTION(0x00559640, LogicError_Copy);
-
-// Purpose: Copy constructor of std::logic_error (used when an error is
-// thrown or caught by value).
-LogicError* LogicError_Copy(LogicError* self, const LogicError* x) {
-    return ::new (self) LogicError(*x);
-}
-
-S3RE_FUNCTION(0x00559850, OutOfRange_Copy);
-
-// Purpose: Copy constructor of std::out_of_range (the "invalid position"
-// error).
-OutOfRange* OutOfRange_Copy(OutOfRange* self, const OutOfRange* x) {
-    return ::new (self) OutOfRange(*x);
-}
+S3RE_METHOD(0x005597e0, LogicError::~LogicError);
 
 }  // namespace s3re::msvc6

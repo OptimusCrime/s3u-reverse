@@ -84,7 +84,6 @@
 // Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
@@ -301,20 +300,6 @@ std::uint32_t net::NetSession::CombinedSyncFlags() {
     return flags;
 }
 
-// Purpose: Frees a node of a skip list of unsigned ints (through the
-// list's own deallocator when it has one).
-std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, s3re::watcom::SkipLinks* links,
-                                       std::uint32_t level) {
-    if (links == nullptr) {
-        return 0;
-    }
-    UIntNode* const node = UIntNode::Of(links);
-    if (self->deallocate != nullptr) {
-        return self->deallocate(node, UIntNode::Bytes(level));
-    }
-    return msvc6::GameOperatorDelete(node);
-}
-
 S3RE_METHOD(0x0046d7c0, net::NetThread::OnMaxExecuteTo);
 S3RE_METHOD(0x0046d6a0, net::NetThread::OnNetNewHost);
 S3RE_METHOD(0x00471850, net::NetSession::SetMaxPlayers);
@@ -324,6 +309,5 @@ S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
 S3RE_FUNCTION(0x00470d50, CNetSession_CreateRemotePlayer);
 S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-S3RE_FUNCTION(0x004a8f10, SkipListUInt_DestroyNode);
 
 }  // namespace s3re::game

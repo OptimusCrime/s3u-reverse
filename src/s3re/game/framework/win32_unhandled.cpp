@@ -178,11 +178,10 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
 
 }  // namespace
 
-void Win32_CThread_HandleUnhandledException(framework::CThread* self, std::uint32_t kind, void* exception);
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, std::uint32_t kind,
                                                  void* exception);
 
-S3RE_FUNCTION(0x0060e5e0, Win32_CThread_HandleUnhandledException);
+S3RE_METHOD(0x0060e5e0, framework::CThread::HandleUnhandledException);
 S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 
 // Purpose: reports an exception that ended a framework thread: tells the
@@ -190,11 +189,6 @@ S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 // without one, writes the description to the error stream. A structured
 // exception (a crash) with someone to tell shows an error box and ends the
 // game.
-void Win32_CThread_HandleUnhandledException(framework::CThread* self, std::uint32_t kind,
-                                            void* exception) {
-    self->CThread::HandleUnhandledException(kind, exception);
-}
-
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
     framework::MakeEmpty(&message);

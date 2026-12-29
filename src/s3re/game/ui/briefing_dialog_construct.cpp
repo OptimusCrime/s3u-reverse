@@ -36,7 +36,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -86,7 +86,6 @@ CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     SetDefaultButton(&ok_button);
     SetCancelButton(&back_button);
 }
-
 
 S3RE_METHOD(0x00479de0, CBriefingDialog::CBriefingDialog);
 

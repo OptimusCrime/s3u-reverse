@@ -268,17 +268,6 @@ lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
     delete protocol;
 }
 
-S3RE_METHOD(0x00606610, lobby_protocol::PlayerIndex::ScalarDeletingDestructor);
-
-// Purpose: Destroys a player index entry and frees it when asked.
-s3re::game::lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::ScalarDeletingDestructor(std::uint32_t flags) {
-    static_cast<lobby_protocol::PlayerIndex*>(this)->Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 // --- CLobbyProtocol -----------------------------------------------------------
 
 namespace {

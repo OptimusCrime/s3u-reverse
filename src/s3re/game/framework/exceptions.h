@@ -9,7 +9,8 @@
 
 #include "game/framework/object.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "game/vtables.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>

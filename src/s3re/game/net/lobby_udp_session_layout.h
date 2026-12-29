@@ -30,12 +30,10 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
 
     SocketAddress* AddSender(const SocketAddress* address);
     std::int32_t Close();
-    void Destroy();
     std::uint32_t IsReadable();
     std::uint32_t Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, SocketAddress** lplpFrom);
     void RemoveSender(SocketAddress* address);
-    CUDPSession* ScalarDeletingDestructor(std::uint32_t flags);
     std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);
 
     // <generated methods: python tools/class_methods.py gen>

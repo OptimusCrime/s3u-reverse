@@ -195,17 +195,6 @@ framework::CDirectSound::~CDirectSound() noexcept(false) {
     g_directSound = nullptr;
 }
 
-S3RE_METHOD(0x005c1ce0, framework::CDirectSound::DeletingDestroy);
-
-// Purpose: the compiler-generated "delete this object" entry of the vtable.
-framework::CDirectSound* framework::CDirectSound::DeletingDestroy(std::uint32_t flags) {
-    CDirectSound::Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 S3RE_METHOD(0x005c1d20, framework::CDirectSound::Connect);
 
 // Purpose: loads dsound.dll and creates the DirectSound object for a
@@ -271,29 +260,6 @@ framework::CDirectSoundBuffer::~CDirectSoundBuffer() noexcept(false) {
     }
 }
 
-S3RE_METHOD(0x005c1f90, framework::CDirectSoundBuffer::DeletingDestroy);
-
-// Purpose: the compiler-generated "delete this object" entry of the vtable.
-framework::CDirectSoundBuffer* framework::CDirectSoundBuffer::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
-S3RE_METHOD(0x005c21a0, framework::CPrimaryBuffer::DeletingDestroy);
-
-// Purpose: the "delete this object" entry of the primary and secondary
-// buffers' vtables (their destructor is the base one).
-framework::CPrimaryBuffer* framework::CPrimaryBuffer::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 S3RE_METHOD(0x005c1fb0, framework::CDirectSoundBuffer::CDirectSoundBuffer);
 
 // Purpose: copy constructor of a sound buffer wrapper (both share the
@@ -303,15 +269,6 @@ framework::CDirectSoundBuffer::CDirectSoundBuffer(const CDirectSoundBuffer& othe
     if (buffer != nullptr) {
         buffer->AddRef();
     }
-}
-
-S3RE_FUNCTION(0x005c2120, DirectX_CDirectSoundBuffer_Assign);
-
-// Purpose: assignment of a sound buffer wrapper (shares the other's
-// buffer; the old one keeps its reference, as in the original).
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, const s3re::game::framework::CDirectSoundBuffer* other) {
-    *self = *other;
-    return self;
 }
 
 framework::CDirectSoundBuffer& framework::CDirectSoundBuffer::operator=(const CDirectSoundBuffer& other) {

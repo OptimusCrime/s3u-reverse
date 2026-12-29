@@ -22,8 +22,6 @@ struct StringVector;
 
 namespace s3re::game {
 // framework/framework_small.cpp, ui/ui_list_vectors.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 }  // namespace s3re::game
 
@@ -57,10 +55,6 @@ private:
 static_assert(sizeof(StringVector) == sizeof(VectorBase));
 
 struct IntVector : VectorBase {
-    void Construct(std::uint32_t initialCapacity, std::uint32_t growBy) {
-        game::WCIntVector_Construct(this, initialCapacity, growBy);
-    }
-    std::uint32_t Destroy() { return game::WCIntVector_Destroy(this); }
     void Append(std::uint32_t value) { AppendFrom(&value); }
     // operator[]: an index out of range gives the first or last value.
     std::int32_t At(std::int32_t index) {

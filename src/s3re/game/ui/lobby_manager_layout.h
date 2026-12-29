@@ -75,7 +75,6 @@ struct CLobbyManager {
     void ChangeState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     void ClearSuspended();
     void CreateChatGroup(const msvc6::String* name, const msvc6::String* description, const msvc6::String* password);
-    void Destroy();
     std::uint32_t EnterState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     std::uint32_t FindSelectedEntry();
     watcom::VectorBase* GetSelectedStrings(watcom::VectorBase* result);

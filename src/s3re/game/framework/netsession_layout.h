@@ -68,7 +68,6 @@ struct CGameNetSession : CDirectPlay {
 
     std::uint32_t Close();
     CConnectionShortcut* Connect(const CConnectionShortcut* shortcut);
-    void Destroy();
     std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
     watcom::VectorBase* GetConnections();
     CPlayer* GetPlayer(std::uint32_t id);
@@ -77,7 +76,6 @@ struct CGameNetSession : CDirectPlay {
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
     std::uint32_t Open(SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
-    CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
 
     void DPClose();

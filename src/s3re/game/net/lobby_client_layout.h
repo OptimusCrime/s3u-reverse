@@ -396,7 +396,6 @@ struct LobbyClient : framework::CObject {
                                   const framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
                                   std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13);
     void CreateGroup(const Group* group, const Group* parent);
-    void Destroy();
     void Forward_5cba60(std::uint32_t a0);
     GroupVector* GetGroups(GroupVector* result);
     Player* GetOwnPlayer(Player* result);
@@ -524,7 +523,6 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
                                   const framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
                                   std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14);
     void CreateGroup(const Group* group, const Group* parent);
-    void Destroy();
     GroupVector* GetMember11c();
     Player* GetOwnPlayer(Player* result);
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, watcom::VectorBase* files,

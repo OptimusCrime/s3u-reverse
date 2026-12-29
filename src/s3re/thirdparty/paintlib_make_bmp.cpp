@@ -24,9 +24,7 @@
 
 namespace s3re::thirdparty {
 
-void CPicDecoder_MakeBmp(CPicDecoder* self, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted);
-
-S3RE_FUNCTION(0x005a4ba0, CPicDecoder_MakeBmp);
+S3RE_METHOD(0x005a4ba0, CPicDecoder::MakeBmp);
 
 // Purpose: Decodes a picture from a data source into a bitmap (PaintLib;
 // the lobby's banner PNG).
@@ -50,11 +48,6 @@ void CPicDecoder::MakeBmp(CDataSource* dataSource, CBmp* target, std::int32_t bp
         msvc6::GameOperatorDelete(palette);
     }
     busy = 0;
-}
-
-void CPicDecoder_MakeBmp(CPicDecoder* self, CDataSource* source, CBmp* bitmap,
-                         std::int32_t bppWanted) {
-    self->CPicDecoder::MakeBmp(source, bitmap, bppWanted);
 }
 
 }  // namespace s3re::thirdparty

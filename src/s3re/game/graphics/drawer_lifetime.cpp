@@ -88,7 +88,7 @@ T* NewConstructed(T* (T::*constructor)()) {
 }  // namespace
 
 S3RE_METHOD(0x0042c820, CDrawer::CDrawer);
-S3RE_METHOD(0x0042ca00, CDrawer::Destroy);
+S3RE_METHOD(0x0042ca00, CDrawer::~CDrawer);
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
@@ -136,10 +136,6 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
-void CDrawer::Destroy() {
-    this->CDrawer::~CDrawer();
-}
-
 CDrawer::~CDrawer() noexcept(false) {
     if (sound != nullptr) {
         framework::DestructorOf(sound).DeletingDestructor(1);

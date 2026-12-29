@@ -342,11 +342,10 @@ void DeleteSource(CFileSource* source) {
 
 }  // namespace
 
-void CPNGDecoder_DoDecode(CPNGDecoder* self);
 void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
                                  std::int32_t bppWanted);
 
-S3RE_FUNCTION(0x005a4680, CPNGDecoder_DoDecode);
+S3RE_METHOD(0x005a4680, CPNGDecoder::DoDecode);
 S3RE_FUNCTION(0x005a4a00, CPicDecoder_MakeBmpFromFile);
 
 // Purpose: Decodes a PNG (the online lobby's banner) with libpng into the
@@ -365,10 +364,6 @@ void CPNGDecoder::DoDecode() {
             png_destroy_read_struct(&png, &info, nullptr);
         }
     } S3RE_END;
-}
-
-void CPNGDecoder_DoDecode(CPNGDecoder* self) {
-    self->CPNGDecoder::DoDecode();
 }
 
 // Purpose: Loads a picture file (the lobby's banner, Banner\Banner.png)

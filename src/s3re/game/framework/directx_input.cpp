@@ -103,7 +103,7 @@
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "system/program.h"
 
 #include <cstddef>
@@ -545,13 +545,9 @@ framework::CDIMouse::CDIMouse() : event(nullptr) {
     Set(event->GetHandle(), 0);
 }
 
-S3RE_METHOD(0x005ba1c0, framework::CDIMouse::Destroy);
+S3RE_METHOD(0x005ba1c0, framework::CDIMouse::~CDIMouse);
 
 // Purpose: destructor of the DirectInput mouse (deletes its event).
-void framework::CDIMouse::Destroy() {
-    this->CDIMouse::~CDIMouse();
-}
-
 framework::CDIMouse::~CDIMouse() noexcept(false) {
     delete event;
 }

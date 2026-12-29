@@ -90,7 +90,6 @@ struct CDIMouse : CDirectInputDevice {
 
     CEvent* event;            // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
-    void Destroy();
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();
     std::uint32_t ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);

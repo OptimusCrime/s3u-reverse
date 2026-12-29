@@ -126,7 +126,6 @@ namespace s3re::watcom {
 // Our replacements called here.
 struct UShortVectorBase;
 // watcom/ushort_vector.cpp
-UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

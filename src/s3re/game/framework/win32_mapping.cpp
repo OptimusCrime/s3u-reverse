@@ -94,7 +94,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t Win32_CFileMapping_Close(framework::CFileMapping* self);  // framework/win32_mapping.cpp
 
 // win32_classes.cpp
 
@@ -210,7 +209,6 @@ std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t 
                                std::uint32_t method);
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
-std::uint32_t Win32_CFileMapping_Close(framework::CFileMapping* self);
 
 S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
 
@@ -285,14 +283,10 @@ framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr
     views->exceptions = kAllExceptions;
 }
 
-S3RE_METHOD(0x0061a460, framework::CFileMapping::Destroy);
+S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 
 // Purpose: destructor of a file mapping: closes the mapping and its file
 // and frees the view list (the views themselves stay mapped).
-void framework::CFileMapping::Destroy() {
-    this->CFileMapping::~CFileMapping();
-}
-
 framework::CFileMapping::~CFileMapping() noexcept(false) {
     CFileMapping::Close();
     // The list cleared, then destroyed.
@@ -305,25 +299,10 @@ framework::CFileMapping::~CFileMapping() noexcept(false) {
     watcom::DestroyInPlace(views.get());
 }
 
-S3RE_METHOD(0x0061a440, framework::CFileMapping::DeletingDestroy);
-
-// Purpose: the compiler-generated "delete this mapping" entry of its vtable.
-framework::CFileMapping* framework::CFileMapping::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
-S3RE_FUNCTION(0x0061a7a0, Win32_CFileMapping_Close);
+S3RE_METHOD(0x0061a7a0, framework::CFileMapping::Close);
 
 // Purpose: closes a file mapping and deletes the file it maps (when the
 // graphics are released).
-std::uint32_t Win32_CFileMapping_Close(framework::CFileMapping* self) {
-    return self->CFileMapping::Close();
-}
-
 std::uint32_t framework::CFileMapping::Close() {
     if (file == nullptr) {
         return 0;

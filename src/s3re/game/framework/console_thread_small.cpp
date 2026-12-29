@@ -194,7 +194,6 @@ s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::Bounc
 void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);  // framework/directx_game_app.cpp
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception);  // framework/win32_unhandled.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);        // framework/win32_thread_destructors.cpp
 
 namespace {
 constexpr std::int32_t kInvalidGameStateLine = 0x251;

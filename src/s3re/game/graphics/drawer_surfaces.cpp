@@ -131,16 +131,11 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
 
 }  // namespace
 
-std::uint32_t CDrawer_RestoreSurfaces(CDrawer* self);
-void CDrawer_ReleaseSurfaces(CDrawer* self, std::uint32_t keepGraphics);
-std::uint32_t CDrawer_CreateSurfaces(CDrawer* self, std::uint32_t flag);
-std::uint32_t CDrawer_SetConfiguredDisplayMode(CDrawer* self);
-
 S3RE_METHOD(0x0042cb60, CDrawer::SetMouseCursor);
-S3RE_FUNCTION(0x0042cb30, CDrawer_RestoreSurfaces);
-S3RE_FUNCTION(0x0042caa0, CDrawer_ReleaseSurfaces);
-S3RE_FUNCTION(0x0042ca90, CDrawer_CreateSurfaces);
-S3RE_FUNCTION(0x0042ca70, CDrawer_SetConfiguredDisplayMode);
+S3RE_METHOD(0x0042cb30, CDrawer::RestoreSurfaces);
+S3RE_METHOD(0x0042caa0, CDrawer::ReleaseSurfaces);
+S3RE_METHOD(0x0042ca90, CDrawer::CreateSurfaces);
+S3RE_METHOD(0x0042ca70, CDrawer::SetConfiguredDisplayMode);
 
 // Purpose: changes the mouse cursor (pointer, wait, building placement,
 // ...): drawn into the software cursor's surface, or as the Windows cursor
@@ -158,10 +153,6 @@ std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
 
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
-std::uint32_t CDrawer_RestoreSurfaces(CDrawer* self) {
-    return self->CDrawer::RestoreSurfaces();
-}
-
 std::uint32_t CDrawer::RestoreSurfaces() {
     DirectX_CGameDrawer_RestoreSurfaces(this);
     const std::int32_t cursor = cursor_id;
@@ -174,10 +165,6 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 
 // Purpose: releases the drawing surfaces (before a display mode change or
 // at the end), and with them the graphics data unless they are kept.
-void CDrawer_ReleaseSurfaces(CDrawer* self, std::uint32_t keepGraphics) {
-    self->CDrawer::ReleaseSurfaces(keepGraphics);
-}
-
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     if (text_surface != nullptr) {
@@ -200,17 +187,9 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
 
 // Purpose: creates the drawing surfaces (slot 11 forwards to CDrawer's
 // InitSurfaces).
-std::uint32_t CDrawer_CreateSurfaces(CDrawer* self, std::uint32_t flag) {
-    return self->CDrawer::CreateSurfaces(flag);
-}
-
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) { return InitSurfaces(keepGraphics); }
 
 // Purpose: switches to the display mode of the game's settings.
-std::uint32_t CDrawer_SetConfiguredDisplayMode(CDrawer* self) {
-    return self->CDrawer::SetConfiguredDisplayMode();
-}
-
 std::uint32_t CDrawer::SetConfiguredDisplayMode() {
     return SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
                           static_cast<std::uint32_t>(g_displayHeight.get()),

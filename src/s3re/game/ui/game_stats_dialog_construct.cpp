@@ -53,7 +53,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <algorithm>
 #include <array>
@@ -178,7 +178,6 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     SetDefaultButton(&close_button);
     SetCancelButton(&close_button);
 }
-
 
 S3RE_METHOD(0x00491820, CGameStatsDialog::CGameStatsDialog);
 

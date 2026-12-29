@@ -61,15 +61,13 @@ std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) 
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, BlackBoardNote* note);
-void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self);
-
-S3RE_FUNCTION(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote);
-S3RE_FUNCTION(0x0056fac0, BLACK_BOARD_AGENT_Destructor);
+S3RE_METHOD(0x0056fac0, BlackBoardAgent::~BlackBoardAgent);
 
 // ---------------------------------------------------------------- the classes
 
 BlackBoardAgent::BlackBoardAgent() {}
+// Purpose: The computer-player agent base class's destructor (restores the
+// base vtable).
 BlackBoardAgent::~BlackBoardAgent() noexcept(false) {}
 
 // The base class's slots (the injected build calls the shared originals'
@@ -101,18 +99,5 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
 }
 
 // ---------------------------------------------------------------- the hooked functions
-
-// Purpose: A request agent takes a new note: records itself as the note's
-// handler and puts the note on the active list.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, BlackBoardNote* note) {
-    return static_cast<HouseGroundRequestAgent*>(self)->HouseGroundRequestAgent::TakeNote(
-        note);  // (or the LocalWareRequestAgent's, folded)
-}
-
-// Purpose: The computer-player agent base class's destructor (restores the
-// base vtable).
-void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self) {
-    self->BlackBoardAgent::~BlackBoardAgent();
-}
 
 }  // namespace s3re::game

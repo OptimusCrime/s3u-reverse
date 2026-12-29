@@ -71,7 +71,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
 std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/win32_synchronize.cpp
 // framework/win32_thread_destructors.cpp
@@ -83,7 +82,6 @@ std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 namespace {
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
-
 
 // target = std::string(text) through a temporary (the compiler's inlined
 // constructor: _Tidy(false), assign(text, n)), then assign(temp, 0, npos).

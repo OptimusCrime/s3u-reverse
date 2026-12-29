@@ -66,8 +66,6 @@ void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self);                  
 void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
                                  std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 void CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
-                          std::uint32_t alpha);  // thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::game {

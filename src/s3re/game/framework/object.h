@@ -26,9 +26,6 @@ struct CObject {
     CObject& operator=(const CObject&) = delete;
     virtual ~CObject() noexcept(false);     // 0x610330; slot 0: 0x60bfc0
 
-    CObject* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
-
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };

@@ -58,7 +58,6 @@ std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
 bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
 
 // Whether `address` (not S3.EXE's) is inside one of those.
-bool InOurData(std::uintptr_t address);  // host/our_data.cpp
 #define S3RE_DATA_CONSTEXPR
 
 // A raw data address of S3.EXE in our code (the generated stubs): ours in

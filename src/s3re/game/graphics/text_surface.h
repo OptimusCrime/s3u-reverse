@@ -35,7 +35,6 @@ struct CTextSurface : framework::CObject {
     void AddFont(std::int32_t font, const msvc6::String* face, std::int32_t height, std::uint32_t bold,
                  std::uint32_t italic);
     void Create(std::int32_t width, std::int32_t height);
-    void Destroy();
     void DestroyBitmapAndFonts();
     std::uint8_t* Lock();
     void Unlock();

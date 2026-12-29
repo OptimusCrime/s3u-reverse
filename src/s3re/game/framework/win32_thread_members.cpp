@@ -54,7 +54,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // framework/win32_thread_destructors.cpp
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,

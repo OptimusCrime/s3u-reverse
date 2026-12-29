@@ -236,30 +236,14 @@ std::uint32_t framework::CSurface::Release() {
     return 0;
 }
 
-S3RE_METHOD(0x005bf240, framework::CSurface::Destroy);
+S3RE_METHOD(0x005bf240, framework::CSurface::~CSurface);
 
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
-void framework::CSurface::Destroy() {
-    this->CSurface::~CSurface();
-}
-
 framework::CSurface::~CSurface() noexcept(false) {
     if (createdInterface != nullptr) {
         CSurface::Release();
     }
-}
-
-S3RE_METHOD(0x005bf220, framework::CSurface::DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of a surface wrapper
-// (destroys it and frees it when bit 0 of flags is set).
-framework::CSurface* framework::CSurface::DeletingDestroy(std::uint32_t flags) {
-    CSurface::Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
 }
 
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {

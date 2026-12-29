@@ -48,7 +48,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -126,7 +126,6 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
 
 namespace s3re::game {
 using namespace ui;
-
 
 S3RE_METHOD(0x0043d9a0, CCreateGroupDialog::CCreateGroupDialog);
 

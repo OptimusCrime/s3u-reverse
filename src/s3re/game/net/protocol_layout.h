@@ -104,7 +104,6 @@ struct PlayerProtocol {
     void CheckIdle();
     std::uint32_t Close();
     std::uint32_t CloseKind();
-    void Destroy();
     std::uint32_t GetState();
     void HoldBackMessagesFrom(framework::CLMMessageBlock* block, std::uint32_t index);
     std::uint32_t IsClosedOrIdle();
@@ -115,7 +114,6 @@ struct PlayerProtocol {
     void ReceivedCloseConnection();
     void ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
     void Reset();
-    PlayerProtocol* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t Send(const framework::CLMGeneric* message);
     void SendAcknowledgements();
     void SendQueuedMessages(std::uint32_t value);
@@ -164,7 +162,6 @@ struct PlayerIndex {
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
     void Destroy();
-    PlayerIndex* ScalarDeletingDestructor(std::uint32_t flags);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -198,7 +195,6 @@ struct LobbyProtocol : framework::CObject {
     void AcknowledgeMessageIds(lobby::SocketAddress* key, framework::CLMGeneric* message);
     void AdjustPlayerTimeout(lobby::SocketAddress* key, std::uint32_t timeout);
     void AnswerPlayer(lobby::SocketAddress* key);
-    void Destroy();
     void FilterReceivedBlock(lobby::SocketAddress* key, framework::CLMMessageBlock* msg, MessageVector* messages);
     PlayerProtocol* GetPlayer(lobby::SocketAddress* key);
     std::uint32_t GetPlayerCount();
@@ -212,7 +208,6 @@ struct LobbyProtocol : framework::CObject {
     void OnOpenConnection(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(lobby::SocketAddress* key);
     void ReceiveData(lobby::SocketAddress* key, const void* data, std::uint32_t size);
-    LobbyProtocol* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message,
                                       std::uint32_t direct);
     void UpdatePlayers();

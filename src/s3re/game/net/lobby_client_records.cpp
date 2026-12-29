@@ -52,8 +52,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self,
-                                const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

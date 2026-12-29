@@ -174,17 +174,10 @@ void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
 // with the flag clear it doesn't wait at all.
 // ---------------------------------------------------------------------------
 
-std::int32_t CEventQueue_Wait(MessageQueue* self, std::uint32_t timeout, std::uint32_t flag);
-
-S3RE_FUNCTION(0x00430ca0, CEventQueue_Wait);
+S3RE_METHOD(0x00430ca0, MessageQueue::WaitForMessage);
 
 // Purpose: blocks until a message queue holds something (the logic and
 // network threads wait on their queues this way).
-std::int32_t CEventQueue_Wait(MessageQueue* self, std::uint32_t timeout,
-                              std::uint32_t flag) {
-    return self->MessageQueue::WaitForMessage(timeout, flag);
-}
-
 std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     if (count != 0 || static_cast<std::uint8_t>(throwOnTimeout) == 0) {
         return count;

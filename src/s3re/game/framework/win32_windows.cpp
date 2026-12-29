@@ -137,9 +137,9 @@ S3RE_METHOD(0x005b9000, framework::CDirectXMainWindow::OnActivateApp);
 S3RE_METHOD(0x005b9020, framework::CDirectXMainWindow::WindowProc);
 S3RE_METHOD(0x005b5d50, framework::CGameMainWindow::Create);
 S3RE_METHOD(0x005b5ea0, framework::CGameMainWindow::WindowProc);
-S3RE_METHOD(0x0060f9a0, framework::CWindowBase::Destructor);
-S3RE_METHOD(0x0060fe90, framework::CWindow::Destructor);
-S3RE_METHOD(0x005b5d30, framework::CGameMainWindow::Destructor);
+S3RE_METHOD(0x0060f9a0, framework::CWindowBase::~CWindowBase);
+S3RE_METHOD(0x0060fe90, framework::CWindow::~CWindow);
+S3RE_METHOD(0x005b5d30, framework::CGameMainWindow::~CGameMainWindow);
 
 // Purpose: creates an ordinary overlapped window with the given title
 // (default position and size).
@@ -285,24 +285,12 @@ std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd,
 }
 
 // Purpose: destructor of the window base class.
-void framework::CWindowBase::Destructor() {
-    this->CWindowBase::~CWindowBase();
-}
-
 framework::CWindowBase::~CWindowBase() noexcept(false) {}
 
 // Purpose: destructor of a framework window.
-void framework::CWindow::Destructor() {
-    this->CWindow::~CWindow();
-}
-
 framework::CWindow::~CWindow() noexcept(false) {}
 
 // Purpose: destructor of the game's window (forgets the main window).
-void framework::CGameMainWindow::Destructor() {
-    this->CGameMainWindow::~CGameMainWindow();
-}
-
 framework::CGameMainWindow::~CGameMainWindow() noexcept(false) {
     g_gameMainWindow = nullptr;
 }

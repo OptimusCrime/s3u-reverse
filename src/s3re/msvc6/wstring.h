@@ -44,7 +44,6 @@ struct WString {
     std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const char16_t* s, std::uint32_t count) const;
     void Copy(std::uint32_t n);
     WString* CopyConstruct(const WString* x);
-    WString* Erase(std::uint32_t pos, std::uint32_t n);
     WString* FromWcs(const char16_t* text);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     void Split();

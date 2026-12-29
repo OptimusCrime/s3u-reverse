@@ -22,20 +22,14 @@
 namespace s3re::msvc6 {
 
 std::size_t Crt_strlen(const char* s);
-int Crt_strcmp(const char* a, const char* b);
 int Crt_strncmp(const char* a, const char* b, std::size_t n);
-char* Crt_strncpy(char* to, const char* from, std::size_t n);
 char* Crt_strrchr(const char* s, int c);
-void* Crt_memset(void* to, int c, std::size_t n);
 void* Crt_memchr(const void* p, int c, std::size_t n);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 
 S3RE_FUNCTION(0x00622c50, Crt_strlen);
-S3RE_FUNCTION(0x00624ab0, Crt_strcmp);
 S3RE_FUNCTION(0x006213d0, Crt_strncmp);
-S3RE_FUNCTION(0x00621a80, Crt_strncpy);
 S3RE_FUNCTION(0x00622aa0, Crt_strrchr);
-S3RE_FUNCTION(0x00627cd0, Crt_memset);
 S3RE_FUNCTION(0x0061f3b0, Crt_memchr);
 S3RE_FUNCTION(0x0061e860, Crt_memmove);
 
@@ -58,17 +52,6 @@ std::size_t Crt_strlen(const char* s) {
     return n;
 }
 
-// Purpose: Compares two C texts (unsigned bytes): -1, 0 or 1.
-int Crt_strcmp(const char* a, const char* b) {
-    for (std::size_t i = 0;; ++i) {
-        const Byte x = static_cast<Byte>(a[i]);
-        const Byte y = static_cast<Byte>(b[i]);
-        if (x != y || x == 0) {
-            return CompareBytes(x, y);
-        }
-    }
-}
-
 // Purpose: Compares at most n bytes of two C texts: -1, 0 or 1.
 int Crt_strncmp(const char* a, const char* b, std::size_t n) {
     if (n == 0) {
@@ -87,19 +70,6 @@ int Crt_strncmp(const char* a, const char* b, std::size_t n) {
     return 0;
 }
 
-// Purpose: Copies at most n bytes of a C text, the rest of the n filled
-// with zeros.
-char* Crt_strncpy(char* to, const char* from, std::size_t n) {
-    std::size_t i = 0;
-    for (; i < n && from[i] != 0; ++i) {
-        to[i] = from[i];
-    }
-    for (; i < n; ++i) {
-        to[i] = 0;
-    }
-    return to;
-}
-
 // Purpose: The last occurrence of a character in a C text (the terminator
 // for 0), or null.
 char* Crt_strrchr(const char* s, int c) {
@@ -113,15 +83,6 @@ char* Crt_strrchr(const char* s, int c) {
             return const_cast<char*>(found);
         }
     }
-}
-
-// Purpose: Fills n bytes with a byte value.
-void* Crt_memset(void* to, int c, std::size_t n) {
-    volatile Byte* p = static_cast<Byte*>(to);  // (volatile: not turned into a call of our own CRT's memset)
-    for (std::size_t i = 0; i < n; ++i) {
-        p[i] = static_cast<Byte>(c);
-    }
-    return to;
 }
 
 // Purpose: The first byte of a block with a value, or null.

@@ -158,7 +158,6 @@ struct CListView;
 namespace s3re::game {
 struct MessageQueue;
 std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self);  // 0x60d3e0
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // 0x60dff0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
@@ -299,15 +298,6 @@ std::uint32_t net::NetThread::Crc32(const void* data, std::int32_t dwords) {
 // ---------------------------------------------------------------------------
 // CNetSession
 // ---------------------------------------------------------------------------
-
-// Purpose: Deletes a network session.
-net::NetSession* net::NetSession::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
 
 // Purpose: The session's remote player (the game's other side), if known.
 framework::CPlayer* net::NetSession::RemotePlayer() {
@@ -559,7 +549,6 @@ S3RE_METHOD(0x0046c6c0, net::NetThread::MarkPlayerAndUpdate);
 S3RE_METHOD(0x0046c8b0, net::NetThread::PassToLogic);
 S3RE_METHOD(0x0046dc20, net::NetThread::InitCrcTable);
 S3RE_METHOD(0x0046dbd0, net::NetThread::Crc32);
-S3RE_METHOD(0x0046fab0, net::NetSession::ScalarDeletingDestructor);
 S3RE_METHOD(0x00470df0, net::NetSession::RemotePlayer);
 S3RE_FUNCTION(0x00470b10, CNetSession_vf11);
 S3RE_METHOD(0x004714d0, net::NetSession::RememberRemotePlayer);

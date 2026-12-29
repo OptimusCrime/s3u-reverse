@@ -199,25 +199,11 @@ std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32
     return 1;
 }
 
-// Purpose: Finds the next element equal to a value from a start position
-// on (the vector's own equality slot).
-std::uint32_t WCOrderedVectorBase_base_find(VectorBase* self, const void* value, std::uint32_t,
-                                            std::int32_t* index) {
-    for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (self->EqualElements(self->BytesAt(static_cast<std::uint32_t>(i), kLineBytes), value) != 0) {
-            *index = i;
-            return 1;
-        }
-    }
-    return 0;
-}
-
 S3RE_FUNCTION(0x00428c80, WCValOrderedVector_String_IndexCheck);
 S3RE_FUNCTION(0x00429180, WCValOrderedVector_CColumn_IndexCheck);
 S3RE_FUNCTION(0x00429510, WCValOrderedVector_CLine_IndexCheck);
 S3RE_FUNCTION(0x00429a80, WCBareVectorBase_CColumn_resize);
 S3RE_FUNCTION(0x00429b50, WCBareVectorBase_CLine_resize);
 S3RE_FUNCTION(0x00429210, WCValOrderedVector_CColumn_insertAt);
-S3RE_FUNCTION(0x004295a0, WCOrderedVectorBase_base_find);
 
 }  // namespace s3re::game

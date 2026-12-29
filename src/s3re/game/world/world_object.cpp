@@ -21,24 +21,10 @@
 
 namespace s3re::game {
 
-S3RE_METHOD(0x004fce80, CGameData::Destroy);
-S3RE_METHOD(0x004fce60, CGameData::DeletingDestroy);
-
-CGameData::~CGameData() noexcept(false) {
-}
+S3RE_METHOD(0x004fce80, CGameData::~CGameData);
 
 // Purpose: Destructor of the world object (when a game ends).
-void CGameData::Destroy() {
-    this->CGameData::~CGameData();
-}
-
-// Purpose: The compiler-generated "delete this world" entry of its vtable.
-CGameData* CGameData::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
+CGameData::~CGameData() noexcept(false) {
 }
 
 }  // namespace s3re::game

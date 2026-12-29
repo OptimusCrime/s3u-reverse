@@ -155,10 +155,8 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 }  // namespace
 
 std::uint32_t AI_Census_CountSettlers(AiAgentData* self);
-std::uint32_t* AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
 
 S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
-S3RE_FUNCTION(0x0055c020, AI_UninitializedFillPtrs);
 
 // Purpose: Counts the settlers of every player for the computer players
 // (soldiers by kind, geologists, thieves, pioneers, catapults), a slice of
@@ -216,23 +214,6 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
         CountSettler(self, static_cast<std::uint32_t>(id));
     }
     return 0;
-}
-
-// Purpose: std::uninitialized_fill_n for 4-byte elements, used by the
-// computer players' vector code.
-std::uint32_t* AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value) {
-    if (n == 0) {
-        return nullptr;  // EAX = n
-    }
-    // The null check is made per element on the advancing address (so only
-    // the first store of a null range is skipped, like the original).
-    std::uint32_t* at = first;
-    for (std::uint32_t k = 0; k < n; ++k, ++at) {
-        if (at != nullptr) {
-            *at = *value;
-        }
-    }
-    return at;
 }
 
 }  // namespace s3re::game

@@ -324,8 +324,7 @@ S3RE_FUNCTION(0x00411520, OfstreamCompleteDestructor);
 // Purpose: destroys a local output file stream when an exception unwinds the
 // console setup (the stream, then its ios virtual base).
 void OfstreamCompleteDestructor(old_ios::Ofstream* self) {
-    old_ios::DestroyWholeStream(self, &old_ios::Host_Ofstream_Dtor,
-                                &old_ios::Host_Ios_Dtor);
+    old_ios::DestroyWholeStream(self);
 }
 
 }  // namespace s3re::msvc6

@@ -42,7 +42,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
-#include "game/ui/dialog_destruction.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/control_building.h"

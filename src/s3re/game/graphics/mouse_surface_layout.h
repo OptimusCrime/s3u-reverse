@@ -29,7 +29,6 @@ struct CMouseSurface : framework::COverlaySurface {
     void Clear();
     void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX,
                 std::int32_t hotY);
-    void Destroy();
     std::uint32_t Hide();
     std::uint8_t IsOverlaySupported();
     void SetHotspot(std::int32_t x, std::int32_t y);

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Assign(s3re::game::framework::CDirectSoundBuffer* self, const s3re::game::framework::CDirectSoundBuffer* other);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CDirectSoundBuffer* CDirectSoundBuffer::Assign(const s3re::game::framework::CDirectSoundBuffer* other) {
-    return s3re::game::DirectX_CDirectSoundBuffer_Assign(this, other);
-}
 
 }  // namespace s3re::game::framework

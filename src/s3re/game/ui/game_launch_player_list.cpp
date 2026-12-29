@@ -90,7 +90,6 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
 std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/wide_strings.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);

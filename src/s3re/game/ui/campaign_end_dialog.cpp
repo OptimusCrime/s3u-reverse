@@ -28,7 +28,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -56,7 +56,6 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
     CScreenGroup::AddChild(&picture);
     CScreenGroup::AddChild(close_button.Element());
 }
-
 
 S3RE_METHOD(0x00476d60, CCampaignEndDialog::CCampaignEndDialog);
 

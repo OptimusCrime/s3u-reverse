@@ -63,7 +63,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/directx_sound_layout.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "game/framework/exception_strings.h"
 
 #include "game/texts.h"
@@ -153,16 +153,6 @@ private:
     String name_;
 };
 
-// CSoundFile as its hooked constructor builds it: with the class's own vtable
-// (slots 1..4 are pure), so this class's isn't stored.
-struct S3RE_NO_VTABLE SoundFilePart : CSoundFile {
-    using CSoundFile::CSoundFile;
-    void Open() override {}
-    void Close() override {}
-    void GetFormat(WaveFormat*, std::uint32_t*) override {}
-    void* Read(std::uint32_t, void*) override { return nullptr; }
-};
-
 // The mode 4 and mode 2 conversions of the constructor.
 void ApplyConversion(CMemorySoundFile* file) {
     WaveFormat& format = file->format;
@@ -191,7 +181,6 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 }  // namespace
 
-s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, const String* name);
 String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, String* result);
 
 // ---------------------------------------------------------------------------
@@ -199,14 +188,6 @@ String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSou
 // ---------------------------------------------------------------------------
 
 // The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x005c2270, DirectX_CSoundFile_Construct);
-
-// Purpose: constructor of the abstract sound source of an effect (keeps
-// its name).
-s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(CSoundFile* file, const String* name) {
-    ::new (file) SoundFilePart(name);
-    return file;
-}
 
 framework::CSoundFile::CSoundFile(const String* fileName) {
     name.FromSubstr(fileName, 0, 0xFFFFFFFFu);

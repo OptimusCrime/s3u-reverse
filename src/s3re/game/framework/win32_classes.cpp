@@ -69,30 +69,14 @@ framework::CObject::CObject() {
 framework::CObject::CObject(const CObject& /*other*/) {
 }
 
+// Purpose: Destructor of the framework root class; the last step of every
+// framework object's destruction.
 framework::CObject::~CObject() noexcept(false) {
 }
 
 S3RE_METHOD(0x00610320, framework::CObject::CObject);
 
-S3RE_METHOD(0x00610330, framework::CObject::Destroy);
-
-// Purpose: Destructor of the framework root class; the last step of every
-// framework object's destruction.
-void framework::CObject::Destroy() {
-    this->CObject::~CObject();
-}
-
-S3RE_METHOD(0x0060bfc0, framework::CObject::DeletingDestroy);
-
-// Purpose: The compiler-generated "delete this object" entry of the root
-// class's vtable: destroys the object and frees it if asked to.
-framework::CObject* framework::CObject::DeletingDestroy(std::uint32_t flags) {
-    CObject::Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
+S3RE_METHOD(0x00610330, framework::CObject::~CObject);
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).

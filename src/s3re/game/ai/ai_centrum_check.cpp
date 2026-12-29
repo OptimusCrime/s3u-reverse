@@ -149,9 +149,12 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self);
-S3RE_FUNCTION(0x00560e00, CCentrumCheckAgent_Run);
+S3RE_METHOD(0x00560e00, CentrumCheckAgent::Run);
 
+// Purpose: Every 42nd run the computer player looks after its resource
+// buildings: woodcutters and stonecutters get new work areas or are torn
+// down when their surroundings are used up, waterworks get new work areas
+// now and then, and mines that hardly find anything are torn down.
 void CentrumCheckAgent::Run() {
     ++unk0a;
     ++waterworks_steps;
@@ -210,14 +213,6 @@ void CentrumCheckAgent::Run() {
         default: break;
         }
     } while (error == 0);
-}
-
-// Purpose: Every 42nd run the computer player looks after its resource
-// buildings: woodcutters and stonecutters get new work areas or are torn
-// down when their surroundings are used up, waterworks get new work areas
-// now and then, and mines that hardly find anything are torn down.
-void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self) {
-    self->CentrumCheckAgent::Run();
 }
 
 }  // namespace s3re::game

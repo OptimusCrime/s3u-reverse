@@ -90,8 +90,6 @@ char* CopyString(const char* text) {
 }  // namespace
 
 std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height,
-                          std::uint32_t bpp, std::uint32_t alpha);
 void CBmp_initLocals(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                      std::uint32_t alpha);
 void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self);
@@ -102,7 +100,7 @@ std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);
 
 S3RE_METHOD(0x005a4980, CPicDecoder::CPicDecoder);
 S3RE_FUNCTION(0x005a4cc0, CPicDecoder_CalcDestBPP);
-S3RE_FUNCTION(0x005a4d20, CBmp_Create);
+S3RE_METHOD(0x005a4d20, CBmp::Create);
 S3RE_FUNCTION(0x005a4d50, CBmp_initLocals);
 S3RE_METHOD(0x005a4350, CAnyBmp::CAnyBmp);
 S3RE_FUNCTION(0x005a43e0, CAnyBmp_Destroy);
@@ -162,11 +160,6 @@ CBmp::~CBmp() noexcept(false) {
 std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp, std::uint32_t newAlpha) {
     FreeMembers();
     return InternalCreate(newWidth, newHeight, newBpp, newAlpha);
-}
-
-std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height,
-                          std::uint32_t bpp, std::uint32_t alpha) {
-    return self->CBmp::Create(width, height, bpp, alpha);
 }
 
 // Purpose: Stores the bitmap's size and depth, sets up the row pointers and,

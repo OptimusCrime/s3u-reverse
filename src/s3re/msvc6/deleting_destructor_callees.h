@@ -153,11 +153,9 @@ void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);  /
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);  // 0x45f060 game/framework/string_members.cpp
 std::uint32_t CExecuteType_Destroy(s3re::game::net::OwnedBlock* self);  // 0x49d980 game/net/net_help_types.cpp
 void CTeam_Destroy(s3re::game::CTeam* self);  // 0x4a04d0 game/ui/game_teams.cpp
-void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);  // 0x60e490 game/framework/win32_throwers.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980 game/framework/string_members.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);  // 0x463020 game/framework/win32_app_destructors.cpp
 void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info);  // 0x616320 game/framework/win32_registry.cpp
-void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // 0x60dff0 game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -178,8 +176,6 @@ void JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
-void Host_Ofstream_Dtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self);  // 0x61cd79 msvc6/host_crt_iostream.cpp
-void Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self);  // 0x61cb9e msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {

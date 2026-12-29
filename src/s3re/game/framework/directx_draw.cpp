@@ -239,17 +239,6 @@ framework::CDirectDraw::~CDirectDraw() noexcept(false) {
     }
 }
 
-S3RE_METHOD(0x005beb10, framework::CDirectDraw::DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of the DirectDraw wrapper.
-framework::CDirectDraw* framework::CDirectDraw::DeletingDestroy(std::uint32_t flags) {
-    Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 S3RE_FUNCTION(0x005beb90, DirectX_CDirectDraw_DDDirectDrawEnumerate);
 
 // Purpose: Lists the DirectDraw devices (graphics cards) through ddraw.dll's
@@ -395,15 +384,11 @@ std::uint32_t framework::CDirectDraw::DDWaitForVerticalBlank(std::uint32_t flags
     return 0;
 }
 
-S3RE_FUNCTION(0x005bee30, DirectX_CDirectDraw_RestoreLostSurfaces);
+S3RE_METHOD(0x005bee30, framework::CDirectDraw::RestoreLostSurfaces);
 
 // Purpose: Called when a surface was lost (e.g. after Alt+Tab): restores
 // every surface if the game is the active application, otherwise throws
 // "not active" (the draw thread waits until it is activated again).
-std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDirectDraw* self) {
-    return self->CDirectDraw::RestoreLostSurfaces();
-}
-
 std::uint32_t framework::CDirectDraw::RestoreLostSurfaces() {
     // The application object is the game's DirectX::CApplication.
     const auto* const application =
@@ -523,14 +508,10 @@ std::uint32_t framework::CSurface::DDGetSurfaceDesc() {
                                                             static_cast<std::int32_t>(desc.height)));
 }
 
-S3RE_FUNCTION(0x005bf390, DirectX_CSurface_RestoreIfLost);
+S3RE_METHOD(0x005bf390, framework::CSurface::RestoreIfLost);
 
 // Purpose: Restores the surface if DirectDraw lost it (display mode change,
 // Alt+Tab); 1 if it had to be restored (its contents are gone).
-std::uint32_t DirectX_CSurface_RestoreIfLost(framework::CSurface* self) {
-    return self->CSurface::RestoreIfLost();
-}
-
 std::uint32_t framework::CSurface::RestoreIfLost() {
     const std::int32_t hr = createdInterface->IsLost();
     if (hr == kOk) {
@@ -590,7 +571,6 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
       unk08(nullptr),
       backBuffer(nullptr) {
 }
-
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) {
     if (unk08 != nullptr) {
@@ -657,19 +637,6 @@ s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(framew
 }
 
 framework::CPrimarySurface::CPrimarySurface() {
-}
-
-S3RE_FUNCTION(0x005bf7d0, DirectX_CPrimarySurface_DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of the primary surface
-// (called with its CSurface part, 4 bytes in).
-void* DirectX_CPrimarySurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags) {
-    base->Destroy();
-    void* const object = FromSurfacePart<framework::CPrimarySurface>(base);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
 }
 
 S3RE_FUNCTION(0x005bf800, DirectX_CPrimarySurface_Create);
@@ -742,18 +709,6 @@ framework::COffscreenSurface::COffscreenSurface() {
     contentsValid = 0;
 }
 
-S3RE_METHOD(0x005bfad0, framework::COffscreenSurface::DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of the off-screen and overlay
-// surfaces (one folded function; it destroys the CSurface).
-framework::COffscreenSurface* framework::COffscreenSurface::DeletingDestroy(std::uint32_t flags) {
-    CSurface::Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 namespace {
 
 // COffscreenSurface::Create and COverlaySurface::Create: a surface of the
@@ -782,14 +737,10 @@ void framework::COffscreenSurface::Create(std::uint32_t width,
     contentsValid = 1;
 }
 
-S3RE_FUNCTION(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost);
+S3RE_METHOD(0x005bfb80, framework::COffscreenSurface::RestoreIfLost);
 
 // Purpose: Restores a lost off-screen surface and marks its contents as
 // gone, so the game redraws them.
-std::uint32_t DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self) {
-    return self->COffscreenSurface::RestoreIfLost();
-}
-
 std::uint32_t framework::COffscreenSurface::RestoreIfLost() {
     const std::uint32_t restored = CSurface::RestoreIfLost();
     if (restored == 1) {

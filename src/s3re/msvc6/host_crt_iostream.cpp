@@ -33,7 +33,7 @@
 #include "game/vtables.h"
 #include "host/host_mode.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstring>
 
@@ -175,26 +175,10 @@ Ios::~Ios() noexcept(false) {
     state = kBadBit;
 }
 
-// Purpose: Old iostream: constructs a stream's ios base (no buffer: badbit;
-// precision 6, fill ' ', locking on; the first ios also creates the static
-// lock).
-Ios* Host_Ios_Ctor(Ios* self) {
-    return ::new (self) Ios();
-}
-
 // Purpose: Old iostream: destroys a stream's ios base (its locks; its buffer
 // when it owns it).
 void Host_Ios_Dtor(Ios* self) {
     self->Ios::~Ios();
-}
-
-// Purpose: Old iostream: ios's deleting destructor (vtable slot 0).
-Ios* Host_Ios_DeletingDtor(Ios* self, std::uint32_t flags) {
-    Host_Ios_Dtor(self);
-    if ((flags & 1) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: Old iostream: attaches a stream buffer (deleting an owned old
@@ -227,9 +211,7 @@ void Host_Ios_Clear(Ios* self, std::int32_t state) {
     UnlockIos(self);
 }
 
-S3RE_HOST_IOS(0x0061cb24, ios_ctor, Host_Ios_Ctor);
 S3RE_HOST_IOS(0x0061cb9e, ios_dtor, Host_Ios_Dtor);
-S3RE_HOST_IOS(0x0061cb82, ios_deleting_dtor, Host_Ios_DeletingDtor);
 S3RE_HOST_IOS(0x0061cbe8, ios_init, Host_Ios_Init);
 S3RE_HOST_IOS(0x0061caec, ios_setf_or, Host_Ios_SetfOr);
 S3RE_HOST_IOS(0x0061cd8c, ios_clear, Host_Ios_Clear);
@@ -480,7 +462,6 @@ Ostream* Host_Ostream_SeekpOff(Ostream* self, std::int32_t offset, std::int32_t 
 // The constructors and destructors under their second names
 //: with the flag, and of the own part alone.
 extern "C" {
-S3RE_DESTROY_PART(IosPlaceOf<Ostream>, OldOstream_DestroyPart);
 }
 
 Ostream::Ostream(Streambuf* buffer) : Ios() {
@@ -489,17 +470,6 @@ Ostream::Ostream(Streambuf* buffer) : Ios() {
 }
 
 Ostream::~Ostream() noexcept(false) {
-}
-
-// Purpose: Old iostream: constructs an ostream on a stream buffer (the most
-// derived class also builds the ios base).
-Ostream* Host_Ostream_Ctor(Ostream* self, Streambuf* buffer) {
-    return ::new (static_cast<void*>(self)) Ostream(buffer);
-}
-
-// Purpose: Old iostream: ostream's destructor (without the ios base).
-void Host_Ostream_Dtor(IosPlaceOf<Ostream>* self) {
-    OldOstream_DestroyPart(self);
 }
 
 namespace {
@@ -520,12 +490,6 @@ Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(* destroy)(IosPlaceOf<Str
 
 }  // namespace
 
-// Purpose: Old iostream: ostream's deleting destructor (vtable slot 0, in
-// the ios part).
-Ostream* Host_Ostream_DeletingDtor(IosPlaceOf<Ostream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Ostream_Dtor, flags);
-}
-
 S3RE_HOST_IOS(0x0061c58e, ostream_opfx, Host_Ostream_Opfx);
 S3RE_HOST_IOS(0x0061c602, ostream_osfx, Host_Ostream_Osfx);
 S3RE_HOST_IOS(0x0061c6db, ostream_flush, Host_Ostream_Flush);
@@ -539,9 +503,6 @@ S3RE_HOST_IOS(0x0061db6f, ostream_put_unsigned_long, Host_Ostream_PutUnsignedLon
 S3RE_HOST_IOS(0x0061dc13, ostream_put_pointer, Host_Ostream_PutPointer);
 S3RE_HOST_IOS(0x0061d548, ostream_seekp_pos, Host_Ostream_SeekpPos);
 S3RE_HOST_IOS(0x0061d5b0, ostream_seekp_off, Host_Ostream_SeekpOff);
-S3RE_HOST_IOS(0x0061c78e, ostream_ctor, Host_Ostream_Ctor);
-S3RE_HOST_IOS(0x0061c7f3, ostream_dtor, Host_Ostream_Dtor);
-S3RE_HOST_IOS(0x0061c763, ostream_deleting_dtor, Host_Ostream_DeletingDtor);
 
 // ---------------------------------------------------------------------------
 // istream
@@ -654,7 +615,6 @@ std::int32_t Host_Istream_Tellg(Istream* self) {
 }
 
 extern "C" {
-S3RE_DESTROY_PART(IosPlaceOf<Istream>, OldIstream_DestroyPart);
 }
 
 Istream::Istream(Streambuf* buffer) : Ios() {
@@ -667,22 +627,6 @@ Istream::Istream(Streambuf* buffer) : Ios() {
 Istream::~Istream() noexcept(false) {
 }
 
-// Purpose: Old iostream: constructs an istream on a stream buffer (skipws
-// on).
-Istream* Host_Istream_Ctor(Istream* self, Streambuf* buffer) {
-    return ::new (static_cast<void*>(self)) Istream(buffer);
-}
-
-// Purpose: Old iostream: istream's destructor (without the ios base).
-void Host_Istream_Dtor(IosPlaceOf<Istream>* self) {
-    OldIstream_DestroyPart(self);
-}
-
-// Purpose: Old iostream: istream's deleting destructor (vtable slot 0).
-Istream* Host_Istream_DeletingDtor(IosPlaceOf<Istream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Istream_Dtor, flags);
-}
-
 S3RE_HOST_IOS(0x0061e395, istream_ipfx, Host_Istream_Ipfx);
 S3RE_HOST_IOS(0x0061d38d, istream_isfx, Host_Istream_Isfx);
 S3RE_HOST_IOS(0x0061e476, istream_eatwhite, Host_Istream_Eatwhite);
@@ -690,17 +634,12 @@ S3RE_HOST_IOS(0x0061d500, istream_read, Host_Istream_Read);
 S3RE_HOST_IOS(0x0061d3c2, istream_seekg_pos, Host_Istream_SeekgPos);
 S3RE_HOST_IOS(0x0061d42a, istream_seekg_off, Host_Istream_SeekgOff);
 S3RE_HOST_IOS(0x0061d496, istream_tellg, Host_Istream_Tellg);
-S3RE_HOST_IOS(0x0061e310, istream_ctor, Host_Istream_Ctor);
-S3RE_HOST_IOS(0x0061e386, istream_dtor, Host_Istream_Dtor);
-S3RE_HOST_IOS(0x0061e2e5, istream_deleting_dtor, Host_Istream_DeletingDtor);
 
 // ---------------------------------------------------------------------------
 // iostream, fstream
 // ---------------------------------------------------------------------------
 
 extern "C" {
-S3RE_DESTROY_PART(IosPlaceOf<Iostream>, OldIostream_DestroyPart);
-S3RE_DESTROY_PART(IosPlaceOf<Fstream>, OldFstream_DestroyPart);
 }
 
 Iostream::Iostream(Streambuf* buffer)
@@ -710,22 +649,6 @@ Iostream::Iostream(Streambuf* buffer)
 }
 
 Iostream::~Iostream() noexcept(false) {
-}
-
-// Purpose: Old iostream: constructs an iostream (istream and ostream parts
-// over one buffer).
-Iostream* Host_Iostream_Ctor(Iostream* self, Streambuf* buffer) {
-    return ::new (static_cast<void*>(self)) Iostream(buffer);
-}
-
-// Purpose: Old iostream: iostream's destructor (without the ios base).
-void Host_Iostream_Dtor(IosPlaceOf<Iostream>* self) {
-    OldIostream_DestroyPart(self);
-}
-
-// Purpose: Old iostream: iostream's deleting destructor (vtable slot 0).
-Iostream* Host_Iostream_DeletingDtor(IosPlaceOf<Iostream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Iostream_Dtor, flags);
 }
 
 Fstream::Fstream()
@@ -741,16 +664,6 @@ Fstream::~Fstream() noexcept(false) {
 // -record / -play file) with its own filebuf.
 Fstream* Host_Fstream_Ctor(Fstream* self) {
     return ::new (static_cast<void*>(self)) Fstream();
-}
-
-// Purpose: Old iostream: fstream's destructor (without the ios base).
-void Host_Fstream_Dtor(IosPlaceOf<Fstream>* self) {
-    OldFstream_DestroyPart(self);
-}
-
-// Purpose: Old iostream: fstream's deleting destructor (vtable slot 0).
-Fstream* Host_Fstream_DeletingDtor(IosPlaceOf<Fstream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Fstream_Dtor, flags);
 }
 
 namespace {
@@ -788,12 +701,7 @@ void Host_Fstream_Close(Fstream* self) {
     FailTwice(self);
 }
 
-S3RE_HOST_IOS(0x0061e1b2, iostream_ctor, Host_Iostream_Ctor);
-S3RE_HOST_IOS(0x0061e227, iostream_dtor, Host_Iostream_Dtor);
-S3RE_HOST_IOS(0x0061e187, iostream_deleting_dtor, Host_Iostream_DeletingDtor);
 S3RE_HOST_IOS(0x0061d1cb, fstream_ctor, Host_Fstream_Ctor);
-S3RE_HOST_IOS(0x0061d28c, fstream_dtor, Host_Fstream_Dtor);
-S3RE_HOST_IOS(0x0061d261, fstream_deleting_dtor, Host_Fstream_DeletingDtor);
 S3RE_HOST_IOS(0x0061d29f, fstream_open, Host_Fstream_Open);
 S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 
@@ -802,9 +710,6 @@ S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-S3RE_DESTROY_PART(IosPlaceOf<Ofstream>, OldOfstream_DestroyPart);
-S3RE_DESTROY_PART(IosPlaceOf<Ostrstream>, OldOstrstream_DestroyPart);
-S3RE_DESTROY_PART(IosPlaceOf<OstreamWithassign>, OldOstreamWithassign_DestroyPart);
 }
 
 Ofstream::Ofstream() : Ios(), Ostream(NewFilebuf()) {
@@ -818,16 +723,6 @@ Ofstream::~Ofstream() noexcept(false) {
 // with its own filebuf.
 Ofstream* Host_Ofstream_Ctor(Ofstream* self) {
     return ::new (static_cast<void*>(self)) Ofstream();
-}
-
-// Purpose: Old iostream: ofstream's destructor (without the ios base).
-void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self) {
-    OldOfstream_DestroyPart(self);
-}
-
-// Purpose: Old iostream: ofstream's deleting destructor (vtable slot 0).
-Ofstream* Host_Ofstream_DeletingDtor(IosPlaceOf<Ofstream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Ofstream_Dtor, flags);
 }
 
 // Purpose: Old iostream: opens an ofstream's file for output (failbit if
@@ -861,16 +756,6 @@ Ostrstream* Host_Ostrstream_Ctor(Ostrstream* self, char* text, std::int32_t size
     return ::new (static_cast<void*>(self)) Ostrstream(text, size, mode);
 }
 
-// Purpose: Old iostream: ostrstream's destructor (without the ios base).
-void Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self) {
-    OldOstrstream_DestroyPart(self);
-}
-
-// Purpose: Old iostream: ostrstream's deleting destructor (vtable slot 0).
-Ostrstream* Host_Ostrstream_DeletingDtor(IosPlaceOf<Ostrstream>* self, std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_Ostrstream_Dtor, flags);
-}
-
 OstreamWithassign::OstreamWithassign(Streambuf* buffer)
     : Ios(), Ostream(buffer) {
 }
@@ -884,29 +769,10 @@ OstreamWithassign* Host_OstreamWithassign_Ctor(OstreamWithassign* self, Streambu
     return ::new (static_cast<void*>(self)) OstreamWithassign(buffer);
 }
 
-// Purpose: Old iostream: ostream_withassign's destructor (cout's and
-// cerr's at exit; without the ios base).
-void Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self) {
-    OldOstreamWithassign_DestroyPart(self);
-}
-
-// Purpose: Old iostream: ostream_withassign's deleting destructor (vtable
-// slot 0).
-OstreamWithassign* Host_OstreamWithassign_DeletingDtor(IosPlaceOf<OstreamWithassign>* self,
-                                                       std::uint32_t flags) {
-    return DeletingDestroy(self, &Host_OstreamWithassign_Dtor, flags);
-}
-
 S3RE_HOST_IOS(0x0061ccc8, ofstream_ctor, Host_Ofstream_Ctor);
-S3RE_HOST_IOS(0x0061cd79, ofstream_dtor, Host_Ofstream_Dtor);
-S3RE_HOST_IOS(0x0061cd4e, ofstream_deleting_dtor, Host_Ofstream_DeletingDtor);
 S3RE_HOST_IOS(0x0061cdba, ofstream_open, Host_Ofstream_Open);
 S3RE_HOST_IOS(0x0061daae, ostrstream_ctor, Host_Ostrstream_Ctor);
-S3RE_HOST_IOS(0x0061db5c, ostrstream_dtor, Host_Ostrstream_Dtor);
-S3RE_HOST_IOS(0x0061da83, ostrstream_deleting_dtor, Host_Ostrstream_DeletingDtor);
 S3RE_HOST_IOS(0x0061c82d, ostream_withassign_ctor, Host_OstreamWithassign_Ctor);
-S3RE_HOST_IOS(0x0061c88b, ostream_withassign_dtor, Host_OstreamWithassign_Dtor);
-S3RE_HOST_IOS(0x0061c802, ostream_withassign_deleting_dtor, Host_OstreamWithassign_DeletingDtor);
 
 // ---------------------------------------------------------------------------
 // cout and cerr (C++ initializers 0x61ca0a / 0x61ca7b / 0x61d61c / 0x61d68d)
@@ -925,10 +791,6 @@ std::uint8_t* Host_IostreamInit_Ctor(std::uint8_t* self, Ios* ios, std::int32_t 
     }
     return self;
 }
-
-// Purpose: Old iostream: Iostream_init's destructor (does nothing; cout's
-// and cerr's registrations at exit jump here).
-void Host_IostreamInit_Dtor(void*) {}
 
 namespace {
 
@@ -962,7 +824,6 @@ void Host_InitCerrIostreamInit() {
 }
 
 S3RE_HOST_IOS(0x0061cabe, iostream_init_ctor, Host_IostreamInit_Ctor);
-S3RE_HOST_IOS(0x0061cb23, iostream_init_dtor, Host_IostreamInit_Dtor);
 S3RE_HOST_IOS(0x0061ca14, init_cout, Host_InitCout);
 S3RE_HOST_IOS(0x0061ca85, init_cout_iostream_init, Host_InitCoutIostreamInit);
 S3RE_HOST_IOS(0x0061d626, init_cerr, Host_InitCerr);

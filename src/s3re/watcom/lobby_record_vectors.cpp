@@ -545,13 +545,6 @@ std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, 
 // The instances share this code; one stands for all.
 using LobbyFunctor = game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>;
 
-// Purpose: Calls a member function bound to an object (a one-argument
-// callback of the lobby screens).
-std::uint32_t LobbyCFunctor1_Invoke(
-    game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>* self, game::ui::CScreenElement* sender) {
-    return self->CFunctor1::Invoke(sender);
-}
-
 S3RE_FUNCTION(0x0044d0d0, LobbyPlayerVector_BareResize);
 S3RE_FUNCTION(0x0044d4e0, LobbyGroupVector_BareResize);
 S3RE_FUNCTION(0x0044d9e0, LobbyPrivateChatVector_BareResize);
@@ -586,6 +579,6 @@ S3RE_FUNCTION(0x0044c7d0, LobbyImageDescription_Copy);
 S3RE_FUNCTION(0x0044c620, LobbyImageDescriptionVector_Last);
 S3RE_FUNCTION(0x0044c4c0, LobbyGroupLess);
 S3RE_FUNCTION(0x0044cc80, LobbyStatusMessageEquivalent);
-S3RE_FUNCTION(0x0044cd00, LobbyCFunctor1_Invoke);
+S3RE_METHOD(0x0044cd00, CFunctor1::Invoke);
 
 }  // namespace s3re::watcom

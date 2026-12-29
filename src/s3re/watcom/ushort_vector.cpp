@@ -25,16 +25,4 @@ struct UShortVectorBase {
 };
 static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
 
-UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self, std::uint32_t n);
-
-S3RE_FUNCTION(0x00462df0, WCBareVectorBase_UShort_Construct);
-
-// Purpose: Sets up an empty Watcom vector of 16-bit values with room for n
-// of them (a member of the player setups and of menu objects).
-UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self,
-                                                    std::uint32_t n) {
-    ::new (static_cast<void*>(self)) BareVectorPart<unsigned short>(n);
-    return self;
-}
-
 }  // namespace s3re::watcom

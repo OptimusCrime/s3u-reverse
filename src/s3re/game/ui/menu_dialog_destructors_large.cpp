@@ -71,7 +71,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/dictionary_lifetime.h"
@@ -157,6 +157,5 @@ CConnectionDialog::~CConnectionDialog() noexcept(false) {
     delete status_text;
     ReleaseNetThread(*shared);
 }
-
 
 }  // namespace s3re::game

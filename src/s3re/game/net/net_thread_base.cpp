@@ -53,38 +53,12 @@ constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application
 
 using net::NetThreadBase;
 
-// CNetThreadBase as its hooked constructor builds it: with the class's own
-// vtable (Step is pure), so this class's isn't stored.
-struct S3RE_NO_VTABLE NetThreadBasePart : NetThreadBase {
-    void Step() override {}
-};
-
 }  // namespace
-
-// Purpose: Builds the common part of the in-game network threads.
-NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self) {
-    return ::new (self) NetThreadBasePart;
-}
 
 net::NetThreadBase::NetThreadBase() {
 }
 
-// Purpose: Tears down the common part of the in-game network threads.
-void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part) {
-    framework::ObjectOfHandle<NetThreadBase>(part)->NetThreadBase::~NetThreadBase();
-}
-
 net::NetThreadBase::~NetThreadBase() noexcept(false) {
-}
-
-// Purpose: Destroys a network thread and frees it if asked to.
-NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, std::uint32_t flags) {
-    CNetThreadBase_Destroy(part);
-    NetThreadBase* self = framework::ObjectOfHandle<NetThreadBase>(part);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: Hands a network thread the session and the message queues it
@@ -111,9 +85,6 @@ void net::NetThreadBase::OnStart() {
     DebugLog(texts::kNetThreadInitDone);
 }
 
-S3RE_FUNCTION(0x0046a000, CNetThreadBase_Construct);
-S3RE_FUNCTION(0x0046a050, CNetThreadBase_Destroy);
-S3RE_FUNCTION(0x0046a020, CNetThreadBase_ScalarDeletingDestructor);
 S3RE_FUNCTION(0x0046a070, CNetThreadBase_SetConnections);
 S3RE_FUNCTION(0x0046a090, CNetThreadBase_OnStart);
 

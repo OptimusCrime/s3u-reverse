@@ -354,13 +354,15 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self);
 void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::uint32_t x,
                                                                     std::uint32_t y, std::uint32_t radius);
 
-S3RE_FUNCTION(0x0056cd20, GLOBAL_EXPAND_EMPIRE_AGENT_Run);
+S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
 S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
+// Purpose: When the computer player has taken a small tower for building,
+// the expand agent picks its next garrisoned military building and looks
+// for a place to expand beyond that building's territory.
 void ExpandEmpireAgent::Run() {
     AiAreaNode* data = g_aiPlayerData;
     AiCandidate& tower = data->value.best[kOrderedCandidates + Value(BuildingType::SmallTower)];
@@ -379,13 +381,6 @@ void ExpandEmpireAgent::Run() {
     const std::uint32_t radius = AI_TerritoryRadius(&type);
     GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y,
                                                radius);
-}
-
-// Purpose: When the computer player has taken a small tower for building,
-// the expand agent picks its next garrisoned military building and looks
-// for a place to expand beyond that building's territory.
-void GLOBAL_EXPAND_EMPIRE_AGENT_Run(ExpandEmpireAgent* self) {
-    self->ExpandEmpireAgent::Run();
 }
 
 // Purpose: The expand agent's decision where to put a small tower beyond a

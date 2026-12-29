@@ -90,11 +90,8 @@ void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, HouseGroundRequestNote* note);
-void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self);
-
-S3RE_FUNCTION(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
-S3RE_FUNCTION(0x005846a0, COMPUTER_PLAYER_AGENT_Run);
+S3RE_METHOD(0x00576530, HouseGroundRequestAgent::WorkOnNote);
+S3RE_METHOD(0x005846a0, ComputerPlayerAgent::Run);
 
 void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result, std::uint32_t value) {
     auto* const parent = static_cast<DoBuildHouseNote*>(parentNote);
@@ -135,6 +132,9 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
     }
 }
 
+// Purpose: The ground request agent's turn: checks the next few positions
+// of its spiral around the wanted place and reports the first acceptable
+// site (or that there is none) to the house request.
 std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
     auto* const note = static_cast<HouseGroundRequestNote*>(activeNote);
     for (std::uint16_t step = 0; step < g_aiPlayerSetup.get()->positions_per_turn; ++step) {
@@ -163,14 +163,8 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
     return kSucceeded;
 }
 
-// Purpose: The ground request agent's turn: checks the next few positions
-// of its spiral around the wanted place and reports the first acceptable
-// site (or that there is none) to the house request.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self,
-                                                    HouseGroundRequestNote* note) {
-    return self->HouseGroundRequestAgent::WorkOnNote(note);
-}
-
+// Purpose: Every so many runs (by the player's setup, staggered by player
+// number) the computer player asks for a new small tower, to expand.
 void ComputerPlayerAgent::Run() {
     ++runs;
     const std::int32_t limit =
@@ -181,12 +175,6 @@ void ComputerPlayerAgent::Run() {
     runs = 0;
     AI_RecordBestCandidate(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
                            kAnyPlace);
-}
-
-// Purpose: Every so many runs (by the player's setup, staggered by player
-// number) the computer player asks for a new small tower, to expand.
-void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self) {
-    self->ComputerPlayerAgent::Run();
 }
 
 // ---------------------------------------------------------------------------
@@ -214,9 +202,7 @@ void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self) {
 // The SEH frames of the originals only delete the new note when its Init
 // throws (they don't).
 
-std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, HouseRequestNote* note);
-
-S3RE_FUNCTION(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote);
+S3RE_METHOD(0x005787c0, HouseRequestAgent::TakeNote);
 
 namespace {
 
@@ -253,6 +239,9 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     return (added & 0xffff0000u) | kSucceeded;
 }
 
+// Purpose: The house request agent takes a house request and asks for the
+// ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
+// LOCAL_WARE_REQUEST_NOTE) under it.
 std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
@@ -267,13 +256,6 @@ std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     }
     const std::uint32_t added = AddNoteUnder(ware, note, this);
     return (added & 0xffff0000u) | kSucceeded;
-}
-
-// Purpose: The house request agent takes a house request and asks for the
-// ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
-// LOCAL_WARE_REQUEST_NOTE) under it.
-std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, HouseRequestNote* note) {
-    return self->HouseRequestAgent::TakeNote(note);
 }
 
 // ---------------------------------------------------------------------------
@@ -301,9 +283,7 @@ std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, HouseReq
 //              into the id is never stored: only the word goes into the
 //              list; ours passes 0.)
 
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, DoBuildHouseNote* note);
-
-S3RE_FUNCTION(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
+S3RE_METHOD(0x005655c0, DoBuildHouseAgent::WorkOnNote);
 
 namespace {
 
@@ -323,6 +303,10 @@ void UnblockTypeInArea(const RequestNote* note) {
 
 }  // namespace
 
+// Purpose: The build agent's turn on a build order: carries it out once
+// the house request found and placed a site; else asks again (up to five
+// times) and finally gives the order up, letting the area try that
+// building type again.
 std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     g_aiPlayer->DeactivateNoteOf(note);
@@ -344,14 +328,6 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     const std::uint32_t result = success ? kSucceeded : 0;
     Report(note, result, 0);
     return result;
-}
-
-// Purpose: The build agent's turn on a build order: carries it out once
-// the house request found and placed a site; else asks again (up to five
-// times) and finally gives the order up, letting the area try that
-// building type again.
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, DoBuildHouseNote* note) {
-    return self->DoBuildHouseAgent::WorkOnNote(note);
 }
 
 }  // namespace s3re::game

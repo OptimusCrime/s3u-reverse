@@ -305,10 +305,6 @@ void WaitForMouseType() {
 // Purpose: creates the menus' drawing surfaces (the screen, the back buffer
 // the menus are drawn into, the software mouse cursor), opens the graphics
 // and sound data and shows the wait cursor.
-std::uint32_t MenuDrawer_InitSurfaces(CDrawer* self, std::uint32_t flag) {
-    return self->CDrawer::CreateSurfaces(flag);
-}
-
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
     SetMemberByte7CToOne(this, keepGraphics);
@@ -328,6 +324,6 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     return SetCursor(static_cast<std::uint32_t>(kCursorWait));
 }
 
-S3RE_FUNCTION(0x00497ef0, MenuDrawer_InitSurfaces);
+S3RE_METHOD(0x00497ef0, CDrawer::CreateSurfaces);
 
 }  // namespace s3re::game

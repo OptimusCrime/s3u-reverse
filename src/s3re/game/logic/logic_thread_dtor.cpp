@@ -81,13 +81,6 @@ void DestroyChatText(msvc6::WString& text) {
 
 }  // namespace
 
-// Purpose: Destroys the logic thread when the game is left: the timer, the
-// world, the message lines, the chat input, the list of objects it waits
-// for and the status texts, then the game thread.
-void CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self) {
-    framework::ObjectOfHandle<CLogicThread>(self)->CLogicThread::~CLogicThread();
-}
-
 CLogicThread::~CLogicThread() noexcept(false) {
     delete timer;
     if (world != nullptr) {
@@ -104,19 +97,5 @@ CLogicThread::~CLogicThread() noexcept(false) {
         }
     }
 }
-
-// Purpose: The logic thread's deleting destructor (delete through the
-// vtable).
-s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, std::uint32_t flags) {
-    CLogicThread_Destroy(self);
-    CLogicThread* const thread = framework::ObjectOfHandle<CLogicThread>(self);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(thread);
-    }
-    return thread;
-}
-
-S3RE_FUNCTION(0x0053c7d0, CLogicThread_Destroy);
-S3RE_FUNCTION(0x0053c7a0, CLogicThread_DeletingDestroy);
 
 }  // namespace s3re::game

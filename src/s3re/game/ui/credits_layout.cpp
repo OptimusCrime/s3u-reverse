@@ -173,7 +173,6 @@ void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
 void* Credits_FontCache_Destroy(TextStyle** self);
-void Credits_Scroller_Tick(Scroller* self, std::int32_t now);
 void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
 
 S3RE_FUNCTION(0x0059fee0, Credits_Scanner_Construct);
@@ -189,7 +188,7 @@ S3RE_FUNCTION(0x005a19a0, Credits_TextStueck_Destroy);
 S3RE_FUNCTION(0x005a1910, Credits_TextStueck_DeletingDestroy);
 S3RE_FUNCTION(0x005a1a60, Credits_FontCache_Destroy);
 S3RE_METHOD(0x005a1b70, Scroller::Scroller);
-S3RE_FUNCTION(0x005a1bb0, Credits_Scroller_Tick);
+S3RE_METHOD(0x005a1bb0, Scroller::Tick);
 S3RE_FUNCTION(0x005a4220, Credits_CreditsView_ClearSurface);
 
 // ---------------------------------------------------------------- scanner
@@ -643,6 +642,8 @@ Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textL
     timer.interval = interval;
 }
 
+// Purpose: One step of the credits' scrolling: up by the speed until the
+// whole text has passed, then back to the start.
 void Scroller::Tick(std::int32_t /*now*/) {
     const TextPiece* const last = layout->tail;
     const std::int32_t bottom = last->height + last->y;
@@ -652,10 +653,6 @@ void Scroller::Tick(std::int32_t /*now*/) {
         offset = speed + offset;
     }
 }
-
-// Purpose: One step of the credits' scrolling: up by the speed until the
-// whole text has passed, then back to the start.
-void Credits_Scroller_Tick(Scroller* self, std::int32_t now) { self->Scroller::Tick(now); }
 
 CreditsView::CreditsView() {
     text.notLoaded = 1;

@@ -84,7 +84,6 @@ struct SequenceFrame {
     GfxDword* BodyImage(GfxDword* out);
     GfxDword* ColorIndexedImage(GfxDword* out);
     SequenceFrame* Construct(CGraphicsData* gfx, const SequenceRecord* record);
-    SequenceFrame* ConstructEmpty();
     std::uint32_t OffsetX();
     std::uint32_t OffsetY();
     GfxDword* ShadowImage(GfxDword* out);

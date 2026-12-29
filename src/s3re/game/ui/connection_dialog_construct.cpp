@@ -60,7 +60,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -186,7 +186,6 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     CScreenGroup::AddChild(name_edit->Element());
     WakeNetThread(this);
 }
-
 
 S3RE_METHOD(0x0047bf20, CConnectionDialog::CConnectionDialog);
 

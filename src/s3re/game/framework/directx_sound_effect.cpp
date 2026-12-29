@@ -321,9 +321,6 @@ bool ApplicationActive() {
 
 }  // namespace
 
-watcom::SkipLinks* EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, const void* pair, std::uint32_t level);
-std::uint32_t EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, watcom::SkipLinks* node,
-                                           std::uint32_t level);
 framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, const std::int32_t* key);
 s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::SkipListIterBase* self, s3re::game::framework::CSoundEffectBuffer* result);
 
@@ -527,24 +524,6 @@ framework::CSoundEffect* framework::CSoundEffectBuffer::DuplicateInto(s3re::game
 // ---------------------------------------------------------------------------
 // WCValSkipListDict<int, CSoundEffectBuffer>
 // ---------------------------------------------------------------------------
-
-S3RE_FUNCTION(0x005c3510, EffectBufferDict_NewNode);
-
-// Purpose: allocates a node of the duplicates' dictionary with a copy of
-// the key and buffer.
-watcom::SkipLinks* EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, const void* pair, std::uint32_t level) {
-    return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->EffectBufferDict::NewNode(
-        pair, static_cast<std::int32_t>(level));
-}
-
-S3RE_FUNCTION(0x005c35c0, EffectBufferDict_DestroyNode);
-
-// Purpose: frees a node of the duplicates' dictionary (releasing its
-// buffer).
-std::uint32_t EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, watcom::SkipLinks* node,
-                                           std::uint32_t level) {
-    return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->EffectBufferDict::DestroyNode(node, level);
-}
 
 S3RE_FUNCTION(0x005c3600, EffectBufferDict_Index);
 

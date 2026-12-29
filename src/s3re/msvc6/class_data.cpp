@@ -73,9 +73,6 @@ std::uintptr_t ClassData_0x68ea98() { return ThrowInfoOf<::s3re::game::framework
 std::uintptr_t ClassData_0x68ec98() { return ThrowInfoOf<::s3re::game::framework::CMCIException*>(nullptr); }
 std::uintptr_t ClassData_0x68edf0() { return ThrowInfoOf<::s3re::game::framework::CAssertmentFailed*>(nullptr); }
 std::uintptr_t ClassData_0x690650() { return ThrowInfoOf<::s3re::msvc6::LengthError>(nullptr); }
-std::uintptr_t ClassData_0x690750() { return ThrowInfoOf<::s3re::msvc6::NonRttiObject>(nullptr); }
-std::uintptr_t ClassData_0x690770() { return ThrowInfoOf<::s3re::msvc6::BadTypeid>(nullptr); }
-std::uintptr_t ClassData_0x6907b0() { return ThrowInfoOf<::s3re::msvc6::BadCast>(nullptr); }
 std::uintptr_t ClassData_0x695b18() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CMessagedThread)); }
 std::uintptr_t ClassData_0x695bd0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CThread)); }
 std::uintptr_t ClassData_0x695ce8() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CDirectInputException*)); }
@@ -98,7 +95,6 @@ std::uintptr_t ClassData_0x698230() { return reinterpret_cast<std::uintptr_t>(&t
 std::uintptr_t ClassData_0x698250() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CStaticColorIndexedFrame)); }
 std::uintptr_t ClassData_0x698298() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CDirectDraw)); }
 std::uintptr_t ClassData_0x6982c0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CGameDrawer)); }
-std::uintptr_t ClassData_0x6985a8() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CDropdown)); }
 std::uintptr_t ClassData_0x698750() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CUpDown)); }
 std::uintptr_t ClassData_0x6987f0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CProgressBar)); }
 std::uintptr_t ClassData_0x698dd0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CAppNotActiveException*)); }
@@ -113,14 +109,11 @@ std::uintptr_t ClassData_0x69d030() { return reinterpret_cast<std::uintptr_t>(&t
 std::uintptr_t ClassData_0x69d608() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CGameRemotePlayer)); }
 std::uintptr_t ClassData_0x69f640() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::menus::CDrawer)); }
 std::uintptr_t ClassData_0x69f908() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CFileNotFound*)); }
-std::uintptr_t ClassData_0x7313f0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::msvc6::Exception)); }
 std::uintptr_t ClassData_0x7a1ce0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CAddress)); }
 std::uintptr_t ClassData_0x7a1d00() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::SocketAddress)); }
 std::uintptr_t ClassData_0x7a3380() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CDataError*)); }
 std::uintptr_t ClassData_0x7a33a8() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CSyncError*)); }
 std::uintptr_t ClassData_0x7a3cc8() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CReparseError*)); }
-std::uintptr_t ClassData_0x7a4320() { return reinterpret_cast<std::uintptr_t>(&typeid(unsigned int)); }
-std::uintptr_t ClassData_0x7a4330() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CStructuredException)); }
 std::uintptr_t ClassData_0x7a45a0() { return reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CMCIException*)); }
 
 }  // namespace s3re::game

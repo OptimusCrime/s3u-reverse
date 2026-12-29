@@ -103,7 +103,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);        // framework/directx_play_players.cpp
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);                     // framework/framework_helpers.cpp
-void DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self);  // framework/directx_play_players.cpp
 
 namespace framework {
 
@@ -182,20 +181,7 @@ framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEve
     CreateMessageEvent(this);
 }
 
-// Purpose: destroys the local player's record and frees it when asked.
-framework::CPlayer* DirectX_CLocalPlayer_ScalarDeletingDestructor(framework::CPlayer* self, std::uint32_t flags) {
-    DirectX_CLocalPlayer_Destroy(self);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
 // Purpose: removes the local player from the session and frees its event.
-void DirectX_CLocalPlayer_Destroy(framework::CPlayer* self) {
-    static_cast<CLocalPlayer*>(self)->CLocalPlayer::~CLocalPlayer();
-}
-
 framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
     ClearAndDeleteEvent(this);
 }
@@ -280,11 +266,6 @@ std::uint32_t framework::CLocalPlayer::GetMessageCount() {
 
 // Purpose: waits for a message for the local player (the waitable's
 // handle is the message event); returns at once when one is waiting.
-std::uint32_t DirectX_CLocalPlayer_Wait(framework::CWin32Waitable* waitable, std::uint32_t timeout,
-                                        std::uint32_t throwOnTimeout) {
-    return static_cast<CLocalPlayer*>(waitable)->CLocalPlayer::Wait(timeout, throwOnTimeout);
-}
-
 std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     if ((DirectX_CLocalPlayer_HasMessages(this) & 0xFF) != 0) {
         return 1;
@@ -292,8 +273,7 @@ std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t
     return Win32_CWin32Waitable_Wait(this, timeout, throwOnTimeout);
 }
 
-S3RE_FUNCTION(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x005c1220, DirectX_CLocalPlayer_Destroy);
+S3RE_METHOD(0x005c1220, framework::CLocalPlayer::~CLocalPlayer);
 S3RE_FUNCTION(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags);
 S3RE_FUNCTION(0x005c12d0, DirectX_CLocalPlayer_Create);
 S3RE_FUNCTION(0x005c1350, DirectX_CLocalPlayer_Clear);
@@ -301,7 +281,7 @@ S3RE_FUNCTION(0x005c1380, DirectX_CLocalPlayer_Receive);
 S3RE_FUNCTION(0x005c13f0, DirectX_CLocalPlayer_Send);
 S3RE_FUNCTION(0x005c1440, DirectX_CLocalPlayer_HasMessages);
 S3RE_FUNCTION(0x005c1450, DirectX_CLocalPlayer_GetMessageCount);
-S3RE_FUNCTION(0x005c1480, DirectX_CLocalPlayer_Wait);
+S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 
 // ---------------------------------------------------------------------------
 // DirectX::CRemotePlayer

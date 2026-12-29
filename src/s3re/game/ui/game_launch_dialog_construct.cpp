@@ -73,7 +73,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -223,7 +223,6 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     player_list.timer_functor = &idle_functor;
     UpdatePlayerList();
 }
-
 
 S3RE_METHOD(0x0048b8d0, CGameLaunchDialog::CGameLaunchDialog);
 

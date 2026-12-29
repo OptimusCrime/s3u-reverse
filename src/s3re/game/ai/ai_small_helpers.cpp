@@ -166,33 +166,4 @@ s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
     return record->owner != 0xff ? record : nullptr;
 }
 
-std::uint32_t AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, std::uint32_t value);
-
-S3RE_FUNCTION(0x0055ec00, AI_BlackBoardEmptyVirtual);
-
-// Purpose: The empty base slot the notes' and agents' empty virtual calls:
-// NoOp_ret4 (0x582530) under this type.
-void BlackBoard_EmptyBaseSlot(const void* /*self*/, std::uint32_t /*value*/) {}
-
-// Purpose: A virtual of the AI notes and agents that does nothing (none of
-// the computer player's code calls those slots, as far as seen).
-std::uint32_t AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, std::uint32_t value) {
-    BlackBoard_EmptyBaseSlot(self, value);
-    return value;
-}
-
-std::uint32_t BLACK_BOARD_AGENT_DeleteThis(ai::BlackBoardAgent* self);
-
-S3RE_FUNCTION(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis);
-
-// Purpose: Deletes an AI agent or note through its own destructor (a
-// "delete this" helper; none of the AI code calls it, as far as seen).
-std::uint32_t BLACK_BOARD_AGENT_DeleteThis(ai::BlackBoardAgent* self) {
-    if (self == nullptr) {
-        return 0;
-    }
-    constexpr std::uint32_t kDeleteMemory = 1;
-    return framework::DestructorOf(self).DeletingDestructor(kDeleteMemory);
-}
-
 }  // namespace s3re::game

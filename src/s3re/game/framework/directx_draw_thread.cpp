@@ -145,14 +145,13 @@ bool DrawFrameGuarded(CGameDrawThread* thread, framework::CException** caught) {
 }  // namespace
 
 void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active);
-std::uint32_t DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* window);
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);
 
 S3RE_METHOD(0x005b6130, framework::CGameThread::Start);
 S3RE_FUNCTION(0x005b6520, DirectX_CGameThread_OnActivate);
 S3RE_METHOD(0x005b6530, framework::CGameDrawThread::CGameDrawThread);
-S3RE_FUNCTION(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow);
+S3RE_METHOD(0x005b65c0, framework::CGameDrawThread::StartWithWindow);
 S3RE_FUNCTION(0x005b65d0, DirectX_CGameDrawThread_OnStart);
 S3RE_FUNCTION(0x005b6670, DirectX_CGameDrawThread_OnExit);
 
@@ -189,10 +188,6 @@ framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
 }
 
 // Purpose: starts the draw thread for the game window.
-std::uint32_t DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* window) {
-    return self->CGameDrawThread::StartWithWindow(window);
-}
-
 std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
     window = window_;
     return Start();

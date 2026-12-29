@@ -56,7 +56,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "system/clock.h"
 
 #include <cstddef>
@@ -124,7 +124,6 @@ namespace s3re::game {
 using namespace ui;
 
 using msvc6::String;
-
 
 S3RE_METHOD(0x0043a5a0, CLogonStatusDialog::CLogonStatusDialog);
 

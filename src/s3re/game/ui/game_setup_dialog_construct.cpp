@@ -65,7 +65,7 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -329,7 +329,6 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     ApplyTeamSetup();
     UpdateControls();
 }
-
 
 S3RE_METHOD(0x00484410, CGameSetupDialog::CGameSetupDialog);
 

@@ -76,9 +76,6 @@ ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);
 std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self);
 ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self);
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
-std::uint32_t AI_PtrVector_Size(PtrVector* self);
-std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
-                                                 std::uint32_t* dest);
 
 S3RE_FUNCTION(0x0055b6b0, AI_Census_Construct);
 
@@ -167,31 +164,6 @@ std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
         ++x;
     }
     return world->tiles[x][y].walk_region;
-}
-
-S3RE_FUNCTION(0x0055bfc0, AI_PtrVector_Size);
-
-// Purpose: std::vector::size for a vector of pointers (inlined library code).
-std::uint32_t AI_PtrVector_Size(PtrVector* self) {
-    const auto* vector = self;
-    if (vector->first == 0) {
-        return 0;
-    }
-    return static_cast<std::uint32_t>((vector->last - vector->first) >> 2);
-}
-
-S3RE_FUNCTION(0x0055bff0, AI_UninitializedCopyPtrs);
-
-// Purpose: std::uninitialized_copy for pointers (library code used when a
-// vector of pointers grows).
-std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
-                                                 std::uint32_t* dest) {
-    for (; first != last; ++first, ++dest) {
-        if (dest != nullptr) {
-            *dest = *first;
-        }
-    }
-    return dest;
 }
 
 S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);

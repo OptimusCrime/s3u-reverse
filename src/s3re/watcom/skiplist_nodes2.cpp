@@ -105,14 +105,10 @@ void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
 
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b);
-s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, const s3re::game::lobby_protocol::BlockDict* from);
 void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);
 s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result);
 
-S3RE_FUNCTION(0x00457c10, SkipDictConstructor_457c10);
 S3RE_FUNCTION(0x004732f0, VectorBaseCopy_4732f0);
-S3RE_FUNCTION(0x00609a20, SkipDictCopy_609a20);
 S3RE_FUNCTION(0x00472ef0, SkipIterValue_472ef0);
 
 namespace {
@@ -123,13 +119,6 @@ constexpr std::uint32_t kDefaultGrow = 5;
 using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
 }  // namespace
-
-// Purpose: Constructor of the lobby's dictionary of string lists (with an
-// empty list as the default value).
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b) {
-    ConstructDictionaryOf<unsigned, StringList>(self, a, b);
-    return self;
-}
 
 // Purpose: Copies the elements of a vector of dwords into another (the
 // assignment used by the request tables' iterators, the game settings' and
@@ -154,15 +143,6 @@ void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from) {
             *to = from->Words()[i];
         }
     }
-}
-
-// Purpose: Copy constructor of the lobby protocol's message-block
-// dictionary (its parameters, an empty default block, then every entry).
-s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, const s3re::game::lobby_protocol::BlockDict* from) {
-    using Dict = game::lobby_protocol::MessageBlockDict;
-    const Dict* const source = DictionaryOf<unsigned, game::framework::CLMMessageBlock>(const_cast<game::lobby_protocol::BlockDict*>(from));
-    ::new (static_cast<void*>(self)) Dict(*source);
-    return self;
 }
 
 // Purpose: The value at the network request table iterator's position, a

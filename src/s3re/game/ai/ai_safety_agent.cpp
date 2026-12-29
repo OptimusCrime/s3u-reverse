@@ -137,10 +137,9 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 }  // namespace
 
 void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self);
-void T_SAFETY_AGENT_Run(SafetyAgent* self);
 
 S3RE_FUNCTION(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell);
-S3RE_FUNCTION(0x00586850, T_SAFETY_AGENT_Run);
+S3RE_METHOD(0x00586850, SafetyAgent::Run);
 
 // Purpose: Checks the next cell of the land grid for valuable buildings of
 // the computer player that lack military protection, and asks for a large
@@ -203,6 +202,8 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     AI_RecordBestCandidate(type, kSafetyPriority, centreX, centreY);
 }
 
+// Purpose: The safety agent's turn: every few turns it checks a number of
+// land grid cells for unprotected valuable buildings.
 void SafetyAgent::Run() {
     if (++run_count < g_aiPlayerSetup.get()->safety_interval) {
         return;
@@ -211,12 +212,6 @@ void SafetyAgent::Run() {
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
         T_SAFETY_AGENT_CheckNextGridCell(this);
     }
-}
-
-// Purpose: The safety agent's turn: every few turns it checks a number of
-// land grid cells for unprotected valuable buildings.
-void T_SAFETY_AGENT_Run(SafetyAgent* self) {
-    self->SafetyAgent::Run();
 }
 
 }  // namespace s3re::game

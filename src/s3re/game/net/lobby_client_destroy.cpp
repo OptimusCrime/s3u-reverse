@@ -29,8 +29,10 @@ namespace s3re::game {
 
 using msvc6::String;
 
-S3RE_METHOD(0x005dca40, lobby::LobbyClient::Destroy);
+S3RE_METHOD(0x005dca40, lobby::LobbyClient::~LobbyClient);
 
+// Purpose: tears the lobby client down: logs out and deletes the session,
+// then frees its texts and lists.
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {
         Logout();
@@ -46,12 +48,6 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
         text->Erase(0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
-}
-
-// Purpose: tears the lobby client down: logs out and deletes the session,
-// then frees its texts and lists.
-void lobby::LobbyClient::Destroy() {
-    this->LobbyClient::~LobbyClient();
 }
 
 }  // namespace s3re::game

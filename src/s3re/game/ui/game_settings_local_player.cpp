@@ -203,7 +203,6 @@ S3RE_METHOD(0x004a0cd0, CTeam::FirstClan);
 S3RE_METHOD(0x004a0e10, CTeam::CheckClans);
 S3RE_METHOD(0x0049f360, DirkPlayer::SetType);
 S3RE_METHOD(0x0049f190, DirkPlayer::AttachNetPlayer);
-S3RE_METHOD(0x004a01b0, DirkPlayer::Clan);
 
 // Purpose: Decides which player slot of a new or loaded game is the one
 // played on this computer, gives it a free network id and marks it as the
@@ -394,11 +393,6 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id,
         return;
     }
     version = net_player->GetDirectPlayVersion();
-}
-
-// Purpose: The clan a player setup belongs to (0: none).
-std::uint32_t DirkPlayer::Clan() const {
-    return clan;
 }
 
 }  // namespace s3re::game

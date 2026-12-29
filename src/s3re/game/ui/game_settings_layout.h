@@ -91,7 +91,6 @@ struct DirkPlayer {
     void AttachNetPlayer(std::uint32_t id, std::uint32_t b, framework::CPlayer* netPlayer, std::uint32_t flag);
     std::uint32_t Byte60();
     msvc6::WString* ChatLine(msvc6::WString* result);
-    std::uint32_t Clan() const;
     std::uint32_t Colour() const;
     DirkPlayer* Construct();
     std::uint32_t Equal(const DirkPlayer* other) const;

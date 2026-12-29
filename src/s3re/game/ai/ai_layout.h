@@ -416,8 +416,6 @@ struct ComputerPlayer : framework::CObject {
     void DeleteAgent(BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
-    ComputerPlayer* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DispatchNote(BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
     std::uint32_t DoomNote(std::uint32_t id);

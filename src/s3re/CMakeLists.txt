@@ -69,7 +69,6 @@ set(S3RE_SOURCES
     msvc6/deleting_destructors.cpp
     msvc6/import_thunks.cpp
     msvc6/class_data.cpp
-    msvc6/virtual_base.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_format.cpp
@@ -96,7 +95,6 @@ set(S3RE_SOURCES
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_streambuf.cpp
-    msvc6/host_crt_eh.cpp
     msvc6/host_crt_float.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp

@@ -59,7 +59,7 @@
 #include "system/exceptions.h"
 #include "game/call.h"
 #include "msvc6/throw.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>

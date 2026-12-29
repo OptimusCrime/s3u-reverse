@@ -140,13 +140,10 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 
 }  // namespace
 
-void CDrawThread_OnExit(gfx::CDrawThread* self);
-std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, std::uint32_t fullRedraw);
-
 S3RE_METHOD(0x0042c2d0, gfx::CDrawThread::CDrawThread);
 S3RE_METHOD(0x0042c350, gfx::CDrawThread::Setup);
-S3RE_FUNCTION(0x0042c670, CDrawThread_OnExit);
-S3RE_FUNCTION(0x0042c710, CDrawThread_Draw);
+S3RE_METHOD(0x0042c670, gfx::CDrawThread::OnExit);
+S3RE_METHOD(0x0042c710, gfx::CDrawThread::Draw);
 S3RE_METHOD(0x0042c780, gfx::CDrawThread::FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
@@ -179,10 +176,6 @@ std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent*
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
-void CDrawThread_OnExit(gfx::CDrawThread* self) {
-    self->CDrawThread::OnExit();
-}
-
 void gfx::CDrawThread::OnExit() {
     DrawDataView* const data = draw_data;
     if (data != nullptr) {
@@ -205,10 +198,6 @@ framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
 
 // Purpose: one frame of the draw thread: takes the newest draw data and
 // draws it (or, without a drawer, only takes it).
-std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, std::uint32_t fullRedraw) {
-    return self->CDrawThread::Draw(fullRedraw);
-}
-
 std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     if (initialized == 0) {
         OnStart();

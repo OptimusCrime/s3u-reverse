@@ -22,13 +22,4 @@ namespace s3re::game {
 // The two instances share this code; one stands for both.
 using ListViewFunctor = ui::CListViewFunctor<CGameSetupDialog>;
 
-// Purpose: Calls the dialog member a list view cell was bound to (the game
-// setup and game launch dialogs' player lists).
-std::uint32_t CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* self,
-                                      ui::CScreenElement* sender, std::int32_t line, std::int32_t column) {
-    return self->Invoke(sender, line, column);
-}
-
-S3RE_FUNCTION(0x00499120, CListViewFunctor_Invoke);
-
 }  // namespace s3re::game

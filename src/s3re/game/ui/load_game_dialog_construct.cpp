@@ -48,7 +48,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -107,7 +107,6 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     CScreenGroup::AddChild(load_button.Element());
     FillList();
 }
-
 
 S3RE_METHOD(0x0047a320, CLoadGameDialog::CLoadGameDialog);
 

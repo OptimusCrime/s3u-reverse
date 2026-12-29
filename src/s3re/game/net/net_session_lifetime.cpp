@@ -96,7 +96,7 @@ void ResetPlayerFields(net::NetSession* session) {
 }  // namespace
 
 S3RE_METHOD(0x0046f9c0, net::NetSession::NetSession);
-S3RE_METHOD(0x0046fad0, net::NetSession::Destroy);
+S3RE_METHOD(0x0046fad0, net::NetSession::~NetSession);
 S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
 // Purpose: builds the game's network session object (the DirectPlay
@@ -118,18 +118,14 @@ void EraseAll(msvc6::String* s) {
 
 }  // namespace
 
+// Purpose: destroys the game's network session object (frees the player
+// names and the sync table, then the DirectPlay session part).
 net::NetSession::~NetSession() noexcept(false) {
     watcom::DestroyInPlace(sync_list.get());
     EraseAll(&short_name);
     short_name.Tidy(1);
     EraseAll(&long_name);
     long_name.Tidy(1);
-}
-
-// Purpose: destroys the game's network session object (frees the player
-// names and the sync table, then the DirectPlay session part).
-void net::NetSession::Destroy() {
-    this->NetSession::~NetSession();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:

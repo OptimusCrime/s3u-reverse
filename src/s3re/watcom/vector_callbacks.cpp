@@ -104,7 +104,6 @@ std::uint32_t Lobby_CGamePlayerStatus_Less(const game::lobby::GamePlayerStatus* 
                                            const game::lobby::GamePlayerStatus* other);  // net/lobby_socket_address.cpp
 std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self,
                                             const lobby::ImageDescription* other);              // net/lobby_socket_address.cpp
-std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other);  // framework/misc_helpers.cpp
 std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3re::game::net::CAcknowledgeType* other);  // net/net_help_types.cpp
 // (framework/forwarding_thunks.cpp, a naked thunk)
 void Lobby_GetMemberOfPartAt4();

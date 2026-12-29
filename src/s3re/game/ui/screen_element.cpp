@@ -110,6 +110,7 @@ ui::CScreenElement::CScreenElement(const PixelRect* place)
     : background(kDefaultBackground), rect(*place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {
 }
 
+// Purpose: Destructor of a UI element: removes it from its parent.
 ui::CScreenElement::~CScreenElement() noexcept(false) {
     if (parent != nullptr) {
         parent->RemoveChild(this);
@@ -118,24 +119,7 @@ ui::CScreenElement::~CScreenElement() noexcept(false) {
 
 S3RE_METHOD(0x00415610, ui::CScreenElement::CScreenElement);
 
-S3RE_METHOD(0x004156b0, ui::CScreenElement::Destroy);
-
-// Purpose: Destructor of a UI element: removes it from its parent.
-void ui::CScreenElement::Destroy() {
-    this->CScreenElement::~CScreenElement();
-}
-
-S3RE_METHOD(0x00415640, ui::CScreenElement::DeletingDestroy);
-
-// Purpose: The "delete this element" entry of the vtable: destroys it and
-// frees it if asked to.
-ui::CScreenElement* ui::CScreenElement::DeletingDestroy(std::uint32_t flags) {
-    CScreenElement::Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
+S3RE_METHOD(0x004156b0, ui::CScreenElement::~CScreenElement);
 
 // ---------------------------------------------------------------------------
 // Rectangle
@@ -542,7 +526,6 @@ std::uint32_t ui::CGroupControl::OnParentChanged(std::uint32_t attached) {
 
 // CStaticControl (RTTI name; vtable 0x6560d8): a CScreenElement with its
 // own vtable (probably static text or pictures in the menus).
-
 
 // Purpose: Constructor of a static control (probably a text or picture
 // element of a menu) at a screen rectangle.

@@ -25,7 +25,7 @@
 
 #include "common/word_size.h"
 #include "game/call.h"
-#include "msvc6/virtual_base.h"
+#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -272,9 +272,8 @@ Ios* IosOfWhole(Stream* stream) {
 // Destroys a whole stream: its class's part with `destroyPart`, then the ios
 // base with `destroyIos` (the original's two calls); in the 64-bit build the
 // class's destructor, which does both.
-template <typename Stream, typename DestroyPart, typename DestroyIos>
-__forceinline void DestroyWholeStream(Stream* stream, [[maybe_unused]] DestroyPart destroyPart,
-                                      [[maybe_unused]] DestroyIos destroyIos) {
+template <typename Stream>
+__forceinline void DestroyWholeStream(Stream* stream) {
     stream->Stream::~Stream();
 }
 

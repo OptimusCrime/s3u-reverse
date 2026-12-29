@@ -43,7 +43,6 @@ struct CConnectionShortcut {
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
     bool SameConnection(const CConnectionShortcut* other);
-    CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
 
     void Destroy();
 

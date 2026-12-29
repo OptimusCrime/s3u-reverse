@@ -284,12 +284,6 @@ std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_t n0,
     return n != count ? 1 : 0;
 }
 
-// Purpose: allocator<char>::deallocate: frees a block (the game setup
-// dialog's text buffers).
-std::uint32_t Allocator_Deallocate(void* /*self*/, void* p, std::uint32_t /*n*/) {
-    return GameOperatorDelete(p);
-}
-
 S3RE_METHOD(0x004286d0, WString::Tidy);
 
 static_assert(kMaxSize == 0x7FFFFFFDu);
@@ -307,7 +301,6 @@ void WString_Destroy(WString* self) {
 
 S3RE_FUNCTION(0x00409a50, WString_Destroy);
 S3RE_METHOD(0x00429980, WString::CompareChars);
-S3RE_FUNCTION(0x00486920, Allocator_Deallocate);
 
 S3RE_METHOD(0x004289e0, WString::Copy);
 
@@ -502,74 +495,6 @@ WString* WString::SubstrConstruct(const WString* x, std::uint32_t pos,
         GameXran();
     }
     AssignSubstr(x, pos, n);
-    return this;
-}
-
-S3RE_METHOD(0x00428730, WString::Erase);
-
-// Purpose: Standard wide string: removes n characters at pos (the chat
-// input's backspace and the message lines).
-WString* WString::Erase(std::uint32_t pos, std::uint32_t n) {
-    if (len < pos) {
-        GameXran();
-    }
-    char16_t* const shared = ptr;
-    if (IsShared(shared)) {
-        --RefCount(shared);
-        ptr = nullptr;
-        len = 0;
-        res = 0;
-        const auto length =
-            static_cast<std::uint32_t>(Crt_wcslen(shared));
-        if (CallGrow(this, length, 1)) {
-            game::UI_CopyWords_418fb0(ptr, shared, length);
-            CallEos(this, length);
-        }
-    }
-    const std::uint32_t rest = len - pos;
-    if (rest < n) {
-        n = rest;
-    }
-    if (n == 0) {
-        return this;
-    }
-    std::uint32_t tail = rest - n;
-    const char16_t* from = ptr + pos + n;
-    char16_t* to = ptr + pos;
-    if (from < to && to < from + tail) {
-        // (backwards; the source lies above the target, so never taken)
-        from += tail;
-        to += tail;
-        while (tail-- > 0) {
-            *--to = *--from;
-        }
-    } else {
-        while (tail-- > 0) {
-            *to++ = *from++;
-        }
-    }
-    const std::uint32_t length = len - n;
-    if (length > kMaxSize) {
-        GameXlen();
-    }
-    if (IsShared(ptr)) {
-        if (length == 0) {
-            --RefCount(ptr);
-            CallTidy(this, 0);
-            return this;
-        }
-        CallCopy(this, length);
-    } else if (length == 0) {
-        if (ptr != nullptr) {
-            len = 0;
-            ptr[0] = 0;
-        }
-        return this;
-    } else if (res < length) {
-        CallCopy(this, length);
-    }
-    len = length;
-    ptr[length] = 0;
     return this;
 }
 

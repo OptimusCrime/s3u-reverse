@@ -48,7 +48,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
-#include "game/ui/dialog_destruction.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -108,12 +107,6 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 
 }  // namespace
 
-// Purpose: Destructor of the lobby manager (the lobby screens' state:
-// groups, chat messages, lists).
-void CLobbyManager::Destroy() {
-    this->CLobbyManager::~CLobbyManager();
-}
-
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -140,13 +133,15 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
     }
 }
 
+// Purpose: Destructor of the lobby manager (the lobby screens' state:
+// groups, chat messages, lists).
 CLobbyManager::~CLobbyManager() noexcept(false) {
     client = nullptr;
     watcom::DestroyDictionaryOf<unsigned, watcom::WCValOrderedVector<msvc6::String>>(&text_lists);
     watcom::DestroyDictionaryOf<unsigned, msvc6::String>(&texts);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(static_cast<watcom::VectorBase*>(&entries));
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&chat_messages);
-    EraseString(last_chat_password);
+    last_chat_password.Tidy(1);
     DestroyGroups({last_chat_group.get(), saved_group_b7c.get(), group_a5c.get(),
                    group940.get(), group824.get()});
     watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups);
@@ -162,6 +157,6 @@ CLobbyManager::~CLobbyManager() noexcept(false) {
 
 namespace s3re::game::ui {
 
-S3RE_METHOD(0x00450c10, CLobbyManager::Destroy);
+S3RE_METHOD(0x00450c10, CLobbyManager::~CLobbyManager);
 
 }  // namespace s3re::game::ui

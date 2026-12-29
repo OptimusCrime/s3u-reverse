@@ -880,8 +880,6 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t CrushBuilding(std::uint32_t number);
     void DecayTraffic(std::uint32_t x, std::uint32_t y);
     std::uint32_t DecideNgoOutcome();
-    CGameData* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DestroyBuildingAt(std::uint32_t x, std::uint32_t y);
     void DispatchPileCarrier(std::uint32_t number);
     void DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);

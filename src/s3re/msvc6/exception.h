@@ -41,27 +41,6 @@ struct Exception {
     std::int32_t owned;  // +0x08 the text is a heap copy: the destructor frees it
 };
 
-// bad_cast (thrown by a failed dynamic_cast to a reference)
-struct BadCast : Exception {
-    explicit BadCast(const char* const& text);  // 0x61fb07
-    BadCast(const BadCast& source);             // 0x61fb3b
-    virtual ~BadCast() noexcept(false);         // 0x61f90c; slot 0: 0x61fb1f
-};
-
-// bad_typeid (thrown by typeid of a null pointer)
-struct BadTypeid : Exception {
-    explicit BadTypeid(const char* text);  // 0x61f9d7
-    BadTypeid(const BadTypeid& source);    // 0x61f8f4
-    virtual ~BadTypeid() noexcept(false);  // 0x61f90c; slot 0: 0x61fb1f
-};
-
-// __non_rtti_object (thrown by typeid / dynamic_cast of an object without RTTI)
-struct NonRttiObject : BadTypeid {
-    explicit NonRttiObject(const char* text);     // 0x61f8ba
-    NonRttiObject(const NonRttiObject& source);   // 0x61f8dc
-    virtual ~NonRttiObject() noexcept(false);     // 0x61f90c; slot 0: 0x61fb1f
-};
-
 // std::logic_error
 struct LogicError : Exception {
     explicit LogicError(const String& text);       // 0x61e554
@@ -88,12 +67,5 @@ struct OutOfRange : LogicError {
     virtual ~OutOfRange() noexcept(false);             // 0x5597e0; slot 0: 0x5597c0
     [[noreturn]] void Doraise() const override;        // slot 2: 0x559830
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(Exception) == 0xc);
-static_assert(sizeof(void*) != 4 || offsetof(Exception, what) == 4);
-static_assert(sizeof(void*) != 4 || (sizeof(BadCast) == 0xc && sizeof(BadTypeid) == 0xc && sizeof(NonRttiObject) == 0xc));
-static_assert(sizeof(void*) != 4 || offsetof(LogicError, message) == 0xc);
-static_assert(sizeof(void*) != 4 || sizeof(LogicError) == 0x1c);
-static_assert(sizeof(void*) != 4 || (sizeof(LengthError) == 0x1c && sizeof(OutOfRange) == 0x1c));
 
 }  // namespace s3re::msvc6

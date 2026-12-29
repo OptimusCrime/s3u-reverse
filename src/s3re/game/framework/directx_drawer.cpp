@@ -184,15 +184,11 @@ void* ReturnThis(void* self) {
 // DirectX::CGameDrawer
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005b6ed0, DirectX_CGameDrawer_Initialize);
+S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);
 
 // Purpose: Starts the drawer for the game window: lists the DirectDraw
 // devices, sets up the display mode (slot 10) and creates the surfaces
 // (slot 11).
-std::uint32_t DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* window) {
-    return self->CGameDrawer::Initialize(window);
-}
-
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
     DirectX_CDirectDraw_DDDirectDrawEnumerate(
@@ -212,36 +208,24 @@ std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* devi
 
 }  // namespace
 
-S3RE_FUNCTION(0x005b6f60, DirectX_CGameDrawer_CreateOnDevice);
+S3RE_METHOD(0x005b6f60, framework::CGameDrawer::CreateOnDevice);
 
 // Purpose: Connects to DirectDraw on a chosen device and collects its
 // display modes.
-std::uint32_t DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* device) {
-    return self->CGameDrawer::CreateOnDevice(device);
-}
-
 std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
     void* const guid = ReturnThis(device);
     return ConnectAndListModes(this, guid);
 }
 
-S3RE_FUNCTION(0x005b6f90, DirectX_CGameDrawer_Connect);
+S3RE_METHOD(0x005b6f90, framework::CGameDrawer::Connect);
 
 // Purpose: Connects to DirectDraw (a device GUID or the default) and
 // collects the display modes.
-std::uint32_t DirectX_CGameDrawer_Connect(framework::CGameDrawer* self, const void* guid) {
-    return self->CGameDrawer::Connect(guid);
-}
-
 std::uint32_t framework::CGameDrawer::Connect(const void* device) { return ConnectAndListModes(this, device); }
 
-S3RE_FUNCTION(0x005b6fc0, DirectX_CGameDrawer_Disconnect);
+S3RE_METHOD(0x005b6fc0, framework::CGameDrawer::Disconnect);
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
-void DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self) {
-    self->CGameDrawer::Disconnect();
-}
-
 std::uint32_t framework::CGameDrawer::Disconnect() {
     CDirectDraw::Disconnect();
     framework::ModeVector& modes = *this->modes;
@@ -344,17 +328,6 @@ void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     surfacesMade = 0;
 }
 
-S3RE_FUNCTION(0x005b72b0, WCListIterBase_Construct);
-
-// Purpose: Constructor of a Watcom list iterator (before the first
-// element).
-s3re::watcom::IsvSListIter* WCListIterBase_Construct(s3re::watcom::IsvSListIter* iterator, s3re::watcom::IsvSList* list) {
-    iterator->exceptions = 0;
-    iterator->list = list;
-    iterator->Reset();
-    return iterator;
-}
-
 S3RE_FUNCTION(0x005b72e0, DirectX_CGameDrawer_RestoreSurfaces);
 
 // Purpose: Restores every surface DirectDraw lost (after Alt+Tab or a mode
@@ -373,14 +346,10 @@ std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
     return 0;
 }
 
-S3RE_FUNCTION(0x005b7390, DirectX_CGameDrawer_ReleasePalettes);
+S3RE_METHOD(0x005b7390, framework::CGameDrawer::ReleasePalettes);
 
 // Purpose: Releases the DirectDraw palette of every palette the drawer
 // keeps.
-std::uint32_t DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, std::uint32_t unused) {
-    return self->CGameDrawer::ReleasePalettes(unused);
-}
-
 std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
     watcom::WCPtrConstSListIter<framework::CPalette> iterator(&palettes);
     while (iterator.Advance(1) != nullptr) {

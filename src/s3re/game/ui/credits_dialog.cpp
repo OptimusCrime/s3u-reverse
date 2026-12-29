@@ -33,7 +33,7 @@
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -71,7 +71,6 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
     g_cdAudio.get().Play(track, track);
 }
-
 
 S3RE_METHOD(0x004923d0, CCreditsDialog::CCreditsDialog);
 

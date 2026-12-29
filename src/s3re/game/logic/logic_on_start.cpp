@@ -633,17 +633,11 @@ void RevealWholeMap(CLogicThread* self) {
 
 }  // namespace
 
-void CLogicThread_OnStart(CLogicThread* self);
-
-S3RE_FUNCTION(0x0053c9e0, CLogicThread_OnStart);
+S3RE_METHOD(0x0053c9e0, CLogicThread::OnStart);
 
 // Purpose: Starts the logic thread: builds the game's world from the
 // savegame, random map or map chosen in the menus, sets up the players and
 // computer players, starts the 64 ms tick timer and the music.
-void CLogicThread_OnStart(CLogicThread* self) {
-    self->CLogicThread::OnStart();
-}
-
 void CLogicThread::OnStart() {
     DirkPlayer setup;
     setup.Construct();

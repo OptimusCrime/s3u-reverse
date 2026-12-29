@@ -83,12 +83,9 @@ using framework::CWin32Handle;
 
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
@@ -115,35 +112,11 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink
     return static_cast<std::uint32_t>(++list->count);
 }
 
-S3RE_FUNCTION(0x004376b0, WCIntVector_Construct);
-
-// Purpose: Constructor of a Watcom vector of ints with room for `capacity`
-// entries.
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b) {
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<int>>(self, capacity, b);
-    return self;
-}
-
-S3RE_FUNCTION(0x00414590, WCIntVector_Destroy);
-
-// Purpose: Destructor of a Watcom vector of ints (frees its block).
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self) {
-    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<int>>(self);
-}
-
 S3RE_FUNCTION(0x00458590, WCUIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
 std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self) {
     return watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned int>>(self);
-}
-
-S3RE_FUNCTION(0x00437730, WCIntVector_ConstructBare);
-
-// Purpose: Constructor of the base part of a Watcom vector of ints with room
-// for `capacity` entries.
-watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity) {
-    return watcom::ConstructBareVectorOf<int>(self, capacity);
 }
 
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);

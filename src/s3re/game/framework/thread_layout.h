@@ -7,7 +7,7 @@
 // headers can include it. Every struct is packed and checked.
 
 #include "common/word_size.h"
-#include "msvc6/virtual_base.h"
+#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "watcom/value_slist.h"
@@ -100,8 +100,6 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     // +0x10 the objects waited for together with it, or null (owned;
     // ~CWin32Waitable 0x60bfe0 clears and deletes it)
     CWin32WaitableBag<CWin32Waitable>* bag;
-
-    std::uint32_t IsSame(void* other);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

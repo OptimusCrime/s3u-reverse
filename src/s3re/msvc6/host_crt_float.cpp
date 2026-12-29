@@ -1104,12 +1104,6 @@ std::uint32_t Ld12Convert(const std::uint8_t* ld12, void* result, const game::Cr
 // ---------------------------------------------------------------------------
 // The host versions.
 
-// Purpose: Adds two 32-bit numbers for the C runtime's long double code and
-// reports the carry.
-std::int32_t HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum) {
-    return AddLong(a, b, sum);
-}
-
 // Purpose: Formats a double for printf's %e / %E (precision digits after
 // the point).
 char* HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
@@ -1239,66 +1233,6 @@ bool InLeadByteRange(const CodePage& info, std::uint8_t c) {
 
 }  // namespace
 
-// Purpose: Compares two texts by the rules of a locale (the C runtime's
-// _mbsnbicoll), converting them to wide characters first.
-std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                   std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                   std::uint32_t codePage) {
-    if (lengthA > 0) {
-        lengthA = CountUpTo(a, lengthA);
-    }
-    if (lengthB > 0) {
-        lengthB = CountUpTo(b, lengthB);
-    }
-    if (codePage == 0) {
-        codePage = game::g_crtCodePage;
-    }
-    if (lengthA == 0 || lengthB == 0) {
-        if (lengthA == lengthB) {
-            return kTextsEqual;
-        }
-        if (lengthB > 1) {
-            return kTextComesFirst;
-        }
-        if (lengthA > 1) {
-            return kTextComesLater;
-        }
-        CodePage info;
-        if (!DescribeCodePage(codePage, &info)) {
-            return 0;
-        }
-        if (lengthA > 0) {
-            if (info.largestCharacter < 2) {
-                return kTextComesLater;
-            }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*a)) ? kTextsEqual : kTextComesLater;
-        }
-        if (lengthB > 0) {
-            if (info.largestCharacter < 2) {
-                return kTextComesFirst;
-            }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*b)) ? kTextsEqual : kTextComesFirst;
-        }
-    }
-    const int sizeA = BytesToWide(codePage, true, a, lengthA, nullptr, 0);
-    if (sizeA == 0) {
-        return 0;
-    }
-    std::vector<char16_t> wideA(static_cast<std::size_t>(sizeA));
-    if (BytesToWide(codePage, false, a, lengthA, wideA.data(), sizeA) == 0) {
-        return 0;
-    }
-    const int sizeB = BytesToWide(codePage, true, b, lengthB, nullptr, 0);
-    if (sizeB == 0) {
-        return 0;
-    }
-    std::vector<char16_t> wideB(static_cast<std::size_t>(sizeB));
-    if (BytesToWide(codePage, false, b, lengthB, wideB.data(), sizeB) == 0) {
-        return 0;
-    }
-    return CompareTexts(locale, flags, wideA.data(), sizeA, wideB.data(), sizeB);
-}
-
 namespace {
 
 // The Pentium FDIV test 0x624575: 1 when 4195835 / 3145727 is computed wrong.
@@ -1347,8 +1281,6 @@ S3RE_HOST_CRT(0x006245dc, _forcdecpt, HostForceDecimalPoint);
 S3RE_HOST_CRT(0x00624684, _positive, HostPositive);
 S3RE_HOST_CRT(0x0062b5d9, _atodbl, HostAtodbl);
 S3RE_HOST_CRT(0x0062b606, _atoflt, HostAtoflt);
-S3RE_HOST_CRT(0x0062d4f2, ___addl, HostAddLong);
-S3RE_HOST_CRT(0x0062e9ce, __crtCompareStringA, HostCrtCompareStringA);
 S3RE_HOST_CRT(0x0061ef6a, _FPinit, HostFpInit);
 
 }  // namespace s3re::msvc6

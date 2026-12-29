@@ -63,7 +63,6 @@ namespace s3re::game {
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);  // game/framework/win32_app_destructors.cpp
-void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
