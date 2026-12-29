@@ -181,6 +181,10 @@ def run(side, launcher, bin_dir, args, original, number=1):
         print("   ", "\n    ".join((result.stdout + result.stderr).strip().splitlines()[-4:]))
     screens = screen_lines.parse(log)
     print(f"  {side}: exit code {result.returncode}, {len(screens)} pictures", flush=True)
+    if not screens or result.returncode != 0:  # (the next run writes s3re.log anew)
+        failed = os.path.join(ROOT, "build", "screens-failed-" + time.strftime("%Y%m%d-%H%M%S") + f"-{side}.log")
+        shutil.copyfile(os.path.join(bin_dir, "s3re.log"), failed)
+        print(f"    log kept: {failed}")
     if kept and result.returncode == 0 and screens:
         shutil.rmtree(kept, ignore_errors=True)
         shutil.copytree(folder, kept)
