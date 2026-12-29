@@ -52,25 +52,6 @@ void FocusLossIfDue() {}
 void PatchDirectDraw(void*) {}  // (--windowed: S3RE_WINDOWED here)
 }  // namespace s3re::tooling
 
-namespace s3re::game {
-// The game's debug texts (into the log with S3RE_PORTABLE_TRACE=1), and the empty
-// functions the linker had folded with them.
-void Hooked_DebugLog(const char* format, ...) {
-    if (!portable::Tracing() || format == nullptr) {
-        return;
-    }
-    char text[1024];
-    va_list arguments;
-    va_start(arguments, format);
-    std::vsnprintf(text, sizeof(text), format, arguments);
-    va_end(arguments);
-    S3RE_LOG("game: %s", text);
-}
-void EmptyDestructor(const void*) {}
-void EmptyCleanup(const void*, const void*) {}
-S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
-}  // namespace s3re::game
-
 // The redirection of the world's debug dumps (tooling/ftp_redirect.cpp): none.
 namespace s3re::tooling {
 bool RedirectsDumps() { return false; }

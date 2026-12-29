@@ -294,7 +294,7 @@ std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
 // game threads know.
 std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd,
                                                 std::uint32_t activate, std::uint32_t threadId) {
-    GameDebugLog(texts::kActivateAppLog, activate);
+    DebugLog(texts::kActivateAppLog, activate);
     modifiers = 0;
     if (active != 0 && unk30 != 0) {
         InputMessage message{};

@@ -86,10 +86,10 @@ void PostToApp(std::uint32_t message) {
 // (for the statistics screen) and tells the application to leave the game.
 void CLogicThread::FinishGame() {
     if (game_finished != 0) {
-        GameDebugLog(texts::kFinishGameCancelled);
+        DebugLog(texts::kFinishGameCancelled);
         return;
     }
-    GameDebugLog(texts::kFinishGameCalled);
+    DebugLog(texts::kFinishGameCalled);
     game_finished = 1;
     ComputeScores();
     RankPlayers(world);

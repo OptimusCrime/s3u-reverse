@@ -353,7 +353,7 @@ void EndMapReveal(CLogicThread* self) {
     player.map_revealed = 0;
     const std::uint32_t tick = g_gameTick;
     g_revealMap = 0;
-    GameDebugLog(texts::kRevealMapTimeout, tick);
+    DebugLog(texts::kRevealMapTimeout, tick);
 }
 
 // 12. The world update phases and the computer players.

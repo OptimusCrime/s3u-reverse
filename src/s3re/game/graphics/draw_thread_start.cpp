@@ -79,7 +79,7 @@ void StartDrawing(CDrawThread* self) {
     }
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();
-    GameDebugLog(texts::kDrawInitDone);
+    DebugLog(texts::kDrawInitDone);
     self->initialized = 1;
 }
 
@@ -88,7 +88,7 @@ void StartDrawing(CDrawThread* self) {
 void LogDescription(framework::CException* caught) {
     msvc6::String text{};
     const msvc6::String* described = caught->Describe(&text);
-    GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
+    DebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
     text.Destroy();
 }
 
@@ -136,7 +136,7 @@ int StartFilter(msvc6::Thrown info, Catch* out, msvc6::SavedException* saved) {
         LogDescription(out->object);
         return msvc6::kNotCaught;
     default:
-        GameDebugLog(texts::kDrawInitError);
+        DebugLog(texts::kDrawInitError);
         return msvc6::kNotCaught;
     }
 }
@@ -155,14 +155,14 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
                 msvc6::Rethrow(saved);
             }
         }
-        GameDebugLog(texts::kDrawNoExclusiveMode);
+        DebugLog(texts::kDrawNoExclusiveMode);
         msvc6::DeleteCaughtException(caught.object);
         return;
     case Handled::kWin32:
         LogDescription(caught.object);
         msvc6::Rethrow(saved);
     default:
-        GameDebugLog(texts::kDrawInitError);
+        DebugLog(texts::kDrawInitError);
         msvc6::Rethrow(saved);
     }
 }

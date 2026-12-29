@@ -86,10 +86,6 @@ constexpr std::int32_t kGrowStages = 3;
 constexpr std::uint8_t kMaxFish = 15;
 constexpr U kFishVariants = 4;  // AddFish adds 1..4
 
-void DebugLog(const GameText& format) {
-    GameDebugLog(format);
-}
-
 bool HasMana(CGameData* world, U player, U spell) {
     return (world->HasManaForSpell(player, spell) & 0xff) != 0;
 }

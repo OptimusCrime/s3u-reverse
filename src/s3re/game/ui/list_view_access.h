@@ -23,7 +23,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/vtables.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -204,7 +203,7 @@ inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
 // The cell as a control of type `type`, whose class is Control.
 template <typename Control>
 Control* CellAs(CListView* view, std::uint32_t key, const msvc6::rtti::TypeDescriptor* type) {
-    return msvc6::DynamicCast<Control>(LookUpCell(view, key), type_descriptor::kCScreenElement, type);
+    return dynamic_cast<Control*>(LookUpCell(view, key));
 }
 
 }  // namespace s3re::game::ui::list_view

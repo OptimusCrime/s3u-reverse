@@ -150,7 +150,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 // offset, reciprocal and statistics tables computed.
 CGameData::CGameData() {
     MapEffects_Construct(&map_effects);
-    GameDebugLog(texts::kInitialisingGlobals);
+    DebugLog(texts::kInitialisingGlobals);
     pending_event_index = {0, 0};
     event_index = {0, 0};
     g_stepCountdown = 0;

@@ -215,7 +215,7 @@ void Ask(bool missing, const GameText& question, WantedResources& wanted, bool* 
     if (flag != nullptr) {
         *flag = true;
     }
-    GameDebugLog(question);
+    DebugLog(question);
 }
 
 WantedResources FindMissingSites(const AiAreaNode* data, std::uint16_t race) {
@@ -293,7 +293,7 @@ std::int32_t CellOf(std::int16_t tile) { return tile / (1 << kTilesPerCellShift)
 // wanted resource. Returns true when one is found (logged).
 bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std::uint16_t race, std::uint16_t area,
                       std::uint8_t region) {
-    GameDebugLog(texts::kExpandResources);
+    DebugLog(texts::kExpandResources);
     const std::int32_t cellX0 = CellOf(pos.x);
     const std::int32_t cellY0 = CellOf(pos.y);
     // The radius word; the loops count in dwords and compare their low
@@ -327,12 +327,12 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             const AiGridCell* cell = land->GridCell(static_cast<std::uint32_t>(cx),
                                                                          static_cast<std::uint32_t>(cy));
             if (const GameText* found = ResourceFound(*cell, wanted, race)) {
-                GameDebugLog(*found);
+                DebugLog(*found);
                 return true;
             }
         }
     }
-    GameDebugLog(texts::kExpandNothingFound, static_cast<std::uint32_t>(area));
+    DebugLog(texts::kExpandNothingFound, static_cast<std::uint32_t>(area));
     return false;
 }
 
@@ -404,14 +404,14 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/,
     WrappedPos pos;  // (the constructor sets every field)
     pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
-    GameDebugLog(texts::kExpandStart);
+    DebugLog(texts::kExpandStart);
     AiAreaNode* data = g_aiPlayerData;
     if (data->value.steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c..0x56cf19: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
             pos.SetPosition(x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
-                GameDebugLog(texts::kExpandLongNotExpanded);
+                DebugLog(texts::kExpandLongNotExpanded);
                 OrderSmallTower(pos);
                 return;
             }

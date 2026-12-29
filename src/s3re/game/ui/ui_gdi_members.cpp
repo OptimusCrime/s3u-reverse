@@ -83,8 +83,6 @@ namespace s3re::msvc6 {
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_misc.cpp
 std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, const rtti::TypeDescriptor* other);
-// msvc6/crt_rtti.cpp
-const msvc6::rtti::TypeDescriptor* Rtti_Typeid(const void* inptr);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 

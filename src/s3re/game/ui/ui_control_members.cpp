@@ -125,7 +125,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // debug_log.cpp
-void Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/control.cpp
@@ -387,7 +386,6 @@ void WCIsvSListBase_ListDelete(watcom::SLink* link) {
     if (link == nullptr) {
         return;
     }
-    EmptyDestructor(link);
     msvc6::GameOperatorDelete(link);
 }
 

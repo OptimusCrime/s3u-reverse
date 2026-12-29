@@ -124,7 +124,7 @@ void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
                 }
             }
         }
-        GameDebugLog(texts::kPileLost, number, area);
+        DebugLog(texts::kPileLost, number, area);
         if (pile.prev != 0) {
             piles[pile.prev].next = pile.next;
         } else {
@@ -135,9 +135,9 @@ void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
             piles[pile.next].prev = pile.prev;
         }
     } else {
-        GameDebugLog(texts::kIllegalPileInChangingLand, number, static_cast<std::uint32_t>(pile.amount),
+        DebugLog(texts::kIllegalPileInChangingLand, number, static_cast<std::uint32_t>(pile.amount),
                      static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
-        GameDebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
+        DebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
     }
     this->SubtractPlayerCounter(tile.owner, Value(pile.good), pile.amount);
 }

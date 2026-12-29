@@ -52,7 +52,6 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "msvc6/game_heap.h"
@@ -79,7 +78,6 @@ std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
 std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/crt_rtti.cpp
 // msvc6/string.cpp
 String* String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
@@ -236,7 +234,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
     state = strings.first + 1;
     menus::CDrawer* const drawer =
-        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
+        dynamic_cast<menus::CDrawer*>(self->drawer);
     const std::uint32_t code = drawer->PlayVideo(file);
     state = strings.first + 2;
     EraseAndFree(strings.file);

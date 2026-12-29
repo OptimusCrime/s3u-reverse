@@ -160,7 +160,7 @@ void SpellButtons(Run& run) {
             Feedback(run, kFeedbackSpell);
             run.world()->ui_2d29c = spell + 1;
             RefreshUi(run);
-            game::Hooked_DebugLog(texts::kSpellChosenLog, run.world()->ui_2d29c);
+            game::DebugLog(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
             const std::int32_t race = Value(player.race);
             if (race >= 0 && race < kRaces) {

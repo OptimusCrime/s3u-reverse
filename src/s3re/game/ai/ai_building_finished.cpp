@@ -121,7 +121,7 @@ S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 void AI_OnBuildingFinished(std::uint32_t id) {
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
-        GameDebugLog(texts::kAiFinishedHouseGone);
+        DebugLog(texts::kAiFinishedHouseGone);
         return;
     }
     const std::uint8_t owner = building->owner;

@@ -300,7 +300,7 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
 
     // The storehouse: six piles of its production good around it.
     case B::Storehouse: {
-        GameDebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
+        DebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
         static constexpr std::int32_t kAround[kStorePiles][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
         for (const auto& d : kAround) {
             PileAt(world, building.x + static_cast<std::uint32_t>(d[0]), building.y + static_cast<std::uint32_t>(d[1]),
@@ -337,7 +337,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
         if (good == 0) {
             continue;
         }
-        GameDebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
+        DebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
         // The race is read from the player again.
         const std::uint32_t race = static_cast<std::uint32_t>(world->players[building.owner].race);
         const std::uint32_t entry = (race * kBuildingTypeCount + Value(building.art)) * 3 + k;
@@ -346,7 +346,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
                                           building.y + static_cast<std::uint32_t>(offset[1]),
                                           static_cast<std::uint32_t>(good), PileKind::Order);
         building.piles[k] = static_cast<std::uint16_t>(pile);
-        GameDebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
+        DebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
                      static_cast<std::uint32_t>(building.piles[1]), static_cast<std::uint32_t>(building.piles[2]));
     }
 }

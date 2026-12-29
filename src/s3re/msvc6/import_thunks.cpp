@@ -23,7 +23,6 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
 #include <type_traits>

@@ -107,7 +107,7 @@ bool MatchesExactly(const msvc6::String* mapName, const KnownMapEntry& entry, st
     if (entry.checksum == checksum) {
         return true;
     }
-    GameDebugLog(texts::kInvalidMapChecksum, checksum, entry.checksum);
+    DebugLog(texts::kInvalidMapChecksum, checksum, entry.checksum);
     return false;
 }
 

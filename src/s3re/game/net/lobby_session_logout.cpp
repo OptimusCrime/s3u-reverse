@@ -447,7 +447,7 @@ std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
         const auto* const string = message->GetAddress()->GetText(&text, 1);
         stage = Stage::Built;
         const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
-        GameDebugLog(texts::kDroppedBytes,
+        DebugLog(texts::kDroppedBytes,
                      message->GetSize(), chars);
         stage = Stage::Destroying;
         eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
@@ -701,7 +701,7 @@ void LogLogonTarget(lobby::SocketAddress* element) {
         const auto* const string = element
                                   ->GetText(&text, 1);
         stage = Stage::Built;
-        GameDebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
+        DebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
         stage = Stage::Erasing;
         text.Split();
         const std::uint32_t npos = msvc6::detail::Npos();

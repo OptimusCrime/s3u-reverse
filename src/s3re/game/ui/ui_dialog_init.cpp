@@ -168,7 +168,7 @@ template <typename Append>
 void* CreateFont(const FontDescription* font, void* defaultFont, Append append) {
     void* const handle = NewFontLike(font);
     if (handle == nullptr) {
-        GameDebugLog(texts::kDlgFontFailed);
+        DebugLog(texts::kDlgFontFailed);
         return defaultFont;
     }
     append(handle);

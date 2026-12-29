@@ -146,7 +146,7 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
         }
     }
     // Each sum is logged halved.
-    GameDebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
+    DebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
                  sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
 }
 

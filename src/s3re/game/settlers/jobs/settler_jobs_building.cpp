@@ -28,6 +28,7 @@
 // settler's handler left (the reads the leak analysis lists here are all
 // preceded by a write on every path that reaches them).
 
+#include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
 #include "game/settlers/jobs/settler_jobs.h"
@@ -192,7 +193,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
         if ((tile.flags & layout::kTileBlocked) != 0) {
             // 0x4f922f: "Digger trouble", then the original hangs on purpose.
             const std::uint32_t site = SettlerAt(world, ctx.number).building;
-            GameDebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
+            DebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
             for (;;) {
                 PauseThread(1000);
             }

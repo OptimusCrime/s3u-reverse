@@ -199,7 +199,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
     if (!HasMana(this, player, spell)) {
         return;
     }
-    GameDebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
+    DebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
     bool done = false;
     U count = 0;
     std::int32_t i = 0;
@@ -233,10 +233,10 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
                     SubtractFromOwner(this, pile, good);
                     ++count;
                 } else {
-                    GameDebugLog(texts::kCannotStealGood);
+                    DebugLog(texts::kCannotStealGood);
                 }
             }
-            GameDebugLog(texts::kGoodStolenAndAdded, count);
+            DebugLog(texts::kGoodStolenAndAdded, count);
             const U tick = g_gameTick + static_cast<U>(CrtRand() % kEffectDelays);
             SpawnStationaryEffect(this, tx, ty, kConvertSparkle, tick);
             SpawnMovingEffect(this, kEffectKindChange, tx, ty, kEffectSettlerGraphics, tick);
@@ -312,7 +312,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
             ++count;
             SpawnMovingEffect(world, kEffectKindSettler, x, y, kEffectSettlerGraphics, g_gameTick);
         } else {
-            GameDebugLog(texts::kCannotStealGoodBan);
+            DebugLog(texts::kCannotStealGoodBan);
         }
     } while (count < static_cast<U>(g_spellMaxObjects[spell]));
 }
@@ -322,7 +322,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 // Purpose: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
 void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
-    GameDebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
+    DebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
     if (!HasMana(this, player, kSpell)) {
         return;
     }
@@ -349,7 +349,7 @@ void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
             toY = y;
         });
     }
-    GameDebugLog(texts::kGoodsPorted, count);
+    DebugLog(texts::kGoodsPorted, count);
     if (done) {
         Pay(this, player, kSpell);
     }
@@ -384,7 +384,7 @@ void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
             toY = target.y;
         });
     }
-    GameDebugLog(texts::kGoodsPorted, count);
+    DebugLog(texts::kGoodsPorted, count);
     if (done) {
         Pay(this, player, kSpell);
     }

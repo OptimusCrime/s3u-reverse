@@ -306,7 +306,7 @@ void CGameData::DropInputPile(std::uint32_t number) {
             return s.building == number && IsDeliveringJob(s.job);
         });
     }
-    GameDebugLog(texts::kCannotFindBringers);  // always, as in the original
+    DebugLog(texts::kCannotFindBringers);  // always, as in the original
     if (pile.leaving != 0) {
         // Jobs 307/308 (0x133/0x134): donkeys fetching from this pile (DonkeyWalkToPile, DonkeyLoad).
         ResetSettlersWhere(this, [&](const layout::Settler& s) {
@@ -342,7 +342,7 @@ void CGameData::DropStoragePile(std::uint32_t number) {
             }
         }
         if (coming != 0) {
-            GameDebugLog(texts::kCannotFindBringers);
+            DebugLog(texts::kCannotFindBringers);
         }
     }
     if (pile.leaving != 0) {
@@ -357,7 +357,7 @@ void CGameData::DropStoragePile(std::uint32_t number) {
         TakeGoodFromPile(number);
     }
     if (pile.good != kGoodNone) {
-        GameDebugLog(texts::kPushingPileInEmptyList);
+        DebugLog(texts::kPushingPileInEmptyList);
         MakePileEmpty(number);
     }
     // An empty pile record leaves its area's list of empty piles.
@@ -529,7 +529,7 @@ void CGameData::RemoveBuildingGoods(std::uint32_t number) {
         DropGoodNear(Value(piles[b.piles[k]].good), piles[b.piles[k]].amount, b.x, b.y);
         piles[b.piles[k]].amount = 0;
     }
-    GameDebugLog(texts::kGoodsOnTheirWay, coming);
+    DebugLog(texts::kGoodsOnTheirWay, coming);
     for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
         const layout::Settler& settler = settlers[n];
         if (settler.owner != kFree && settler.building == number && IsBuildingGoodsJob(settler.job)) {
@@ -537,7 +537,7 @@ void CGameData::RemoveBuildingGoods(std::uint32_t number) {
             --coming;
         }
     }
-    GameDebugLog(texts::kResultAfterReduction, coming);
+    DebugLog(texts::kResultAfterReduction, coming);
 
     if (b.buildup == 0) {
         DropFinishedBuildingPiles(this, b);
@@ -642,10 +642,10 @@ void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
     for (std::uint32_t i = 0; i < kSiteSlots; ++i) {
         const std::uint8_t bit = static_cast<std::uint8_t>(1u << i);
         if ((b.digger_slots & bit) != 0) {
-            GameDebugLog(texts::kDigger);
+            DebugLog(texts::kDigger);
         }
         if ((b.builder_slots & bit) != 0) {
-            GameDebugLog(texts::kBuilder);
+            DebugLog(texts::kBuilder);
         }
     }
     ResetSettlersWhere(this, [&](const layout::Settler& s) { return s.building == number && IsSiteWorker(s); });
@@ -728,19 +728,19 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 // it was destroyed, 0 if protected. CGameData::CrushBuilding (0x4d9250).
 std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     Building& b = buildings[number];
-    GameDebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
+    DebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
     if (b.owner == kFree) {
         // The original leaves its "protected" flag uninitialized on this path
         // (EAX = whether that stack slot was 0); 1 is returned here, as for a
         // zeroed stack (known difference, see the inventory).
-        GameDebugLog(texts::kEndOfCrushing);
+        DebugLog(texts::kEndOfCrushing);
         return 1;
     }
     if (g_campaignMission == kProtectedMission) {
         for (const auto& position : kCampaign70Protected) {
             if (b.x == position[0] && b.y == position[1]) {
-                GameDebugLog(texts::kCampaign70NoCrush);
+                DebugLog(texts::kCampaign70NoCrush);
                 protectedBuilding = 1;
             }
         }
@@ -748,12 +748,12 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 &&
         offsets[0].distance < kEnemyProtectionDistance) {
         if (EnemySoldierNear(this, b, protectedBuilding)) {
-            GameDebugLog(texts::kEndOfCrushing);
+            DebugLog(texts::kEndOfCrushing);
             return 0;
         }
     }
     if (protectedBuilding != 0) {
-        GameDebugLog(texts::kEndOfCrushing);
+        DebugLog(texts::kEndOfCrushing);
         return 0;
     }
     if (b.buildup != 0) {
@@ -797,16 +797,16 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
         const std::uint32_t sx = this->TileScreenX(b.x, b.y);
         (effects)->RemoveMatching(0, number, sx, sy);
     }
-    GameDebugLog(texts::kCrush1);
+    DebugLog(texts::kCrush1);
     ClearBuildingFootprint(number);
-    GameDebugLog(texts::kCrush2);
+    DebugLog(texts::kCrush2);
     ReleaseSiteWorkers(number);
-    GameDebugLog(texts::kCrush3);
+    DebugLog(texts::kCrush3);
     RemoveBuildingGoods(number);
-    GameDebugLog(texts::kCrush4);
+    DebugLog(texts::kCrush4);
     RemoveBuildingFromTiles(number);
-    GameDebugLog(texts::kCrush5);
-    GameDebugLog(texts::kEndOfCrushing);
+    DebugLog(texts::kCrush5);
+    DebugLog(texts::kEndOfCrushing);
     return 1;
 }
 
@@ -846,7 +846,7 @@ void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
             }
         }
         if (k + 1 >= kSearchWarning) {
-            GameDebugLog(texts::kBuildingNotInRange, x, y);
+            DebugLog(texts::kBuildingNotInRange, x, y);
         }
     }
     CrushBuilding(number);

@@ -96,7 +96,7 @@ constexpr char kTimeoutName[] = ".PAVCTimeout@Win32@@";
 
 using gfx::CDrawThread;
 
-void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
+void LogNoDrawData() { DebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
 int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutName);

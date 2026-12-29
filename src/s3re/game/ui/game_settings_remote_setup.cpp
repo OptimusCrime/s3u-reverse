@@ -245,9 +245,9 @@ bool OpenSavegame(GameSettings* self) {
         return true;
     }
     bool failed = false;
-    GameDebugLog(texts::kCfgCounter2, self->saved_tick, chunk->tick);
+    DebugLog(texts::kCfgCounter2, self->saved_tick, chunk->tick);
     const bool guidDiffers = std::memcmp(chunk->game_guid, self->game_guid, sizeof(self->game_guid)) != 0;
-    GameDebugLog(texts::kCfgThreeValues, guidDiffers ? 1 : 0, self->saved_tick != chunk->tick ? 1 : 0,
+    DebugLog(texts::kCfgThreeValues, guidDiffers ? 1 : 0, self->saved_tick != chunk->tick ? 1 : 0,
                  self->saved_seed != chunk->seed ? 1 : 0);
     if (guidDiffers || self->saved_tick != chunk->tick || self->saved_seed != chunk->seed) {
         self->map_file->Close();
@@ -346,10 +346,10 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
         [&] {
             watcom::WCValSortedVector<int> unused;  // made and freed, never used
             // Step 1 (0x43232a..0x43243a).
-            GameDebugLog(texts::kNetRemoteSetupMap,
+            DebugLog(texts::kNetRemoteSetupMap,
                          mapName->ptr != nullptr ? mapName->ptr : static_cast<const char*>(g_stringNullBuffer.get()));
             const std::uint32_t amazonsByte = amazons & 0xff;
-            GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
+            DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
             multiplayer = 1;
             is_host = 0;
             map_name.AssignSubstr(mapName, 0, Npos());
@@ -365,7 +365,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
             randomRaceAmazons = static_cast<std::uint8_t>(amazons);
             goods_objective = static_cast<std::uint8_t>(goodsObjective);
             ngo_timeout = ngoTimeout;
-            GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
+            DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
             // Step 2.
             void* block = msvc6::GameOperatorNew(kMapFileSize);

@@ -215,7 +215,7 @@ void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer,
     std::int32_t slot = 0;
     auto inRange = [this](std::int32_t i) { return static_cast<std::uint32_t>(i) < player_setups->length; };
     if (is_savegame != 0) {
-        GameDebugLog(texts::kSearchingForNetId, local_net_id);
+        DebugLog(texts::kSearchingForNetId, local_net_id);
         for (; inRange(slot); ++slot) {
             if (IntAt(net_ids->Plain(), slot) == local_net_id) {
                 break;
@@ -388,7 +388,7 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id,
     // self-assignment branch is dead: the name isn't the setup's string).
     text18.String::AssignSubstr(name, 0, static_cast<std::uint32_t>(g_stringNpos));
     const char* text = text18.ptr != nullptr ? text18.ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kReadingName, id, text);
+    DebugLog(texts::kReadingName, id, text);
     ReadNetPlayerData();
     if (is_local == 0) {
         return;

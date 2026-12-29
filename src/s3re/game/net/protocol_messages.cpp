@@ -306,7 +306,7 @@ S3RE_METHOD(0x00600f10, framework::CMemoryBlock::CheckedAt);
 std::uint8_t* framework::CMemoryBlock::CheckedAt(std::uint32_t index) {
     CMemoryBlock* const block = this;
     if (index >= block->used) {
-        GameDebugLog(texts::kDataAccessError, index, block->used);
+        DebugLog(texts::kDataAccessError, index, block->used);
         if (index >= block->used) {
             protocol::CheckFailed(texts::kIndexBelowUsed, kLineCheckedAt);
         }

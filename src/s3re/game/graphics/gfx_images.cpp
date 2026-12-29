@@ -336,7 +336,7 @@ const std::uint8_t* CheckedListPointer(const CGraphicsData* gfx, const gfx::Offs
     const std::uint32_t group = GroupOf(id);
     const std::uint32_t index = IndexOf(id);
     if (index >= tables[group]->count) {
-        GameDebugLog(notFound, group, index);
+        DebugLog(notFound, group, index);
     }
     // Read again after the call, as the original does.
     return ImagePointer(gfx::ImageAddress(gfx->views[group], tables[group]->offsets[index]));

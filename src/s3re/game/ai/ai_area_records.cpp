@@ -65,7 +65,6 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 
 #include <algorithm>
@@ -120,8 +119,6 @@ void AI_AreaList_Construct(AiArea* place, const AiArea* value);
 AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where,
                                 const AiArea* value);
 AiLandEvaluation* AI_CEvaLand_Acquire();
-void VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
-                               msvc6::EhElementFn constructor);
 
 S3RE_FUNCTION(0x0055a440, AI_CEvaLand_Area_Copy);
 S3RE_FUNCTION(0x00556080, AI_CEvaLand_Area_Destruct);
@@ -131,7 +128,6 @@ S3RE_METHOD(0x00558e80, ai::AiLandEvaluation::RemoveArea);
 S3RE_FUNCTION(0x00553d30, AI_CEvaLand_Acquire);
 S3RE_METHOD(0x00553e10, ai::AiLandEvaluation::Construct);
 S3RE_METHOD(0x00553ea0, ai::AiLandEvaluation::Init);
-S3RE_FUNCTION(0x0042c9d0, VectorConstructorIterator);
 
 AiAreaNode* AI_AreaList_Construct_List(AiList* self);
 void AI_AreaList_Destruct(AiList* self);
@@ -269,8 +265,9 @@ AiLandEvaluation* AI_CEvaLand_Acquire() {
 // Purpose: Constructs the land evaluation object: its 20 per-player area
 // lists and the evaluated grid.
 AiLandEvaluation* ai::AiLandEvaluation::Construct() {
-    msvc6::EhConstructObjects(lists, sizeof(AiList), static_cast<std::int32_t>(std::size(lists)),
-                              &ConstructList, &DestroyList);
+    for (AiList& list : lists) {
+        ConstructList(&list);
+    }
     ResetGrid();
     Init();
     return this;
@@ -292,9 +289,9 @@ void ai::AiLandEvaluation::Init() {
     if (cells != nullptr) {
         for (std::int32_t k = 0; k < count; ++k) {
             AiGridCell& cell = cells[k];
-            VectorConstructorIterator(
-                cell.building_types, sizeof(cell.building_types[0]),
-                static_cast<std::int32_t>(std::size(cell.building_types)), &ConstructBits);
+            for (auto& types : cell.building_types) {
+                ConstructBits(&types);
+            }
         }
     }
     this->cells = cells;
@@ -306,22 +303,6 @@ void ai::AiLandEvaluation::Init() {
     EvaluateAllCells();
     SumAllCells();
     g_aiLandEvaluation = this;
-}
-
-// Purpose: Compiler helper: runs a constructor on every element of an
-// array (the land grid cells' bitsets).
-void VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
-                               msvc6::EhElementFn constructor) {
-    auto* element = static_cast<std::uint8_t*>(array);
-    // 0x42c9d4: dec / js on count, so INT_MIN counts as 0x80000000 elements.
-    const auto last = static_cast<std::int32_t>(static_cast<std::uint32_t>(count) - 1);
-    if (last < 0) {
-        return;
-    }
-    for (std::uint32_t k = 0; k <= static_cast<std::uint32_t>(last); ++k) {
-        constructor(element);
-        element += size;
-    }
 }
 
 }  // namespace s3re::game

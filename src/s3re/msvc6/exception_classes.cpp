@@ -65,7 +65,7 @@ void CopyTextTo(char** to, const char* const& text) {
 // ---------------------------------------------------------------------------
 // The classes' members (logic_error's and out_of_range's: msvc6/exceptions.cpp;
 // exception::what and the copies of the RTTI runtime's errors:
-// msvc6/host_crt_eh.cpp; bad_typeid's constructor: msvc6/crt_rtti.cpp).
+// msvc6/host_crt_eh.cpp).
 
 Exception::Exception(const char* const& text) {
     CopyTextTo(&what, text);
@@ -98,6 +98,10 @@ LengthError::LengthError(const LengthError& source) : LogicError(source) {
 // (The original's destructors below set no vtable of their own.)
 LengthError::~LengthError() noexcept(false) {}
 BadCast::~BadCast() noexcept(false) {}
+S3RE_METHOD(0x0061f9d7, BadTypeid::BadTypeid);
+
+// Purpose: Constructor of the error typeid of a null pointer throws.
+BadTypeid::BadTypeid(const char* text) : Exception(text) {}
 BadTypeid::~BadTypeid() noexcept(false) {}
 NonRttiObject::~NonRttiObject() noexcept(false) {}
 

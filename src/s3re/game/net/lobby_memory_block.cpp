@@ -90,7 +90,7 @@ void GameDelete(void* block) {
 }
 
 int LogAndPass(const GameText& text) {
-    GameDebugLog(text);
+    DebugLog(text);
     return msvc6::kNotCaught;
 }
 

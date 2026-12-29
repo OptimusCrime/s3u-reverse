@@ -311,8 +311,8 @@ void ApplyWalkOffset(Drawing& d) {
 }
 
 void LogIllegalAnimation(const Drawing& d) {
-    Hooked_DebugLog(texts::kIllegalAnimationLog, d.frame);
-    Hooked_DebugLog(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
+    DebugLog(texts::kIllegalAnimationLog, d.frame);
+    DebugLog(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
 }
 
 // The group marker (0x4c96e8..0x4c983b and copies): if the settler is in
@@ -490,7 +490,7 @@ void QueueShip(Drawing& d) {
     const std::uint32_t shadowSlot = trade ? kTradeShipShadowSlot : kFerryShadowSlot;
     const DrawCell& cell = *d.cell;
     if (cell.settler_animation > 5) {
-        Hooked_DebugLog(texts::kStandsOnLog, cell.settler_animation);
+        DebugLog(texts::kStandsOnLog, cell.settler_animation);
         return;
     }
     d.frame = static_cast<std::int32_t>((cell.settler_animation + 4) % kDirections);
@@ -736,8 +736,8 @@ void CDrawer::QueueSettler(const DrawDataView* data, std::uint32_t column,
                            std::uint32_t row, std::int32_t x, std::int32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     if (cell->settler_counter > kMaxSteps) {
-        Hooked_DebugLog(texts::kSuspiciousTodoCountLog);
-        Hooked_DebugLog(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
+        DebugLog(texts::kSuspiciousTodoCountLog);
+        DebugLog(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
                         cell->settler_animation, cell->settler_counter);
     }
     Drawing d{this, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,

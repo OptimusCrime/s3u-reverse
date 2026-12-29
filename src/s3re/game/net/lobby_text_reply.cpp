@@ -1219,7 +1219,7 @@ void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* 
     const std::uint32_t parent =
         Lobby_CLMRemoveGroupFromGroup_GetDword4(message);
     using DebugLogFn = void (*)(const char* format, ...);
-    GameDebugLog(texts::kLogRemoveGroupFromGroup, parent, child);
+    DebugLog(texts::kLogRemoveGroupFromGroup, parent, child);
 }
 
 // CLobbySession::vf22_sub48 (0x005cd310) (sender, message) ret 8 on the
@@ -1514,7 +1514,7 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
             text = g_stringNullBuffer.get();  // "" (0x6553a0)
         }
         using DebugLogFn = void (*)(const char* format, ...);
-        GameDebugLog(texts::kLogChatResponse, text);
+        DebugLog(texts::kLogChatResponse, text);
         // The local's destruction, inlined.
         stage = 13;
         watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&texts);

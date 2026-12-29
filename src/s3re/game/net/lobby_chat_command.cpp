@@ -418,7 +418,7 @@ void Command::RunWhisper(const Whisper& w) {
         InvalidSyntax(w);
     } else {
         const char* const empty = g_stringNullBuffer.get();
-        GameDebugLog(texts::kLogWhispering, Name()->ptr != nullptr ? Name()->ptr : empty,
+        DebugLog(texts::kLogWhispering, Name()->ptr != nullptr ? Name()->ptr : empty,
                      message->ptr != nullptr ? message->ptr : empty);
         for (std::uint32_t i = 0; i < Players()->length; ++i) {
             String* const upperName = At(w.upperName);

@@ -194,7 +194,7 @@ std::uint32_t LoggedRandom() {
     const std::uint32_t draw = Random() & 0xffff;
     char text[kTextBytes];
     Format(text, texts::kRandom55, draw);
-    Hooked_DebugLog(text);
+    DebugLog(text);
     return draw;
 }
 
@@ -631,7 +631,7 @@ void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
     msvc6::CatchAllCleanUpRethrow(
         [&] { AI_RunMilitary(g_aiWorld, g_aiPlayerNumber, queue, reset); },
         [] {
-            Hooked_DebugLog(texts::kAiFoeAttackException.c_str());
+            DebugLog(texts::kAiFoeAttackException.c_str());
         });
 }
 

@@ -187,9 +187,9 @@ constexpr std::uint8_t kEditorWaterObjectShift = 0x62;
 // 6-byte record per tile (height, terrain, object, owner slot, flags,
 // resources), y in the outer loop (both bounds re-read every step).
 void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingMap);
+    DebugLog(texts::kLoadingMap);
     world->map_size = Word32(chunk->data);
-    GameDebugLog(texts::kWorldsize, world->map_size);
+    DebugLog(texts::kWorldsize, world->map_size);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t y = 0; y < world->map_size; ++y) {
         for (std::uint32_t x = 0; x < world->map_size; ++x, record += kLandscapeRecordBytes) {
@@ -248,7 +248,7 @@ Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::
 // layout is the one of the race of *player number* `slot` (Player +4), not
 // of a mapped player.
 void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kDeletingBuildingBits);
+    DebugLog(texts::kDeletingBuildingBits);
     const std::uint32_t count = RecordCount(chunk);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
@@ -393,16 +393,16 @@ bool IsTower(std::uint32_t type) {
 // built as a finished building of the slot's player; towers get their
 // garrison.
 void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingBuildings);
+    DebugLog(texts::kLoadingBuildings);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfBuildings, count);
+    DebugLog(texts::kAmountOfBuildings, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
         const std::uint32_t slot = record[0];
         const std::uint32_t type = record[1];
         const std::uint32_t x = Word16(record + 2);
         const std::uint32_t y = Word16(record + 4);
-        GameDebugLog(texts::kBuildingTypeAt, type, x, y, slot, slotToPlayer[slot]);
+        DebugLog(texts::kBuildingTypeAt, type, x, y, slot, slotToPlayer[slot]);
         const std::uint32_t player = slotToPlayer[slot];
         if (player == kNoPlayer) {
             continue;
@@ -427,9 +427,9 @@ constexpr std::int32_t kLastWorkerClass = 29;
 // which get the *map slot* as the player, not the mapped player (as in the
 // original; the game's maps give their slots in player order).
 void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingSettlers);
+    DebugLog(texts::kLoadingSettlers);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfSettlers, count);
+    DebugLog(texts::kAmountOfSettlers, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kSettlerRecordBytes) {
         const std::uint32_t slot = record[0];
@@ -499,9 +499,9 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
 // landscape). (The original also turns the goods of a record with amount
 // and kind 0 into 0xff, which nothing reads: such a record is skipped.)
 void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
-    GameDebugLog(texts::kLoadingPiles);
+    DebugLog(texts::kLoadingPiles);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfPiles, count);
+    DebugLog(texts::kAmountOfPiles, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kPileRecordBytes) {
         const std::uint32_t x = Word16(record);
@@ -676,13 +676,13 @@ void MakeTowersAmazon(CGameData* world) {
         const std::uint32_t type = Value(tower.type);
         const Tile& tile = TileAt(world, tower.x, tower.y);
         if (tile.object_number == 0 || (tile.flags & layout::kTileHasBuilding) == 0) {
-            GameDebugLog(texts::kRaceNotChanged, k, type);
+            DebugLog(texts::kRaceNotChanged, k, type);
             continue;
         }
         Building& building = BuildingAt(world, tile.object_number);
         if (Value(building.art) == type) {
             building.race = Race::Amazon;
-            GameDebugLog(texts::kRaceChanged, k, type);
+            DebugLog(texts::kRaceChanged, k, type);
         }
     }
 }
@@ -730,7 +730,7 @@ void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
             DeleteUnusedBuildingBits(this, buildings, slotToPlayer);
             ReleaseChunk(file, MapChunk::Buildings);
         }
-        GameDebugLog(texts::kSettingAllSectors);
+        DebugLog(texts::kSettingAllSectors);
         PrepareLoadedTerrain();
         BuildRegionsAndAreas();
     }

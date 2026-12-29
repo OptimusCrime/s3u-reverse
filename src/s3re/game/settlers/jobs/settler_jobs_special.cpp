@@ -21,6 +21,7 @@
 // its cargo loop ends before the first ring scan (only for a race whose
 // cargo count in S3.EXE 0x659654 is 0, i.e. reading past the table).
 
+#include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/world.h"
@@ -376,7 +377,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
 JobResult ShipUnload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    GameDebugLog(texts::kShipUnloads);
+    DebugLog(texts::kShipUnloads);
     if ((s.cargo_amounts01 & 0x0f) != 0) {
         world->DropGoodNear(s.saved_animation & 0xff, s.cargo_amounts01 & 0x0f, s.x, s.y);
         world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0f);
@@ -711,14 +712,14 @@ JobResult ThiefSteal(SettlerContext& ctx) {
         s.job = Job::UnitWalk;
         s.walk_state = 3;
         s.counter = 0;
-        GameDebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x),
+        DebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x),
                      static_cast<std::uint32_t>(s.y));
     } else {
         ctx.frame.slot30 = pileNumber;
         const std::uint8_t good = Value(PileAt(world, pileNumber).good);
         ctx.frame.slot5c = (ctx.frame.slot5c & 0xffffff00u) | good;
         if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
-            GameDebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
+            DebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
                          static_cast<std::uint32_t>(s.y));
         } else {
             s.slot = good;
@@ -1187,7 +1188,7 @@ JobResult GongProduction(SettlerContext& ctx) {
         const std::uint32_t cx = static_cast<std::uint32_t>(g_extraTilesCentre[3][0]);
         const std::uint32_t cy = static_cast<std::uint32_t>(g_extraTilesCentre[3][1]);
         world->CreateSevenTileUnit(Value(SettlerType::Catapult), s.owner, b.x + cx, b.y + cy);
-        GameDebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
+        DebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
         b.kind_bytes[kOrderState] = 0;
         const std::uint32_t y = b.y + static_cast<std::uint32_t>(g_extraTilesCentre[3][1]);
         const std::uint32_t x = b.x + static_cast<std::uint32_t>(g_extraTilesCentre[3][0]);

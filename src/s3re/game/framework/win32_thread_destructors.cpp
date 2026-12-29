@@ -111,7 +111,7 @@ void framework::CCriticalSection::Destroy() {
 
 framework::CGameThread::~CGameThread() noexcept(false) {
     if (com_count != 0) {
-        GameDebugLog(texts::kGameThreadCoInitOpen);
+        DebugLog(texts::kGameThreadCoInitOpen);
     }
     delete event;
     if (section != nullptr) {

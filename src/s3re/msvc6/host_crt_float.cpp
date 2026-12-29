@@ -60,7 +60,6 @@
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
-#include "msvc6/not_in_64bit.h"
 
 #include "system/languages.h"
 

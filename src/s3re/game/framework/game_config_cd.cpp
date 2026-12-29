@@ -183,7 +183,7 @@ String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) cons
         break;
     }
     const char* text = folder.ptr != nullptr ? folder.ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kGetCDVideoDirectoryLog, which, text);
+    DebugLog(texts::kGetCDVideoDirectoryLog, which, text);
     // The copy constructor with the default allocator (0x408cc0) takes the
     // low byte of the folder's address as the result's allocator byte; the
     // original's folder lies 0xc0 bytes below its return address slot, so
@@ -216,7 +216,7 @@ S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 // installation folder) was found.
 String* GameConfig::SetCDDrive(std::int32_t which, const String* path) {
     const char* text = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kSetCDDriveLog, which, text);
+    DebugLog(texts::kSetCDDriveLog, which, text);
     const std::uint32_t slot = static_cast<std::uint32_t>(which) < kLastPathSlot ? static_cast<std::uint32_t>(which)
                                                                                  : kLastPathSlot;
     return paths[slot].String::AssignSubstr(path, 0, msvc6::detail::Npos());

@@ -222,7 +222,7 @@ void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
     const std::uint32_t race = setup->Race();
     const std::uint32_t party = setup->Party();
     const std::uint32_t type = setup->Type();
-    GameDebugLog(texts::kReadingPlayer, i, type, party, race);
+    DebugLog(texts::kReadingPlayer, i, type, party, race);
 }
 
 // Player::active from the setup's type (1 and 3: human, 2: computer).
@@ -488,7 +488,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         setup->Name(&name);
         WithStringLive(&name, [&] {  // state 8
-            GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
+            DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
         });
         EraseAndFreeUnwinding(&name);  // state 9
         if (PlayerOf(self->world, i).active != kActiveComputer) {
@@ -507,14 +507,14 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
         random != nullptr) {
         // (The original reloads only AX after the DebugLog; DebugLog keeps
         // every register, so the whole dword is passed.)
-        GameDebugLog(texts::kCreateRandomWorld, random->seed, random->map_size, random->symmetry);
+        DebugLog(texts::kCreateRandomWorld, random->seed, random->map_size, random->symmetry);
         self->world->GenerateRandomMap(random->seed, random->map_size, random->symmetry);
         mapFile->ReleaseChunk(kRandomMapChunk, 0);
     }
     CGameData_SeedRandom(
         self->world,
         Settings()->GetRandomSeed());  // (only 16 bits are used)
-    GameDebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
+    DebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);
     self->world->InitAfterMapLoad();
@@ -531,18 +531,18 @@ void LogGameSetup(CLogicThread* self) {
     CGameData* world = self->world;
     if (world->players[world->local_player].map_revealed != 0) {
         g_revealMap = 1;
-        GameDebugLog(texts::kOptionViewAllSet);
+        DebugLog(texts::kOptionViewAllSet);
     } else {
-        GameDebugLog(texts::kOptionViewAllNot);
+        DebugLog(texts::kOptionViewAllNot);
     }
     if (self->world->objectives_enabled != 0) {
-        GameDebugLog(texts::kObjectivesEnabled, self->world->objective_timeout);
+        DebugLog(texts::kObjectivesEnabled, self->world->objective_timeout);
         self->world->end_warning_minutes = kObjectiveWarningMinutes;
         for (std::uint32_t k = 0; k < kObjectives; ++k) {
-            GameDebugLog(texts::kObjectiveGood, k, static_cast<std::uint32_t>(self->world->objectives[k]));
+            DebugLog(texts::kObjectiveGood, k, static_cast<std::uint32_t>(self->world->objectives[k]));
         }
     } else {
-        GameDebugLog(texts::kObjectivesDisabled);
+        DebugLog(texts::kObjectivesDisabled);
     }
     self->world->warmap_max_player = 0;
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
@@ -552,11 +552,11 @@ void LogGameSetup(CLogicThread* self) {
             w->warmap_max_player = team;
         }
     }
-    GameDebugLog(texts::kEverythingFine, self->world->local_player);
-    GameDebugLog(texts::kPlayerTableHeader);
+    DebugLog(texts::kEverythingFine, self->world->local_player);
+    DebugLog(texts::kPlayerTableHeader);
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         const Player& p = self->world->players[i];
-        GameDebugLog(texts::kPlayerTableRow, p.active, p.team, p.race, p.start_x, p.start_y);
+        DebugLog(texts::kPlayerTableRow, p.active, p.team, p.race, p.start_x, p.start_y);
     }
 }
 
@@ -674,7 +674,7 @@ void CLogicThread::OnStart() {
                 RevealWholeMap(this);
             }
             SendGameStatusToLobby(1);
-            GameDebugLog(texts::kLogicInitDone);
+            DebugLog(texts::kLogicInitDone);
         },
         [&] { setup.Destruct(); });
     setup.Destruct();

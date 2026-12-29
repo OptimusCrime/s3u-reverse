@@ -541,7 +541,7 @@ void CConsoleThread::EnterGame() {
     logic_90->Setup(console_queue, object4c, object50, localPlayerSlot, &object60,
                     &event64, &event78, step_key_b8, this->lobby, lobby_manager);
     StartAndAdd(this, logic_90);
-    GameDebugLog(texts::kConsoleInitDone);
+    DebugLog(texts::kConsoleInitDone);
 }
 
 S3RE_METHOD(0x00405630, CConsoleThread::EnterGame);

@@ -205,7 +205,7 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
         while (result == nullptr) {
             const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
             if (r == static_cast<std::uint32_t>(self->count)) {
-                GameDebugLog(texts::kMsgWaitForMessageDetected);
+                DebugLog(texts::kMsgWaitForMessageDetected);
                 std::uint32_t code = 0;
                 if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
                     quit = true;

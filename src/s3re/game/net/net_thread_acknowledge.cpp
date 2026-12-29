@@ -78,12 +78,12 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message,
     net::NetThread* const view = this;
     if (ttp_refused != 0) {
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetAcknowledgeRefused);
+            DebugLog(texts::kNetAcknowledgeRefused);
         }
         return;
     }
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetOnNetAcknowledge, player, static_cast<std::uint32_t>(message[4]),
+        DebugLog(texts::kNetOnNetAcknowledge, player, static_cast<std::uint32_t>(message[4]),
                      static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;

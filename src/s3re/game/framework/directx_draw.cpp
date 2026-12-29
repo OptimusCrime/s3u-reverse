@@ -566,7 +566,7 @@ std::int32_t framework::CSurface::DDRestore() {
     auto* const surface = createdInterface;
     const std::int32_t hr = surface->Restore();
     if (hr == kWrongMode || hr == kNoExclusiveMode) {
-        GameDebugLog(texts::kDDWrongMode);
+        DebugLog(texts::kDDWrongMode);
         framework::ThrowAppNotActive();
     }
     if (hr < 0) {

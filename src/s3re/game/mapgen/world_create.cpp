@@ -265,21 +265,21 @@ void LogBorderErrors(CGameData* world) {
     for (std::int32_t i = 0; i < MapSize(world); ++i) {
         const std::uint8_t top = Height(world, i, 0);
         if (top != 0) {
-            GameDebugLog(texts::kErrorTop, i, 0, static_cast<std::uint32_t>(top));
+            DebugLog(texts::kErrorTop, i, 0, static_cast<std::uint32_t>(top));
         }
         const std::int32_t bottomSize = MapSize(world);
         const std::uint8_t bottom = Height(world, i, bottomSize - 1);
         if (bottom != 0) {
-            GameDebugLog(texts::kErrorBottom, i, bottomSize - 1, static_cast<std::uint32_t>(bottom));
+            DebugLog(texts::kErrorBottom, i, bottomSize - 1, static_cast<std::uint32_t>(bottom));
         }
         const std::uint8_t left = Height(world, 0, i);
         if (left != 0) {
-            GameDebugLog(texts::kErrorLeft, 0, i, static_cast<std::uint32_t>(left));
+            DebugLog(texts::kErrorLeft, 0, i, static_cast<std::uint32_t>(left));
         }
         const std::int32_t rightSize = MapSize(world);
         const std::uint8_t right = Height(world, rightSize - 1, i);
         if (right != 0) {
-            GameDebugLog(texts::kErrorRight, rightSize - 1, i, static_cast<std::uint32_t>(right));
+            DebugLog(texts::kErrorRight, rightSize - 1, i, static_cast<std::uint32_t>(right));
         }
     }
 }
@@ -1110,7 +1110,7 @@ void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
 // regions and areas.
 void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize,
                                           std::uint32_t symmetry) {
-    GameDebugLog(texts::kCreatingWorld);
+    DebugLog(texts::kCreatingWorld);
     SeedRandomThroughGame(this, seed);
     random_map_symmetry = static_cast<std::int32_t>(symmetry);
     map_size = static_cast<std::uint32_t>(mapSize);

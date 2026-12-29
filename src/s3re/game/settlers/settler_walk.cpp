@@ -512,7 +512,7 @@ std::uint32_t WalkShip(Walk& w) {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
         if ((direction == 6 || direction == 7) && count != kShipWalksLikeSettler) {
-            GameDebugLog(texts::kIllegalWalkCount, static_cast<std::uint32_t>(count), w.n);
+            DebugLog(texts::kIllegalWalkCount, static_cast<std::uint32_t>(count), w.n);
             s.ship_walk = static_cast<std::uint8_t>(s.ship_walk & ~kShipWalkDirection);
         }
     }
@@ -565,7 +565,7 @@ std::uint32_t WalkOne(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     if (TileAt(world, s.x, s.y).settler != w.n) {
-        GameDebugLog(texts::kNotThere, w.n, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(s.art),
+        DebugLog(texts::kNotThere, w.n, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(s.art),
                      static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
@@ -616,7 +616,7 @@ std::uint32_t WalkOne(Walk& w) {
         blocker.job != Job::SeekOwnArea) {
         const Tile& here = TileAt(world, s.x, s.y);
         if (here.owner != blocker.owner) {
-            GameDebugLog(texts::kIllegalSwap, static_cast<std::uint32_t>(here.owner),
+            DebugLog(texts::kIllegalSwap, static_cast<std::uint32_t>(here.owner),
                          static_cast<std::uint32_t>(blocker.owner), static_cast<std::uint32_t>(here.area),
                          static_cast<std::uint32_t>(next.area));
             s.counter = 0;
@@ -640,8 +640,8 @@ std::uint32_t WalkStep(Walk& w) {
     Settler& s = w.s;
     const auto size = static_cast<std::int32_t>(world->map_size);
     if (static_cast<std::int32_t>(s.target_x) >= size || static_cast<std::int32_t>(s.target_y) >= size) {
-        GameDebugLog(texts::kSpotOutOfMap);
-        GameDebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
+        DebugLog(texts::kSpotOutOfMap);
+        DebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
                      static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
     }
     if (s.art == SettlerType::Catapult) {
@@ -687,7 +687,7 @@ bool SoldierShoot(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t cx = s.path_cache[2], cy = s.path_cache[3];
-    GameDebugLog(texts::kSearchTarget, cx, cy);
+    DebugLog(texts::kSearchTarget, cx, cy);
     std::uint32_t kind = 0;    // kShotAt*, 0 = nothing found
     std::uint32_t target = 0;  // its record number
     std::uint32_t tx = 0, ty = 0;
@@ -719,7 +719,7 @@ bool SoldierShoot(Walk& w) {
             }
             tx = b.x;
             ty = b.y;
-            GameDebugLog(texts::kAttackBuilding);
+            DebugLog(texts::kAttackBuilding);
             kind = kShotAtBuilding;
             target = number;
         } else if (t.settler != 0) {
@@ -731,7 +731,7 @@ bool SoldierShoot(Walk& w) {
             if (o.art == SettlerType::Catapult) {
                 tx = o.x;
                 ty = o.y;
-                GameDebugLog(texts::kAttackCatapult);
+                DebugLog(texts::kAttackCatapult);
                 kind = kShotAtCatapult;
                 target = number;
             } else if (IsShip(o.art) && o.job != Job::ShipBeingBuilt) {

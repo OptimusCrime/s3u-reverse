@@ -1454,7 +1454,7 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
             if (others > static_cast<std::uint32_t>(kSoldierSlotsEnd) ||
                 bowmen > static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
                 const layout::BuildingMilitaryBytes& m = building.military;
-                GameDebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
+                DebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
                              std::uint32_t{m.class2_coming}, std::uint32_t{m.class2_wanted},
                              std::uint32_t{m.class3_coming}, std::uint32_t{m.class3_wanted});
             }

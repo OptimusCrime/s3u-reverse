@@ -206,7 +206,7 @@ void* OpenLoop(LobbySession* self) {
 }
 
 void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
-    GameDebugLog(texts::kLogSocketInitFailed,
+    DebugLog(texts::kLogSocketInitFailed,
                                                          error->GetCode());
     self->connectionLost = 1;
     msvc6::DeleteCaughtException(error);

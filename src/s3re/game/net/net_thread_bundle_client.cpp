@@ -92,7 +92,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
         count += OutgoingPacket(this, index)[2] >> 2;
     }
     if (debug_log != 0 && index < outgoing.length) {
-        GameDebugLog(texts::kNetUnsentAnnounces,
+        DebugLog(texts::kNetUnsentAnnounces,
                                                         outgoing.length - index);
     }
     // 0x46baab: the packets to repeat, all of them.
@@ -110,7 +110,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
         local_player->Send(host_player, 0, packet.dwords, size);
     }
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetBundleClientLog,
+        DebugLog(texts::kNetBundleClientLog,
                                                         player_steps[local_index], size);
     }
 }

@@ -254,7 +254,7 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 // settlers and the start goods (by the game's start-goods setting).
 void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
-    GameDebugLog(texts::kPlacingTown, player, x, y);
+    DebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
     Player& record = players[player];
     MarkStartFootprint(this, static_cast<std::uint32_t>(record.race), x, y);
@@ -376,7 +376,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
             if (!IsGoodStart(world, player, at, attempt)) {
                 continue;
             }
-            GameDebugLog(texts::kPositionFound, attempt);
+            DebugLog(texts::kPositionFound, attempt);
             PlaceTownAt(world, player, at);
             return true;
         }
@@ -398,7 +398,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         int count = 1;
         const std::uint32_t team1 = FindMirrorPlayer(world, kMirrorTeam1);
         if (team1 == kNoPlayer) {
-            GameDebugLog(texts::kPositionFound, attempt);
+            DebugLog(texts::kPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
@@ -408,13 +408,13 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         players[count] = team1;
         positions[count++] = second;
         if (symmetry != kSymmetryFour) {
-            GameDebugLog(texts::kMirrorPositionFound, attempt);
+            DebugLog(texts::kMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
         const std::uint32_t team2 = FindMirrorPlayer(world, kMirrorTeam2);
         if (team2 == kNoPlayer) {
-            GameDebugLog(texts::kMirrorPositionFound, attempt);
+            DebugLog(texts::kMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
@@ -425,7 +425,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         positions[count++] = third;
         const std::uint32_t team3 = FindMirrorPlayer(world, kMirrorTeam3);
         if (team3 == kNoPlayer) {
-            GameDebugLog(texts::kTripleMirrorPositionFound, attempt);
+            DebugLog(texts::kTripleMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
@@ -434,7 +434,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         }
         players[count] = team3;
         positions[count++] = fourth;
-        GameDebugLog(texts::kQuadMirrorPositionFound, attempt);
+        DebugLog(texts::kQuadMirrorPositionFound, attempt);
         PlaceRandomTowns(world, attempt, players, positions, count);
         return true;
     }
@@ -506,21 +506,21 @@ void CGameData::AddPlayerTowns() {
         if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed
             continue;
         }
-        GameDebugLog(texts::kPlacingPlayer, player);
+        DebugLog(texts::kPlacingPlayer, player);
         const std::int32_t symmetry = random_map_symmetry;
         if (static_cast<std::uint32_t>(symmetry) > static_cast<std::uint32_t>(kSymmetryFour)) {
             continue;
         }
         if (record.start_x == kNoStartPosition) {
             if (!PlaceAtRandomPosition(this, player, symmetry)) {
-                GameDebugLog(texts::kNoRandomPosition);
+                DebugLog(texts::kNoRandomPosition);
                 record.active = 0;
             }
         } else {
             const Position start = {static_cast<std::uint32_t>(record.start_x),
                                     static_cast<std::uint32_t>(record.start_y)};
             if (!PlaceNearStartPosition(this, player, symmetry, start)) {
-                GameDebugLog(texts::kNoCirclePosition);
+                DebugLog(texts::kNoCirclePosition);
                 record.active = 0;
             }
         }

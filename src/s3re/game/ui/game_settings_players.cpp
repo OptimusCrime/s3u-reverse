@@ -481,7 +481,7 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick,
         }
     }
     WriteChunk(file, SaveChunk::SetupPlayers, &players);
-    GameDebugLog(texts::kSavingLocalPlayerId, local_player_id);
+    DebugLog(texts::kSavingLocalPlayerId, local_player_id);
 
     fileformats::SaveSetup1AChunk setup1A;
     std::memset(&setup1A, 0, sizeof(setup1A));

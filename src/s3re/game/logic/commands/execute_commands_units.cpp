@@ -186,7 +186,7 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
         }
         order.gongs = PlayerAt(world, unit.owner).race == Race::Amazon;
         if (order.gongs) {
-            GameDebugLog(texts::kGongAttack);
+            DebugLog(texts::kGongAttack);
         }
     }
     return true;
@@ -211,7 +211,7 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
                 order.walkState = kWalkAttack;
                 order.targetX = building.x;
                 order.targetY = building.y;
-                GameDebugLog(texts::kAttackBuilding);
+                DebugLog(texts::kAttackBuilding);
             }
         }
         world = run.world();

@@ -155,7 +155,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     if ((flags & kDetachHeader) != 0) {
         result = Detach(base, Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
     } else {
-        GameDebugLog(texts::kNotDetachingHeader);
+        DebugLog(texts::kNotDetachingHeader);
     }
     const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
     for (std::uint32_t i = 0; i < sections; ++i) {
@@ -165,7 +165,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
             result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);
         } else {
-            GameDebugLog(texts::kNotDetachingSection);
+            DebugLog(texts::kNotDetachingSection);
         }
     }
     return static_cast<std::uint32_t>(result);

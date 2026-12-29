@@ -806,7 +806,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
         const std::uint32_t cy = record.y + static_cast<std::uint32_t>(offset[1]);
         if (type == B::LargeGong) {
-            GameDebugLog(texts::kCentreXY, cx, cy);
+            DebugLog(texts::kCentreXY, cx, cy);
         }
         for (const auto& step : kExtraTiles) {
             if (IsFreeOfCatapultsNearby(cx + step[0], cy + step[1]) == 0) {
@@ -843,7 +843,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     }
     // The original addresses the settler as settlers + (ship << 6), in 32 bits like this indexing.
     Settler& settler = settlers[ship];
-    GameDebugLog(texts::kShipProduction, static_cast<std::uint32_t>(settler.art),
+    DebugLog(texts::kShipProduction, static_cast<std::uint32_t>(settler.art),
                  static_cast<std::uint32_t>(settler.owner));
     settler.job = SettlerJob::ShipBeingBuilt;
     settler.slot = 0;

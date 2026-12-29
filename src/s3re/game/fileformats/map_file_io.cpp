@@ -238,7 +238,7 @@ void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) 
         std::uint32_t fileType = 0;  // the original's is uninitialized (see the file header)
         StreamRead(stream, &fileType, 4);
         if (fileType != fileformats::kFileTypeMap && fileType != fileformats::kFileTypeSaveGame) {
-            GameDebugLog(texts::kInvalidFileType, fileType, fileformats::kFileTypeSaveGame);
+            DebugLog(texts::kInvalidFileType, fileType, fileformats::kFileTypeSaveGame);
             StreamClose(stream);
             SetStreamError(stream, kInvalidArgument);
         }

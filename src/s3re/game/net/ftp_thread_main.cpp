@@ -413,7 +413,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     char name[kPathBytes];
     msvc6::Sprintf(
         name, texts::kIntFormat.c_str(), id);
-    GameDebugLog(texts::kPatchInstalledLog, id, name);
+    DebugLog(texts::kPatchInstalledLog, id, name);
     f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
@@ -435,7 +435,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
 void Body(Frame& f) {
     CFTPThread* const t = f.thread;
     f.state = kTryState;
-    GameDebugLog(texts::kFtpRunEntered);
+    DebugLog(texts::kFtpRunEntered);
     char saved[kPathBytes];
     if (WorkingFolder(kPathBytes, saved) == 0) {
         VerifyFailed(f, texts::kVerifyDwRetval, kLineGetDirectory, 1, 5);
@@ -455,15 +455,15 @@ void Body(Frame& f) {
 
     Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(),
                                    kOpenPreconfig, nullptr, nullptr, 0);
-    GameDebugLog(texts::kFtpConnectionEstablished);
-    GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
+    DebugLog(texts::kFtpConnectionEstablished);
+    DebugLog(texts::kFtpConnecting, CStr(&t->host));
     if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {
-        GameDebugLog(texts::kFtpUsingPassword);
+        DebugLog(texts::kFtpUsingPassword);
         Connect(f, texts::kFtpPatchUser.c_str(), texts::kFtpPatchPassword.c_str(), 24);
     } else {
         Connect(f, nullptr, nullptr, 25);
     }
-    GameDebugLog(texts::kFtpSessionOpened);
+    DebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
         t->progress += CFTPSession_BytesReceived(&t->session);
@@ -478,7 +478,7 @@ void Body(Frame& f) {
         }
         BuildLogText(f, i);
         Download(f, i);
-        GameDebugLog(texts::kFtpFileReceived);
+        DebugLog(texts::kFtpFileReceived);
         if (t->owner == 0) {
             RegisterPatch(f, i);
         }

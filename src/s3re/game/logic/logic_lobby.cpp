@@ -465,7 +465,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 }
 
 void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t flags, std::int32_t winner) {
-    GameDebugLog(texts::kLogicSendGameStatus, winner);
+    DebugLog(texts::kLogicSendGameStatus, winner);
     String name{};
     const msvc6::String* const result = g_gameSettings->MapName(&name);
     c.Push(&msvc6::String::Destroy, &name);
@@ -495,7 +495,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
         }
         if (invalid) {
             flags |= kGameFlagNotValid;
-            GameDebugLog(texts::kLobbyInvalidLadderId, static_cast<std::uint32_t>(force));
+            DebugLog(texts::kLobbyInvalidLadderId, static_cast<std::uint32_t>(force));
             ShowInvalidLadderGame(self);
         }
         if (force != 0 || (winner != kNoWinner && self->game_status_sent == 0)) {
@@ -592,7 +592,7 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
     while (static_cast<std::uint8_t>(self->lobby_client->TakeStatusMessage(&status)) != 0) {
         const std::uint32_t value = status.GetValue();
         const std::uint32_t kind = status.GetKind();
-        GameDebugLog(texts::kLobbyStatus, kind, value);
+        DebugLog(texts::kLobbyStatus, kind, value);
         switch (status.GetKind()) {
         case kStatusConnectionLost:
             if (status.GetValue() == 0) {

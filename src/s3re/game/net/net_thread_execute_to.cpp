@@ -84,7 +84,7 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
         }
     }
     if (!dropped) {
-        GameDebugLog(texts::kNetReq2Null);
+        DebugLog(texts::kNetReq2Null);
     }
     delete key;  // slot 0, the deleting destructor, with flags 1
 }
@@ -100,7 +100,7 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
     net::NetThread* const view = this;
     if (ttp_refused != 0) {
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetExecuteToRefused);
+            DebugLog(texts::kNetExecuteToRefused);
         }
         return;
     }
@@ -109,7 +109,7 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
         last_step = step;
     }
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetExecuteTo, message->step);
+        DebugLog(texts::kNetExecuteTo, message->step);
     }
     net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;

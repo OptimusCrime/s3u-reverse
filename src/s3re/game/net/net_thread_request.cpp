@@ -93,7 +93,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     std::memcpy(bytes + 6, &step, 4);
     if (self->debug_log != 0) {
         const std::uint32_t lastPlusOne = self->last_step + 1;
-        GameDebugLog(texts::kNetAnnounce, AheadStep(self), lastPlusOne);
+        DebugLog(texts::kNetAnnounce, AheadStep(self), lastPlusOne);
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
@@ -131,12 +131,12 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* messa
                                       std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),
+        DebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),
                      static_cast<std::uint32_t>(message[2]));
     }
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetRequestRefused);
+            DebugLog(texts::kNetRequestRefused);
         }
         return 0;
     }

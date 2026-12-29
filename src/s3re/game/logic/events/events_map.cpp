@@ -308,7 +308,7 @@ void CastSpell(Run& run) {
                      settler.y) >= g_spellCastRange[number]) {
         return;
     }
-    game::Hooked_DebugLog(texts::kSendingGodlyEvent, spell);
+    game::DebugLog(texts::kSendingGodlyEvent, spell);
     Feedback(run, kFeedbackOrder);
     run.world()->ui_2d29c = 0;
     Header(run, CommandId::CastSpell);

@@ -70,12 +70,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::uint32_t StaticDtor_7e8e30();  // msvc6/static_stub_others.cpp
-std::int32_t Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 using framework::CStructuredException;
@@ -138,19 +132,11 @@ std::uint32_t ThreadExecute_Body(CThread* self) {
     return result;
 }
 
-// The inlined copy into the function-local static (0x60e353..0x60e3f5): only
-// the first time. (The original changes the frame's EH state to 2 while the
-// message is assigned, whose unwinding destroys the static's CObject; our copy
-// constructor unwinds that itself.)
-void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
-    const std::uint8_t guard = g_caughtStructuredGuard;
-    if ((guard & kGuardConstructed) != 0) {
-        return;
-    }
-    CStructuredException* const copy = g_caughtStructuredException.get().get();
-    g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
-    ::new (copy) CStructuredException(*frame->caughtStructured);
-    msvc6::Crt_atexit(CallAddress(&msvc6::StaticDtor_7e8e30));
+// The program's copy of the first structured exception a thread caught (0x60e353..0x60e3f5): the report shows that one
+// for every later exception too, like the original's function-local static.
+CStructuredException* FirstStructuredException(const CStructuredException& caught) {
+    static CStructuredException first(caught);
+    return &first;
 }
 
 // The catch blocks' work.
@@ -159,8 +145,7 @@ void ThreadExecute_CatchException(ThreadExecuteFrame* frame) {
 }
 
 void ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
-    ThreadExecute_KeepStructuredCopy(frame);
-    ReportUnhandled(frame->self, kKindStructured, &g_caughtStructuredException);
+    ReportUnhandled(frame->self, kKindStructured, FirstStructuredException(*frame->caughtStructured));
 }
 
 void ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
@@ -201,7 +186,7 @@ std::uint32_t Win32_CThread_Execute(framework::CThread* self) {
         frame.caughtStructured = &exception;
         ThreadExecute_CatchStructured(&frame);
     } catch (msvc6::Exception& exception) {
-        GameDebugLog(texts::kStlExceptionOccurred, exception.What());
+        DebugLog(texts::kStlExceptionOccurred, exception.What());
         ReportUnhandled(self, kKindUnknown, nullptr);
     } catch (unsigned int) {
         ThreadExecute_CatchUnsignedInt(&frame);

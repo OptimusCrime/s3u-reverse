@@ -18,7 +18,6 @@
 #include "common/word_size.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
 

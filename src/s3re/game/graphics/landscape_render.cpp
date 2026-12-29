@@ -311,7 +311,7 @@ std::int32_t Shade(const DrawCell& cell) {
 
 void LogZero(std::int32_t divisor, std::int32_t triangle, std::int32_t row) {
     if (divisor == 0) {
-        GameDebugLog(texts::kLandscapeDivisionByZero, triangle, row);
+        DebugLog(texts::kLandscapeDivisionByZero, triangle, row);
     }
 }
 

@@ -51,7 +51,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // debug_log.cpp
-void Hooked_DebugLog(const char*, ...);
 // framework/game_config.cpp
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
@@ -119,7 +118,7 @@ void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
         return;
     }
     const std::uint32_t cd = RequiredCd();
-    GameDebugLog(texts::kRequiringCdLog, cd);
+    DebugLog(texts::kRequiringCdLog, cd);
     String answer;
     const String* const prompted = draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());

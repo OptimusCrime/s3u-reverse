@@ -195,7 +195,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     Assign(name, LobbyPlayer_GetText1c(owner, &text));
     DestroyString(&text);
     player->Destroy();
-    GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
+    DebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
     return id;
 }
 
@@ -298,7 +298,7 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
     String lobbyName;
     MakeString(&lobbyName);
     std::uint32_t lobbyId = 0;
-    GameDebugLog(texts::kNetCreateSessionBegin);
+    DebugLog(texts::kNetCreateSessionBegin);
     shared->BeginNetOperation(0);
 
     framework::CRunningSession fresh{};
@@ -331,7 +331,7 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
 
     String result{};
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));
-    GameDebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
+    DebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
     ReleaseString(&map);

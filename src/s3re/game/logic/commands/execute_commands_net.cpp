@@ -209,7 +209,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     if (p.active != kPlayerActive) {
         return;
     }
-    GameDebugLog(texts::kDroppedPlayer, player, static_cast<std::uint32_t>(p.net_slot));
+    DebugLog(texts::kDroppedPlayer, player, static_cast<std::uint32_t>(p.net_slot));
     PlayerAt(run.world(), player).active = kPlayerDropped;
     if (run.world()->objectives_enabled != 0) {
         return;
@@ -222,7 +222,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
         computer = ::new (block) ai::ComputerPlayer(world, run.thread->toNet, player, firstComputer);
     }
     run.thread->computer_players[player] = computer;
-    GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
+    DebugLog(texts::kNewComputer, player, g_gameTick.get());
     if (run.thread->computer_players[player] == nullptr) {
         game::Win32_ThrowOutOfMemory(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
     }
@@ -293,7 +293,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
         return;  // kind 3: no check behind it (jump table 0x53ba34)
     }
     ShowWideText(run, part.wide->c_str(), LocalPlayer(run));
-    GameDebugLog(*part.log);
+    DebugLog(*part.log);
     // The records of that part, from the first to one past the high water mark.
     CGameData* world = run.world();
     const void* start = nullptr;
@@ -324,7 +324,7 @@ void SyncCheck(Run& run) {
         const std::uint32_t checksum = BigEndian32(run, 2 + 4 * kind);
         if (stamp == checkStamp && stamp != 0) {
             if (checks[kind] != checksum && g_simulationPaused == 0) {
-                GameDebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
+                DebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
                              checks[kind]);
                 ++mismatches;
                 ReportDesync(run, kind);
@@ -346,7 +346,7 @@ void SyncCheck(Run& run) {
 void SaveRequest(Run& run) {
     run.thread->save_acks = 0;
     run.thread->save_failures = 0;
-    GameDebugLog(texts::kStartingMultiplayerSave);
+    DebugLog(texts::kStartingMultiplayerSave);
     if (static_cast<std::uint8_t>(run.thread->SaveGameToSlot(1, 0)) != 0) {
         run.thread->save_request_tick = g_gameTick;
         PushReply(run, CommandId::SaveDone, static_cast<std::uint8_t>(run.world()->local_player));
@@ -370,7 +370,7 @@ void SaveDone(Run& run) {
     }
     char buffer[2048];
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
-    GameDebugLog(texts::kMultiplayerSaveOk);
+    DebugLog(texts::kMultiplayerSaveOk);
     if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
         ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
         return;
@@ -392,7 +392,7 @@ void SaveFailed(Run& run) {
         return;
     }
     run.thread->save_request_tick = 0;
-    GameDebugLog(texts::kMultiplayerSaveFailed);
+    DebugLog(texts::kMultiplayerSaveFailed);
     if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
         ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
     }
@@ -423,7 +423,7 @@ void SyncRandomCheck(Run& run) {
         return;
     }
     ShowGfxText(run, kTextDesync, player);
-    GameDebugLog(texts::kDesync);
+    DebugLog(texts::kDesync);
     run.thread->desync_detected = 1;
 }
 
@@ -489,9 +489,9 @@ void PlayerLeft(Run& run) {
 // 3 (0x53b3bc): a player lost because of lag: the kill message for its
 // network id (byte 1) and, if it is active, 0xfe for it.
 void NetPlayerLost(Run& run) {
-    GameDebugLog(texts::kMessagePlayerLost);
+    DebugLog(texts::kMessagePlayerLost);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
-    GameDebugLog(texts::kKillBecauseOfLag);
+    DebugLog(texts::kKillBecauseOfLag);
     if (player >= kPlayers) {
         return;
     }
@@ -505,13 +505,13 @@ void NetPlayerLost(Run& run) {
 
 // 4 (0x53b4fc): the end of a recorded film: quit (window message 0x12).
 void NetFilmEnd(Run&) {
-    GameDebugLog(texts::kMessageFilmEnd);
+    DebugLog(texts::kMessageFilmEnd);
     framework::AppMessagedThread()->Post(kQuitMessage, 0, 0);
 }
 
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.
 void NetKillPlayer(Run& run) {
-    GameDebugLog(texts::kMessageKillPlayer);
+    DebugLog(texts::kMessageKillPlayer);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
     if (player >= kPlayers || PlayerAt(run.world(), player).active == 0) {
         return;
@@ -521,7 +521,7 @@ void NetKillPlayer(Run& run) {
 
 // 6 (0x53b521): a chat line (wide text from message byte 12) of network id byte 4.
 void NetInGameChat(Run& run) {
-    GameDebugLog(texts::kMessageInGameChat);
+    DebugLog(texts::kMessageInGameChat);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;
@@ -531,7 +531,7 @@ void NetInGameChat(Run& run) {
 
 // 8 (0x53b59a): another machine's checksums differ (network id byte 4).
 void NetChecksumFailure(Run& run) {
-    GameDebugLog(texts::kMessageChecksumFailure);
+    DebugLog(texts::kMessageChecksumFailure);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;

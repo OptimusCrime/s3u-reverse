@@ -44,7 +44,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
 #include "msvc6/throw.h"
@@ -91,14 +90,12 @@ namespace {
 
 constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
-constexpr std::int32_t kStatusStrings = 16;
-constexpr std::int32_t kMessageLines = 20;
-constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
-// The strings' constructor and destructors as the array iterators take them.
-void ConstructString(void* element) { String_ConstructEmpty(static_cast<msvc6::String*>(element)); }
-void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
-void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
+void DestroyMessages(CLogicThread* self) {
+    for (MessageLine& line : self->messages) {
+        msvc6::WString_Destroy(reinterpret_cast<msvc6::WString*>(&line));
+    }
+}
 
 }  // namespace
 
@@ -153,15 +150,14 @@ void ConstructMembers(CLogicThread* self) {
     S3RE_TRY {
         ConstructChat(self);
         S3RE_TRY {
-            msvc6::EhConstructObjects(self->messages, sizeof(MessageLine), kMessageLines,
-                                      &ConstructString,
-                                      &DestroyMessageLine);
+            for (MessageLine& line : self->messages) {
+                String_ConstructEmpty(reinterpret_cast<msvc6::String*>(&line));
+            }
             S3RE_TRY {
                 ConstructRest(self);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {  // state 5
-                    msvc6::EhDestroyObjects(self->messages, sizeof(MessageLine), kMessageLines,
-                                            &DestroyMessageLine);
+                    DestroyMessages(self);
                 }
             } S3RE_END;
         } S3RE_FINALLY {
@@ -180,8 +176,11 @@ void ConstructMembers(CLogicThread* self) {
 void ConstructParts(CLogicThread* self) {
     self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
     self->last_game_end_check = 0;
-    msvc6::EhConstructObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
-                              &ConstructString, &DestroyString);
+    for (auto& slot : self->save_slot_captions) {
+        for (msvc6::String& caption : slot) {
+            String_ConstructEmpty(&caption);
+        }
+    }
     S3RE_TRY {
         self->world = nullptr;
         self->start_state = 1;
@@ -197,8 +196,11 @@ void ConstructParts(CLogicThread* self) {
         ConstructMembers(self);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // state 1
-            msvc6::EhDestroyObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
-                                    &DestroyString);
+            for (auto& slot : self->save_slot_captions) {
+                for (msvc6::String& caption : slot) {
+                    caption.Destroy();
+                }
+            }
         }
     } S3RE_END;
 }

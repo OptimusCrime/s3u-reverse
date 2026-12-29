@@ -70,7 +70,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -134,8 +133,7 @@ bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 // The player's record as a DirectX::CRemotePlayer (0: another kind).
 framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
-    return msvc6::DynamicCast<framework::CRemotePlayer>(
-        thread->session->PlayerOfId(p), type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer);
+    return dynamic_cast<framework::CRemotePlayer*>(thread->session->PlayerOfId(p));
 }
 
 using PendingVector = net::AnnounceVector;
@@ -173,12 +171,12 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46e421..0x46ea5a: the debug log of the packets still pending.
 void LogPendingPackets(net::NetThread* thread) {
     PendingVector* const pending = &thread->pending;
-    GameDebugLog(texts::kNetNowAnnouncesPending, pending->length);
+    DebugLog(texts::kNetNowAnnouncesPending, pending->length);
     if (pending->length != 0) {
         const net::CAnnounceType* const first = pending->At(pending->Plain()->Index(0));
         std::uint32_t step = 0;
         std::memcpy(&step, first->data + 6, 4);
-        GameDebugLog(texts::kNetFirstForStep, step);
+        DebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending->length; ++i) {
         const std::uint32_t checked = pending->Plain()->Index(i);  // (the inlined copies are in range)
@@ -187,7 +185,7 @@ void LogPendingPackets(net::NetThread* thread) {
             acks[k] = pending->At(k == kAckDumpPlayers - 1 ? checked : i)->IsAcknowledged(k) & 0xff;
         }
         const std::uint8_t* const data = pending->At(i)->data;
-        GameDebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),
+        DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),
                      acks[0], acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9],
                      acks[10]);
     }
@@ -195,8 +193,8 @@ void LogPendingPackets(net::NetThread* thread) {
 
 // 0x46e33d..0x46eb77: player p has left.
 void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
-    GameDebugLog(texts::kNetPlayerHasLeft, p);
-    GameDebugLog(texts::kNetAnnouncesPending, thread->pending.length);
+    DebugLog(texts::kNetPlayerHasLeft, p);
+    DebugLog(texts::kNetAnnouncesPending, thread->pending.length);
     AcknowledgeForLeavingPlayer(thread, p);
     if (thread->debug_log != 0) {
         LogPendingPackets(thread);
@@ -225,7 +223,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     thread->host_index = kNoPlayer;
     thread->ttp_refused = 1;
     thread->new_host_time = thread->now;
-    GameDebugLog(texts::kNetTtpActivated);
+    DebugLog(texts::kNetTtpActivated);
     if (thread->playing == 0) {
         return;
     }
@@ -235,17 +233,17 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         thread->from_net_queue,
         stop, 1, 0);
     if (thread->debug_log != 0) {
-        GameDebugLog(texts::kNetEventPlaybackStopped);
+        DebugLog(texts::kNetEventPlaybackStopped);
     }
 }
 
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
-    GameDebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
+    DebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
     if (!Flag(CNetSession_IsTimeServer(thread->session))) {
         return;
     }
-    GameDebugLog(texts::kNetNewTimeServer);
+    DebugLog(texts::kNetNewTimeServer);
     thread->host_index = thread->local_index;
     net::NewHostMessage newHost{{kMessageNewHost, static_cast<std::uint8_t>(thread->local_index), kMessageBytes, 0},
                        thread->last_step};
@@ -254,7 +252,7 @@ void TakeOverAsHost(net::NetThread* thread) {
     thread->is_host = 1;
     packet[0] = thread->Crc32(&packet[1], 2);
     thread->local_player->Send(nullptr, kSendGuaranteed, packet, sizeof(packet));
-    GameDebugLog(texts::kNetNewHostSent);
+    DebugLog(texts::kNetNewHostSent);
     std::memset(thread->max_execute_to, 0, sizeof(thread->max_execute_to));
     std::memset(thread->max_execute_received, 0, sizeof(thread->max_execute_received));
     thread->OnNetNewHost(&newHost, thread->host_index);
@@ -279,7 +277,7 @@ void net::NetThread::UpdatePlayerPresence() {
                 static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
         }
         if (p == local_index && alive == 0) {
-            GameDebugLog(texts::kNetLocalPlayerNotActive, p);
+            DebugLog(texts::kNetLocalPlayerNotActive, p);
         }
         player_marks[p] = 0;
         player_active[p] = alive;

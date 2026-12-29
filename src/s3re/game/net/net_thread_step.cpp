@@ -222,7 +222,7 @@ void StepBody(NetThread* thread) {
     if (thread->step_changed != 0 && sinceTransfer >= thread->transfer_min &&
         (thread->is_host != 0 || thread->host_player != nullptr)) {
         if (thread->debug_log != 0) {
-            GameDebugLog(texts::kNetTransferAt, LocalStep(thread));
+            DebugLog(texts::kNetTransferAt, LocalStep(thread));
         }
         thread->SendStepMessages();
         thread->last_transfer = thread->now;
@@ -315,7 +315,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->PostStatus(MessageAs<net::PingInfoMessage>(message));
                 break;
             default:
-                GameDebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
+                DebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
                 return;  // (the original jumps past the end: size + 0x10000)
         }
         offset += message[2];
@@ -340,7 +340,7 @@ void net::NetThread::ReceivePackets() {
         const std::uint32_t index =
             g_gameSettings->NetIdOfPlayer(sender->id);
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetReceivedPacket, LocalStep(this), index, size);
+            DebugLog(texts::kNetReceivedPacket, LocalStep(this), index, size);
         }
         if (index == 0xffffffffu || player_active[index] == 0 || player_marks[index] != 0) {
             continue;
@@ -404,7 +404,7 @@ void net::NetThread::FillPingInfo(net::PingInfoMessage* message) {
     } else {
         const std::uint32_t player = host_index;
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetFillPingInfo, now, player_times[player],
+            DebugLog(texts::kNetFillPingInfo, now, player_times[player],
                          now - player_times[player]);
         }
         put(&message->host, average_ping[player], now - player_times[player]);

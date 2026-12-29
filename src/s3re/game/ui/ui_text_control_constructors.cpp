@@ -94,7 +94,6 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
 #include "game/ui/control_building.h"
@@ -129,7 +128,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -179,7 +177,7 @@ framework::CDirectDraw* DialogDirectDraw() {
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
 framework::CGameDrawer* GameDrawer() {
-    return msvc6::DynamicCast<framework::CGameDrawer>(DialogDirectDraw(), type_descriptor::kCDirectDraw, type_descriptor::kCGameDrawer);
+    return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw());
 }
 
 // CStaticSurface's.

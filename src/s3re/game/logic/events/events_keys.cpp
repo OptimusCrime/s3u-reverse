@@ -299,7 +299,7 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
     ShowWideMessage(run, wide);
     text.Erase(0, g_stringNpos.get());
     text.Tidy(1);
-    game::Hooked_DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
+    game::DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.

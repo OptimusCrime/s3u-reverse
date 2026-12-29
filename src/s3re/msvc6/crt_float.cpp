@@ -35,7 +35,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/not_in_64bit.h"
 
 #include <cmath>
 #include <cstdint>

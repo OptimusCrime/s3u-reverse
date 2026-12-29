@@ -230,7 +230,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
                LobbyPlayer_GetText1c(owner, &text));
         DestroyString(&text);
         player->Destroy();
-        GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
+        DebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
@@ -280,7 +280,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
             ->ChangeState(kLobbyStateJoined, thread->shared->lobby_group.get(), &text);
         DestroyString(&text);
     }
-    GameDebugLog(texts::kNetOpenSessionStep7);
+    DebugLog(texts::kNetOpenSessionStep7);
 }
 
 }  // namespace
@@ -303,10 +303,10 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     String lobbyName;
     MakeString(&lobbyName);
     std::int32_t hr = 0;
-    GameDebugLog(texts::kNetOpenSessionBegin);
-    GameDebugLog(texts::kNetOpenSessionStep1);
+    DebugLog(texts::kNetOpenSessionBegin);
+    DebugLog(texts::kNetOpenSessionStep1);
     self->shared->BeginNetOperation(0);
-    GameDebugLog(texts::kNetOpenSessionStep2);
+    DebugLog(texts::kNetOpenSessionStep2);
     if (viaLobby) {
         String text;
         MakeFromText(&text, texts::kNetLobbyGamePassword.c_str());
@@ -315,31 +315,31 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     } else {
         Assign(&self->password, password);
     }
-    GameDebugLog(texts::kNetOpenSessionStep3);
+    DebugLog(texts::kNetOpenSessionStep3);
     if (viaLobby) {
         hr = CheckLobbySession(self, session);
     }
-    GameDebugLog(texts::kNetOpenSessionStep4);
+    DebugLog(texts::kNetOpenSessionStep4);
     if (hr >= 0 && !Superseded(self)) {
         hr = OpenTheSession(self, session);
     }
-    GameDebugLog(texts::kNetOpenSessionStep5);
+    DebugLog(texts::kNetOpenSessionStep5);
     if (hr >= 0 && !Superseded(self)) {
         hr = AddLocalPlayer(self, playerName, lobby, &lobbyName, hr);
     }
-    GameDebugLog(texts::kNetOpenSessionStep6);
+    DebugLog(texts::kNetOpenSessionStep6);
     if (hr >= 0) {
         PublishJoined(self, hr);
     } else {
         self->LeaveSession(1, 1);
         self->shared->SetNetError(static_cast<std::uint32_t>(hr));
-        GameDebugLog(texts::kNetOpenSessionStep8);
+        DebugLog(texts::kNetOpenSessionStep8);
     }
     self->shared->EndNetOperation(0);
 
     String result{};
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, hr);
-    GameDebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
+    DebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
 }

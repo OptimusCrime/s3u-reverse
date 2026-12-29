@@ -239,7 +239,7 @@ std::uint32_t CGameData::InitTileShadesAndMapEdge() {
         TileAtXY(this, 0, i).terrain = kEdgeTerrain;
         TileAtXY(this, last, i).terrain = kEdgeTerrain;
     }
-    GameDebugLog(texts::kSectorsDone);
+    DebugLog(texts::kSectorsDone);
     UpdateAllBorderFlags();
     return 0;
 }

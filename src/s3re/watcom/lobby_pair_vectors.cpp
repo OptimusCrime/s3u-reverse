@@ -78,11 +78,6 @@ T* ElementAt(const VectorBase* vector, std::uint32_t index) {
     return static_cast<T*>(vector->data) + index;
 }
 
-// (The original passes the vector and the element; DebugLog ignores them.)
-void CallDebugLog(const void* vector, const void* element) {
-    game::Hooked_DebugLog(static_cast<const char*>(vector), element);
-}
-
 void CallTidyFree(String* text) {
     text->TidyFree();
 }
@@ -107,30 +102,18 @@ void CopySecond(ServerData* to, const ServerData* from, std::uint32_t npos) {
 }
 
 // A pair copied into an unbuilt slot by the bare resize: the first string by
-// _Tidy(false) and assign (DebugLog if that throws), the second inline.
-void ResizeCopyPair(ServerData* to, const ServerData* from, const void* logArg) {
-    S3RE_TRY {
-        to->name.Tidy(0);
-        to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            CallDebugLog(logArg, to);
-        }
-    } S3RE_END;
+// _Tidy(false) and assign, the second inline.
+void ResizeCopyPair(ServerData* to, const ServerData* from) {
+    to->name.Tidy(0);
+    to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     CopySecond(to, from, kLiteralNpos);
 }
 
 // A pair copied into an unbuilt slot by the base copy: both strings emptied
 // inline and assigned.
-void BaseCopyPair(ServerData* to, const ServerData* from, const void* logArg) {
-    S3RE_TRY {
-        MakeEmpty(&to->name);
-        to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            CallDebugLog(logArg, to);
-        }
-    } S3RE_END;
+void BaseCopyPair(ServerData* to, const ServerData* from) {
+    MakeEmpty(&to->name);
+    to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     CopySecond(to, from, msvc6::detail::Npos());
 }
 
@@ -168,15 +151,9 @@ void DestroyPair(ServerData* element) {
     first->Tidy(1);
 }
 
-// A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
-void CopyAddress(SocketAddress* to, const SocketAddress* from, const void* logArg) {
-    S3RE_TRY {
-        to->Copy(from);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            CallDebugLog(logArg, to);
-        }
-    } S3RE_END;
+// A CSocketAddress copied into an unbuilt slot.
+void CopyAddress(SocketAddress* to, const SocketAddress* from) {
+    to->Copy(from);
 }
 
 // An old CSocketAddress's host name destroyed inline (_Tidy_free if the
@@ -214,7 +191,7 @@ std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n) {
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             if (block + i != nullptr) {
-                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)), self);
+                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
             }
         }
     }
@@ -249,7 +226,7 @@ std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::Vec
         ServerData* const to = ElementAt<ServerData>(self, static_cast<std::uint32_t>(i));
         if (to != nullptr) {
             //
-            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)), from);
+            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)));
         }
     }
     return static_cast<std::uint32_t>(i);
@@ -267,7 +244,7 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n) 
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             if (block + i != nullptr) {
-                CopyAddress(block + i, ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i)), self);
+                CopyAddress(block + i, ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i)));
             }
         }
     }

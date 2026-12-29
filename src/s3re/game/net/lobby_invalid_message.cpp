@@ -53,7 +53,7 @@ void FromText(String* s, const char* text) {
 void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/,
                                               framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
-    GameDebugLog(texts::kInvalidMessage, id);
+    DebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
     String file{};
     file.Tidy(0);

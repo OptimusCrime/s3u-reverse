@@ -457,13 +457,13 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         }
     }
     if (left != 0) {
-        GameDebugLog(texts::kSoldiersLeft, left);
+        DebugLog(texts::kSoldiersLeft, left);
     }
 
     // The attacker takes the tower.
     UnlinkIdle(world, s);
     world->RemoveSettlerFromLists(settler);
-    GameDebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
+    DebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
     world->NotifyLocalPlayer(s.owner, kNoticeTowerWon, s.x, s.y);
     world->NotifyLocalPlayer(victim.owner, kNoticeTowerLost, victim.x, victim.y);
     world->QueuePendingEvent(kPendingEventTowerCaptured, tower, b.owner);

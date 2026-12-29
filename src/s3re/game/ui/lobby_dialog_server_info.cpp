@@ -27,6 +27,7 @@
 //   the by-value lines (0x409d50) and banner name (0x401b60) destroyed.
 //   Not mirrored: the unwinding (funcinfo of 0x636894).
 
+#include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
 #include "game/framework/app_thread.h"
 #include "game/call.h"
@@ -49,7 +50,6 @@
 namespace s3re::game {
 // Our replacements called here.
 // debug_log.cpp
-void Hooked_DebugLog(const char*, ...);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);  // framework/string_members.cpp
@@ -145,7 +145,7 @@ const char* TextOrEmpty(const char* text) { return text != nullptr ? text : g_st
 
 void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     game::lobby::ImageDescription& shown = self->banner_image;
-    Hooked_DebugLog(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr), shown.id, shown.second, TextOrEmpty(shown.name.ptr));
+    DebugLog(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr), shown.id, shown.second, TextOrEmpty(shown.name.ptr));
     if (self->download != nullptr) {
         return;
     }

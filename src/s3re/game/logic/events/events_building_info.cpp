@@ -474,7 +474,7 @@ void GoodsChoicePage(Run& run) {
     command[7] = static_cast<std::uint8_t>(good);
     Send(run, 2);
     const std::uint16_t area = NearestArea(run, world, Selected());
-    game::Hooked_DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
+    game::DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
                                        thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
     command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);

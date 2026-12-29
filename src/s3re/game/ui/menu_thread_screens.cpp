@@ -42,7 +42,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/ui/screen_dialogs_layout.h"
@@ -67,7 +66,6 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-// msvc6/crt_rtti.cpp
 // msvc6/string.cpp
 String* String_ConcatChars2(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
@@ -449,7 +447,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     const String* path = msvc6::String_ConcatChars2(
         &file, built, g_amazonsCampaignVideos.get()[0]);
     menus::CDrawer* const drawer =
-        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
+        dynamic_cast<menus::CDrawer*>(self->drawer);
     const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndRelease(&file);
     EraseAndRelease(&directory);

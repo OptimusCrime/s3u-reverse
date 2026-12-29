@@ -946,15 +946,15 @@ std::uint16_t WantedCarriers(Agent& agent) {
 // stages 0..2 log their number.
 B ResidenceFor(std::uint16_t population, std::uint32_t draw) {
     if (population < g_aiPopulationStages[1]) {
-        GameDebugLog(texts::kAiResidentialStage1);
+        DebugLog(texts::kAiResidentialStage1);
         return B::MediumResidence;
     }
     if (population < g_aiPopulationStages[2]) {
-        GameDebugLog(texts::kAiResidentialStage2);
+        DebugLog(texts::kAiResidentialStage2);
         return draw < 15 ? B::SmallResidence : B::MediumResidence;
     }
     if (population < g_aiPopulationStages[3]) {
-        GameDebugLog(texts::kAiResidentialStage3);
+        DebugLog(texts::kAiResidentialStage3);
         return draw < 10 ? B::SmallResidence : draw < 60 ? B::MediumResidence : B::LargeResidence;
     }
     return draw < 5 ? B::SmallResidence : draw < 15 ? B::MediumResidence : B::LargeResidence;
@@ -996,7 +996,7 @@ void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent) {
         static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
     msvc6::Sprintf(text, texts::kAiResidentialRandom.c_str(), draw);
-    Hooked_DebugLog(text);
+    DebugLog(text);
     const B type = ResidenceFor(agent->population, draw);
     Request(type, static_cast<std::uint16_t>(agent->last_priority));
 }

@@ -195,7 +195,7 @@ T* NewObject(std::uint32_t size, Construct construct) {
 
 // 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
-    GameDebugLog(texts::kNoDirectX3);
+    DebugLog(texts::kNoDirectX3);
     AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
     host::HostExit(-1);
     S3RE_UNREACHABLE();
@@ -209,7 +209,7 @@ void CheckDevices(CConsoleThread* self) {
     self->network_b2 =
         static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
     if (self->network_b2 == 0) {
-        GameDebugLog(texts::kNoDirectPlay6);
+        DebugLog(texts::kNoDirectPlay6);
     }
     ConfigAddress()->CheckWinsock();
     self->winsock_b3 =

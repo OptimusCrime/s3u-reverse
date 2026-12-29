@@ -188,14 +188,14 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     }
     // The path keeps the directory.
     AssignPiece(&path, &path, 0, path.len - file.len);
-    GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
+    DebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     watcom::StringVector_InsertAt(
         files.Plain(), files.length,
         &file);
     const auto* const first =
         files.data +
         WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
-    GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
+    DebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
     file.Erase(0, kNpos);
     if (file.ptr != nullptr) {

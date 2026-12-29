@@ -243,7 +243,7 @@ framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uin
     CSoundEffect* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
         [&] { effect = GetEffectBody(this, id, variant, &logged); },
-        [&] { GameDebugLog(texts::kGetEffectException, logged); });
+        [&] { DebugLog(texts::kGetEffectException, logged); });
     return effect;
 }
 

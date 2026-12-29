@@ -311,7 +311,7 @@ bool TryConnect(CSoundData* sound) {
     } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
     } S3RE_CATCH_END
     DeleteCaught(clause.caught);
-    GameDebugLog(texts::kDSCannotCreate);
+    DebugLog(texts::kDSCannotCreate);
     return false;
 }
 
@@ -332,7 +332,7 @@ bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
     } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
     } S3RE_CATCH_END
     DeleteCaught(clause.caught);
-    GameDebugLog(texts::kDSNoPriorityLevel);
+    DebugLog(texts::kDSNoPriorityLevel);
     SetCooperativeLevel(sound, window, kCoopNormal);
     return false;
 }
@@ -362,7 +362,7 @@ void TrySetPrimaryFormat(CSoundData* sound) {
     } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
     } S3RE_CATCH_END
     DeleteCaught(clause.caught);
-    GameDebugLog(texts::kDSFormatNotCapable);
+    DebugLog(texts::kDSFormatNotCapable);
 }
 
 void OpenDirectSound(CSoundData* sound, WindowHandle window) {
@@ -565,7 +565,7 @@ std::uint32_t sound::CSoundData::Restore() {
     } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
     } S3RE_CATCH_END
     msvc6::DeleteCaughtException(clause.caught);
-    GameDebugLog(texts::kDSCannotRestore);
+    DebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;
     return 0;
 }
@@ -625,7 +625,7 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
     if ((removable & 0xff) == 0) {
         return;
     }
-    GameDebugLog(texts::kSndDetaching);
+    DebugLog(texts::kSndDetaching);
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         if (sound->views[file] == nullptr) {
             continue;
@@ -736,7 +736,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
                   0xff) != 0;
     }
     if (detach) {
-        GameDebugLog(texts::kSndPreparingDetach);
+        DebugLog(texts::kSndPreparingDetach);
     }
 
     // Map both files.

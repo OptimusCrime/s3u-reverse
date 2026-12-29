@@ -121,7 +121,6 @@
 #include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -505,16 +504,14 @@ void ReceiveOnce(ReceiveFrame* f) {
 
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
-    lobby::SocketAddress* const address = msvc6::DynamicCast<lobby::SocketAddress>(
-        f->key, type_descriptor::kLobbyCAddress,
-        type_descriptor::kLobbyCSocketAddress);
+    lobby::SocketAddress* const address = dynamic_cast<lobby::SocketAddress*>(f->key);
     String text;
     const auto* const result = address->GetText(&text, kWithPort);
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kGotDataError, chars, f->index);
+    DebugLog(texts::kGotDataError, chars, f->index);
     text.Destroy();
     if (KnowsPlayer(f->self, f->key)) {
-        GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
+        DebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
     if (KnowsPlayer(f->self, f->key)) {
         CloseUnlessOpening(f->self, f->key);

@@ -88,7 +88,7 @@ std::uint32_t Flip(CDrawer* self) {
 }
 
 void LogFlipCrash() {
-    GameDebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback]));
+    DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback]));
 }
 
 }  // namespace

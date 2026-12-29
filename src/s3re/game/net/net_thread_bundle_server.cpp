@@ -102,7 +102,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id,
             count += PendingData(this, index)[2] >> 2;
         }
         if (debug_log != 0 && index < pending.length) {
-            GameDebugLog(texts::kNetUnsentAnnounces,
+            DebugLog(texts::kNetUnsentAnnounces,
                                                             pending.length - index);
         }
     }
@@ -115,7 +115,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id,
         local_player->Send(player, 0, packet.dwords, size);
     }
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetBundleServerLog,
+        DebugLog(texts::kNetBundleServerLog,
                                                         player_steps[local_index], size,
                                                         static_cast<std::uint32_t>(ttp_refused));
     }

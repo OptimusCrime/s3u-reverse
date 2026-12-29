@@ -124,7 +124,6 @@ std::uint32_t WCIsvSListBase<T>::DestroyLink(SLink* link) {
     if (link == nullptr) {
         return 0;
     }
-    game::EmptyDestructor(link);
     return msvc6::GameOperatorDelete(link);
 }
 
@@ -143,7 +142,6 @@ std::uint32_t WCValListBase<T>::DestroyLink(SLink* link) {
     if (link == nullptr) {
         return 0;  // (the original leaves the caller's EAX; not used)
     }
-    game::EmptyDestructor(link);  // ~T: nothing to do for every T
     if (this->deallocator != nullptr) {
         return this->deallocator(link, sizeof(ValueLink<T>));
     }

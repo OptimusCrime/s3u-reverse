@@ -131,7 +131,7 @@ void CopyEditText(ui::CEditControl& edit, String* result) {
 std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
     state = -1;
     shared->DisconnectFromLobby();
-    GameDebugLog(texts::kSurvived);
+    DebugLog(texts::kSurvived);
     Element()->PostCommand(command, 0u);
     const auto text =
         graphics

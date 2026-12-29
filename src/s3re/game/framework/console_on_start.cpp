@@ -263,13 +263,13 @@ void BuildTestRunText() {
 
 // 8. (0x40b92f..0x40b9b5)
 void LogVersion() {
-    GameDebugLog(texts::kEmpty);
-    GameDebugLog(texts::kLogRule);
+    DebugLog(texts::kEmpty);
+    DebugLog(texts::kLogRule);
     const std::int32_t version = g_versionNumber;
-    GameDebugLog(texts::kLogVersion, version / 100, version % 100);
-    GameDebugLog(texts::kLogVersionBuild, version / 100, version % 100, g_buildInfo[0], g_buildInfo[1]);
-    GameDebugLog(texts::kLogRule);
-    GameDebugLog(texts::kEmpty);
+    DebugLog(texts::kLogVersion, version / 100, version % 100);
+    DebugLog(texts::kLogVersionBuild, version / 100, version % 100, g_buildInfo[0], g_buildInfo[1]);
+    DebugLog(texts::kLogRule);
+    DebugLog(texts::kEmpty);
 }
 
 }  // namespace

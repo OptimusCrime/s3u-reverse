@@ -235,7 +235,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
     }
     const std::uint32_t result = Lobby_CLMResult_GetDword4(message);
     session->answerCode = result;
-    GameDebugLog(texts::kLogResult, result);
+    DebugLog(texts::kLogResult, result);
 
     for (const LogonResult& r : kLogonResults) {
         if (r.result != result) {
@@ -273,7 +273,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         }
     }
     if (result == kAcceptPrivateChat) {
-        GameDebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message));
+        DebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message));
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
         AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
         return;
@@ -291,7 +291,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
             return;
         }
     }
-    GameDebugLog(texts::kLogUnknownResult, result);
+    DebugLog(texts::kLogUnknownResult, result);
 }
 
 void Handle(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {

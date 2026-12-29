@@ -293,7 +293,7 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
         const std::uint8_t terrain = (&world->tiles[0][0])[x * kMapRowTiles + y].terrain;
         return (terrain & kTerrainClassMask) == kTerrainClassStream ? 1 : 0;
     }
-    default: GameDebugLog(texts::kAiCountResourceDefault); return 0;
+    default: DebugLog(texts::kAiCountResourceDefault); return 0;
     }
 }
 
@@ -365,7 +365,7 @@ std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const s
             const std::uint16_t kind = *goods;  // read again for every cell, as the original does
             const std::uint8_t* present = PresenceByte(*cell, kind);
             if (present == nullptr) {
-                GameDebugLog(texts::kAiCountAroundDefault);
+                DebugLog(texts::kAiCountAroundDefault);
                 continue;
             }
             if (*present == 0) {

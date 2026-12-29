@@ -159,11 +159,11 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
     watcom::WCValSortedVector<watcom::UnsignedLong> later_steps(kStepsCapacity, kStepsGrow);
     watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
+        DebugLog(texts::kNetCorrectExecuteTo, message->step);
     }
     last_step = message->step;
     ttp_refused = 0;
-    GameDebugLog(texts::kNetTtpDeactivated);
+    DebugLog(texts::kNetTtpDeactivated);
     executeTo.step = message->step;
     OnNetExecuteTo(&executeTo);
     pending.Plain()->Resize(0);
@@ -189,7 +189,7 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
         execute_types.last.key = At(&steps, i);
         execute_types.Plain()->BaseRemove(&execute_types.last.key);
     }
-    GameDebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
+    DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
     // 0x46da44: the queued requests handled here or sent again.
     if (is_host != 0) {
         for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {

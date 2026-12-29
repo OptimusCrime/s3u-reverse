@@ -107,7 +107,7 @@ std::uint32_t BlockSize(framework::CMemoryBlock* block) {
 // The catch(...) block's log: the messages collected so far, then a dump of
 // the block's bytes.
 void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
-    GameDebugLog(texts::kLobInvalidMessageLength);
+    DebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = watcom::LobbyMessageVector_IndexCheck(
             list->Plain(), i);
@@ -117,12 +117,12 @@ void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
         CLMGeneric* const forId = &(*list)[idIndex];
         const std::uint32_t size = forSize->GetSize();
         const std::uint32_t id = forId->GetId() & 0xff;
-        GameDebugLog(texts::kLobMessageIdSize, id, size);
+        DebugLog(texts::kLobMessageIdSize, id, size);
     }
-    GameDebugLog(texts::kLobMessageDumpFollows);
+    DebugLog(texts::kLobMessageDumpFollows);
     for (std::uint32_t i = 0; i < BlockSize(block); ++i) {
         const std::uint32_t byte = *block->CheckedAt(i);
-        GameDebugLog(texts::kLobDumpByte, i, byte);
+        DebugLog(texts::kLobDumpByte, i, byte);
     }
 }
 

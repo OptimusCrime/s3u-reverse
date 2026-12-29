@@ -301,7 +301,7 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
         while (iterator.Advance(1) != nullptr) {
             framework::CException* caught = nullptr;
             if (WaitForThreadGuarded(&iterator, &caught)) {
-                GameDebugLog(texts::kSuppressingTimeout);
+                DebugLog(texts::kSuppressingTimeout);
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }
@@ -315,7 +315,7 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
                 app->threads.DestroyLink(link);
             }
             if ((thread->state & kThreadRunning) != 0) {
-                GameDebugLog(texts::kLeavingDanglingThread);
+                DebugLog(texts::kLeavingDanglingThread);
             } else if (thread != nullptr) {
                 delete thread;
             }

@@ -161,14 +161,6 @@ Tile& TileAt(CGameData* world, U x, U y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
 
-void DebugLog(const GameText& format) {
-    Hooked_DebugLog(format.c_str());
-}
-
-void DebugLog(const GameText& format, U value) {
-    Hooked_DebugLog(format.c_str(), value);
-}
-
 // Removes a settler from its owner's list of its type (prev/next links;
 // the head is players[owner].settler_lists[type]).
 void UnlinkSettler(CGameData* world, Settler& s, U type) {

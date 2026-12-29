@@ -209,11 +209,11 @@ menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
 void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;
     for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
-        GameDebugLog(texts::kPatchUsingFtpServer,
+        DebugLog(texts::kPatchUsingFtpServer,
                      CStr(StringAt(&shared->patch_servers, static_cast<std::int32_t>(i), Resize::Call44e340)));
     }
     for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
-        GameDebugLog(texts::kPatchDownloadingPatchfile,
+        DebugLog(texts::kPatchDownloadingPatchfile,
                      CStr(StringAt(&shared->patch_files, static_cast<std::int32_t>(i), Resize::Call40a580)));
     }
     dialog->thread = NewDownloadThread(shared);

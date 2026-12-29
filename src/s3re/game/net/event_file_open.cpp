@@ -146,7 +146,7 @@ void ReadWholeFile(CEventFile* file) {
                                texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
     msvc6::old_ios::ReadBlock(stream, file->buffer, file->size);
-    GameDebugLog(texts::kEventFileSizesLog, stream->gcount, file->size);
+    DebugLog(texts::kEventFileSizesLog, stream->gcount, file->size);
     msvc6::old_ios::Host_Fstream_Close(stream);
     file->position = 0;
 }

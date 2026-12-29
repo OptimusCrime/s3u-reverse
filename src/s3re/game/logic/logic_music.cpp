@@ -120,7 +120,7 @@ void CLogicThread::PlayNextMusicTrack() {
     }
     const std::int32_t number = cd.tracks[static_cast<std::int32_t>(
         static_cast<std::uint32_t>(music_playlist) * cd.stride + static_cast<std::uint32_t>(music_track))];
-    GameDebugLog(GameText(cd.log_text), number);
+    DebugLog(GameText(cd.log_text), number);
     CdPlay(number, number);
 }
 

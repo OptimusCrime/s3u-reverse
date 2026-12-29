@@ -244,7 +244,7 @@ void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::
     va_start(arguments, format);
     msvc6::Crt_vsprintf(buffer, format, arguments);
     va_end(arguments);
-    Hooked_DebugLog(buffer);
+    DebugLog(buffer);
     ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct,
                       throw_info::kCDataError);
 }

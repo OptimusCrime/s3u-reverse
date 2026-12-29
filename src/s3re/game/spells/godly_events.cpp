@@ -56,7 +56,7 @@ std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t s
     // Slot 8 (spell not in the list) reads the dword after spell_mana
     // (Player::promotion_cost), like the original.
     const auto needed = static_cast<std::uint32_t>(record.spell_mana[slot]);
-    GameDebugLog(texts::kManaNeeded, needed, slot);
+    DebugLog(texts::kManaNeeded, needed, slot);
     const auto mana = static_cast<std::uint32_t>(record.mana);
     const bool enough = kSigned ? static_cast<std::int32_t>(mana) >= static_cast<std::int32_t>(needed) : mana >= needed;
     return (needed & 0xffffff00u) | (enough ? 1u : 0u);

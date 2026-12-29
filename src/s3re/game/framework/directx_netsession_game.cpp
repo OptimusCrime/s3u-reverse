@@ -395,11 +395,6 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
     return DirectX_ThrowIfDPFailed(hr, where.c_str());
 }
 
-template <typename... Args>
-void DebugLog(const GameText& format, Args... args) {
-    Hooked_DebugLog(format.c_str(), static_cast<std::uint32_t>(args)...);
-}
-
 CGameNetSession* AsSession(framework::CDirectPlay* self) { return static_cast<CGameNetSession*>(self); }
 framework::CGameLocalPlayer* AsLocal(CPlayer* self) { return static_cast<framework::CGameLocalPlayer*>(self); }
 // The session a player belongs to (its CDirectPlay is a CGameNetSession).

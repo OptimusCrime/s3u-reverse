@@ -68,9 +68,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
-void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                       const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {

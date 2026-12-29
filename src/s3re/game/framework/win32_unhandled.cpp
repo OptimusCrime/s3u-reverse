@@ -46,7 +46,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
@@ -130,7 +129,7 @@ void BuildUnusedLogLine(void* exception) {
 framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
     auto* const parent = thread->unk24;
     if (parent != nullptr && parent->IsMessagedThread() != 0) {
-        auto* const messaged = msvc6::DynamicCast<framework::CMessagedThread>(parent, type_descriptor::kCThread, type_descriptor::kCMessagedThread);
+        auto* const messaged = dynamic_cast<framework::CMessagedThread*>(parent);
         if (messaged != nullptr) {
             return messaged;
         }
@@ -202,7 +201,7 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
     if (kind == kKindException || kind == kKindStructured) {
         BuildUnusedLogLine(exception);
     } else {
-        GameDebugLog(texts::kThreadUnknownException);
+        DebugLog(texts::kThreadUnknownException);
     }
 
     if (framework::CMessagedThread* const target = FindMessagedThread(this); target != nullptr) {
@@ -231,7 +230,7 @@ void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<f
                                                  void* exception) {
     String message;
     framework::MakeEmpty(&message);
-    GameDebugLog(texts::kApplicationTerminating);
+    DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);
     ShowErrorBox(TextOf(&message));
     ExitProcessNow();

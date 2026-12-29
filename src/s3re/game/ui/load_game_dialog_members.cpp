@@ -19,7 +19,6 @@
 
 #include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
-#include "msvc6/dynamic_cast.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
@@ -34,7 +33,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -67,7 +65,7 @@ S3RE_METHOD(0x0047a7b0, CLoadGameDialog::FillList);
 // "Campaigns" tabs when one of the tab buttons is pressed.
 void CLoadGameDialog::OnTabButton(ui::CScreenElement* sender) {
     auto* dialog = this;
-    CButton* const button = msvc6::DynamicCast<CButton>(sender, type_descriptor::kCScreenElement, type_descriptor::kCButton);
+    CButton* const button = dynamic_cast<CButton*>(sender);
     if (button->IsChecked() == 0) {
         return;
     }

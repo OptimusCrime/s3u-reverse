@@ -120,7 +120,7 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
 // it at once).
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message) {
     if (self->debug_log != 0) {
-        Hooked_DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
+        DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
                         static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
@@ -141,7 +141,7 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
         return 0;
     }
     if (self->ttp_refused != 0) {
-        Hooked_DebugLog(texts::kNetLogicRequestBuffered.c_str());
+        DebugLog(texts::kNetLogicRequestBuffered.c_str());
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }

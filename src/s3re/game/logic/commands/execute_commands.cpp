@@ -399,7 +399,7 @@ void CastSpell(Run& run) {
     }
     // g_raceSpells[race][slot], indexed as the original (race * 8 + slot, any values).
     const std::uint32_t spell = *(&g_raceSpells[0][0] + (static_cast<std::uint32_t>(owner.race) * 8 + slot));
-    GameDebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
+    DebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
     const std::uint32_t distance =
         TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
@@ -410,7 +410,7 @@ void CastSpell(Run& run) {
     run.world()->AddTimer(kEffectSpellFollowUp, static_cast<std::uint32_t>(g_table658ee4[spell]) + 1, player, x, y,
                           priest, spell, 0, 0, 0);
     const Settler& after = SettlerAt(run.world(), priest);
-    GameDebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
+    DebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
                  static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
 }
 
@@ -786,7 +786,7 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
             case NetMessage::InGameChat: NetInGameChat(run); break;
             case NetMessage::ChecksumFailure: NetChecksumFailure(run); break;
             case NetMessage::LagReport: NetLagReport(run); break;
-            default: GameDebugLog(texts::kInvalidNetMessage, static_cast<std::uint32_t>(type)); break;
+            default: DebugLog(texts::kInvalidNetMessage, static_cast<std::uint32_t>(type)); break;
             }
         }
     }

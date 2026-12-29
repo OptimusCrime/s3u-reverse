@@ -108,7 +108,7 @@ void net::NetThreadBase::OnStart() {
     DirectX_CGameThread_OnStart(this);
     SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, game_counter, 0);
-    GameDebugLog(texts::kNetThreadInitDone);
+    DebugLog(texts::kNetThreadInitDone);
 }
 
 S3RE_FUNCTION(0x0046a000, CNetThreadBase_Construct);

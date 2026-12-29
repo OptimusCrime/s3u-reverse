@@ -30,7 +30,6 @@
 #include "game/class_types.h"
 #include "game/ui/ui_message.h"
 #include "registration.h"
-#include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
 

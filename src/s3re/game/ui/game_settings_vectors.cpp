@@ -394,7 +394,7 @@ std::uint32_t DirkPlayer::LogSlot() const {
     std::uint32_t clan;
     clan = this->clan;
     const char* name = textBC.ptr != nullptr ? textBC.ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kSlotLog, value10, id04, version, party, type, race,
+    DebugLog(texts::kSlotLog, value10, id04, version, party, type, race,
                  clan, name);
     return value10;  // (DebugLog is a bare `ret`)
 }

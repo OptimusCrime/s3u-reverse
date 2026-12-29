@@ -553,7 +553,7 @@ void AI_Mission56FinalAssault(void* /*ecx*/) {
         const std::uint32_t draw = Random() & 0xffff;
         char text[kTextBytes];
         Format(text, texts::kRandom55, draw);
-        Hooked_DebugLog(text);
+        DebugLog(text);
         std::uint32_t& delay = g_aiArmyState.get().attack_delays[kAttacker][group];
         delay += kAssaultDelay - draw % kAssaultDelaySpread;
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);

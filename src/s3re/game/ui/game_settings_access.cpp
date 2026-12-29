@@ -128,7 +128,7 @@ void GameSettings::SetValue80(net::NetSession* value) {
 // Purpose: Asks the network code to send the slot infos (player slots) again.
 void GameSettings::RequestSlotInfos() {
     slot_infos_requested = 1;
-    GameDebugLog(texts::kNetSendSlotInfosRequested);
+    DebugLog(texts::kNetSendSlotInfosRequested);
 }
 
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,

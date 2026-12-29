@@ -142,7 +142,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
 #include "tooling/wrapped.h"
@@ -335,8 +334,7 @@ std::uint32_t CNetSession_vf11(net::NetSession* self, const std::uint32_t* /*mes
 // Purpose: Remembers the first remote game player the session hears from.
 void net::NetSession::RememberRemotePlayer(s3re::game::framework::CPlayer* player) {
     if (remote_player == nullptr) {
-        remote_player = msvc6::DynamicCast<framework::CPlayer>(player, type_descriptor::kDirectXCPlayer,
-                                                               type_descriptor::kDirectXCGameRemotePlayer);
+        remote_player = dynamic_cast<framework::CPlayer*>(player);
     }
 }
 
@@ -350,7 +348,7 @@ void net::NetSession::SendKillPlayer(s3re::game::framework::CPlayer* to,
     message[1] = static_cast<std::uint8_t>(reason);
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
-    GameDebugLog(texts::kNetSendKillPlayer, reason, target);
+    DebugLog(texts::kNetSendKillPlayer, reason, target);
     local_player->Send(to, kSendGuaranteed, message, kKillPlayerSize);
 }
 
@@ -519,13 +517,13 @@ void net::NetThread::OnNetCurrentStep(const s3re::game::net::CurrentStepMessage*
                                                      std::uint32_t player) {
     if (ttp_refused != 0) {
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetCurrentStepRefused);
+            DebugLog(texts::kNetCurrentStepRefused);
         }
         return;
     }
     const std::uint32_t step = message->step;
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetOnNetCurrentStep, step, player_steps[player]);
+        DebugLog(texts::kNetOnNetCurrentStep, step, player_steps[player]);
     }
     const std::uint32_t before = MinActivePlayerStep();
     if (player_steps[player] <= step) {

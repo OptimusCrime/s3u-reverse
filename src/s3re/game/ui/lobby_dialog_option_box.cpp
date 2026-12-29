@@ -17,7 +17,6 @@
 //                EAX: ~CLock's.
 
 #include "game/framework/framework_layout.h"
-#include "msvc6/dynamic_cast.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/net/menu_shared_lock.h"
@@ -37,7 +36,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -66,7 +64,7 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
 void CLobbyDialog::OnOptionBox(s3re::game::ui::CScreenElement* element) {
-    auto* const button = msvc6::DynamicCast<CButton>(element, ob::kSourceType, ob::kButtonType);
+    auto* const button = dynamic_cast<CButton*>(element);
     const auto checked = button->IsChecked();
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {

@@ -139,7 +139,7 @@ void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
         return;
     }
     const std::uint32_t area = tile.area;
-    GameDebugLog(texts::kPileTaken, pile, area);
+    DebugLog(texts::kPileTaken, pile, area);
     const Pile& p = piles[pile];
     AddPlayerCounter(tile.owner, Value(p.good), p.amount);
     // The original reads the goods byte again for the head's second access;
@@ -154,7 +154,7 @@ S3RE_METHOD(0x005051b0, CGameData::AddTilePileToArea);
 void CGameData::AddGoodsToPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     auto log = [&](std::uint32_t kind) {
-        GameDebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
+        DebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
                      static_cast<std::uint32_t>(p.y));
     };
     if (p.art == PileKind::Storehouse && p.coming == 0) {
@@ -187,7 +187,7 @@ namespace {
 // that refers to it.
 void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
     const Pile& p = world->piles[pile];
-    GameDebugLog(texts::kPileIncAmountLeaving, static_cast<std::uint32_t>(p.art), pile,
+    DebugLog(texts::kPileIncAmountLeaving, static_cast<std::uint32_t>(p.art), pile,
                  static_cast<std::uint32_t>(p.amount), static_cast<std::uint32_t>(p.good),
                  static_cast<std::uint32_t>(p.leaving), static_cast<std::uint32_t>(p.x),
                  static_cast<std::uint32_t>(p.y));
@@ -203,7 +203,7 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
         if (building.piles[0] == pile || building.piles[1] == pile || building.piles[2] == pile ||
             building.pile_ring == pile) {
             const Building& found = world->buildings[i & 0xffffu];
-            GameDebugLog(texts::kPileIncAmountLeavingBuilding, static_cast<std::uint32_t>(found.art),
+            DebugLog(texts::kPileIncAmountLeavingBuilding, static_cast<std::uint32_t>(found.art),
                          static_cast<std::uint32_t>(found.buildup));
             return;
         }

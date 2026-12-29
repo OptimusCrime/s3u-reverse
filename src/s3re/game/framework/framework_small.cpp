@@ -253,7 +253,7 @@ s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx:
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;
     if (frame >= gfx->animationTables[group]->count) {
-        GameDebugLog(texts::kAnimationNotFound, group, frame);
+        DebugLog(texts::kAnimationNotFound, group, frame);
     }
     // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];

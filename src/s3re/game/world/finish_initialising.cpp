@@ -88,7 +88,7 @@ std::uint32_t CGameData::FinishInitialising() {
     if (objectives_enabled != 0) {
         ui_selection_mode = kObjectivesMenu;
     }
-    GameDebugLog(texts::kGameDataInitialisingDone);
+    DebugLog(texts::kGameDataInitialisingDone);
     return 0;
 }
 

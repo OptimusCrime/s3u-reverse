@@ -633,7 +633,7 @@ void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
     if (!HasMana(this, player, kSpell)) {
         return;
     }
-    GameDebugLog(texts::kTreeCurseOffsets, g_spellRingCounts[kSpell]);
+    DebugLog(texts::kTreeCurseOffsets, g_spellRingCounts[kSpell]);
     U planted = 0;
     for (std::int32_t i = 0; i < g_spellRingCounts[kSpell]; ++i) {
         const MapOffset& o = offsets[i];
@@ -647,7 +647,7 @@ void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
         BlockTile(static_cast<U>(tx), static_cast<U>(ty));
         AddStationaryEffect(this, static_cast<U>(tx), static_cast<U>(ty), EffectDelay(), kSpellFlashKind);
     }
-    GameDebugLog(texts::kTreeCurseTreesSet, planted);
+    DebugLog(texts::kTreeCurseTreesSet, planted);
     if (planted != 0) {
         Pay(this, player, kSpell);
     }

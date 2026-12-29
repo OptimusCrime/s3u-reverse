@@ -631,7 +631,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
 // owner's bitset to its new owner's.
 void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
     if (BuildingIfUsed(id) == nullptr) {
-        GameDebugLog(texts::kAiOwnerChangeBuildingGone);
+        DebugLog(texts::kAiOwnerChangeBuildingGone);
         return;
     }
     const layout::Building& building = g_aiWorld.get()->buildings[id & 0xffff];
@@ -665,7 +665,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
             const layout::Tile& tile = TileAtOffset(world, TileOffset(tx & 0xffff, ty & 0xffff));
             if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0 &&
                 Value(world->buildings[tile.object_number].art) == type) {
-                GameDebugLog(texts::kAiSameTypeStillThere);
+                DebugLog(texts::kAiSameTypeStillThere);
                 another = true;
             }
         }
@@ -682,7 +682,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
     std::uint16_t& count = (&node->value.building_counts[0])[type];  // (not range-checked)
     --count;
     if (another && count == 0) {
-        GameDebugLog(texts::kAiDemolitionMixup);
+        DebugLog(texts::kAiDemolitionMixup);
     }
 }
 
@@ -741,7 +741,7 @@ std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
         case AiEvent::SitePlaced: {
             const auto* site = BuildingIfUsed(a);
             if (site == nullptr) {
-                GameDebugLog(texts::kAiSiteBuildingGone);
+                DebugLog(texts::kAiSiteBuildingGone);
             } else if (IsComputerPlayer(site->owner)) {
                 OnSitePlaced(this, a, *site);
                 return 1;

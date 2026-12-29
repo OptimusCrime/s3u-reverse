@@ -32,7 +32,6 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
@@ -65,15 +64,6 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framewor
 
 namespace {
 
-constexpr std::int32_t kMessageLines = 20;
-constexpr std::int32_t kSaveSlotCaptions = 16;
-
-// Offsets relative to self (= the object + 4).
-
-// The strings' destructors as the array iterator takes them.
-void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
-void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
-
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
     if (text.ptr != nullptr) {
@@ -103,10 +93,16 @@ CLogicThread::~CLogicThread() noexcept(false) {
     if (world != nullptr) {
         framework::DestructorOf(world).DeletingDestructor(1);
     }
-    msvc6::EhDestroyObjects(messages, sizeof(MessageLine), kMessageLines, &DestroyMessageLine);
+    for (MessageLine& line : messages) {
+        msvc6::WString_Destroy(reinterpret_cast<msvc6::WString*>(&line));
+    }
     DestroyChatText(chat_text);
     watcom::DestroyInPlace(wait_set.get());
-    msvc6::EhDestroyObjects(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, &DestroyString);
+    for (auto& slot : save_slot_captions) {
+        for (msvc6::String& caption : slot) {
+            caption.Destroy();
+        }
+    }
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the

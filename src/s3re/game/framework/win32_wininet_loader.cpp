@@ -55,7 +55,7 @@ const WininetEntry kEntries[] = {
 };
 
 void MarkFailed(const GameText& message) {
-    GameDebugLog(message);
+    DebugLog(message);
     g_wininetLoadFailed.get() = 1;
 }
 

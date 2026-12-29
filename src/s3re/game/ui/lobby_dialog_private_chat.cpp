@@ -23,7 +23,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/crt_eh_vector.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -52,29 +51,8 @@ namespace {
 namespace pc {
 constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
-constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 constexpr std::int32_t kStringCount = 2;
 }  // namespace pc
-
-// The strings' constructor and destructor as the array iterators take them.
-void ConstructString(void* element) { String_ConstructEmpty(static_cast<msvc6::String*>(element)); }
-void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
-
-// The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
-void AssignInline(msvc6::String* s, const char* text) {
-    const auto n = static_cast<std::uint32_t>(std::strlen(text));
-    if (s->Grow(n, 1)) {
-        std::memcpy(s->ptr, text, n);
-        s->Eos(n);
-    }
-}
-
-// A temporary for `text`: _Tidy(false), then
-// the inlined assign.
-void Temporary(msvc6::String* s, const char* text) {
-    s->Tidy(0);
-    AssignInline(s, text);
-}
 
 }  // namespace
 
@@ -84,29 +62,8 @@ void Temporary(msvc6::String* s, const char* text) {
 void CLobbyDialog::OpenPrivateChat(std::uint32_t player,
                                                      std::uint32_t waiting) {
     msvc6::String texts[pc::kStringCount];
-    msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
-                              &DestroyString);
-    {
-        // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
-        msvc6::String temporary;
-        Temporary(&temporary, texts::kEmpty);
-        texts[0].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
-        if (temporary.ptr != nullptr) {
-            auto* count = &temporary.ReferenceCount();
-            if (*count == 0 || *count == 0xff) {
-                msvc6::GameOperatorDelete(count);
-            } else {
-                --*count;
-            }
-        }
-    }
-    {
-        // 0x44acd0..0x44ad5a: texts[1] = "Warte auf Antwort".
-        msvc6::String temporary;
-        Temporary(&temporary, texts::kWaitingForAnswer);
-        texts[1].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
-        temporary.Tidy(1);
-    }
+    texts[0].FromText("");
+    texts[1].FromText(texts::kWaitingForAnswer.c_str());
     // 0x44ada7..0x44ae77: the first free slot.
     bool placed = false;
     for (std::int32_t k = 0; k < 3; ++k) {
@@ -123,7 +80,9 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t player,
         Win32_ThrowAssertmentFailed(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
                                     pc::kNoFreeSlotLine);
     }
-    msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, &DestroyString);
+    for (msvc6::String& text : texts) {
+        text.Destroy();
+    }
 }
 
 S3RE_METHOD(0x0044aba0, CLobbyDialog::OpenPrivateChat);

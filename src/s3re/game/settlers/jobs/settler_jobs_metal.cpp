@@ -28,6 +28,7 @@
 //
 // Every callee is called through its S3.EXE address.
 
+#include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/world.h"
 
@@ -280,7 +281,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
         } else if (typeClass == 2) {
             rank = 1;
         } else {
-            GameDebugLog(texts::kTypeNumber, type, s);
+            DebugLog(texts::kTypeNumber, type, s);
             continue;
         }
         if (bestRank < rank) {
@@ -520,7 +521,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
             const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_extraTilesCentre[k][0]);
             ctx.world->CreateSevenTileUnit(Value(SettlerType::Catapult), Owner(ctx), x, y);
             if (k == 0) {
-                GameDebugLog(texts::kCatapultProduction, Owner(ctx));
+                DebugLog(texts::kCatapultProduction, Owner(ctx));
                 building.workshop.state = 0;
                 ctx.world->NotifyLocalPlayer(Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
             } else {

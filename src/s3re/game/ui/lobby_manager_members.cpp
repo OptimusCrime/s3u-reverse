@@ -624,7 +624,7 @@ void CLobbyManager::UnlinkGameGroups(std::uint32_t /*unused*/) {
         const lobby::Group* const logged = GroupAt(game_groups, i);
         const std::uint32_t gameId = game_group->GetId();
         const std::uint32_t groupId = logged->GetId();
-        GameDebugLog(texts::kLobUnlink, groupId, gameId);
+        DebugLog(texts::kLobUnlink, groupId, gameId);
         client->RemoveGroup(GroupAt(game_groups, i), game_group.get());
     }
     client->Forward_5cba60(kStatusDelay);

@@ -328,7 +328,7 @@ void GoodsMap(Run& run) {
         Ui2d2a4(run, kTransportChoice) =
             static_cast<std::int32_t>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
-            game::Hooked_DebugLog(texts::kGoodsPriorityLog.c_str(),
+            game::DebugLog(texts::kGoodsPriorityLog.c_str(),
                                                static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
                                                static_cast<std::uint32_t>(thread->area_high),
                                                static_cast<std::uint32_t>(thread->area_low));

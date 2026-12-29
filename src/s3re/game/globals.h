@@ -391,10 +391,8 @@ S3RE_GLOBAL(g_lastSaveTick, 0x7dfd50, std::uint32_t);
 // The statically linked CRT's small-block heap state (__sbh_* globals of
 // malloc/free, code 0x6284d2..0x628b6f); tests skip it when they compare
 // S3.EXE's globals around code that allocates.
-S3RE_GLOBAL(g_crtSmallBlockHeap, 0x7e9728, std::uint8_t[0x1c]);
 // The CRT time()'s cache (0x61f6a7): +0 the last result, +8 the SYSTEMTIME
 // of GetLocalTime it came from; depends on the clock, so tests skip it.
-S3RE_GLOBAL(g_crtTimeCache, 0x7e93b0, std::uint8_t[0x18]);
 // The application object (set by Win32::CApplication's constructor; the
 // game's is a CConsoleThread, a DirectX::CGameAppDraw; returned by 0x53ba50).
 S3RE_GLOBAL(g_app, 0x7e9168, framework::CApplication*);
@@ -1037,8 +1035,6 @@ S3RE_GLOBAL(g_paintlibTraceLevel, 0x7e8bb8, std::int32_t);
 // stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
 // grown by _onexit 0x61e794; exit() runs it backwards). The in-process
 // tests of the static-initializer stubs take back the entries they add.
-S3RE_GLOBAL(g_onexitEnd, 0x7eaac0, std::uintptr_t*);
-S3RE_GLOBAL(g_onexitBegin, 0x7eaac4, std::uintptr_t*);
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // The scroll mode from the game config (GameConfig::ScrollMode, OnStart
@@ -1332,13 +1328,6 @@ S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, void*);
 // The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
 // (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
 S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBase>);
-// Static objects' "already constructed / destroyed" bits (bit 0; the
-// compiler stubs in msvc6/static_stub_*.cpp): of g_dialogFontHandles, of
-// g_cdAudioWindows, and of two statics with empty destructors.
-S3RE_GLOBAL(g_dialogFontHandlesDestroyed, 0x7a8040, std::uint8_t);
-S3RE_GLOBAL(g_cdAudioWindowsDestroyed, 0x7e9200, std::uint8_t);
-S3RE_GLOBAL(g_emptyStaticGuard1, 0x7e9724, std::uint8_t);
-S3RE_GLOBAL(g_emptyStaticGuard2, 0x7e9725, std::uint8_t);
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
@@ -1416,7 +1405,6 @@ struct CxxExceptionRecordTemplate {
     std::uint32_t parameters[3];   // +0x14 magic, object, throw info
 };
 static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
-S3RE_CONSTANT(g_cxxExceptionTemplate, 0x65db90, const CxxExceptionRecordTemplate);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString,
@@ -1479,22 +1467,6 @@ S3RE_IMPORT(g_importCopyFileA, 0x6550ec, CopyFileAImport);
 S3RE_IMPORT(g_importSetFileAttributesA, 0x655094, SetFileAttributesAImport);
 S3RE_IMPORT(g_importGetCurrentProcess, 0x655090, GetCurrentProcessImport);
 S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
-// u1: Win32::CThread::Execute 0x60e2d0's function-local static: the copy of
-// the first CStructuredException a thread's body let through (passed to
-// HandleUnhandledException; destroyed at exit by the stub 0x60e480), and
-// its guard (bit 0: constructed).
-S3RE_GLOBAL(g_caughtStructuredGuard, 0x7e8e28, std::uint8_t);
-S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, msvc6::ObjectBytes<framework::CStructuredException>);
-
-// host (host/game_start.cpp): the C runtime's start-up and exit tables,
-// which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm
-// 0x61f170 (s3re_host.exe walks them itself).
-using CrtInitFn = void (*)();
-S3RE_GLOBAL(g_crtFpInit, 0x7a5778, CrtInitFn);                 // _FPinit 0x61ef6a
-S3RE_GLOBAL(g_crtCInitializers, 0x695974, CrtInitFn[5]);      // __xi_a..__xi_z
-S3RE_GLOBAL(g_crtPreTerminators, 0x69598c, CrtInitFn[2]);     // __xp_a..__xp_z
-S3RE_GLOBAL(g_crtTerminators, 0x695998, CrtInitFn[2]);        // __xt_a..__xt_z
-
 // host-ios: the old iostream library's statics (MSVCIRT; msvc6/host_crt_iostream.cpp).
 struct CrtCriticalSection {
     std::uint8_t opaque[sizeof(void*) == 4 ? 0x18 : 40];  // a CRITICAL_SECTION
@@ -1540,7 +1512,6 @@ S3RE_CONSTANT(g_crtDoubleFormat, 0x7a6c90, const CrtFloatFormat);
 S3RE_CONSTANT(g_crtFloatFormat, 0x7a6ca8, const CrtFloatFormat);
 // _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
 // (magic 0x19930520, the target, the frame, the code).
-S3RE_GLOBAL(g_crtNlgDestination, 0x7a5760, std::uint32_t[4]);
 
 // wip/host-crt: static data of the MSVC 6 C runtime that the host versions
 // of its functions (msvc6/host_crt_*.cpp) read and write the way the

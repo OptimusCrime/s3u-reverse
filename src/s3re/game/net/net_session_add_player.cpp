@@ -113,7 +113,7 @@ static_assert(sizeof(GameSetupPacket) == 0x13b);
 
 // The catch (...) blocks: log, then let the exception go on.
 int LogAndPass(const GameText& text) {
-    GameDebugLog(text);
+    DebugLog(text);
     return msvc6::kNotCaught;
 }
 
@@ -231,32 +231,32 @@ std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
     if (self->closed != 0) {
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
             DirectX_CGameNetSession_OnCreatePlayer(self, message);
-            GameDebugLog(texts::kNetKillPlayerDuringGameStart);
+            DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
-        GameDebugLog(texts::kNetOnAddPlayer, id);
+        DebugLog(texts::kNetOnAddPlayer, id);
         DirectX_CGameNetSession_OnCreatePlayer(self, message);
         net::SyncInfoDictionary* const sync = self->sync_list.get();
         sync->last.key = id;
         if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
             sync->last.key = id;
             sync->Plain()->BaseRemove(&sync->last.key);
-            GameDebugLog(texts::kNetDeletingAddSync, id);
+            DebugLog(texts::kNetDeletingAddSync, id);
         }
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
             AttachPlayerGuarded(self, id);
         } else if (AddPlayerGuarded(self, id) == 0) {
-            GameDebugLog(texts::kNetKillPlayerGameFull);
+            DebugLog(texts::kNetKillPlayerGameFull);
             KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {
             GameSetupPacket packet;
             BuildGameSetup(&packet);
-            GameDebugLog(texts::kNetSendingGameSetup);
+            DebugLog(texts::kNetSendingGameSetup);
             SendSetupGuarded(self, id, &packet);
         }
     }
-    GameDebugLog(texts::kNetLeavingOnAddPlayer);
+    DebugLog(texts::kNetLeavingOnAddPlayer);
     return 0;
 }
 

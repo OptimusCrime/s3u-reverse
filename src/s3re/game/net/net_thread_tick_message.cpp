@@ -99,7 +99,7 @@ void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* mess
     ++self->tick_count;
     self->player_steps[self->local_index] = tick;
     if (self->debug_log != 0) {
-        Hooked_DebugLog(texts::kNetOnLogicCurrentStep.c_str(), tick, self->last_step);
+        DebugLog(texts::kNetOnLogicCurrentStep.c_str(), tick, self->last_step);
     }
     if (tick < self->last_step) {
         self->execute_types.last.key = tick + 1;

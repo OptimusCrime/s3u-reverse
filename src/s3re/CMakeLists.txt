@@ -2,7 +2,7 @@ set(S3RE_SOURCES
     # src/s3re/: start, logs
     dllmain.cpp
     crash_log.cpp
-    debug_log.cpp
+    game/debug_log.cpp
     log.cpp
     pristine_code.cpp
 
@@ -65,26 +65,13 @@ set(S3RE_SOURCES
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp
-    msvc6/static_string_inits.cpp
-    msvc6/static_stubs.cpp
     msvc6/std_xthrow.cpp
-    msvc6/static_init_table.cpp
-    msvc6/static_stub_atexit.cpp
-    msvc6/static_stub_concat.cpp
-    msvc6/static_stub_dtors.cpp
-    msvc6/static_stub_entries.cpp
-    msvc6/static_stub_floats.cpp
-    msvc6/static_stub_guards.cpp
-    msvc6/static_stub_jumps.cpp
-    msvc6/static_stub_strings.cpp
-    msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
     msvc6/import_thunks.cpp
     msvc6/class_data.cpp
     msvc6/virtual_base.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
-    msvc6/crt_eh_vector.cpp
     msvc6/crt_format.cpp
     msvc6/crt_float.cpp
     msvc6/crt_heap.cpp
@@ -92,7 +79,6 @@ set(S3RE_SOURCES
     msvc6/crt_misc.cpp
     msvc6/crt_output.cpp
     msvc6/crt_random.cpp
-    msvc6/crt_rtti.cpp
     msvc6/host_crt_files.cpp
     msvc6/host_crt_heap.cpp
     host/guard_heap.cpp
@@ -103,11 +89,9 @@ set(S3RE_SOURCES
     msvc6/host_crt_time.cpp
     msvc6/system_c.cpp
     msvc6/system_c.h
-    msvc6/crt_setjmp.cpp
     msvc6/crt_strings.cpp
     msvc6/crt_support.cpp
     msvc6/crt_time.cpp
-    msvc6/eh_vector_elements.cpp
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
@@ -851,6 +835,7 @@ set(S3RE_SOURCES
     game/framework/framework_constant_slots.cpp
     game/framework/framework_helpers.cpp
     game/framework/framework_small.cpp
+    game/framework/global_objects.cpp
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp
     game/framework/game_config_lobby.cpp
@@ -951,7 +936,7 @@ if(S3RE_PORTABLE)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "\\.asm$")
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|log|pristine_code|msvc6/system_c)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|dllmain|log|pristine_code|msvc6/system_c)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(game_imports|host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")

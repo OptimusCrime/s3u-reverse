@@ -337,7 +337,7 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
                            std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
-    GameDebugLog(texts::kGameParamGameSetup);
+    DebugLog(texts::kGameParamGameSetup);
     StoreOptions(this, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
                  goodsObjective, ngoTimeout);
 

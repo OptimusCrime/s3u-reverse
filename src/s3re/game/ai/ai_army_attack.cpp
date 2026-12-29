@@ -235,7 +235,7 @@ std::uint32_t LoggedRandom() {
     const std::uint32_t draw = Random() & 0xffff;
     char text[kTextBytes];
     Format(text, texts::kRandom55, draw);
-    Hooked_DebugLog(text);
+    DebugLog(text);
     return draw;
 }
 

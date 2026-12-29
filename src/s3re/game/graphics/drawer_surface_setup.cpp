@@ -109,7 +109,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -217,7 +216,7 @@ void OutOfMemory(const GameText& name, std::uint32_t line) {
 
 // dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
 framework::COffscreenSurface* AsOffscreen(framework::CSimpleSurface* surface) {
-    return msvc6::DynamicCast<framework::COffscreenSurface>(surface, type_descriptor::kCSimpleSurface, type_descriptor::kCOffscreenSurface);
+    return dynamic_cast<framework::COffscreenSurface*>(surface);
 }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
@@ -231,7 +230,7 @@ void LogConfigFlags() {
     const std::uint32_t byte5C = ConfigByte(&GameConfig::Byte5C);
     const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
     const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
-    GameDebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
+    DebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
 }
 
 // The state InitSurfaces keeps in its frame.
@@ -297,21 +296,21 @@ void CreateMainSurfaces(Setup& s) {
 // 0x42e8e5..0x42e9a3: the graphics files opened.
 void OpenGraphics(Setup& s) {
     gfx::CGraphicsData* const graphics = s.self->graphics;
-    GameDebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
+    DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
     graphics->Open(&s.desc.pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    GameDebugLog(texts::kDrawOpen1);
+    DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
-    GameDebugLog(texts::kDrawOpen2);
+    DebugLog(texts::kDrawOpen2);
     std::uint32_t language = Config()->Dword28();
-    GameDebugLog(texts::kDrawOpen3);
+    DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >=
         static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
         Config()->SetDword28(language);
     }
-    GameDebugLog(texts::kDrawOpen4);
+    DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);
-    GameDebugLog(texts::kDrawOpen5);
+    DebugLog(texts::kDrawOpen5);
 }
 
 // 0x42e9a6..0x42ea0f: the loading-screen image.
@@ -351,7 +350,7 @@ void DrawLoadingImage(Setup& s, std::uint32_t image) {
 // 0x42ea2a..0x42ed1a: the loading screen, the copy routine, the peers' messages.
 void ShowLoadingScreen(Setup& s) {
     CDrawer* const self = s.self;
-    GameDebugLog(texts::kDrawOpen7);
+    DebugLog(texts::kDrawOpen7);
     if (self->flipping == 0) {
         DrawLoadingImage(s, s.loadingImage);
         self->draw_thread->SetPriority(kPriorityHigh);
@@ -370,7 +369,7 @@ void ShowLoadingScreen(Setup& s) {
 // 0x42ed1f..0x42edc2: detached from the medium, the sound data.
 void OpenSound(Setup& s) {
     CDrawer* const self = s.self;
-    GameDebugLog(texts::kDrawOpen23);
+    DebugLog(texts::kDrawOpen23);
     if (s.reopen && g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t always = g_config.get().GetDetachFlags() == kDetachAlways ? 1 : 0;
         self->graphics->DetachFromMedium(always);
@@ -535,7 +534,7 @@ void BuildSurfaces(Setup& s) {
         ddraw::PixelFormat format;
         const ddraw::PixelFormat* const current = self->graphics->GetPixelFormat(&format);
         if (std::memcmp(&s.desc.pixel_format, current, sizeof(s.desc.pixel_format)) != 0) {
-            GameDebugLog(texts::kDrawReopening);
+            DebugLog(texts::kDrawReopening);
             s.reopen = true;
         }
         if (s.reopen) {
@@ -548,7 +547,7 @@ void BuildSurfaces(Setup& s) {
         OpenGraphics(s);
     }
     s.loadingImage = LoadingImage(s.loadingImage);
-    GameDebugLog(texts::kDrawOpen6);
+    DebugLog(texts::kDrawOpen6);
     if (!s.keepGraphics) {
         ShowLoadingScreen(s);
     }
@@ -586,7 +585,7 @@ void BuildSurfaces(Setup& s) {
 
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
 void CleanUpOnException(CDrawer* self) {
-    GameDebugLog(texts::kDrawCreationError);
+    DebugLog(texts::kDrawCreationError);
     PostToWindow(self->window, kMessageSurfacesChanged, 0, 0);
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
@@ -654,7 +653,7 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     }
     InitPanelFonts();
     const RuleNumbers& rules = g_ruleNumbers.get();
-    GameDebugLog(texts::kProtectionLog, rules.damage_divisor, rules.smelter_good, rules.mana_per_offering,
+    DebugLog(texts::kProtectionLog, rules.damage_divisor, rules.smelter_good, rules.mana_per_offering,
                  rules.field0c, rules.object_age_start, rules.residence_unit, rules.smith_input_full);
     return rules.smelter_good;
 }

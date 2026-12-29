@@ -185,7 +185,6 @@ void Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self);  // 0x61cb9e msvc6/host_crt
 namespace s3re::watcom {
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // 0x499620 watcom/list_iterators.cpp
 std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self);  // 0x409d50 watcom/string_vector.cpp
-std::uint32_t VectorDestructor_427de0(s3re::watcom::VectorBase* self);  // 0x427de0 watcom/vectors_framework.cpp
 std::uint32_t VectorDestructor_437570(s3re::watcom::VectorBase* self);  // 0x437570 watcom/vectors_values.cpp
 std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self);  // 0x44c980 watcom/string_vector.cpp
 std::uint32_t VectorDestructor_44caa0(s3re::watcom::VectorBase* self);  // 0x44caa0 watcom/vectors_values.cpp

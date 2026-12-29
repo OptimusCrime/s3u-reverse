@@ -336,7 +336,7 @@ void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
     lock.Lock(&this->lock);
     S3RE_TRY {
         const std::int32_t index = FindSetup(this, id);
-        GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
+        DebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
         if (flag & 0xff) {
             (SetupAddress(this, SetupIndex(this, index)))->SetType(kTypeLeft);
         } else {

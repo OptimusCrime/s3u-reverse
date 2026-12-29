@@ -125,9 +125,9 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
                 const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
                 const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
                 if (options.swapLogArguments) {
-                    GameDebugLog(texts::kLogChatPartnerLeftGroup, playerId, groupId);
+                    DebugLog(texts::kLogChatPartnerLeftGroup, playerId, groupId);
                 } else {
-                    GameDebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
+                    DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
                 }
                 if (chats->length == 0) {
                     watcom::ErrorHook(chats);

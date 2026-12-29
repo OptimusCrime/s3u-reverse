@@ -95,7 +95,7 @@ std::uint32_t GetWord(CGameData* world, std::uint32_t building, std::uint32_t go
     Building& record = world->buildings[building];
     const int slot = InputSlot(record, goods);
     if (slot == kNoSlot) {
-        GameDebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
+        DebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
         return 0;
     }
     return (record.*words)[slot];
@@ -106,7 +106,7 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
     Building& record = world->buildings[building];
     const int slot = InputSlot(record, goods);
     if (slot == kNoSlot) {
-        GameDebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
+        DebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
     } else {
         (record.*words)[slot] = static_cast<std::uint16_t>(value);
     }

@@ -91,7 +91,7 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player,
     watcom::WCValSortedVector<watcom::UnsignedLong> sorted(kCapacity, kGrow);
     watcom::WCSortedVectorBase<watcom::UnsignedLong>* const pings = &sorted;
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetPingTimeReceived, player, ping);
+        DebugLog(texts::kNetPingTimeReceived, player, ping);
     }
     // 0x46ed0b..0x46ed82: the ring.
     const std::uint32_t old = view->ping_ring[player][view->ping_next[player]];
@@ -142,7 +142,7 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player,
     if (allMeasured) {
         SetTimesFromPing();
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetTimingsAdapted, worst, this->ping, static_cast<std::uint32_t>(ping_steps22c),
+            DebugLog(texts::kNetTimingsAdapted, worst, this->ping, static_cast<std::uint32_t>(ping_steps22c),
                          static_cast<std::uint32_t>(ping_steps228), static_cast<std::uint32_t>(transfer_min),
                          static_cast<std::uint32_t>(transfer_interval));
         }

@@ -219,7 +219,7 @@ void ReadPatchSettings(Runner* r) {
     if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
         r->converting = true;
         r->convertNumber = msvc6::Crt_atoi(CStr(&r->convertValue));
-        GameDebugLog(texts::kPatchRunLog, r->convertNumber);
+        DebugLog(texts::kPatchRunLog, r->convertNumber);
     }
 }
 
@@ -373,7 +373,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
                                                                                        r->convertNumber);
     SetText(r->patches.get(), g_patchConvertValueName, text);
     r->patches->Close();
-    GameDebugLog(texts::kPatchStartConvert);
+    DebugLog(texts::kPatchStartConvert);
     Assign(&r->folder, &g_gameFolder.get());
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLineConvertHandle);

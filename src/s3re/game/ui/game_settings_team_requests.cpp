@@ -208,7 +208,7 @@ void Resolver::CollectRequests() {
         DirkPlayer* const loggedParty = Setup(i);
         const std::uint32_t requested = logged->RequestedParty();
         const std::uint32_t party = loggedParty->Party();
-        GameDebugLog(texts::kNetPlayerRequest, i, party, requested);
+        DebugLog(texts::kNetPlayerRequest, i, party, requested);
     }
 }
 
@@ -235,7 +235,7 @@ void Resolver::SortByStamp() {
 
 // Step 4's move (0x436595..0x436754): the player p goes to team `request`.
 bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request) {
-    GameDebugLog(texts::kNetPlayerSwitches, player, party, request);
+    DebugLog(texts::kNetPlayerSwitches, player, party, request);
     if (static_cast<std::int32_t>(static_cast<std::uint32_t>(Team(request)->MissingFreeSlots())) < 0) {
         // The team has free slots: the player takes its first open setup.
         for (std::uint32_t m = 0; HasIdAt(Team(request), m); ++m) {

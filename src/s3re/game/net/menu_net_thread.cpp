@@ -200,7 +200,7 @@ void menus::CNetThread::OnStart() {
     if (in_session != 0) {
         EnterSession();
     }
-    GameDebugLog(texts::kMenuNetThreadInitDone);
+    DebugLog(texts::kMenuNetThreadInitDone);
 }
 
 // Purpose: While a game is being joined or created, keeps the session

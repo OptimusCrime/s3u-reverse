@@ -104,7 +104,7 @@ void FindPlayers(NetThread* thread) {
     const framework::CPlayer* reported;
     if ((CNetSession_IsTimeServer(thread->session) & 0xff) != 0) {
         if (thread->debug_log != 0) {
-            GameDebugLog(texts::kNetTimeServer);
+            DebugLog(texts::kNetTimeServer);
         }
         reported = thread->local_player;
         thread->is_host = 1;
@@ -187,7 +187,7 @@ void net::NetThread::OnStart() {
     silence_timeout = SilenceTimeout();
     CNetThreadBase_OnStart(this);
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetPlayerCount, ids.length);
+        DebugLog(texts::kNetPlayerCount, ids.length);
     }
 }
 

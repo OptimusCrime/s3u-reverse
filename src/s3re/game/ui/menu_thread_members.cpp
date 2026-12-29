@@ -112,7 +112,6 @@
 #include "game/vtables.h"
 #include "game/framework/app_thread.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
 #include "msvc6/string.h"
@@ -129,7 +128,6 @@ struct TypeDescriptor;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -626,8 +624,7 @@ std::uint32_t menus::CDrawThread::IsCDPresent(std::uint32_t value) {
 namespace {
 
 menus::CDrawer* MenuDrawer(CDrawThread* self) {
-    return msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer,
-                                              type_descriptor::kMenusCDrawer);
+    return dynamic_cast<menus::CDrawer*>(self->drawer);
 }
 
 }  // namespace

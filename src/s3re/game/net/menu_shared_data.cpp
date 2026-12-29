@@ -131,7 +131,7 @@ void MenuSharedData::SetNetError(std::int32_t code) {
     const bool superseded =
         static_cast<std::uint8_t>(this
                                       ->IsRequestSuperseded()) != 0;
-    GameDebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
+    DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
     status_text = kStatusTextNetError;
     net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     if (!superseded) {
@@ -155,7 +155,7 @@ void MenuSharedData::RequestLeaveSession() {
         requested_state = static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen
                                                                     : MenuNetState::kSessionSelected);
     }
-    GameDebugLog(texts::kNetBufferedNew, processing_request, requested_state);
+    DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }
 
 // Purpose: Logs off from the online lobby.

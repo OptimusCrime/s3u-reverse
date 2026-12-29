@@ -283,7 +283,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 
 // 0x4096ff..0x409a09: Update.exe converts the graphics; the game ends.
 [[noreturn]] void RunFileConvert() {
-    GameDebugLog(texts::kPatchStartConvert);
+    DebugLog(texts::kPatchStartConvert);
     void* const targetProcess = ThisProgram();
     void* const source = ThisProgram();
     void* const sourceProcess = ThisProgram();

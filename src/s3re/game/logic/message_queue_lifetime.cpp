@@ -101,7 +101,7 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
 }
 
 MessageQueue::~MessageQueue() noexcept(false) {
-    GameDebugLog(texts::kQueueMaxQueued, peak);
+    DebugLog(texts::kQueueMaxQueued, peak);
     if (lock != nullptr) {
         lock->Destroy();
         msvc6::GameOperatorDelete(lock);

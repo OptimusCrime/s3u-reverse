@@ -86,7 +86,7 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     CopyText(long_text, longText);
     dpname.shortName = short_text;
     dpname.longName = long_text;
-    GameDebugLog(texts::kNetNames, short_text, long_text);
+    DebugLog(texts::kNetNames, short_text, long_text);
     framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(msvc6::Crt_OperatorNew(kLocalPlayerBytes));
     if (player != 0) {
         player = static_cast<framework::CLocalPlayer *>(::new (player) framework::CGameLocalPlayer());

@@ -257,7 +257,7 @@ void CancelDelivery(CGameData* world, const Building& building, std::uint32_t go
 }
 
 void LogTile(const Tile& tile, std::uint32_t owner) {
-    GameDebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner),
+    DebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner),
                  static_cast<std::uint32_t>(tile.object), static_cast<std::uint32_t>(tile.area),
                  static_cast<std::uint32_t>(tile.terrain));
 }
@@ -289,12 +289,12 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     if (settler.job == Job::Nothing || settler.job == Job::StepAside) {
         const std::uint32_t area = TileAt(this, settler.x, settler.y).area;
         if (area == 0) {
-            GameDebugLog(texts::kStepAsideOnSectorZero, static_cast<std::uint32_t>(settler.art),
+            DebugLog(texts::kStepAsideOnSectorZero, static_cast<std::uint32_t>(settler.art),
                          static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y));
             const Tile& tile = TileAt(this, settler.x, settler.y);
             const std::uint32_t owner = settler.owner;
             // The original pushes the owner between all arguments here.
-            GameDebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner), owner,
+            DebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner), owner,
                          static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
                          static_cast<std::uint32_t>(tile.terrain));
         }
@@ -372,7 +372,7 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     }
     // 15.
     if (TileAt(this, settler.x, settler.y).walk_region == 0) {
-        GameDebugLog(texts::kSettlerOnSectorZero, static_cast<std::uint32_t>(settler.art),
+        DebugLog(texts::kSettlerOnSectorZero, static_cast<std::uint32_t>(settler.art),
                      static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y),
                      static_cast<std::uint32_t>(settler.job));
         LogTile(TileAt(this, settler.x, settler.y), settler.owner);

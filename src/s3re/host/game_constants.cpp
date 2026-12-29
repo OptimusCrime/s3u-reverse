@@ -18,8 +18,6 @@
 
 namespace s3re::game {
 
-S3RE_TABLE_ALIGNMENT std::uint8_t g_mouseObjectFormats_storage[kConstantMargin + sizeof(decltype(g_mouseObjectFormats.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseObjectFormats.get())) <= 112, "g_mouseObjectFormats overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_mouseDataFormat_storage[kConstantMargin + sizeof(decltype(g_mouseDataFormat.get())) + 8192];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseDataFormat.get())) <= 156720, "g_mouseDataFormat overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_stringNpos_storage[kConstantMargin + sizeof(decltype(g_stringNpos.get())) + 256];
@@ -202,8 +200,6 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_protocolIdleSteps_storage[kConstantMargin + 
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_protocolIdleSteps.get())) <= 28, "g_protocolIdleSteps overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_messageResendDelays_storage[kConstantMargin + sizeof(decltype(g_messageResendDelays.get())) + 1420];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageResendDelays.get())) <= 1420, "g_messageResendDelays overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_cxxExceptionTemplate_storage[kConstantMargin + sizeof(decltype(g_cxxExceptionTemplate.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cxxExceptionTemplate.get())) <= 60, "g_cxxExceptionTemplate overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_outputLookupTable_storage[kConstantMargin + sizeof(decltype(g_outputLookupTable.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_outputLookupTable.get())) <= 152, "g_outputLookupTable overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_crtDayAbbreviations_storage[kConstantMargin + sizeof(decltype(g_crtDayAbbreviations.get())) + 256];
@@ -212,8 +208,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_crtMonthAbbreviations_storage[kConstantMargi
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtMonthAbbreviations.get())) <= 2416, "g_crtMonthAbbreviations overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_applicationGuid_storage[kConstantMargin + sizeof(decltype(g_applicationGuid.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_applicationGuid.get())) <= 16, "g_applicationGuid overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_serialBlacklist_storage[kConstantMargin + sizeof(decltype(g_serialBlacklist.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialBlacklist.get())) <= 96, "g_serialBlacklist overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_serialBlacklist_storage[kConstantMargin + sizeof(decltype(g_serialBlacklist.get())) + 804];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialBlacklist.get())) <= 804, "g_serialBlacklist overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_knownMaps_storage[kConstantMargin + sizeof(decltype(g_knownMaps.get())) + 2948];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_knownMaps.get())) <= 2948, "g_knownMaps overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_missionMapNames_storage[kConstantMargin + sizeof(decltype(g_missionMapNames.get())) + 288];
@@ -222,8 +218,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_missionBriefingAudio_storage[kConstantMargin
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_missionBriefingAudio.get())) <= 288, "g_missionBriefingAudio overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_campaignVideos_storage[kConstantMargin + sizeof(decltype(g_campaignVideos.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_campaignVideos.get())) <= 48, "g_campaignVideos overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_amazonsCampaignVideos_storage[kConstantMargin + sizeof(decltype(g_amazonsCampaignVideos.get())) + 3244];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_amazonsCampaignVideos.get())) <= 3244, "g_amazonsCampaignVideos overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_amazonsCampaignVideos_storage[kConstantMargin + sizeof(decltype(g_amazonsCampaignVideos.get())) + 3268];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_amazonsCampaignVideos.get())) <= 3268, "g_amazonsCampaignVideos overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_buildingNameTexts_storage[kConstantMargin + 228 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_buildingPanelGoods_storage[kConstantMargin + 912 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_ferryPassengerSlots_storage[kConstantMargin + sizeof(decltype(g_ferryPassengerSlots.get())) + 256];
@@ -393,7 +389,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNegativePowersOfTen.get
 
 namespace s3re::game {
 
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseObjectFormats.get())) == 112);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseDataFormat.get())) == 24);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialBlacklist.get())) == 12);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_knownMaps.get())) == 936);
@@ -411,7 +406,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtRuntimeErrorTexts.get()
 
 const GameConstantRow* GameConstants(std::size_t* count) {
     static const GameConstantRow rows[] = {
-        {g_mouseObjectFormats.original(), g_mouseObjectFormats_storage, sizeof(decltype(g_mouseObjectFormats.get())), sizeof(g_mouseObjectFormats_storage), 112, WidenOf<decltype(g_mouseObjectFormats.get())>()},
         {g_mouseDataFormat.original(), g_mouseDataFormat_storage, sizeof(decltype(g_mouseDataFormat.get())), sizeof(g_mouseDataFormat_storage), 24, WidenOf<decltype(g_mouseDataFormat.get())>()},
         {g_stringNpos.original(), g_stringNpos_storage, sizeof(decltype(g_stringNpos.get())), sizeof(g_stringNpos_storage), sizeof(decltype(g_stringNpos.get())), nullptr},
         {g_stringNullBuffer.original(), g_stringNullBuffer_storage, sizeof(decltype(g_stringNullBuffer.get())), sizeof(g_stringNullBuffer_storage), sizeof(decltype(g_stringNullBuffer.get())), nullptr},
@@ -511,7 +505,6 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_zlibCpdext.original(), g_zlibCpdext_storage, sizeof(decltype(g_zlibCpdext.get())), sizeof(g_zlibCpdext_storage), sizeof(decltype(g_zlibCpdext.get())), nullptr},
         {g_protocolIdleSteps.original(), g_protocolIdleSteps_storage, sizeof(decltype(g_protocolIdleSteps.get())), sizeof(g_protocolIdleSteps_storage), sizeof(decltype(g_protocolIdleSteps.get())), nullptr},
         {g_messageResendDelays.original(), g_messageResendDelays_storage, sizeof(decltype(g_messageResendDelays.get())), sizeof(g_messageResendDelays_storage), sizeof(decltype(g_messageResendDelays.get())), nullptr},
-        {g_cxxExceptionTemplate.original(), g_cxxExceptionTemplate_storage, sizeof(decltype(g_cxxExceptionTemplate.get())), sizeof(g_cxxExceptionTemplate_storage), sizeof(decltype(g_cxxExceptionTemplate.get())), nullptr},
         {g_outputLookupTable.original(), g_outputLookupTable_storage, sizeof(decltype(g_outputLookupTable.get())), sizeof(g_outputLookupTable_storage), sizeof(decltype(g_outputLookupTable.get())), nullptr},
         {g_crtDayAbbreviations.original(), g_crtDayAbbreviations_storage, sizeof(decltype(g_crtDayAbbreviations.get())), sizeof(g_crtDayAbbreviations_storage), sizeof(decltype(g_crtDayAbbreviations.get())), nullptr},
         {g_crtMonthAbbreviations.original(), g_crtMonthAbbreviations_storage, sizeof(decltype(g_crtMonthAbbreviations.get())), sizeof(g_crtMonthAbbreviations_storage), sizeof(decltype(g_crtMonthAbbreviations.get())), nullptr},

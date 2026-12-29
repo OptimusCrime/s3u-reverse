@@ -57,6 +57,7 @@
 // the other locals leak when a callee throws (the PulseEvent and start
 // goods failures throw on purpose and end the game).
 
+#include "game/debug_log.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -101,7 +102,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // debug_log.cpp
-void Hooked_DebugLog(const char*, ...);
 // framework/directx_input.cpp
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/win32_errors.cpp
@@ -325,7 +325,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
     S3RE_TRY {
         MenuSharedData& shared = *self->shared;
         shared.error_flag = 0;
-        Hooked_DebugLog(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
+        DebugLog(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
         shared.requested_state = shared.net_state;
         if (shared.net_state < kStateSetup) {
             self->OnCancel(self->Element());

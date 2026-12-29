@@ -483,7 +483,7 @@ std::uint32_t layout::MapEffectTable::FindFreeSlot() {
         slots_used = slot;
         return static_cast<std::uint32_t>(slot);
     }
-    GameDebugLog(texts::kEffectOverflow);
+    DebugLog(texts::kEffectOverflow);
     return 0;
 }
 

@@ -260,11 +260,11 @@ void lobby::LobbySession::IgnorePlayer(const String* name,
     Guarded(c, [&] {
         copy->Default();
         c.Push(&msvc6::String::Destroy, copy);
-        GameDebugLog(texts::kLogIgnoringPlayer, CStr(*name));
+        DebugLog(texts::kLogIgnoringPlayer, CStr(*name));
         copy->AssignSubstr(name, 0, Npos());
         TrimSpaces(c, locals, copy);
         const std::uint32_t flag = ignore & 0xFF;
-        GameDebugLog(texts::kLogIgnoringPlayerFlag, CStr(*copy), flag);
+        DebugLog(texts::kLogIgnoringPlayerFlag, CStr(*copy), flag);
         locals->flag = flag;
         bool found = false;
         for (std::uint32_t i = 0; i < GroupsOf(session)->length; ++i) {
@@ -276,7 +276,7 @@ void lobby::LobbySession::IgnorePlayer(const String* name,
                 if (NameMatches(c, locals, session, copy, i, j)) {
                     const char* const text = CStr(*copy);
                     lobby::Player* const player = PlayerAt(session, i, j);
-                    GameDebugLog(texts::kLogIgnoringPlayerId, player->GetId(),
+                    DebugLog(texts::kLogIgnoringPlayerId, player->GetId(),
                                  text, locals->flag);
                     if ((ignore & 0xFF) != 0) {
                         Ignore(c, locals, session, group, copy, i, j);

@@ -185,7 +185,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
     std::uint32_t senderId = player->GetId();
     index = 0;
     if (VectorFind(&session->ignoredPlayers, &senderId, kContainsMode, &index)) {
-        GameDebugLog(texts::kLogDroppingChat, h.readPlayerId(message));
+        DebugLog(texts::kLogDroppingChat, h.readPlayerId(message));
         return;
     }
     String text{};

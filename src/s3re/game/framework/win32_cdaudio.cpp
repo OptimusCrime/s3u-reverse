@@ -116,7 +116,7 @@ std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint
 // DebugLog (a bare `ret` in the release build) leaves in EAX after the
 // original's `push eax`; SetTimeFormatTMSF's EAX reaches Init's caller.
 std::uint32_t LogError(const GameText& format, std::uint32_t error) {
-    GameDebugLog(format, error);
+    DebugLog(format, error);
     return error;
 }
 
@@ -197,7 +197,7 @@ std::uint32_t framework::CCDAudio::GetTrackCount() {
         return 0;
     }
     if (error != 0) {
-        GameDebugLog(texts::kCDGetTrackCountError, error);
+        DebugLog(texts::kCDGetTrackCountError, error);
         return 0;
     }
     return static_cast<std::uint32_t>(parameters.result);  // x64-ok: a number, no address

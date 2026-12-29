@@ -148,7 +148,7 @@ void net::NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* 
     const std::uint32_t executeTo = message->execute_to;
     const std::uint32_t step = message->step;
     if (debug_log != 0) {
-        GameDebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
+        DebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
     }
     max_execute_received[player] = 1;
     max_execute_to[player] = message->execute_to;
@@ -164,7 +164,7 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
     ttp_refused = 1;
     new_host_time = now;
     host_index = 0xFFFFFFFFu;
-    GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(is_host));
+    DebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(is_host));
     message.execute_to = last_step;
     message.step = player_steps[local_index];
     if (is_host != 0) {
@@ -230,7 +230,7 @@ void net::NetSession::CloseJoining() {
     std::uint32_t size = kSessionDescBytes;
     DPGetSessionDesc(&buffer.desc, &size);
     auto* const desc = &buffer.desc;
-    GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
+    DebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
     DPSetSessionDesc(&buffer.desc, 0);
     SendPlayerSetups(1);
@@ -265,7 +265,7 @@ std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32
         g_gameSettings->UpdatePlayerFromNet(index);
         return 0;
     }
-    GameDebugLog(texts::kNetSetPlayerDataNoNetId, message[kMessagePlayerId]);
+    DebugLog(texts::kNetSetPlayerDataNoNetId, message[kMessagePlayerId]);
     return 0;
 }
 
@@ -276,7 +276,7 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const 
 // Purpose: Creates the record of a player who joined the session.
 framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::uint32_t id,
                                                    const framework::DirectPlayName* data) {
-    GameDebugLog(texts::kNetCreateRemotePlayer, id);
+    DebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     framework::CPlayer* const player =
         block != nullptr ? ::new (block) framework::CGameRemotePlayer(id, data)
@@ -295,7 +295,7 @@ std::uint32_t net::NetSession::CombinedSyncFlags() {
     std::uint32_t flags = 0;
     for (const watcom::SkipLinks* links = sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
         const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
-        GameDebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
+        DebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
         flags |= node->pair.value.flags;
     }
     return flags;

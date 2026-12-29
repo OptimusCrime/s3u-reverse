@@ -112,7 +112,7 @@ S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 // loads the Windows cursor again and sets it, unless the game draws its own.
 void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
-    GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
+    DebugLog(texts::kDisplayChangeLog, width, height, bits);
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
         if (cursor == nullptr) {

@@ -181,7 +181,7 @@ void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverr
 // error report.
 std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, std::uint32_t kind,
                                              std::uintptr_t exception) {
-    GameDebugLog(texts::kWindowedAppOnException);
+    DebugLog(texts::kWindowedAppOnException);
     switch (kind) {
         case 0:
         case 1: {
@@ -231,9 +231,9 @@ std::uint32_t framework::CThread::Equal(const void* other) {
 // Execute (start-up, body, end) and returns its exit code.
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
     auto* const thread = static_cast<framework::CThread*>(parameter);  // (what CThread::Start passes)
-    GameDebugLog(texts::kThreadStarted);
+    DebugLog(texts::kThreadStarted);
     const std::uint32_t result = thread->Execute();
-    GameDebugLog(texts::kThreadEnded);
+    DebugLog(texts::kThreadEnded);
     return result;
 }
 

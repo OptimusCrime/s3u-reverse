@@ -231,7 +231,7 @@ void CGameData::ReleaseSpellTarget(U settler) {
 // the enemy's around a spot (a settler flag that the fight code reads).
 void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y,
                                          U spell) {
-    GameDebugLog(texts::kChangeSettler, player, x, y, spell);
+    DebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
         std::uint8_t bit;
         bool ownTeam;

@@ -125,7 +125,7 @@ void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     c.Push(&msvc6::String::Destroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
-    GameDebugLog(texts::kLogClanLogon, id, chars);
+    DebugLog(texts::kLogClanLogon, id, chars);
     EraseAndFree(c, &text);
 }
 

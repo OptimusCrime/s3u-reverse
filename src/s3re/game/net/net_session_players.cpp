@@ -50,7 +50,7 @@ constexpr std::uint32_t kNoIndex = 0xffffffffu;
 constexpr std::size_t kMessageId = 2;  // DPMSG_DESTROYPLAYERORGROUP: the DirectPlay id (+8)
 
 void Log(const GameText& format, std::uint32_t value) {
-    Hooked_DebugLog(format.c_str(), value);
+    DebugLog(format.c_str(), value);
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
@@ -60,7 +60,7 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
         [&] {
             player = (self)->GetPlayer(id);
         },
-        [] { GameDebugLog(texts::kLobGetPlayerFromId5); });
+        [] { DebugLog(texts::kLobGetPlayerFromId5); });
     return player;
 }
 

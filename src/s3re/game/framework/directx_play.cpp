@@ -301,7 +301,7 @@ S3RE_METHOD(0x005c0960, framework::CDirectPlay::DPDestroyPlayer);
 
 // Purpose: removes a player from the network session.
 std::uint32_t framework::CDirectPlay::DPDestroyPlayer(std::uint32_t id) {
-    GameDebugLog(texts::kDPDestroyPlayerLog, id);
+    DebugLog(texts::kDPDestroyPlayerLog, id);
     return ThrowIfFailed(play->DestroyPlayer(id), texts::kDPDestroyPlayer.c_str());
 }
 

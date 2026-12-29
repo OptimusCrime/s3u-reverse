@@ -113,11 +113,11 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
     }
     SurfaceDesc current;
     DDGetDisplayMode(&current);
-    GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
+    DebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
     std::uint32_t result;
     if (current.width == width && current.height == height && current.pixel_format.bit_count == bpp &&
         (refresh == 0 || current.refresh_rate == refresh)) {
-        GameDebugLog(texts::kSkippingSetDisplayMode);
+        DebugLog(texts::kSkippingSetDisplayMode);
         result = refresh;
     } else {
         result = static_cast<std::uint32_t>(

@@ -48,7 +48,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -230,7 +229,6 @@ void Unwind(Frame& f) {
         case kLinkServer:
         case kLinkChat:
         case kLinkChatCoded:
-            EmptyCleanup(f.mem, f.mem);
             break;
         case kPartner:
             f.partner->Destroy();
@@ -252,13 +250,12 @@ void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::u
     S3RE_TRY {
         ::new (f.player.get()) lobby::Player();
         f.stage = kPlayer;
-        lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
-            address, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);
+        lobby::SocketAddress* const socket = dynamic_cast<lobby::SocketAddress*>(address);
         const auto* const text = socket
                                   ->GetText(&f.text, 1);
         f.stage = kText;
         const char* chars = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
-        GameDebugLog(texts::kLogConnectionClosed, chars,
+        DebugLog(texts::kLogConnectionClosed, chars,
                                                          byLocal & 0xFF, reason);
         f.stage = kTextErase;
         f.text.Erase(0, msvc6::detail::Npos());

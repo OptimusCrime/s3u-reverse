@@ -164,7 +164,7 @@ void CloseDirectPlay(net::NetSession* self) {
 
 // CloseSession's work under the lock.
 void CloseUnderLock(net::NetSession* self) {
-    GameDebugLog(texts::kNetCloseSession);
+    DebugLog(texts::kNetCloseSession);
     g_gameSettings.get().Reset();
     ResetPlayerFields(self);
     self->sync_list->Clear();

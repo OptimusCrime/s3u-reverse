@@ -252,7 +252,7 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uin
     self->timer_id =
         StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(self),
                                      flags);
-    GameDebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
+    DebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);
     }

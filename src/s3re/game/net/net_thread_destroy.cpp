@@ -148,9 +148,9 @@ net::NetThread::~NetThread() noexcept(false) {
     }
     event_file = 0;
     // (the counters follow each other in the order of the texts)
-    GameDebugLog(texts::kNetStatistics);
+    DebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        Hooked_DebugLog(kStatTexts[i]->c_str(), (&packets_received)[i]);
+        DebugLog(kStatTexts[i]->c_str(), (&packets_received)[i]);
     }
 }
 

@@ -75,7 +75,7 @@ ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index)
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) {
-    return msvc6::DynamicCast<ui::CControl>(element, type_descriptor::kCScreenElement, type_descriptor::kCControl);
+    return dynamic_cast<ui::CControl*>(element);
 }
 
 }  // namespace

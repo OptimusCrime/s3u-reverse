@@ -188,7 +188,7 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         return;
     }
     if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
-        Hooked_DebugLog(texts::kBuildingPhaseUndefinedLog, type);
+        DebugLog(texts::kBuildingPhaseUndefinedLog, type);
         Win32_ThrowAssertmentFailed(texts::kBuildingPhaseUndefined,
                                                            texts::kDrawBuildingFile, kAssertLine);
         // (the original continues with an uninitialized slot; the assertion throws)

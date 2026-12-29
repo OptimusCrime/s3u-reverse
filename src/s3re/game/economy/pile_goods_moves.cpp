@@ -324,7 +324,7 @@ std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
         }
     } else if (kind == PileKind::Order) {
         if (free <= 0) {
-            GameDebugLog(texts::kOrderPileFull);
+            DebugLog(texts::kOrderPileFull);
             return 0;
         }
     } else if (kind == PileKind::Dropped) {

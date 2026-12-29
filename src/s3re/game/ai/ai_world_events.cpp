@@ -165,7 +165,7 @@ template <typename... Args>
 void LogDebugLog(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    Hooked_DebugLog(text);
+    DebugLog(text);
 }
 
 std::uint32_t LoggedRandom() {

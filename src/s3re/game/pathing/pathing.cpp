@@ -1131,7 +1131,7 @@ std::int32_t FirstFreeDirection(CGameData* world, PathState* state, std::int32_t
 }
 
 void LogWall(const GameText& format, const Settler& settler, std::int32_t x, std::int32_t y) {
-    GameDebugLog(format, static_cast<std::uint32_t>(settler.art), static_cast<std::uint32_t>(settler.job), x, y);
+    DebugLog(format, static_cast<std::uint32_t>(settler.art), static_cast<std::uint32_t>(settler.job), x, y);
 }
 
 }  // namespace

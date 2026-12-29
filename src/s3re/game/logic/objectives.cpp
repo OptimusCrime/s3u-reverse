@@ -161,7 +161,7 @@ void CGameData::ChooseNewGameObjectives() {
     }
     const std::uint32_t timeout = g_gameSettings->NgoTimeout();
     objective_timeout = static_cast<std::int32_t>(timeout);
-    GameDebugLog(texts::kNgoTimeoutNew, timeout);
+    DebugLog(texts::kNgoTimeoutNew, timeout);
     end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {
         const auto id = static_cast<std::uint8_t>(Random() % kNgoObjectiveIds + 1);

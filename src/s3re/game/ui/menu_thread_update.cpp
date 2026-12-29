@@ -88,7 +88,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -109,7 +108,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/crt_rtti.cpp
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
@@ -313,7 +311,7 @@ void PlayIntroVideo(CDrawThread* self) {
     const String* path =
         msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
     menus::CDrawer* const drawer =
-        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
+        dynamic_cast<menus::CDrawer*>(self->drawer);
     const std::uint32_t code = drawer->PlayVideo(path);
     EraseAndFree(&file);  // (erase inlined)
     EraseAndFree(&directory);

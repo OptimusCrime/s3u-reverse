@@ -135,7 +135,7 @@ void ClearSyncList(net::NetSession* session) {
         if (iterator.current != 0) {
             key = Net_IsvListFirst0c(iterator.Plain())->pair.key;
         }
-        GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
+        DebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
     session->sync_list->Clear();
 }
@@ -180,7 +180,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
                 }
                 player = GetPlayer(id);
             } else if (!SyncHas(this, id)) {
-                GameDebugLog(texts::kNetAddingAddSync, id);
+                DebugLog(texts::kNetAddingAddSync, id);
                 AddSync(this, id, kSyncAdd, Milliseconds());
             }
         }
@@ -193,7 +193,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         if (SyncHas(this, id)) {
             continue;
         }
-        GameDebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
+        DebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
         const std::uint32_t time = Milliseconds();
         AddSync(this, gone[gone.Plain()->Index(i)], kSyncDelete, time);
     }

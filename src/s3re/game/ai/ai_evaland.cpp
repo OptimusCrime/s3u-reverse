@@ -18,7 +18,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 
 #include <cstdint>
@@ -49,8 +48,9 @@ S3RE_METHOD(0x00553fe0, ai::AiLandEvaluation::Destroy);
 void ai::AiLandEvaluation::Destroy() {
     FreeGrid();
     g_aiLandEvaluation = nullptr;
-    msvc6::EhDestroyObjects(lists, sizeof(AiList), static_cast<std::int32_t>(std::size(lists)),
-                            &DestroyList);
+    for (AiList& list : lists) {
+        DestroyList(&list);
+    }
 }
 
 S3RE_FUNCTION(0x00553dc0, AI_CEvaLand_Release);

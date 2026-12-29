@@ -150,7 +150,7 @@ std::uint32_t PlayerIdOf(const framework::CPlayer* from) {
 // 0x470f04..0x47120f: message 0x19.
 void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                      const std::uint8_t* message) {
-    GameDebugLog(texts::kNetReceivedGameSetup);
+    DebugLog(texts::kNetReceivedGameSetup);
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
@@ -215,7 +215,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
             g_gameSettings->IsSavegame()))) {
         return;
     }
-    GameDebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
+    DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
     NetIdMessage request{{kMessageLoadGameInfo, 0, 8, 0}, 0};
     request.net_id = g_gameSettings->LocalNetId();
     Send(self, self->remote_player, kSendGuaranteed, &request, sizeof(request));
@@ -265,7 +265,7 @@ void UpdateWhileOpen(net::NetSession* self) {
         return;
     }
     if (Flag(g_gameSettings->IsHost()) && Flag(g_gameSettings->AreSlotInfosRequested())) {
-        GameDebugLog(texts::kNetSendSlotinfos);
+        DebugLog(texts::kNetSendSlotinfos);
         self->SendPlayerSetups(0);
     }
     if (self->closed != 0 ||
@@ -296,7 +296,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
     if (Flag(received)) {
         switch (message[0]) {
         case kMessageKillPlayer:
-            GameDebugLog(texts::kNetKillPlayerReceived);
+            DebugLog(texts::kNetKillPlayerReceived);
             killed = 1;
             killed_reason0 = message[1] == 0 ? 1 : 0;
             killed_reason2 = message[1] == 2 ? 1 : 0;
@@ -331,7 +331,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
             HandleChatKeys(from, message, size);
             break;
         case kMessageLoadGameInfo: {
-            GameDebugLog(texts::kNetLoadGameInfoReceived);
+            DebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
             if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {

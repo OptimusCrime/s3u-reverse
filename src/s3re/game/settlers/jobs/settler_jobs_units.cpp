@@ -32,6 +32,7 @@
 // reads a slot left over from another settler (the reads of slot 44's upper
 // bytes at 0x4ea29d / 0x4ea2c5 are masked to the low byte).
 
+#include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -632,7 +633,7 @@ JobResult Nothing(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t groundOwner = OwnTile(ctx).owner;
     if (groundOwner != settler.owner) {
-        GameDebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
+        DebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
                      static_cast<std::uint32_t>(groundOwner));
     }
     const std::uint32_t here = TileOffset(settler.x, settler.y);

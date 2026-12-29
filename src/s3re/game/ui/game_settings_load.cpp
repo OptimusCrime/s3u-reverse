@@ -210,7 +210,7 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
         }
         self->saved_tick = game->tick;
         self->saved_seed = game->seed;
-        GameDebugLog(texts::kCfgCounter, game->tick);
+        DebugLog(texts::kCfgCounter, game->tick);
     }
     if (options != nullptr) {
         self->valueC8 = options->valueC8;
@@ -369,7 +369,7 @@ std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
     }
     for (std::uint32_t i = 0; i < net_ids->length; ++i) {
         const std::uint32_t id = watcom::PtrVector_At(net_ids->Plain(), static_cast<std::int32_t>(i));
-        GameDebugLog(texts::kNetMapping, id, i);
+        DebugLog(texts::kNetMapping, id, i);
     }
     return result;
 }

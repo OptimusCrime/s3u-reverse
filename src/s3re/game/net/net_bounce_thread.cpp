@@ -146,7 +146,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         const std::uint32_t step = thread->execute_step + kStepAhead;
         std::memcpy(event + 6, &step, 4);
         if (thread->netmon != 0) {
-            GameDebugLog(texts::kNetEventRecorded, thread->execute_step + kStepAhead);
+            DebugLog(texts::kNetEventRecorded, thread->execute_step + kStepAhead);
         }
         thread->event_serial += 1;
     }
@@ -177,7 +177,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
             break;
         }
         if (thread->netmon != 0) {
-            GameDebugLog(texts::kNetEventQueued, step);
+            DebugLog(texts::kNetEventQueued, step);
         }
         event[0] = kMessageExecuted;
         event[2] = static_cast<std::uint8_t>(event[2] - kEventSizeExtra);

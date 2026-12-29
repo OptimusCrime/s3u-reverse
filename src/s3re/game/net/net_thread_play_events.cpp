@@ -165,7 +165,7 @@ void net::NetThread::PlayEventsFromFile() {
         }
         play_next_step = ExecuteStepOf(packet);
         if (debug_log != 0) {
-            GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
+            DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
         InsertSorted(pending, NewPendingPacket(this, packet));
         Hooked_CNetThread_OnNetAnnounce(

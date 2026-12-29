@@ -41,6 +41,7 @@
 //     +0x2658; the chunks released; not accepted: result 1.
 //     Unwinding: funcinfo of 0x63dd31 (35 states, below).
 
+#include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
 #include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -103,7 +104,6 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // debug_log.cpp
-void Hooked_DebugLog(const char*, ...);
 // fileformats/map_file.cpp
 // framework/game_config.cpp
 // ui/ui_group_members.cpp
@@ -380,7 +380,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 27;
     const char* loggedText = logged->ptr != nullptr ? logged->ptr : msvc6::detail::CStr(logged);
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    Hooked_DebugLog(texts::kMapLogFormat.c_str(), loggedText, checksum);
+    DebugLog(texts::kMapLogFormat.c_str(), loggedText, checksum);
     state = 28;
     EraseAndFree(&f.t3c);
     state = 29;

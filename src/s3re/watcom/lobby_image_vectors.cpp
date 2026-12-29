@@ -68,27 +68,16 @@ ImageDescription* ImageAt(const VectorBase* vector, std::uint32_t index) {
     return static_cast<ImageDescription*>(vector->data) + index;
 }
 
-// (The original passes the vector and the element; DebugLog ignores them.)
-void CallDebugLog(const void* vector, const ImageDescription* element) {
-    game::Hooked_DebugLog(static_cast<const char*>(vector), element);
-}
-
 // An element copied into raw memory: the two dwords, the string made empty
-// and assigned (DebugLog if that throws).
-void CopyImage(ImageDescription* to, const ImageDescription* from, const void* logArg) {
+// and assigned.
+void CopyImage(ImageDescription* to, const ImageDescription* from) {
     to->id = from->id;
     to->second = from->second;
     String* const text = &to->name;
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
-    S3RE_TRY {
-        text->String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            CallDebugLog(logArg, to);
-        }
-    } S3RE_END;
+    text->String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
 }
 
 // An old element's string destroyed inline (_Tidy(true) 0x401d20 if the
@@ -122,7 +111,7 @@ std::uint32_t LobbyImageVector_BareResize(VectorBase* self, std::uint32_t n) {
         for (std::int32_t i = 0; i < keep; ++i) {
             ImageDescription* const to = block + i;
             if (to != nullptr) {
-                CopyImage(to, ImageAt(self, static_cast<std::uint32_t>(i)), self);
+                CopyImage(to, ImageAt(self, static_cast<std::uint32_t>(i)));
             }
         }
     }
@@ -156,7 +145,7 @@ std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, const s3re::watcom::Ve
         ImageDescription* const to = ImageAt(self, static_cast<std::uint32_t>(i));
         if (to != nullptr) {
             //
-            CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)), from);
+            CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)));
         }
     }
     return static_cast<std::uint32_t>(self->filled);

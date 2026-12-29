@@ -96,7 +96,7 @@ struct AliasString {
 
 std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window, const String* file) {
     const std::uint32_t result = SendPlayerText(command, answer, length, window);
-    GameDebugLog(texts::kMciResultLog, result, msvc6::detail::CStr(file));
+    DebugLog(texts::kMciResultLog, result, msvc6::detail::CStr(file));
     return result;
 }
 

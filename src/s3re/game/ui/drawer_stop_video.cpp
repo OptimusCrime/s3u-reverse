@@ -95,20 +95,20 @@ void menus::CDrawer::StopVideo() {
         Tidy(&second, true);
         Tidy(&first, true);
     }
-    GameDebugLog(texts::kStopAvi);
+    DebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
     FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
     SendPlayerText(command, answer, kAnswerBytes, window);
-    GameDebugLog(texts::kStopAviEnd1);
+    DebugLog(texts::kStopAviEnd1);
     if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
         0) {
         framework::ThrowAppNotActive();
     }
     CreateSurfaces(1);
-    GameDebugLog(texts::kStopAviEnd2);
+    DebugLog(texts::kStopAviEnd2);
     SetCursor(kDefaultCursor);
-    GameDebugLog(texts::kStopAviEnd3);
+    DebugLog(texts::kStopAviEnd3);
 }
 
 S3RE_METHOD(0x00498d60, menus::CDrawer::StopVideo);

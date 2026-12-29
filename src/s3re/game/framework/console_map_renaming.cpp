@@ -123,10 +123,10 @@ int Rename(const String* folder, const String* from, const String* to) {
 
 // 0x407366..0x4074af: one pair.
 void RenamePair(const String* folder, const String* from, const String* to) {
-    GameDebugLog(texts::kCheckFileLog, msvc6::detail::CStr(from));
+    DebugLog(texts::kCheckFileLog, msvc6::detail::CStr(from));
     const int result = Rename(folder, from, to);
     if (result == 0) {
-        GameDebugLog(texts::kRenameOkLog);
+        DebugLog(texts::kRenameOkLog);
         return;
     }
     char reason[kReasonBytes];
@@ -145,7 +145,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
                                                               words[2], words[3], result);
         showBox = true;
     }
-    GameDebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));
+    DebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));
     if (showBox) {
         AskUser(nullptr, reason, texts::kSiedler3Info, kIconHand);
     }
@@ -163,11 +163,11 @@ void CConsoleThread::RenameOldMultiplayerMaps() {
     int built = 0;
     S3RE_TRY {
         BuildNames(names, &built);
-        GameDebugLog(texts::kMapRenamingStart);
+        DebugLog(texts::kMapRenamingStart);
         for (int pair = 0; pair < kMapPairs; ++pair) {
             RenamePair(&folder, &names[2 * pair], &names[2 * pair + 1]);
         }
-        GameDebugLog(texts::kMapRenamingDone);
+        DebugLog(texts::kMapRenamingDone);
     } S3RE_FINALLY {
         while (built > 0) {
             --built;

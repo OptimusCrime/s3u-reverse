@@ -59,7 +59,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
 #include "msvc6/string.h"
@@ -86,7 +85,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
 void Crt_srand(std::uint32_t seed);
-// msvc6/crt_rtti.cpp
 // msvc6/host_crt_time.cpp
 std::int32_t HostCrt_Time(std::int32_t* timer);
 // msvc6/string.cpp
@@ -262,9 +260,9 @@ void menus::CDrawThread::OnStart() {
     AddWaitables(this);
 
     auto* drawer =
-        msvc6::DynamicCast<menus::CDrawer>(this->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
+        dynamic_cast<menus::CDrawer*>(this->drawer);
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
-    GameDebugLog(texts::kMenuDrawInitDone);
+    DebugLog(texts::kMenuDrawInitDone);
 }
 
 S3RE_METHOD(0x004932e0, menus::CDrawThread::OnStart);

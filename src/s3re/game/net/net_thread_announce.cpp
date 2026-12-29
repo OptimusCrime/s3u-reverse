@@ -287,12 +287,12 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetAnnounceRefused);
+            DebugLog(texts::kNetAnnounceRefused);
         }
         return 0;
     }
     if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetOnNetAnnounce, static_cast<std::uint32_t>(packet[kPacketSender]),
+        DebugLog(texts::kNetOnNetAnnounce, static_cast<std::uint32_t>(packet[kPacketSender]),
                      static_cast<std::uint32_t>(packet[kPacketSequence]), ExecuteStepOf(packet),
                      static_cast<std::uint32_t>(packet[kPacketCommand]));
     }
@@ -321,7 +321,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         }
         if (packet[kPacketSender] == self->local_index) {
             if (!missed) {
-                GameDebugLog(texts::kNetMultipleFalse);
+                DebugLog(texts::kNetMultipleFalse);
             }
         } else {
             ++view->misses;
@@ -331,7 +331,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
 
     if (self->recording != 0) {
         if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetAnnounceRecorded, ExecuteStepOf(packet));
+            DebugLog(texts::kNetAnnounceRecorded, ExecuteStepOf(packet));
         }
         self->event_file->WriteEvent(packet);
     }

@@ -55,7 +55,7 @@ std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t c
         ++slot;
     }
     if (slot == kSlots) {
-        GameDebugLog(texts::kTooManyColours);
+        DebugLog(texts::kTooManyColours);
         slot = kLastSlot;  // the table is full: the last slot is overwritten
     }
     ColourTable(self)[slot] = wanted;

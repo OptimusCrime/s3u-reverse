@@ -113,7 +113,6 @@
 #include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/not_in_64bit.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "game/framework/framework_layout.h"

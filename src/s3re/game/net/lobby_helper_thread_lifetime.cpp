@@ -129,7 +129,7 @@ void WaitForSession(CHelperThread* thread) {
     const std::uint32_t start = Milliseconds();
     thread->session->Wait(kWaitMilliseconds, 0);
     if (static_cast<std::int32_t>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
-        GameDebugLog(texts::kLobVeryLongWait, Milliseconds() - start);
+        DebugLog(texts::kLobVeryLongWait, Milliseconds() - start);
     }
 }
 

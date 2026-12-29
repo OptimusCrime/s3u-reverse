@@ -182,13 +182,13 @@ void GameConfig::ParseCommandLine(const String* line) {
     }
     if (Find(line, texts::kOptionMap, 0) != kNotFound) {
         TakeArgument(line, texts::kOptionMap, kMapOptionLength, &start_map);
-        GameDebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&start_map));
+        DebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&start_map));
     }
     if (Find(line, texts::kOptionVersion, 0) != kNotFound) {
         if (TakeArgument(line, texts::kOptionVersion, kVersionOptionLength, &fileName)) {
             WriteVersionFile(&fileName);
         }
-        GameDebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
+        DebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
     msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
     fileName.Tidy(1u);

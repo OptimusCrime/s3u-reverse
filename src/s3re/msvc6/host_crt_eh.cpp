@@ -72,7 +72,6 @@
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/not_in_64bit.h"
 #include "msvc6/rtti.h"
 #include "system/exceptions.h"
 

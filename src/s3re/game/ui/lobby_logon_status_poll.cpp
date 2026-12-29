@@ -426,7 +426,7 @@ void Connect(CLogonStatusDialog* self) {
     case 11: id = poll::kTextResult11; break;
     case 12: id = poll::kTextResult12; break;
     default: {
-        GameDebugLog(texts::kLogonResult, result);
+        DebugLog(texts::kLogonResult, result);
         String message;
         message.FromChars(Text(self, poll::kTextOtherResult), poll::kAllChars);
         ShowAndDestroy(self, &message, poll::kBoxOk);

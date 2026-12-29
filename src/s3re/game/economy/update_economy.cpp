@@ -665,7 +665,7 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
     if (building.workshop.state != 0 && building.workshop.extra_tiles == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
         if (spec.logGong) {
-            GameDebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
+            DebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
         }
         if (building.workshop.extra_tiles == kExtraTilesTaken) {
             if (building.workshop.state == spec.stateA) {

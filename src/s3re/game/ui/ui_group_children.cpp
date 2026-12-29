@@ -39,7 +39,6 @@
 //   original's stack). EAX = PostMessage's.
 
 #include "watcom/isv_slist.h"
-#include "msvc6/dynamic_cast.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
@@ -64,7 +63,6 @@ SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-// msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -184,7 +182,7 @@ void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
         added = 1;
     }
     PushFlag(*this->saved_added.get(), added);
-    const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
+    const auto* const group = dynamic_cast<ui::CScreenGroup*>(element);
     element->SetFocus(group->focus);
     captured = element;
 }

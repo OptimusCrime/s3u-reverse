@@ -424,7 +424,7 @@ void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
     if ((removable & 0xff) == 0) {
         return;
     }
-    GameDebugLog(texts::kGfxDetaching);
+    DebugLog(texts::kGfxDetaching);
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         if (gfx->views[group] == nullptr) {
             continue;
@@ -546,7 +546,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         detach = (IsPathOnRemovableDrive(this, &gfx->name, 0) & 0xff) != 0;
     }
     if (detach) {
-        GameDebugLog(texts::kGfxPreparingDetach);
+        DebugLog(texts::kGfxPreparingDetach);
     }
 
     // Map every group.
@@ -575,7 +575,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         gfx->views[group] = view;
         const auto* const header = AtFileOffset<GfxFileHeader>(view, 0);
         if (header->magic == kBadHeaderMagic) {
-            GameDebugLog(texts::kWrongGfxFile, group);
+            DebugLog(texts::kWrongGfxFile, group);
             Win32_ThrowAssertmentFailed(texts::kGfxHeaderAssert, texts::kGraphicsDataFile, kLineBadHeader);
         }
         // The tables, in the original's order (each adds the view read again).
