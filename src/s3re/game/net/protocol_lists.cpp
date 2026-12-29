@@ -93,27 +93,11 @@ void* CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* other) {
 
 }  // namespace
 
-void* Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
 void* Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, const std::uint32_t* key);
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, std::uint32_t index);
 std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, std::uint32_t index);
 
-S3RE_FUNCTION(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0);
-
-// Purpose: Assignment of a vector of protocol messages (empties it, then
-// copies the other's elements and fields).
-void* Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
-    if (self == other) {
-        return 0;  // EAX: the caller's leftover in the original (no caller reads it)
-    }
-    if (watcom::LobbyMessageVector_BareResize(
-            self, 0) != 0 &&
-        self->length > 0) {
-        self->length = 0;
-    }
-    return CopyMessages(self, other);
-}
 
 S3RE_FUNCTION(0x0060a350, Lobby_MessageVector_CopyContents_60a350);
 

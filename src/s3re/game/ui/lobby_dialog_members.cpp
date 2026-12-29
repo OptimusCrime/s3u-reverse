@@ -189,6 +189,13 @@ std::uint32_t CCreateGroupDialog::GetTexts(String* name, String* description, St
 }
 
 S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);
+S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
+
+// Purpose: Puts a text into the "create player" dialog's name field.
+void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
+    name_edit.SetText(text);
+}
+
 S3RE_METHOD(0x0043e2c0, CCreateGroupDialog::GetTexts);
 S3RE_METHOD(0x0043aa30, CLogonStatusDialog::Close);
 S3RE_METHOD(0x0043bed0, CLogonStatusDialog::RunDownloadDialog);

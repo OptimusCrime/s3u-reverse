@@ -63,7 +63,6 @@ using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from);
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
@@ -99,14 +98,6 @@ void ResizeCopyPair(ServerData* to, const ServerData* from) {
     CopySecond(to, from, kLiteralNpos);
 }
 
-// A pair copied into an unbuilt slot by the base copy: both strings emptied
-// inline and assigned.
-void BaseCopyPair(ServerData* to, const ServerData* from) {
-    MakeEmpty(&to->name);
-    to->name = from->name;
-    CopySecond(to, from, msvc6::detail::Npos());
-}
-
 // The second string of an old pair destroyed: erase(0, npos) (_Tidy_free on
 // it, then ~string on the first, if that throws) and an inlined _Tidy(true).
 void DestroySecond(ServerData* element) {
@@ -140,9 +131,7 @@ void DestroyHostName(String* text) {
 // The CServerData vector (insertAt 0x5f40f0, assign 0x5f40b0) and the
 // second pair vector (insertAt 0x5e0ea0) share the code.
 S3RE_FUNCTION(0x005df470, LobbyPairVector_BareResize);
-S3RE_FUNCTION(0x005e1280, LobbyPairVector_CopyPart);
 S3RE_FUNCTION(0x005e1460, LobbyPairVector_BareResize);
-S3RE_FUNCTION(0x005e0cc0, LobbyPairVector_CopyPart);
 S3RE_FUNCTION(0x005deca0, SocketAddressVector_BareResize);
 
 // Purpose: reallocates a lobby vector of string pairs (the server list's
@@ -169,33 +158,6 @@ std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n) {
     self->data = block;
     self->capacity = n;
     return 1;
-}
-
-// Purpose: copies another string-pair vector into an unbuilt one (the copy
-// part of its copy constructor and operator=).
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from) {
-    self->unk04 = from->unk04;
-    self->filled = from->filled;
-    self->capacity = from->capacity;
-    if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = nullptr;
-        return self->capacity;
-    }
-    self->data = msvc6::GameOperatorNew(self->capacity * kPairBytes);
-    if (self->data == nullptr) {
-        self->filled = 0;
-        self->capacity = 0;  // (then the library's empty error hook 0x59f200)
-        return 0;
-    }
-    std::int32_t i = 0;
-    for (; i < self->filled; ++i) {
-        ServerData* const to = ElementAt<ServerData>(self, static_cast<std::uint32_t>(i));
-        if (to != nullptr) {
-            //
-            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)));
-        }
-    }
-    return static_cast<std::uint32_t>(i);
 }
 
 // Purpose: reallocates a lobby vector of socket addresses to n entries,
@@ -235,9 +197,6 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n) 
 // drop by one. EAX = the new filled. No unwinding.
 // ---------------------------------------------------------------------------
 
-std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, std::int32_t index);
-S3RE_FUNCTION(0x005e0ab0, LobbyRecordVector_RemoveAt);
-
 namespace {
 
 constexpr std::uint32_t kRecordBytes = 0x20;
@@ -251,28 +210,6 @@ struct LobbyRecord {
 };
 static_assert(sizeof(void*) != 4 || sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");
 
-LobbyRecord* Record(const VectorBase* v, std::int32_t i) {
-    return static_cast<LobbyRecord*>(v->data) + i;
-}
-
 }  // namespace
-
-// Purpose: removes one record from a lobby session vector, moving the later
-// ones down and destroying the last slot.
-std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, std::int32_t index) {
-    for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length) - 1; ++i) {
-        LobbyRecord* const to = Record(self, i);
-        const LobbyRecord* const from = Record(self, i + 1);
-        to->a = from->a;
-        to->b = from->b;
-        to->text = from->text;
-        to->c = from->c;
-    }
-    LobbyRecord* const last = Record(self, static_cast<std::int32_t>(self->length) - 1);
-    game::framework::DestructorOf(last).DeletingDestructor(0);
-    --self->length;
-    --self->filled;
-    return static_cast<std::uint32_t>(self->filled);
-}
 
 }  // namespace s3re::watcom

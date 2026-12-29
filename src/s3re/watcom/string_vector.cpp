@@ -127,16 +127,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
-std::uint32_t StringVectorDestructor_40a280(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
-std::uint32_t StringVectorDestructor_5df310(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
-
 namespace {
 
 // The copy constructor as the vector code inlines it.
@@ -246,24 +236,10 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
 
 S3RE_FUNCTION(0x0040a380, StringVector_BaseCopy);
 
-// Purpose: Constructor of the menus' dictionary pairs of a key and a vector
-// of strings (copies both; the vector as the copy constructor above, whose
-// loop counter again gives each string's allocator byte).
-KeyedStringVector* KeyedStringVector_Construct(KeyedStringVector* self,
-                                               const std::uint32_t* key, const VectorBase* value) {
-    self->key = *key;
-    CopyStrings(&self->value, value);
-    return self;
-}
-
-S3RE_FUNCTION(0x004582b0, KeyedStringVector_Construct);
 S3RE_FUNCTION(0x00409c40, StringVector_CopyConstruct);
 S3RE_FUNCTION(0x004148a0, StringVector_InsertAt);
 S3RE_FUNCTION(0x00429750, StringVector_RemoveAt);
 
 S3RE_FUNCTION(0x00409d50, StringVectorDestructor_409d50);
-S3RE_FUNCTION(0x0044c980, StringVectorDestructor_44c980);
-S3RE_FUNCTION(0x0040a280, StringVectorDestructor_40a280);
-S3RE_FUNCTION(0x005df310, StringVectorDestructor_5df310);
 
 }  // namespace s3re::watcom

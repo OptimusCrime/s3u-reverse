@@ -127,12 +127,6 @@ s3re::game::lobby::SocketAddress* lobby::SocketAddress::Copy(const s3re::game::l
     return ::new (this) SocketAddress(*other);
 }
 
-// Purpose: Sets the port of a lobby socket address (host order in).
-void lobby::SocketAddress::SetPortNumber(std::uint32_t port) {
-    const std::uint32_t network = Lobby_Winsock_htons(port);
-    this->port = static_cast<std::uint16_t>(network);
-}
-
 // Purpose: The address as a WinSock sockaddr, after resolving a pending
 // host name.
 void* lobby::SocketAddress::GetSockAddr() {
@@ -258,7 +252,6 @@ std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self,
 S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::SocketAddress);
 S3RE_METHOD(0x005ecd00, lobby::SocketAddress::SocketAddress);
 S3RE_METHOD(0x005ecd50, lobby::SocketAddress::Copy);
-S3RE_METHOD(0x005ecec0, lobby::SocketAddress::SetPortNumber);
 S3RE_METHOD(0x005ed200, lobby::SocketAddress::GetSockAddr);
 S3RE_METHOD(0x005ed1d0, lobby::SocketAddress::CopySockAddr);
 S3RE_METHOD(0x005ed210, lobby::SocketAddress::IsEqual);

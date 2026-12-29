@@ -75,7 +75,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 

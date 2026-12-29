@@ -4,6 +4,7 @@
 // (Dirk\lobbyclient.cpp). Each handler gets the sender's address and the
 // message.
 
+#include "game/ui/upper_case.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
 #include "game/texts.h"
@@ -19,8 +20,6 @@ void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, 
 void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 }  // namespace s3re::game
 namespace s3re::game::ui {
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
-                                 msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
 std::uint32_t LobbyGroupVector_FixIndex(VectorBase* self, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
@@ -98,9 +97,7 @@ inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_
 }
 
 inline String UpperCase(const String& text) {
-    String upper;
-    ui::Lobby_ToUpperCopy(&text, &upper);
-    return upper;
+    return ui::UpperCase(text);
 }
 
 // Without the spaces at its start and end.

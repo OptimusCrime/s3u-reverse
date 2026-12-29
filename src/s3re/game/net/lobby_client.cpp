@@ -91,11 +91,9 @@ bool lobby::LobbyClient::GetPatchInfos(const GameVersion& version, PatchInfos* i
 S3RE_METHOD(0x005dd380, lobby::LobbyClient::Logout);
 
 // Purpose: logs out of the lobby server.
-std::uint32_t lobby::LobbyClient::Logout() {
-    const std::uint32_t result =
-        (Session(this))->Logout();
+void lobby::LobbyClient::Logout() {
+    Session(this)->Logout();
     loggedIn = 0;
-    return result;
 }
 
 S3RE_METHOD(0x005dd3a0, lobby::LobbyClient::IsLoggedIn);
@@ -127,44 +125,39 @@ void lobby::LobbyClient::SendChatMessage(const lobby::Group* group, const String
 S3RE_METHOD(0x005dd500, lobby::LobbyClient::JoinGroup);
 
 // Purpose: joins a group (a chat room or a game).
-std::uint32_t lobby::LobbyClient::JoinGroup(const lobby::Group* group, const String* password) {
-    return (Session(this))
-        ->JoinGroup(group, password);
+void lobby::LobbyClient::JoinGroup(const lobby::Group* group, const String* password) {
+    Session(this)->JoinGroup(group, password);
 }
 
 S3RE_METHOD(0x005dd520, lobby::LobbyClient::LeaveGroup);
 
 // Purpose: leaves a group.
-std::uint32_t lobby::LobbyClient::LeaveGroup(const lobby::Group* group) {
-    return (Session(this))->LeaveGroup(group);
-}
+void lobby::LobbyClient::LeaveGroup(const lobby::Group* group) { Session(this)->LeaveGroup(group); }
 
 S3RE_METHOD(0x005dd530, lobby::LobbyClient::TakeStatusMessage);
 
 // Purpose: takes the oldest status message of the session; a message that
 // reports the end of the login logs out.
-std::uint32_t lobby::LobbyClient::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
-    std::uint32_t eax = (Session(this))->TakeStatusMessage(message);
-    const auto taken = static_cast<std::uint8_t>(eax);
-    if (taken != 0) {
-        lobby::StatusMessage* const status = message;
-        eax = status->GetKind();
-        if (eax == kLogoutStatusKind) {
-            eax = status->GetValue();
-            if (eax != 0) {
-                eax = Logout();
-            }
-        }
+bool lobby::LobbyClient::TakeStatusMessage(lobby::StatusMessage* message) {
+    if ((Session(this)->TakeStatusMessage(message) & 0xff) == 0) {
+        return false;
     }
-    return (eax & 0xFFFFFF00u) | taken;  // AL: the session's result; the rest the last call's
+    if (message->kind == kLogoutStatusKind && message->value != 0) {
+        Logout();
+    }
+    return true;
 }
 
 S3RE_METHOD(0x005dd570, lobby::LobbyClient::CreateGameGroup);
 
 // Purpose: creates a game (a group with a network address and settings).
-std::uint32_t lobby::LobbyClient::CreateGameGroup(const lobby::Group* parent, const String* name, const String* description, std::uint32_t flags, const String* password, std::uint32_t a5, const s3re::game::framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13) {
-    return (Session(this))
-        ->CreateGameGroup(parent, name, description, flags, password, a5, guid, a7, a8, a9, a10, a11, a12, a13);
+void lobby::LobbyClient::CreateGameGroup(const lobby::Group* parent, const String* name, const String* description,
+                                         std::uint32_t flags, const String* password, std::uint32_t maxPlayers,
+                                         const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
+                                         std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags,
+                                         const void* data, std::uint32_t size) {
+    Session(this)->CreateGameGroup(parent, name, description, flags, password, maxPlayers, guid, league, build0,
+                                   build1, version, entryFlags, data, size);
 }
 
 S3RE_METHOD(0x005dd5d0, lobby::LobbyClient::UpdateGroup);
@@ -199,8 +192,8 @@ void lobby::LobbyClient::OpenPrivateChat(const s3re::game::lobby::Group* a0, con
 S3RE_METHOD(0x005dd670, lobby::LobbyClient::AnswerPrivateChat);
 
 // Purpose: answers another player's private chat request.
-std::uint32_t lobby::LobbyClient::AnswerPrivateChat(const s3re::game::lobby::PrivateChat* a0, D a1) {
-    return (Session(this))->AnswerPrivateChat(a0, a1);
+void lobby::LobbyClient::AnswerPrivateChat(const lobby::PrivateChat* chat, D accept) {
+    Session(this)->AnswerPrivateChat(chat, accept);
 }
 
 S3RE_METHOD(0x005dd690, lobby::LobbyClient::GetPrivateChats);
@@ -226,9 +219,8 @@ S3RE_METHOD(0x005dd6e0, lobby::LobbyClient::GetTextMessage);
 
 // Purpose: asks the server for a text (probably the message of the day or
 // a news text).
-std::uint32_t lobby::LobbyClient::GetTextMessage(std::uint32_t id, String* text, watcom::VectorBase* arguments) {
-    return (Session(this))
-        ->GetTextMessage(id, text, arguments);
+bool lobby::LobbyClient::GetTextMessage(std::uint32_t id, String* text, lobby::TextVector* arguments) {
+    return Session(this)->GetTextMessage(id, text, arguments);
 }
 
 S3RE_METHOD(0x005dd700, lobby::LobbyClient::SendGameStatus);

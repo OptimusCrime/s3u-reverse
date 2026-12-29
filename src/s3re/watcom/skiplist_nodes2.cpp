@@ -67,7 +67,6 @@
 namespace s3re::watcom {
 
 // Our replacements called here.
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // below
 
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h).
@@ -104,10 +103,8 @@ void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
 
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);
 s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result);
 
-S3RE_FUNCTION(0x004732f0, VectorBaseCopy_4732f0);
 S3RE_FUNCTION(0x00472ef0, SkipIterValue_472ef0);
 
 namespace {
@@ -118,31 +115,6 @@ constexpr std::uint32_t kDefaultGrow = 5;
 using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
 }  // namespace
-
-// Purpose: Copies the elements of a vector of dwords into another (the
-// assignment used by the request tables' iterators, the game settings' and
-// the DirectPlay player lists; of pointers: PointerVector::CopyPart).
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from) {
-    self->unk04 = from->unk04;
-    self->filled = from->filled;
-    self->capacity = from->capacity;
-    if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = 0;
-        return;
-    }
-    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(std::uint32_t));
-    if (self->data == 0) {
-        self->filled = 0;
-        self->capacity = 0;  // (then the library's empty error hook 0x59f200)
-        return;
-    }
-    for (std::int32_t i = 0; i < self->filled; ++i) {  // (filled and both blocks re-read per element)
-        std::uint32_t* const to = self->Words() + i;
-        if (to != nullptr) {
-            *to = from->Words()[i];
-        }
-    }
-}
 
 // Purpose: The value at the network request table iterator's position, a
 // copy of its vector of requests (an empty vector when the iterator is not

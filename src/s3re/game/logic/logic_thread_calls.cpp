@@ -67,7 +67,6 @@ void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.
 
 namespace {
 
-constexpr std::uint32_t kPollOnce = 1;                    // CLobbyManager::Update's argument
 constexpr std::uint32_t kReleaseOne = 1;
 constexpr std::uint32_t kDeleteObject = 1;                // the deleting destructor's flag
 
@@ -92,7 +91,7 @@ void CLogicThread::UpdateLobby() {
         static_cast<std::uint8_t>(static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) == 0) {
         return;
     }
-    lobby_client->Update(kPollOnce);
+    lobby_client->Update();
     PollLobbyStatus();
     PollLobbyChat();
 }

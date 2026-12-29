@@ -35,47 +35,6 @@ namespace {
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 static_assert(sizeof(void*) != 4 || sizeof(game::lobby::ChatMessage) == kChatMessageBytes);
 
-game::lobby::ChatMessage* ElementAddress(const VectorBase* self, std::uint32_t index) {
-    return static_cast<game::lobby::ChatMessage*>(self->data) + index;
-}
-
-std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
-    return LobbyChatMessageVector_BareResize(self, n);
-}
-
-void LengthChanged(VectorBase* self) {
-    self->LengthChanged();
-}
-
 }  // namespace
-
-s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, std::int32_t index);
-
-S3RE_FUNCTION(0x005415b0, ChatMessageVector_Index);
-
-// Purpose: Access to an entry of the lobby chat's message list: an index
-// outside the list is replaced by the nearest valid one, and an empty list
-// first gets one entry.
-s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, std::int32_t index) {
-    const std::uint32_t length = self->length;
-    const std::int32_t last = static_cast<std::int32_t>(length - 1);
-    if (index >= 0 && index <= last) {
-        return ElementAddress(self, static_cast<std::uint32_t>(index));
-    }
-    if (length != 0) {
-        return ElementAddress(self, index < 0 ? 0 : static_cast<std::uint32_t>(last));
-    }
-    if (self->capacity == 0) {
-        if (Resize(self, 1) == 0) {
-            return ElementAddress(self, 0);
-        }
-        if (self->length > 1) {
-            self->length = 1;
-        }
-    }
-    LengthChanged(self);
-    self->length = 1;
-    return ElementAddress(self, 0);
-}
 
 }  // namespace s3re::watcom

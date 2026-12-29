@@ -74,13 +74,10 @@ constexpr std::uint32_t kStopTimeout = 5000;
 // Step 2.
 void EmptyLists(CLobbyDialog* dialog) {
     for (auto* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
-        watcom::LobbyGroupVector_BareResize(groups->Plain(), 0);
-        groups->length = 0;
+        groups->Clear();
     }
-    watcom::LobbyPlayerVector_BareResize(dialog->players.Plain(), 0);
-    dialog->players.length = 0;
-    watcom::LobbyPrivateChatVector_BareResize(dialog->private_chats.Plain(), 0);
-    dialog->private_chats.length = 0;
+    dialog->players.Clear();
+    dialog->private_chats.Clear();
 }
 
 // Step 5 (0x441bc0..0x441c04).

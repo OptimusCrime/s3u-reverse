@@ -486,30 +486,16 @@ set(S3RE_SOURCES
     game/ui/ui_text_getters.cpp
     game/ui/ui_updown.cpp
     game/ui/ui_dialog_setters.cpp
-    game/ui/lobby_manager_members.cpp
-    game/ui/lobby_manager_status.cpp
-    game/ui/lobby_manager_enter_state.cpp
-    game/ui/lobby_manager_start_game.cpp
-    game/ui/lobby_manager_set_option.cpp
+    game/ui/lobby_manager.cpp
+    game/ui/upper_case.cpp
     game/ui/lobby_manager_update.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
+    game/ui/lobby_dialog_chat.cpp
+    game/ui/lobby_dialog_games.cpp
+    game/ui/lobby_dialog_rooms.cpp
     game/ui/lobby_dialog_on_idle.cpp
     game/ui/lobby_dialog_status.cpp
-    game/ui/lobby_dialog_join_game.cpp
-    game/ui/lobby_dialog_send_chat.cpp
-    game/ui/lobby_dialog_invite_chat.cpp
-    game/ui/lobby_dialog_chat_selection.cpp
-    game/ui/lobby_dialog_chat_selected.cpp
-    game/ui/lobby_dialog_list_cells.cpp
-    game/ui/lobby_dialog_move_selection.cpp
-    game/ui/lobby_dialog_chat_invite.cpp
-    game/ui/lobby_dialog_chat_player_cell.cpp
-    game/ui/lobby_dialog_chat_send.cpp
-    game/ui/lobby_dialog_server_info.cpp
-    game/ui/lobby_dialog_game_list.cpp
-    game/ui/lobby_dialog_refresh.cpp
-    game/ui/lobby_dialog_chat_command.cpp
     game/ui/lobby_dialog_destructors.cpp
     game/ui/lobby_dialog_members.cpp
     game/ui/ui_list_selection.cpp
@@ -574,15 +560,6 @@ set(S3RE_SOURCES
     game/ui/game_settings_slot_info.cpp
     game/ui/download_dialog_poll.cpp
     game/ui/game_player_setup_net_data.cpp
-    game/ui/lobby_manager_start.cpp
-    game/ui/lobby_manager_game_update.cpp
-    game/ui/lobby_dialog_message_box.cpp
-    game/ui/lobby_dialog_join_group.cpp
-    game/ui/lobby_dialog_create_group.cpp
-    game/ui/lobby_dialog_zone_button.cpp
-    game/ui/lobby_dialog_private_chat.cpp
-    game/ui/lobby_dialog_set_zone.cpp
-    game/ui/lobby_dialog_option_box.cpp
     game/ui/briefing_dialog_construct.cpp
     game/ui/load_game_dialog_construct.cpp
     game/ui/load_game_dialog_entry.cpp
@@ -615,7 +592,6 @@ set(S3RE_SOURCES
     game/ui/connection_dialog_construct.cpp
     game/ui/nation_select_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
-    game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
     game/ui/lobby_create_player_dialog.cpp
     game/ui/lobby_logon_status_dialog.cpp
@@ -625,7 +601,6 @@ set(S3RE_SOURCES
     game/ui/lobby_create_group_dialog.cpp
     game/ui/lobby_logon_status_poll.cpp
     game/ui/map_checksum_check.cpp
-    game/ui/lobby_manager_create_game.cpp
     game/ui/credits_dialog.cpp
     game/ui/message_box_dialog.cpp
     game/ui/game_launch_lobby_check.cpp
@@ -762,7 +737,7 @@ set(S3RE_SOURCES
     game/net/menu_net_thread_step.cpp
     game/net/protocol_lifetime.cpp
     game/net/lobby_session_vectors.cpp
-    game/net/lobby_session_logout.cpp
+    game/net/lobby_session_requests.cpp
     game/net/lobby_group_address.cpp
     game/net/lobby_address_parse.cpp
     game/net/lobby_address_text.cpp

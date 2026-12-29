@@ -26,15 +26,11 @@ using Dword = std::uint32_t;
 
 // The lobby client's records (namespace s3re::game::lobby).
 using game::lobby::ChatMessage;
-using game::lobby::ChatMessageVector;
 using game::lobby::Group;
 using game::lobby::GroupRecord;
-using game::lobby::GroupVector;
 using game::lobby::LobbyClient;
 using game::lobby::Player;
-using game::lobby::PlayerVector;
 using game::lobby::PrivateChat;
-using game::lobby::PrivateChatVector;
 using game::lobby::StatusMessage;
 
 // Menus::priv::CLobbyManager fields (layout: lobby_manager_members.cpp).

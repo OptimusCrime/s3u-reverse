@@ -70,8 +70,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 

@@ -80,12 +80,7 @@ std::uint32_t SListDestructor_427ea0(IsvSList* self) {
 std::uint32_t SListDestructor_427f10(IsvSList* self) {
     return DestroyValueList<WCStack<bool>>(self);
 }
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self) {
-    return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
-}
-
 S3RE_FUNCTION(0x00427ea0, SListDestructor_427ea0);
 S3RE_FUNCTION(0x00427f10, SListDestructor_427f10);
-S3RE_FUNCTION(0x005ddaf0, SListDestructor_5ddaf0);
 
 }  // namespace s3re::watcom

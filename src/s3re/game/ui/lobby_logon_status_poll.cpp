@@ -96,12 +96,9 @@ void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 namespace s3re::watcom {
 // Our replacements called here.
 std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self, std::uint32_t n);  // lobby_record_vectors.cpp
-void* LobbyStringVector_Assign_44cf10(VectorBase* self, const s3re::watcom::VectorBase* from);
 std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);  // vector_copies.cpp
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // string_vector.cpp
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
 // vectors_*.cpp
-std::uint32_t VectorDestructor_44caa0(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -119,8 +116,6 @@ namespace poll {
 enum State : std::int32_t { kLoggingOn = 1, kListingServers = 2, kConnecting = 3, kConnected = 4 };
 
 constexpr std::uint32_t kWaitKind = 8;           // App::WaitTime(8): the log-on timeout
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kBoxOk = 1;              // ShowMessageBox kinds
 constexpr std::uint32_t kBoxYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
@@ -154,7 +149,6 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 
 namespace callee {
 }  // namespace callee
-
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 

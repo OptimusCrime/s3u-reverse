@@ -53,16 +53,7 @@ std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self,
                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
 // string_vector.cpp, slist_destructors.cpp).
-std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self);
-std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
-std::uint32_t VectorDestructor_44caa0(VectorBase* self);
-std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44c580(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self);
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);
-std::uint32_t VectorDestructor_457a10(VectorBase* self);
-std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

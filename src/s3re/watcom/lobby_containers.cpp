@@ -62,17 +62,7 @@ using game::lobby::StatusMessage;
 using game::lobby::StatusMessageLink;
 
 SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, const s3re::game::lobby::StatusMessage* value);
-s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, const s3re::game::lobby::StatusMessage* value);
 std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value);
-std::uint32_t SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, const void* value);
-std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, const void* value);
-void* VectorAssign_5de930(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
-void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
-void* VectorAssign_5e09d0(VectorBase* self, const s3re::watcom::VectorBase* other);
-std::uint32_t VectorResize_5e0a10(VectorBase* self, std::uint32_t n);
-std::uint32_t VectorResize_5e1140(VectorBase* self, std::uint32_t n);
-void VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
-void VectorAssignFull_5df650(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other);
 
 // Our replacements called here: the vectors' own
@@ -83,12 +73,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);   // string
 void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from);  // string_vector.cpp
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self,
                                          std::uint32_t n);  // lobby_pair_vectors.cpp
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self,
-                                       const s3re::watcom::VectorBase* from);  // lobby_pair_vectors.cpp
-std::uint32_t LobbyImageVector_BareResize(VectorBase* self,
-                                          std::uint32_t n);  // lobby_image_vectors.cpp
-std::uint32_t LobbyImageVector_CopyPart(VectorBase* self,
-                                        const s3re::watcom::VectorBase* from);  // lobby_image_vectors.cpp
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self,
                                              std::uint32_t n);  // lobby_pair_vectors.cpp
 std::uint32_t SocketAddressVector_CopyPart(VectorBase* self,
@@ -106,12 +90,6 @@ namespace s3re::watcom {
 namespace {
 
 constexpr std::uint32_t kStatusLinkBytes = sizeof(StatusMessageLink);
-constexpr std::uint32_t kFindFirst = 0;  // base_find_with_index's modes (as the callers pass them)
-constexpr std::uint32_t kFindIndex = 1;
-
-std::uint32_t FindWithIndex(VectorBase* self, const void* value, std::uint32_t mode, std::int32_t* index) {
-    return self->Find(value, mode, index);
-}
 
 template <typename CopyPartFn>
 void* Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) {
@@ -145,23 +123,6 @@ void AssignFull(ResizeFn baseResize, CopyPartFn baseCopy, VectorBase* vector, co
 
 }  // namespace
 
-S3RE_FUNCTION(0x005df2b0, VectorAssignFull_5df2b0);
-
-// Purpose: assignment of a string vector of the lobby code.
-void VectorAssignFull_5df2b0(VectorBase* self, const s3re::watcom::VectorBase* other) {
-    AssignFull(&StringVector_Resize,
-               &StringVector_BaseCopy, self, other);
-}
-
-S3RE_FUNCTION(0x005df650, VectorAssignFull_5df650);
-
-// Purpose: assignment of a vector of the lobby code (element type not
-// identified).
-void VectorAssignFull_5df650(VectorBase* self, const s3re::watcom::VectorBase* other) {
-    AssignFull(&LobbyPairVector_BareResize,
-               &LobbyPairVector_CopyPart, self, other);
-}
-
 S3RE_FUNCTION(0x005c5040, LobbyClient_CLobbySession_SetVector60);
 
 // Purpose: replaces the session's vector at +0x60 (0x24-byte elements),
@@ -192,15 +153,6 @@ SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMess
     return static_cast<SLink*>(block);
 }
 
-S3RE_FUNCTION(0x005e1190, StatusLink_Construct);
-
-// Purpose: constructor of a status message queue link.
-s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* link, const s3re::game::lobby::StatusMessage* value) {
-    link->next = nullptr;
-    link->value = *value;
-    return link;
-}
-
 S3RE_FUNCTION(0x005dfef0, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
@@ -213,70 +165,6 @@ std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::Stat
     self->Insert(link);
     self->last = link;
     return 1;
-}
-
-S3RE_FUNCTION(0x005dfba0, SortedVector_Contains_5dfba0);
-
-// Purpose: whether a sorted vector holds a value.
-std::uint32_t SortedVector_Contains_5dfba0(VectorBase* self, const void* value) {
-    std::int32_t index = 0;
-    if (self->length == 0) {
-        return 0;
-    }
-    return FindWithIndex(self, value, kFindFirst, &index) != 0 ? 1 : 0;
-}
-
-S3RE_FUNCTION(0x005dfca0, SortedVector_Index_5dfca0);
-
-// Purpose: where a value sits in a sorted vector (-1: not there).
-std::uint32_t SortedVector_Index_5dfca0(VectorBase* self, const void* value) {
-    std::int32_t index = 0;
-    if (self->length == 0) {
-        return 0xFFFFFFFFu;
-    }
-    if (FindWithIndex(self, value, kFindIndex, &index) == 0) {
-        return 0xFFFFFFFFu;
-    }
-    return static_cast<std::uint32_t>(index);
-}
-
-S3RE_FUNCTION(0x005de930, VectorAssign_5de930);
-
-// Purpose: assignment of a lobby vector (CGroup's at +0x100).
-void* VectorAssign_5de930(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
-    return Assign(&LobbyImageVector_CopyPart, self, other);
-}
-
-S3RE_FUNCTION(0x005e00a0, VectorAssign_5e00a0);
-
-// Purpose: assignment of a lobby vector (the lobby server list of
-// CLobbyClient::GetLobbyServerNames).
-void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
-    return Assign(&LobbyPairVector_CopyPart, self, other);
-}
-
-S3RE_FUNCTION(0x005e09d0, VectorAssign_5e09d0);
-
-// Purpose: assignment of a lobby vector (0x24-byte elements; CLobbySession
-// 0x5c5c10).
-void* VectorAssign_5e09d0(VectorBase* self, const s3re::watcom::VectorBase* other) {
-    return Assign(&SocketAddressVector_CopyPart, self, other);
-}
-
-S3RE_FUNCTION(0x005e0a10, VectorResize_5e0a10);
-
-// Purpose: resize of a lobby vector (0x24-byte elements), keeping the
-// length within the new size.
-std::uint32_t VectorResize_5e0a10(VectorBase* self, std::uint32_t n) {
-    return Resize(&SocketAddressVector_BareResize, self, n);
-}
-
-S3RE_FUNCTION(0x005e1140, VectorResize_5e1140);
-
-// Purpose: resize of a lobby vector (the lobby server list), keeping the
-// length within the new size.
-std::uint32_t VectorResize_5e1140(VectorBase* self, std::uint32_t n) {
-    return Resize(&LobbyPairVector_BareResize, self, n);
 }
 
 }  // namespace s3re::watcom

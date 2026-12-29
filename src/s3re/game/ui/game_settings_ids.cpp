@@ -34,7 +34,6 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/skiplist_nodes2.cpp
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);
 // watcom/vector_insert.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom

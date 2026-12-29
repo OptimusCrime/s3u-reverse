@@ -41,38 +41,11 @@ namespace s3re::watcom {
 std::uint32_t VectorDestructor_437570(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
-std::uint32_t VectorDestructor_44caa0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
-}
-std::uint32_t VectorDestructor_457a10(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<unsigned int>>(self);
-}
-std::uint32_t VectorDestructor_5de270(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
-}
-std::uint32_t VectorDestructor_5de2d0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
-}
-
 VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
 }
 
-// Purpose: Copy constructors of the lobby's vectors of ids.
-VectorBase* VectorCopy_5f3cc0(VectorBase* self, const VectorBase* from) {
-    return CopyConstructVectorOf<WCValSortedVector<unsigned int>>(self, from);
-}
-VectorBase* VectorCopy_5f3e40(VectorBase* self, const VectorBase* from) {
-    return CopyConstructVectorOf<WCValOrderedVector<unsigned int>>(self, from);
-}
-
 S3RE_FUNCTION(0x00437570, VectorDestructor_437570);
-S3RE_FUNCTION(0x0044caa0, VectorDestructor_44caa0);
-S3RE_FUNCTION(0x00457a10, VectorDestructor_457a10);
-S3RE_FUNCTION(0x005de270, VectorDestructor_5de270);
-S3RE_FUNCTION(0x005de2d0, VectorDestructor_5de2d0);
 S3RE_FUNCTION(0x005fda00, VectorConstructor_5fda00);
-S3RE_FUNCTION(0x005f3cc0, VectorCopy_5f3cc0);
-S3RE_FUNCTION(0x005f3e40, VectorCopy_5f3e40);
 
 }  // namespace s3re::watcom

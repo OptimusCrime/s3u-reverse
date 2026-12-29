@@ -429,17 +429,6 @@ void WString::Split() {
     ptr[length] = 0;
 }
 
-S3RE_METHOD(0x00534d30, WString::CopyConstruct);
-
-// Purpose: Standard wide string: the copy constructor (shares the other's
-// buffer where it can).
-WString* WString::CopyConstruct(const WString* x) {
-    ptr = nullptr;
-    len = 0;
-    res = 0;
-    AssignSubstr(x, 0, game::g_wstringNpos);
-    return this;
-}
 
 namespace {
 
@@ -580,36 +569,6 @@ WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t*
     return Join(result, CStr(left), left->len, text, GameWcslen(text));
 }
 
-S3RE_METHOD(0x00523a40, WString::AssignCopy);
-
-// Purpose: Standard wide string: assignment from another string (shares
-// its buffer where it can).
-WString* WString::AssignCopy(const WString* x) {
-    // The inlined assign(x, 0, npos).
-    std::uint32_t count = x->len;
-    if (game::g_wstringNpos < count) {
-        count = game::g_wstringNpos;
-    }
-    if (this == x) {
-        EraseWords(this, count, game::g_wstringNpos, true);
-        EraseWords(this, 0, 0, false);
-        return this;
-    }
-    if (count > 0 && count == x->len && RefCount(CStr(x)) < kMaxShared) {
-        ReleaseAndClear(this);
-        ptr = CStr(x);
-        len = x->len;
-        res = x->res;
-        ++RefCount(ptr);
-        return this;
-    }
-    if (CallGrow(this, count, 1)) {
-        CopyWords(ptr, CStr(x), count);
-        len = count;
-        ptr[count] = 0;
-    }
-    return this;
-}
 
 S3RE_METHOD(0x00428610, WString::AssignRepeat);
 

@@ -134,20 +134,6 @@ std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self) {
     return self->data;
 }
 
-// The lobby's records, whose +4 is an id, and a player setup:
-// Purpose: A lobby group's id.
-std::uint32_t LobbyGroup_GetId(const lobby::Group* self) { return self->id; }
-
-// Purpose: A lobby player's id.
-std::uint32_t LobbyPlayer_GetId(const lobby::Player* self) { return self->id; }
-
-// Purpose: The value of a lobby status message (0: the request failed; the
-// reason of a disconnection).
-std::uint32_t StatusMessage_GetValue(const lobby::StatusMessage* self) { return self->value; }
-
-// Purpose: A chat message's first number.
-std::uint32_t ChatMessage_GetMember4(const lobby::ChatMessage* self) { return self->unk04; }
-
 // Purpose: The second id of a player setup ("SLOT: Ids").
 std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self) { return self->id04; }
 

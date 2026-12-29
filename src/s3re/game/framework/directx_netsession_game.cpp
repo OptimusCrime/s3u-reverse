@@ -262,8 +262,6 @@ std::uint32_t Record8Vector_FixIndex(VectorBase* self,
                                      std::uint32_t index);  // ../watcom/record8_vector.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
                                  const void* value);  // ../watcom/vector_insert.cpp
-void VectorBaseCopy_4732f0(VectorBase* self,
-                           const VectorBase* from);  // ../watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -304,7 +302,6 @@ void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, cons
 std::uint32_t DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void* data, std::uint32_t* size,
                                            std::uint32_t* from);  // framework/directx_play_players.cpp
 std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self);  // framework/directx_play_players.cpp
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, std::uint32_t n);  // net/net_small.cpp
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);               // framework/string_members.cpp
 void NoOp();                                                          // ai/ai_constant_slots.cpp

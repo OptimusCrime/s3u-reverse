@@ -100,13 +100,6 @@ std::uint32_t framework::CMemoryBlock::Size() {
     return used;
 }
 
-// The same function (0x601270) under the lobby manager's type (S3RE_FOLDED,
-// game/call.h; the method CLobbyManager::GetState):
-// Purpose: The lobby manager's state (1..6, +0x0c).
-std::uint32_t CLobbyManager_GetState(const CLobbyManager* self) {
-    return self->state;
-}
-
 namespace {
 
 void ReserveBody(framework::CMemoryBlock* self, std::uint32_t n) {

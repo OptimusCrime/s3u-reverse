@@ -27,24 +27,5 @@ using game::framework::CLMGeneric;
 using game::framework::CLMMessageBlock;
 using game::lobby_protocol::PlayerIndex;
 
-// Purpose: Destructors of the lobby protocol's vectors of messages, message
-// blocks and player indices: destroy each element, then free the block.
-std::uint32_t ElementVectorDestructor_609940(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
-}
-std::uint32_t ElementVectorDestructor_60a130(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
-}
-std::uint32_t ElementVectorDestructor_60a590(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
-}
-std::uint32_t ElementVectorDestructor_60a630(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
-}
-
-S3RE_FUNCTION(0x00609940, ElementVectorDestructor_609940);
-S3RE_FUNCTION(0x0060a130, ElementVectorDestructor_60a130);
-S3RE_FUNCTION(0x0060a590, ElementVectorDestructor_60a590);
-S3RE_FUNCTION(0x0060a630, ElementVectorDestructor_60a630);
 
 }  // namespace s3re::watcom

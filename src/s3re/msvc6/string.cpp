@@ -199,12 +199,6 @@ void String::TidyFree() {
     Clear(this);
 }
 
-S3RE_METHOD(0x00402260, String::MaxSize);
-
-// Purpose: Standard string helper: the longest possible string length.
-std::uint32_t String::MaxSize() const {
-    return kMaxSize;
-}
 
 // ---------------------------------------------------------------------------
 // _Copy (0x00402270; continues at 0x004022f0, which is not a function of its

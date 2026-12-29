@@ -80,80 +80,10 @@ using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 using game::lobby::StatusMessage;
 
-std::uint32_t VectorDestructor_541690(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<GamePlayerStatus>>(self);
-}
 std::uint32_t VectorDestructor_5f3de0(VectorBase* self) {
     return DestroyVectorOf<WCPtrSortedVector<SocketAddress>>(self);
 }
 
-// Purpose: Destructors of the lobby's vectors of players, groups, chat
-// messages and private chats: destroy each element, then free the block.
-std::uint32_t ElementVectorDestructor_44c4e0(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<Player>>(self);
-}
-std::uint32_t ElementVectorDestructor_5de450(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<Player>>(self);
-}
-std::uint32_t ElementVectorDestructor_44c580(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<Group>>(self);
-}
-std::uint32_t ElementVectorDestructor_458980(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<Group>>(self);
-}
-std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
-}
-std::uint32_t ElementVectorDestructor_458d80(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
-}
-std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
-}
-std::uint32_t ElementVectorDestructor_5dfd90(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
-}
-
-// Purpose: Destructors of the lobby's image descriptions, socket addresses
-// and server lists: destroy each element's strings, then free the block.
-std::uint32_t ElementVectorDestructor_5dd760(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
-}
-std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
-}
-std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ServerData>>(self);
-}
-std::uint32_t ElementVectorDestructor_5df7a0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ServerData>>(self);
-}
-std::uint32_t ElementVectorDestructor_5ddba0(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
-}
-std::uint32_t ElementVectorDestructor_5e0390(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
-}
-std::uint32_t ElementVectorDestructor_5de9d0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
-}
-
-S3RE_FUNCTION(0x00541690, VectorDestructor_541690);
 S3RE_FUNCTION(0x005f3de0, VectorDestructor_5f3de0);
-S3RE_FUNCTION(0x0044c4e0, ElementVectorDestructor_44c4e0);
-S3RE_FUNCTION(0x005de450, ElementVectorDestructor_5de450);
-S3RE_FUNCTION(0x0044c580, ElementVectorDestructor_44c580);
-S3RE_FUNCTION(0x00458980, ElementVectorDestructor_458980);
-S3RE_FUNCTION(0x0044cbe0, ElementVectorDestructor_44cbe0);
-S3RE_FUNCTION(0x00458d80, ElementVectorDestructor_458d80);
-S3RE_FUNCTION(0x0044cb20, ElementVectorDestructor_44cb20);
-S3RE_FUNCTION(0x005dfd90, ElementVectorDestructor_5dfd90);
-S3RE_FUNCTION(0x005dd760, ElementVectorDestructor_5dd760);
-S3RE_FUNCTION(0x005dd8a0, ElementVectorDestructor_5dd8a0);
-S3RE_FUNCTION(0x005dd9c0, ElementVectorDestructor_5dd9c0);
-S3RE_FUNCTION(0x005df7a0, ElementVectorDestructor_5df7a0);
-S3RE_FUNCTION(0x005ddba0, ElementVectorDestructor_5ddba0);
-S3RE_FUNCTION(0x005e0390, ElementVectorDestructor_5e0390);
-S3RE_FUNCTION(0x005de9d0, ElementVectorDestructor_5de9d0);
 
 }  // namespace s3re::watcom

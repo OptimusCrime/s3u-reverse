@@ -76,13 +76,6 @@ constexpr std::uint32_t kFindExact = 0;
 constexpr std::uint32_t kFindIndex = 1;
 constexpr std::uint32_t kFindInsertPosition = 3;
 
-constexpr std::uint32_t kNpos = 0xffffffffu;
-
-void DestroyText(SocketAddress* address) {
-    address->host.Erase(0, kNpos);
-    address->host.Tidy(1);
-}
-
 // Whether the sender list holds an address equal to `from` (through a
 // temporary CSocketAddress).
 bool IsKnownSender(Senders* senders, const std::uint8_t* from) {

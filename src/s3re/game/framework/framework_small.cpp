@@ -84,7 +84,6 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
@@ -111,12 +110,6 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink
     return static_cast<std::uint32_t>(++list->count);
 }
 
-S3RE_FUNCTION(0x00458590, WCUIntVector_Destroy);
-
-// Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self) {
-    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned int>>(self);
-}
 
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
 

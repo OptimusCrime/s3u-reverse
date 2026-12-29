@@ -800,9 +800,7 @@ struct CLMMessageBlock {
     CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
     watcom::WCValOrderedVector<CLMGeneric> GetMessages();
-    std::uint32_t* GetResendAt(std::uint32_t* out);
     std::uint32_t GetSize();
-    void ScheduleResend(std::uint32_t now);
     void SetSent(std::uint32_t time);
 
     void Destroy();

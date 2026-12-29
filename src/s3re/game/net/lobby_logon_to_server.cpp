@@ -43,7 +43,7 @@ std::uint32_t lobby::LobbyClient::LogonToServer(const msvc6::String* server, boo
             }
         }
     }
-    const std::uint32_t result = session->Logon(addresses.Plain(), &logon80, &logon90, flags, &logon6c);
+    const std::uint32_t result = session->Logon(addresses, &logon80, &logon90, flags, &logon6c);
     if (result == kLogonDone) {
         loggedIn = 1;
     }

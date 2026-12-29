@@ -132,22 +132,8 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
             const char* const empty = texts::kEmpty.c_str();
             text = empty;
 
-            lobby::Group group;
-            const game::lobby::Group* const made = group.ConstructDefault();
-            shared->lobby_manager->ChangeState(kNoState, made, &text);
-
-            // 0x461ea2: the string's inlined destructor.
-            text.Split();
-            const std::uint32_t npos = g_stringNpos.get();
-            const std::uint32_t n = text.len < npos ? text.len : npos;
-            if (n > 0) {
-                msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
-                const std::uint32_t rest = text.len - n;
-                if ((static_cast<std::uint32_t>(text.Grow(rest, 0)) & 0xff) != 0) {
-                    text.len = rest;
-                    text.ptr[rest] = 0;
-                }
-            }
+            const lobby::Group none;
+            shared->lobby_manager->ChangeState(kNoState, &none, &text);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1

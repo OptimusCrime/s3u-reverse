@@ -221,7 +221,7 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
     const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
     const std::uint32_t layout = g_gameSettings->TeamLayoutKind();
     thread->shared->lobby_manager->HostGame(layout, &thread->game_name, guid, map, humans, computers, teams, mode,
-                                            amazons);
+                                            (amazons & 0xff) != 0);
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.

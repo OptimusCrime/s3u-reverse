@@ -385,97 +385,24 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
     }
 }
 
-// The inlined Watcom operator[] of the member vector (0x53d15d..0x53d1c8,
-// again at 0x53d356..0x53d3b7): an index outside 0..count-1 is clamped (an
-// empty vector first grows to one entry); the member's address.
-lobby::Player* MemberAt(lobby::PlayerVector* members, std::int32_t index) {
-    std::int32_t at = index;
-    const std::uint32_t count = members->length;
-    if (index < 0 || index > static_cast<std::int32_t>(count - 1)) {
-        if (count == 0) {
-            watcom::ErrorHook(members);
-            watcom::ErrorHook(members);
-            bool grown = true;
-            if (members->capacity == 0) {
-                grown = watcom::LobbyPlayerVector_BareResize(members, 1) != 0;
-                if (grown && members->length > 1) {
-                    members->length = 1;
-                }
-            }
-            if (grown) {
-                members->LengthChanged();
-                members->length = 1;
-            }
-            at = 0;
-        } else {
-            at = index < 0 ? 0 : static_cast<std::int32_t>(count - 1);
-            watcom::ErrorHook(members);
-        }
-    }
-    return &(*members)[static_cast<std::uint32_t>(at)];
-}
-
-// The inlined string compare of 0x53d1e4..0x53d22c: true when the texts
-// differ. `name`'s text is c_str() (the static "" without a buffer), the
-// member's its raw pointer.
-bool NamesDiffer(const String* name, const String* memberName) {
-    const char* left = msvc6::detail::CStr(name);
-    const std::uint32_t leftLength = name->len;
-    const char* right = memberName->ptr;
-    const std::uint32_t rightLength = memberName->len;
-    const std::uint32_t n = rightLength < leftLength ? rightLength : leftLength;
-    for (std::uint32_t k = 0; k < n; ++k) {
-        if (right[k] != left[k]) {
-            return true;
-        }
-    }
-    return rightLength != leftLength;
-}
-
-// 0x53d0af..0x53d3fd: the lobby id of human player i.
+// 0x53d0af..0x53d3fd: the lobby id of human player i: the one of the member
+// of the game's group with the same name.
 void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0 ||
         PlayerOf(self->world, i).active != kActiveHuman) {
         return;
     }
-    lobby::Group group = self->lobby_client->GetStateGroup(0);
-    framework::UndoOnUnwind(  // state 3
-        [&] {
-            self->player_flags[i] = 1;
-            std::int32_t found = 0;
-            auto members = [&group]() { return group.GetPlayers(); };
-            if (members()->length > 0) {
-                for (;;) {
-                    String name;
-                    DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
-                    const String* playerName = setup->Name(&name);
-                    bool differ = false;
-                    WithStringLive(&name, [&] {  // state 4
-                        lobby::Player* member = MemberAt(members(), found);
-                        String memberName;
-                        const String* nameOfMember =
-                            member->GetName(&memberName);
-                        differ = NamesDiffer(playerName, nameOfMember);
-                        EraseAndFreeUnwinding(&memberName);  // state 6
-                    });
-                    EraseAndFreeUnwinding(&name);  // state 7
-                    if (!differ) {
-                        break;
-                    }
-                    ++found;
-                    if (static_cast<std::uint32_t>(found) >= members()->length) {
-                        break;
-                    }
-                }
-            }
-            if (static_cast<std::uint32_t>(found) < members()->length) {
-                lobby::Player* member = MemberAt(members(), found);
-                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member->GetId());
-            }
-            Settings()->Option2A();
-        },
-        [&] { group.Destroy(); });
-    group.Destroy();
+    const lobby::Group group = self->lobby_client->GetStateGroup(0);
+    self->player_flags[i] = 1;
+    String name;
+    Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name(&name);
+    for (const lobby::Player& member : group.players) {
+        if (member.name == name) {
+            self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member.id);
+            break;
+        }
+    }
+    Settings()->Option2A();
 }
 
 // 3b, 0x53d0af..0x53d5a3: per player slot of a map.

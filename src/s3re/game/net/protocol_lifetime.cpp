@@ -138,10 +138,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);          // game/net/protocol_messages.cpp
 void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // game/framework/win32_exceptions.cpp
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);        // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -320,13 +318,6 @@ lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, 
     }
 }
 
-// Purpose: builds the lobby protocol object (the player index and its
-// tables).
-s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                                                        std::uint32_t c) {
-    return ::new (p) LobbyProtocol(a, b, c);
-}
-
 // Purpose: destroys the lobby protocol object and every player's entry.
 lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
@@ -382,7 +373,6 @@ void lobby_protocol::PlayerProtocol::CheckIdle() {
 S3RE_FUNCTION(0x00603f20, Lobby_CPlayerProtocol_Construct);
 S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
 S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
-S3RE_FUNCTION(0x00606e00, Lobby_CLobbyProtocol_Construct);
 S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::~LobbyProtocol);
 S3RE_METHOD(0x00604120, lobby_protocol::PlayerProtocol::~PlayerProtocol);
 S3RE_METHOD(0x006091c0, lobby_protocol::LobbyProtocol::AdjustPlayerTimeout);

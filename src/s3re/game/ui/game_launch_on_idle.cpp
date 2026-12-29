@@ -222,8 +222,8 @@ void ShowHostButtons(CGameLaunchDialog* self) {
     if ((Settings()->IsHost() & 0xff) == 0 || self->shared->online == 0) {
         return;
     }
-    self->ShowChild(self->shared->lobby_manager->CanToggleGameFlag() & 0xff, self->start_button.Element());
-    self->ShowChild(self->shared->lobby_manager->CanStartGame() & 0xff, self->warp_button.Element());
+    self->ShowChild(self->shared->lobby_manager->CanToggleGameFlag() ? 1 : 0, self->start_button.Element());
+    self->ShowChild(self->shared->lobby_manager->CanStartGame() ? 1 : 0, self->warp_button.Element());
 }
 
 NetStatus ShowNetStatus(CGameLaunchDialog* self) {

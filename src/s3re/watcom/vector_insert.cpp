@@ -125,8 +125,6 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const void* source,
     return 1;
 }
 
-constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the insert passes it
-
 }  // namespace
 
 // Purpose: Resizes the map file's vector of chunk descriptions (its bare
@@ -153,12 +151,6 @@ std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* 
 }
 std::uint32_t PointerIndex(VectorBase* self, std::int32_t index) {
     return CheckedIndex(self, index, [&] { return ResizePointers(self, 1); });
-}
-
-// Purpose: Inserts a player status into the game setup's sorted vector of
-// Lobby::CGamePlayerStatus records (Volker\LogicInit.cpp).
-std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, std::int32_t index, const void* value) {
-    return InsertAt(self, index, value, kGamePlayerStatusSize);
 }
 
 // Purpose: Resizes a Watcom vector of 16-bit values (its bare part / the
@@ -191,59 +183,13 @@ std::uint32_t GamePlayerStatusIndex(VectorBase* self, std::int32_t index) {
                         [&] { return Reallocate(self, 1, kGamePlayerStatusSize, false) ? 1u : 0u; });
 }
 
-// Purpose: Inserts a value into a sorted vector of dwords at its place (the
-// lobby's id lists read from server messages, 0x5e9b70).
-std::uint32_t DwordSortedVectorInsert(VectorBase* self, const std::uint32_t* value) {
-    std::int32_t index = 0;
-    if (self->length != 0) {
-        self->Find(value, kFindInsertPoint, &index);
-    }
-    if (index > static_cast<std::int32_t>(self->length)) {
-        index = static_cast<std::int32_t>(self->length);
-    } else if (index < 0) {
-        index = 0;
-    }
-    if (self->length == self->capacity) {
-        if (self->grow == 0) {
-            return 0;
-        }
-        const std::uint32_t capacity = self->capacity + self->grow;
-        if (self->Resize(capacity) == 0) {
-            return 0;
-        }
-        if (self->length > capacity) {
-            self->length = capacity;
-        }
-    }
-    const auto at = static_cast<std::uint32_t>(index);
-    auto* const slots = static_cast<std::uint32_t*>(self->data);
-    if (at == self->length) {
-        if (slots + at != nullptr) {
-            slots[at] = *value;
-        }
-    } else {
-        if (slots + self->length != nullptr) {
-            slots[self->length] = slots[self->length - 1];
-        }
-        for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            slots[k + 1] = slots[k];
-        }
-        slots[at] = *value;
-    }
-    ++self->length;
-    ++self->filled;
-    return 1;
-}
-
 S3RE_FUNCTION(0x005f4830, GamePlayerStatusBareResize);
 S3RE_FUNCTION(0x005f4740, GamePlayerStatusResize);
 S3RE_FUNCTION(0x005f4610, GamePlayerStatusIndex);
-S3RE_FUNCTION(0x005f3fc0, DwordSortedVectorInsert);
 S3RE_FUNCTION(0x00463d30, UShortVectorBareResize);
 S3RE_FUNCTION(0x004a1000, UShortVectorInsertAt);
 S3RE_FUNCTION(0x00499790, ChunkDescriptionBareResize);
 S3RE_FUNCTION(0x00428d10, WordVectorInsertAt);
 S3RE_FUNCTION(0x00499980, ChunkDescriptionInsertAt);
-S3RE_FUNCTION(0x005419f0, GamePlayerStatusInsertAt);
 
 }  // namespace s3re::watcom

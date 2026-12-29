@@ -335,7 +335,7 @@ void UpdateSession(menus::CNetThread& thread) {
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
-            thread.shared->lobby_manager->Update(1);
+            thread.shared->lobby_manager->Update();
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 17

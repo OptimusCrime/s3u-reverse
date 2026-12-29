@@ -212,5 +212,16 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
 }
 
 S3RE_METHOD(0x0043d1e0, CDownloadDialog::OnPoll);
+S3RE_METHOD(0x0043d1a0, CDownloadDialog::Cancel);
+
+// Purpose: Cancels the download dialog: closes the FTP transfer if it is
+// still open and posts the cancel command to the dialog.
+std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
+    if (static_cast<std::uint8_t>(thread->IsDone()) == 0) {
+        thread->CloseConnection();
+    }
+    return Element()->PostCommand(1u /* cancel */, 0u);
+}
+
 
 }  // namespace s3re::game

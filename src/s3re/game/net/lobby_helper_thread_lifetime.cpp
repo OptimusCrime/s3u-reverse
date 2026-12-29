@@ -74,8 +74,6 @@ namespace s3re::game {
 
 using lobby::CHelperThread;
 
-s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(s3re::game::lobby::CHelperThread* self, lobby_protocol::LobbyProtocol* protocol,
-                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock);
 void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self);
 
 namespace {
@@ -151,7 +149,6 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c43c0, LobbyClient_CHelperThread_Construct);
 
 // The class's vtables (the constructor and the destructor store them).
 static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {
@@ -170,15 +167,6 @@ CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbyS
 
 CHelperThread::~CHelperThread() noexcept(false) {
     StoreHelperThreadVtables(this);
-}
-
-// Both under their second names. The destructor gets the
-// CThread, the hooked function its CWin32Handle part.
-// Purpose: constructor of the lobby client's worker thread (it serves the
-// session's socket and hands the frames to the protocol handler).
-s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThread* thread, lobby_protocol::LobbyProtocol* protocol,
-                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock) {
-    return ::new (static_cast<void*>(thread)) CHelperThread(protocol, session, lock);
 }
 
 S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);

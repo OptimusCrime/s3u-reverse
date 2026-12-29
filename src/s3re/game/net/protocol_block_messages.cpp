@@ -60,7 +60,6 @@
 namespace s3re::game {
 void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
@@ -70,10 +69,6 @@ std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std:
 ::s3re::watcom::VectorBase* VectorConstructor_60a070(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
 std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
@@ -86,9 +81,6 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
-constexpr std::uint32_t kOrderedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;    // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
 constexpr std::int32_t kLineRoomForHeader = 311;
@@ -201,10 +193,6 @@ S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
 namespace {
 
 using lobby_protocol::MessageBlockPair;  // the dictionary's key/value pair
-
-std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
-    return (block)->FirstMessageId();
-}
 
 }  // namespace
 

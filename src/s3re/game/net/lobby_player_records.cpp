@@ -57,7 +57,6 @@ S3RE_METHOD(0x005d9ec0, lobby::Player::Player);
 S3RE_METHOD(0x005d9f40, lobby::Player::Player);
 S3RE_METHOD(0x005da0a0, lobby::Player::Player);
 S3RE_METHOD(0x005da200, lobby::Player::~Player);
-S3RE_METHOD(0x005da3b0, lobby::Player::GetName);
 S3RE_METHOD(0x005da500, lobby::Player::operator=);
 
 // Purpose: an empty player of the lobby.
@@ -70,9 +69,6 @@ lobby::Player::Player(std::uint32_t id_) : id(id_) {}
 lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const String* name_, const String* text,
                       const SocketAddress& address_, std::uint32_t unk50_)
     : id(id_), clan(clan_), name(*name_), text1c(*text), address(address_), unk50(unk50_) {}
-
-// Purpose: a copy of the player's name.
-String* lobby::Player::GetName(String* result) { return ::new (result) String(name); }
 
 S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 

@@ -136,7 +136,6 @@ namespace s3re::watcom {
 struct SkipNonTempBase;
 std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index,
                                     const msvc6::String* value);  // ../watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_40a280(VectorBase* self);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.

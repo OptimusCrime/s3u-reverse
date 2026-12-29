@@ -27,7 +27,6 @@ S3RE_METHOD(0x005da8a0, lobby::Group::Group);
 S3RE_METHOD(0x005daa50, lobby::Group::Group);
 S3RE_METHOD(0x005dac50, lobby::Group::~Group);
 S3RE_METHOD(0x005dadf0, lobby::Group::Clear);
-S3RE_METHOD(0x005db130, lobby::Group::GetName);
 S3RE_METHOD(0x005db260, lobby::Group::GetText);
 S3RE_METHOD(0x005db590, lobby::Group::operator=);
 S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
@@ -63,9 +62,6 @@ void lobby::Group::RemovePlayer(lobby::Player* player) {
 // Purpose: returns a copy of the lobby's group list (empty without a
 // session), probably for the lobby dialogs.
 lobby::Groups lobby::LobbyClient::GetGroups() { return session != nullptr ? session->groups : Groups(); }
-
-// Purpose: a copy of the group's name.
-String* lobby::Group::GetName(String* result) { return ::new (result) String(name); }
 
 // Purpose: a copy of the group's description.
 String* lobby::Group::GetText(String* result) { return ::new (result) String(description); }

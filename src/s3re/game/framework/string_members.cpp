@@ -84,13 +84,9 @@ void AssignTextViaTemporaries(String* member, const char* text) {
 
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);
-void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);
-void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
-void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
-lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);
 framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
                                              const char* name);
 s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, String name, std::uint32_t value);
@@ -116,21 +112,7 @@ void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self) {
     self->name.Destroy();
 }
 
-S3RE_FUNCTION(0x00450ae0, DestroyStringMember14_450ae0);
 
-// Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
-// name of its address at +0x14; also run by exception cleanup).
-void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self) {
-    self->address.host.Destroy();
-}
-
-S3RE_FUNCTION(0x00455170, DestroyStringMember14_455170);
-
-// Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
-// name of its address at +0x14; also run by exception cleanup).
-void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self) {
-    self->address.host.Destroy();
-}
 
 S3RE_FUNCTION(0x0045f060, DestroyStringMember50_45f060);
 
@@ -151,14 +133,6 @@ void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self) {
     self->value.Destroy();
 }
 
-S3RE_FUNCTION(0x005e1b10, DestroyStringMembers10And00_5e1b10);
-
-// Purpose: Destructor of a lobby server record (CServerData /
-// CLobbyServer: two strings, at +0x10, then +0).
-void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self) {
-    self->address.Destroy();
-    self->name.Destroy();
-}
 
 // ---------------------------------------------------------------------------
 // Setters
@@ -184,16 +158,6 @@ void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
 // Assignment operators
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x004499e0, AssignTwoDwordsAndString_4499e0);
-
-// Purpose: Copies a lobby picture description (CImageDescription: two
-// numbers and a string; operator=).
-lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x) {
-    self->id = x->id;
-    self->second = x->second;
-    AssignMember(&self->name, &x->name);
-    return self;
-}
 
 S3RE_METHOD(0x005be000, framework::CRunningSession::Assign);
 

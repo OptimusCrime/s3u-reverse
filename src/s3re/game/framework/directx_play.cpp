@@ -81,6 +81,7 @@
 //     (callers, the Watcom sorted vector, test AL only; the specs mask EAX
 //     to AL); 0 when the ids decide.
 
+#include "game/ui/upper_case.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/direct_play.h"
 #include "game/framework/framework_layout.h"
@@ -100,8 +101,6 @@
 
 // Our replacements called here.
 namespace s3re::game::ui {
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
-                                 msvc6::String* result);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 // Our replacements called here.
@@ -416,7 +415,6 @@ void framework::CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* direc
     this->directPlay = directPlay;
 }
 
-S3RE_METHOD(0x005c0f20, framework::CPlayer::GetName);
 
 // Purpose: the player's name (the string at +0xc).
 const msvc6::String* framework::CPlayer::GetName() {
@@ -467,14 +465,9 @@ namespace {
 // fold(this's name) < fold(other's name), as the original: both
 // case-folded copies made (the other's first), compared, both destroyed.
 bool NameLess(const String* mine, const String* theirs) {
-    String theirCopy, myCopy;
-    ui::Lobby_ToUpperCopy(theirs, &theirCopy);
-    ui::Lobby_ToUpperCopy(mine, &myCopy);
-    const char* const text = msvc6::detail::CStr(&theirCopy);  // null: the static empty string
-    const bool less = myCopy.CompareChars(0, myCopy.len, text, theirCopy.len) < 0;
-    framework::CallEraseAndFree(&myCopy);
-    framework::CallEraseAndFree(&theirCopy);
-    return less;
+    const String theirCopy = ui::UpperCase(*theirs);
+    const String myCopy = ui::UpperCase(*mine);
+    return myCopy.Compare(&theirCopy) < 0;
 }
 
 }  // namespace

@@ -94,7 +94,6 @@ struct String {
     String* FromSubstrDefault(const String* x, std::uint32_t pos, std::uint32_t n);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     const char* IndexConst(std::uint32_t pos) const;
-    std::uint32_t MaxSize() const;
     void Split();
 
     String* AssignChars(const char* s, std::uint32_t n);

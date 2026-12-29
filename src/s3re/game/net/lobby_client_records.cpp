@@ -72,17 +72,7 @@ void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked
 // CPlayer
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005da4e0, lobby::Player::GetAddress);
 
-// Purpose: the player's lobby address record.
-lobby::SocketAddress* lobby::Player::GetAddress() {
-    return &address;
-}
-
-S3RE_METHOD(0x005da4f0, lobby::Player::GetUnk50);
-
-// Purpose: a player field of unknown meaning (+0x50).
-std::uint32_t lobby::Player::GetUnk50() { return unk50; }
 
 // ---------------------------------------------------------------------------
 // CGroup
@@ -117,40 +107,11 @@ std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
     return result;
 }
 
-S3RE_METHOD(0x005db520, lobby::Group::GetFlag80);
-
-// Purpose: bit 0 of the group's third setting (+0x80).
-std::uint32_t lobby::Group::GetFlag80() {
-    return settings80 & 1;
-}
 
 S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
-// Purpose: the group's players.
-lobby::PlayerVector* lobby::Group::GetPlayers() {
-    return &ListOf(players);
-}
 
-S3RE_METHOD(0x005db540, lobby::Group::GetGroups);
 
-// Purpose: the groups inside this group (channels of a zone, games of a channel).
-lobby::GroupVector* lobby::Group::GetGroups() {
-    return &ListOf(groups);
-}
-
-S3RE_METHOD(0x005db550, lobby::Group::GetTextIds);
-
-// Purpose: the ids of the group's texts (server news, message themes).
-watcom::VectorBase* lobby::Group::GetTextIds() {
-    return text_ids.Plain();
-}
-
-S3RE_METHOD(0x005db560, lobby::Group::GetImages);
-
-// Purpose: the group's images (the server group's banner).
-watcom::VectorBase* lobby::Group::GetImages() {
-    return images.Plain();
-}
 
 S3RE_METHOD(0x005db570, lobby::Group::Less);
 
@@ -184,43 +145,14 @@ void lobby::Group::SetBlock84(const std::uint32_t* source) {
 
 S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 
-S3RE_METHOD(0x005dc4d0, lobby::ChatMessage::GetUnk1c);
-
-// Purpose: a chat message field of unknown meaning (+0x1c).
-std::uint32_t lobby::ChatMessage::GetUnk1c() {
-    return unk1c;
-}
 
 // ---------------------------------------------------------------------------
 // CPrivateChat
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005dc750, lobby::PrivateChat::IsFlag174);
 
-// Purpose: the private chat's flag at +0x174 (set by SetFlag174; probably
-// "answered" or "closed").
-std::uint32_t lobby::PrivateChat::IsFlag174() {
-    return flag174;  // AL; callers test AL only
-}
 
-S3RE_METHOD(0x005dc760, lobby::PrivateChat::GetPartner);
 
-// Purpose: the other player of a private chat.
-lobby::Player* lobby::PrivateChat::GetPartner() {
-    return &partner;
-}
-
-S3RE_METHOD(0x005dc770, lobby::PrivateChat::GetAddress);
-
-// Purpose: the address of the private chat's field at +0x178.
-s3re::game::lobby::SocketAddress** lobby::PrivateChat::GetAddress() {
-    return &address;
-}
-
-S3RE_METHOD(0x005dc800, lobby::PrivateChat::SetFlag174);
-
-// Purpose: sets the private chat's flag at +0x174.
-void lobby::PrivateChat::SetFlag174() { flag174 = 1; }
 
 S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
 
@@ -229,14 +161,6 @@ S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
 std::uint32_t lobby::PrivateChat::Equal(const s3re::game::lobby::PrivateChat* other) {
     return LobbyClient_CPlayer_IsSame(&partner,
                                       &other->partner);
-}
-
-// Lobby::EqualField4 (0x606ac0) under the record classes that compare by
-// their id at +4: AL = equal ids, the upper
-// bytes of EAX those of this +4.
-// Purpose: Whether two group records are the same group.
-std::uint32_t LobbyClient_CGroup_IsSame(const lobby::Group* self, const lobby::Group* other) {
-    return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
 }
 
 // Purpose: Whether two player records are the same player.
@@ -255,32 +179,6 @@ lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessa
 // Purpose: The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) {
     return self->block.data;
-}
-
-// Purpose: The group of a private chat.
-lobby::Group* LobbyClient_CPrivateChat_GetGroup(lobby::PrivateChat* self) {
-    return &self->group;
-}
-
-// Purpose: Whether a group's or a player's record is a real one (id not 0).
-std::uint32_t LobbyClient_CGroup_IsValid(const lobby::Group* self) { return self->id != 0 ? 1 : 0; }
-std::uint32_t LobbyClient_CPlayer_IsValid(const lobby::Player* self) { return self->id != 0 ? 1 : 0; }
-
-// Purpose: Whether the client has joined a group (probably).
-std::uint8_t LobbyClient_CGroup_IsJoined(const lobby::Group* self) { return self->joined; }
-
-// Purpose: What a status message reports.
-std::uint32_t LobbyClient_CStatusMessage_GetKind(const lobby::StatusMessage* self) {
-    return self->kind;
-}
-
-// Purpose: A copy of a chat message's text.
-msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, msvc6::String* result) {
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    *result = self->text;
-    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -309,12 +207,6 @@ std::uint32_t LobbyClient_CStatusMessage_Equal(StatusMessage* mine, const s3re::
 // CLobbySession and the virtual-base getter
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c6150, lobby::LobbySession::GetMember11c);
-
-// Purpose: the session's member at +0x11c (meaning unknown).
-s3re::game::lobby::GroupVector* lobby::LobbySession::GetMember11c() {
-    return &ListOf(groups);
-}
 
 S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 

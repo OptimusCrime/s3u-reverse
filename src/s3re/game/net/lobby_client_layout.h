@@ -107,12 +107,9 @@ struct Player {
     bool IsSame(const Player* other) const;
 
     Player* Assign(const Player* other) { *this = *other; return this; }
-    SocketAddress* GetAddress();
-    std::uint32_t GetUnk50();
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Player(); }
-    msvc6::String* GetName(msvc6::String* result);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -125,50 +122,6 @@ struct Group;
 struct ChatMessage;
 struct Player;
 struct PrivateChat;
-
-// A Watcom vector of CGroup (WCValSortedVector / WCValOrderedVector).
-struct GroupVector : watcom::ValueVector<Group> {
-    std::uint32_t FixIndex(std::uint32_t index);
-    std::uint32_t BareResize(std::uint32_t n);
-    std::uint32_t Resize(std::uint32_t n);
-    void* Assign(const GroupVector* from);  // EAX: the new element block
-    std::uint32_t InsertAt(std::uint32_t index, const Group* value);
-    std::uint32_t RemoveAt(std::uint32_t index);
-    std::uint32_t CopyFound(const Group* value, Group* result);  // *result = the element equal to *value
-};
-static_assert(sizeof(void*) != 4 || sizeof(GroupVector) == 0x1c);
-
-// A Watcom vector of CChatMessage.
-struct ChatMessageVector : watcom::ValueVector<ChatMessage> {
-    std::uint32_t FixIndex(std::uint32_t index);
-    std::uint32_t BareResize(std::uint32_t n);
-    std::uint32_t Resize(std::uint32_t n);
-    std::uint32_t CopyPart(const ChatMessageVector* from);
-    void* Assign(const ChatMessageVector* from);  // EAX: the new element block
-};
-static_assert(sizeof(void*) != 4 || sizeof(ChatMessageVector) == 0x1c);
-
-// Watcom vectors of CPlayer and of CPrivateChat.
-struct PlayerVector : watcom::ValueVector<Player> {
-    std::uint32_t FixIndex(std::uint32_t index);
-    std::uint32_t Resize(std::uint32_t n);
-    void* Assign(const PlayerVector* from);  // EAX: the new element block
-};
-struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
-    std::uint32_t FixIndex(std::uint32_t index);
-    std::uint32_t Resize(std::uint32_t n);
-    void* Assign(const PrivateChatVector* from);  // EAX: the new element block
-};
-
-// A list as the struct above that has the game's functions for it.
-inline GroupVector& ListOf(watcom::WCVectorBase<Group>& list) { return static_cast<GroupVector&>(*list.Plain()); }
-inline PlayerVector& ListOf(watcom::WCVectorBase<Player>& list) { return static_cast<PlayerVector&>(*list.Plain()); }
-inline ChatMessageVector& ListOf(watcom::WCVectorBase<ChatMessage>& list) {
-    return static_cast<ChatMessageVector&>(*list.Plain());
-}
-inline PrivateChatVector& ListOf(watcom::WCVectorBase<PrivateChat>& list) {
-    return static_cast<PrivateChatVector&>(*list.Plain());
-}
 
 struct GroupRecord {
     SocketAddress address;
@@ -268,15 +221,10 @@ struct Group {
     Group* Assign(const Group* other) { *this = *other; return this; }
     void Clear();
     msvc6::String* GetAddressText(msvc6::String* result);
-    std::uint32_t GetFlag80();
-    GroupVector* GetGroups();
     const framework::Guid* GetGuid(framework::Guid* result);
-    watcom::VectorBase* GetImages();
-    msvc6::String* GetName(msvc6::String* result);
     std::uint32_t GetPlayerCount();
     std::uint32_t* GetServerNumbers(std::uint32_t* result);
     msvc6::String* GetText(msvc6::String* result);
-    watcom::VectorBase* GetTextIds();
     std::uint32_t Less(Group* other);
     void RemovePlayer(Player* player);
     void SetBlock84(const std::uint32_t* source);
@@ -284,7 +232,6 @@ struct Group {
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Group(); }
-    PlayerVector* GetPlayers();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -321,7 +268,6 @@ struct ChatMessage {
     std::uint32_t GetMember8() const;
 
     std::uint32_t Equal(const ChatMessage* other);
-    std::uint32_t GetUnk1c();
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }
@@ -356,10 +302,6 @@ struct PrivateChat {
 
     PrivateChat* Assign(const PrivateChat* other) { *this = *other; return this; }
     std::uint32_t Equal(const PrivateChat* other);
-    SocketAddress** GetAddress();
-    Player* GetPartner();
-    std::uint32_t IsFlag174();
-    void SetFlag174();
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = PrivateChat(); }
@@ -394,23 +336,24 @@ struct LobbyClient : framework::CObject {
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
     std::uint8_t unkB2[2];
 
-    std::uint32_t AnswerPrivateChat(const PrivateChat* a0, std::uint32_t a1);
+    void AnswerPrivateChat(const PrivateChat* a0, std::uint32_t a1);
     void ClosePrivateChat(const PrivateChat* a0);
-    std::uint32_t CreateGameGroup(const Group* parent, const msvc6::String* name, const msvc6::String* description,
-                                  std::uint32_t flags, const msvc6::String* password, std::uint32_t a5,
-                                  const framework::Guid* guid, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
-                                  std::uint32_t a10, std::uint32_t a11, const void* a12, std::uint32_t a13);
+    void CreateGameGroup(const Group* parent, const msvc6::String* name, const msvc6::String* description,
+                         std::uint32_t flags, const msvc6::String* password, std::uint32_t maxPlayers,
+                         const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
+                         std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags, const void* data,
+                         std::uint32_t size);
     void CreateGroup(const Group* group, const Group* parent);
     void Forward_5cba60(std::uint32_t a0);
     Groups GetGroups();
     Player GetOwnPlayer();
     bool GetPatchInfos(const GameVersion& version, PatchInfos* infos);
     PrivateChats GetPrivateChats();
-    std::uint32_t GetTextMessage(std::uint32_t id, msvc6::String* text, watcom::VectorBase* arguments);
+    bool GetTextMessage(std::uint32_t id, msvc6::String* text, TextVector* arguments);
     std::uint32_t IsLoggedIn();
-    std::uint32_t JoinGroup(const Group* group, const msvc6::String* password);
-    std::uint32_t LeaveGroup(const Group* group);
-    std::uint32_t Logout();
+    void JoinGroup(const Group* group, const msvc6::String* password);
+    void LeaveGroup(const Group* group);
+    void Logout();
     void NewSession();
     void OpenPrivateChat(const Group* a0, const Player* a1, std::uint32_t a2);
     LobbyServerVector GetLobbyServer();
@@ -420,7 +363,7 @@ struct LobbyClient : framework::CObject {
     void SendPrivateChatMessage(const PrivateChat* a0, const msvc6::String* a1);
     void SetTexts(const msvc6::String* a, const msvc6::String* b, const msvc6::String* c);
     ChatMessages TakeChatMessages();
-    std::uint32_t TakeStatusMessage(StatusMessage* message);
+    bool TakeStatusMessage(StatusMessage* message);
     void UpdateGroup(const Group* group, std::uint32_t changes, const msvc6::String* a2, const msvc6::String* a3,
                      const msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const GroupRecord* info,
                      const void* data, std::uint32_t size);
@@ -516,26 +459,26 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
 
     void AddChatMessage(ChatMessage* message);
     void AdjustConnectionTimeout(std::uint32_t timeout);
-    std::uint32_t AnswerPrivateChat(const PrivateChat* key, std::uint32_t accept);
+    void AnswerPrivateChat(const PrivateChat* key, std::uint32_t accept);
     void ClosePrivateChat(const PrivateChat* key);
-    std::uint32_t CreateGameGroup(const Group* parent, const msvc6::String* a2, const msvc6::String* a3,
-                                  std::uint32_t flags, const msvc6::String* a5, std::uint32_t a6,
-                                  const framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
-                                  std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14);
+    void CreateGameGroup(const Group* parent, const msvc6::String* name, const msvc6::String* description,
+                         std::uint32_t flags, const msvc6::String* password, std::uint32_t maxPlayers,
+                         const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
+                         std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags, const void* data,
+                         std::uint32_t size);
     void CreateGroup(const Group* group, const Group* parent);
-    GroupVector* GetMember11c();
     Player GetOwnPlayer();
     bool GetPatchInfos(const GameVersion& version, PatchInfos* infos);
     Player GetPrivateChatPartner(const SocketAddress* id);
     PrivateChats GetPrivateChats();
-    std::uint32_t GetTextMessage(std::uint32_t id, msvc6::String* text, watcom::VectorBase* arguments);
+    bool GetTextMessage(std::uint32_t id, msvc6::String* text, TextVector* arguments);
     void IgnorePlayer(const msvc6::String* name, const Group* group, bool ignore);
     std::uint32_t IsConnectionLost();
-    std::uint32_t JoinGroup(const Group* group, const msvc6::String* a2);
-    std::uint32_t LeaveGroup(const Group* group);
-    std::uint32_t Logon(const watcom::VectorBase* addresses, const msvc6::String* a2, const msvc6::String* a3,
-                        std::uint32_t a4, const msvc6::String* a5);
-    std::uint32_t Logout();
+    void JoinGroup(const Group* group, const msvc6::String* a2);
+    void LeaveGroup(const Group* group);
+    std::uint32_t Logon(const SocketAddressVector& addresses, const msvc6::String* user, const msvc6::String* password,
+                        std::uint32_t version, const msvc6::String* serial);
+    void Logout();
     void OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t a3);
     void RemoveGroup(const Group* group, const Group* parent);
     void ReportConnectionError(framework::CException* error);

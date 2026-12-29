@@ -120,7 +120,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 
@@ -491,5 +490,28 @@ S3RE_METHOD(0x0045be80, CSiedlerMainWindow::OnMouseMove);
 S3RE_METHOD(0x0045cf20, CSiedlerMainWindow::ClipCursorToPoint);
 S3RE_METHOD(0x0045d2a0, CSiedlerMainWindow::ReleaseCursorClip);
 S3RE_METHOD(0x0045c700, CSiedlerMainWindow::SetSoftwareCursor);
+S3RE_METHOD(0x0045ae60, CSiedlerMainWindow::SetActiveMode);
+
+// Purpose: The main window's activation: releases the cursor clip, stores
+// the mode and the active flag, closes the window when asked to on
+// activation, and marks it inactive unless the mode is 1.
+std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode,
+                                                std::uint32_t active) {
+    ReleaseCursorClip();
+    const auto activeByte = static_cast<std::uint8_t>(active);
+    this->active = activeByte;
+    mouse_mode = mode;
+    std::uint32_t eax = mode;
+    if (mode == 1 && activeByte != 0) {
+        eax = (eax & 0xffffff00u) | close_pending;
+        if (close_pending != 0) {
+            close_pending = 0;
+            eax = CGameMainWindow::OnClose(window);
+        }
+    }
+    signal_queue = mouse_mode == 1 ? 0 : 1;
+    return eax;
+}
+
 
 }  // namespace s3re::game

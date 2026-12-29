@@ -10,7 +10,7 @@
 //              copied into a local string (string(text), string(that, 0,
 //              npos), assign) and searched for "*" (find 0x409b40), then
 //              erased and released.
-//              - No "*": the upper-case copies (Lobby_ToUpperCopy 0x444580)
+//              - No "*": the upper-case copies (UpperCase 0x444580)
 //                of the map name and of string(pattern, npos) are compared
 //                (0x441690); equal and the checksum matches: accepted;
 //                equal with another checksum: DebugLog("DLG: Invalid map
@@ -22,6 +22,7 @@
 //              folder patterns "Single\*", "Multi\*", "User\*") and
 //              0x48b204 (kind 1, the known maps).
 
+#include "game/ui/upper_case.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
@@ -33,12 +34,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_members.cpp
-msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result);
-}  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -55,8 +50,8 @@ namespace callee {
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 
 msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
-    using Fn = msvc6::String* (*)(const msvc6::String*, msvc6::String*);
-    return Lobby_ToUpperCopy(source, result);
+    *result = UpperCase(*source);
+    return result;
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {

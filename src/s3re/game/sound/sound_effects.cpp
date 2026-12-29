@@ -77,7 +77,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);          // framework/framework_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 

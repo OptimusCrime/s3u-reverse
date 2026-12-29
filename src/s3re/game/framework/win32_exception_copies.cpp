@@ -69,13 +69,6 @@ String* GetMemberString1c(const framework::CHResult* self, String* result) {
     return result;
 }
 
-// The same function under a lobby player's type:
-// Purpose: returns a copy of a lobby player's second text.
-String* LobbyPlayer_GetText1c(const lobby::Player* self, String* result) {
-    CopyString(result, &self->text1c);
-    return result;
-}
-
 // The same function for the callers that hold the exception's base class (the
 // caught object is a CHResult, or another class with its code there).
 // Purpose: returns the error code of a caught exception.

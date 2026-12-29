@@ -72,7 +72,6 @@ struct SocketAddress : CAddress, CWinsockLoader {
     msvc6::String* GetText(msvc6::String* result, std::uint32_t withPort);
     std::uint32_t Less(const SocketAddress* other);
     void Resolve();
-    void SetPortNumber(std::uint32_t port);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

@@ -59,7 +59,6 @@ static_assert(sizeof(void*) != 4 || sizeof(VectorBase) == 0x1c, "must match the 
 // watcom/vector_insert.cpp, watcom/vector_copies.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);
-void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 
 // What the original does with the functions of a vector of dwords, for
 // elements of a pointer's size (watcom/vector_insert.cpp, vector_copies.cpp).

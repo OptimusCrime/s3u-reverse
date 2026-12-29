@@ -33,6 +33,7 @@
 // takes the top byte of its own address as allocator byte in the original
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
+#include "game/net/ftp_thread_layout.h"
 #include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
@@ -179,6 +180,29 @@ void LoadBannerBody(CLobbyDialog* self, Frame& f) {
 }  // namespace
 
 S3RE_METHOD(0x004489d0, CLobbyDialog::LoadBanner);
+S3RE_METHOD(0x00448960, CLobbyDialog::CloseDownloadDialog);
+
+// Purpose: When the lobby's download dialog has finished (its FTP transfer
+// closed without error), saves the lobby pair in the game config, deletes
+// the dialog and continues (0x4489d0).
+void CLobbyDialog::CloseDownloadDialog() {
+    if (download == nullptr) {
+        return;
+    }
+    if (download->IsDone() == 0) {
+        return;
+    }
+    if (download->GetError() != 0) {
+        return;
+    }
+    g_config.get().SetLobbyPair148(banner_image.id, banner_image.second);
+    if (download != nullptr) {
+        download->Delete();
+    }
+    download = nullptr;
+    LoadBanner();
+}
+
 
 // Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
 // downloaded picture) into the lobby dialog's banner surface; when the file

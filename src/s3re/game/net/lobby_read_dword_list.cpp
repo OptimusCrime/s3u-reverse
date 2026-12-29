@@ -34,7 +34,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self,
@@ -44,8 +43,6 @@ std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t 
                                  const void* value);  // watcom/vector_insert.cpp
 std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

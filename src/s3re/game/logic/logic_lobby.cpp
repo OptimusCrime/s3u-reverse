@@ -141,7 +141,6 @@
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t VectorDestructor_541690(s3re::watcom::VectorBase* self);  // 0x541690
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -150,7 +149,6 @@ void WString_Destroy(s3re::msvc6::WString* self);  // 0x409a50
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self);  // 0x44cbe0
 }  // namespace s3re::watcom
 
 namespace s3re::replay {
@@ -174,11 +172,6 @@ namespace s3re::msvc6 {
 
 namespace s3re::watcom {
 // Our replacements called here.
-s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, std::int32_t index);  // watcom/vector_index.cpp
-std::uint32_t LobbyChatMessageVector_Resize(VectorBase* self, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-void* LobbyChatMessageVector_Assign(VectorBase* self, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyChatMessageVector_FixIndex(VectorBase* self, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, std::int32_t index, const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {

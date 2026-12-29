@@ -180,7 +180,7 @@ void CGameLaunchDialog::CheckLobbyConnection() {
             S3RE_LEAVE;
         }
         for (;;) {  // 0x490f85
-            if ((shared->lobby_manager->TakeStatusMessage(&frame.status) & 0xff) == 0) {
+            if (!shared->lobby_manager->TakeStatusMessage(&frame.status)) {
                 S3RE_LEAVE;
             }
             if (frame.status.GetKind() == kNetPlayerLost &&

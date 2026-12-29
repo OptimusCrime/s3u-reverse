@@ -67,7 +67,6 @@ namespace s3re::watcom {
 // Our replacements called here (below).
 std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
 
@@ -86,9 +85,6 @@ void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    to->Copy(from);
-}
-void CopyMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
     to->Copy(from);
 }
 
@@ -137,11 +133,6 @@ std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t 
     return BareResize(self, n, CopyPlayerIndex);
 }
 
-// Purpose: Resizes a vector of lobby message blocks.
-std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize(self, n, CopyMessageBlock);
-}
-
 // Purpose: The valid index nearest to `index` in a vector of lobby messages
 // (an empty vector first gets one entry).
 std::uint32_t LobbyMessageVector_IndexCheck(VectorBase* self, std::int32_t index) {
@@ -151,13 +142,6 @@ std::uint32_t LobbyMessageVector_IndexCheck(VectorBase* self, std::int32_t index
 // Purpose: The valid index nearest to `index` in the player index vector.
 std::uint32_t LobbyPlayerIndexVector_IndexCheck(VectorBase* self, std::int32_t index) {
     return IndexCheck(self, index, &LobbyPlayerIndexVector_BareResize);
-}
-
-// Purpose: The valid index nearest to `index` in a vector of message
-// blocks.
-std::uint32_t LobbyMessageBlockVector_IndexCheck(VectorBase* self, std::int32_t index) {
-    return IndexCheck(self, index,
-                      &LobbyMessageBlockVector_BareResize);
 }
 
 // Purpose: Copies a vector of lobby messages (the copy constructor's part
@@ -236,9 +220,6 @@ void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
     to->Assign(from);
 }
-void AssignMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
-    to->Assign(from);
-}
 
 }  // namespace
 
@@ -258,22 +239,12 @@ std::uint32_t LobbyPlayerIndexVector_InsertAt(VectorBase* self, std::int32_t ind
                     [self](std::uint32_t n) { return BareResize(self, n, CopyPlayerIndex); });
 }
 
-// Purpose: Inserts a block into a vector of message blocks.
-std::uint32_t LobbyMessageBlockVector_InsertAt(VectorBase* self, std::int32_t index,
-                                               const ::s3re::game::framework::CLMMessageBlock* value) {
-    return InsertAt(self, index, value, CopyMessageBlock, AssignMessageBlock,
-                    [self](std::uint32_t n) { return BareResize(self, n, CopyMessageBlock); });
-}
-
 S3RE_FUNCTION(0x0060a1d0, LobbyMessageVector_BareResize);
 S3RE_FUNCTION(0x0060a820, LobbyPlayerIndexVector_BareResize);
-S3RE_FUNCTION(0x0060b2e0, LobbyMessageBlockVector_BareResize);
 S3RE_FUNCTION(0x0060a390, LobbyMessageVector_IndexCheck);
 S3RE_FUNCTION(0x0060a940, LobbyPlayerIndexVector_IndexCheck);
-S3RE_FUNCTION(0x0060ae10, LobbyMessageBlockVector_IndexCheck);
 S3RE_FUNCTION(0x0060a420, LobbyMessageVector_InsertAt);
 S3RE_FUNCTION(0x0060a9d0, LobbyPlayerIndexVector_InsertAt);
-S3RE_FUNCTION(0x0060aea0, LobbyMessageBlockVector_InsertAt);
 S3RE_FUNCTION(0x0060b0c0, LobbyMessageVector_CopyPart);
 
 }  // namespace s3re::watcom

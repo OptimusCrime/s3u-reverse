@@ -81,18 +81,6 @@ namespace callee {
 
 constexpr std::uint32_t kStopTimeout = 5000;
 
-// The inlined _Tidy(true): drops the buffer's reference (frees it when
-// unshared or frozen), then clears the fields.
-void InlineTidy(msvc6::String& s) {
-    s.TidyFree();
-}
-
-void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
-    for (lobby::Group* const group : groups) {
-        group->Destroy();
-    }
-}
-
 }  // namespace
 
 }  // namespace s3re::game
@@ -121,30 +109,8 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
     }
 }
 
-// Purpose: Destructor of the lobby manager (the lobby screens' state:
-// groups, chat messages, lists).
-CLobbyManager::~CLobbyManager() noexcept(false) {
-    client = nullptr;
-    watcom::DestroyDictionaryOf<unsigned, watcom::WCValOrderedVector<msvc6::String>>(&text_lists);
-    watcom::DestroyDictionaryOf<unsigned, msvc6::String>(&texts);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(static_cast<watcom::VectorBase*>(&entries));
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&chat_messages);
-    last_chat_password.Tidy(1);
-    DestroyGroups({&last_chat_group, &saved_group_b7c, &group_a5c,
-                   &group940, &group824});
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups);
-    game_group.Destroy();
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&zone_groups);
-    DestroyGroups({&group5ac, &chat_group, &group374, &group258,
-                   &group13c, &lobby_group});
-    player_name.Erase(0u, msvc6::detail::Npos());
-    InlineTidy(player_name);
-}
-
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-
-S3RE_METHOD(0x00450c10, CLobbyManager::~CLobbyManager);
 
 }  // namespace s3re::game::ui

@@ -158,7 +158,6 @@ enum class MessageId : std::uint8_t {
 };
 
 constexpr std::uint32_t kHeaderBytes = 4;          // sizeof (MsgHeader)
-constexpr std::int32_t kMaxCountedResends = 3;     // resends stop counting above this
 
 // The source lines the original's checks report.
 constexpr std::int32_t kLineCheckedAt = 127;
@@ -176,20 +175,8 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 
 // --- the game's std::string members ----------------------------------------
 
-void StringTidy(String* s, std::uint32_t built) {
-    s->Tidy(built);
-}
-
 void StringAssignChars(String* s, const char* text, std::uint32_t n) {
     s->AssignChars(text, n);
-}
-
-void StringAssign(String* s, const String* from, std::uint32_t n) {
-    s->AssignSubstr(from, 0, n);
-}
-
-void StringErase(String* s, std::uint32_t n) {
-    s->Erase(0, n);
 }
 
 // A string holding `text` in one buffer of the game's heap.
@@ -605,35 +592,12 @@ s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Assign(const
     return this;
 }
 
-S3RE_METHOD(0x006017a0, framework::CLMMessageBlock::GetResendAt);
-
-// Purpose: When a block of protocol messages is due to be sent again.
-std::uint32_t* framework::CLMMessageBlock::GetResendAt(std::uint32_t* out) {
-    *out = resendAt;
-    return out;
-}
-
 S3RE_METHOD(0x006017b0, framework::CLMMessageBlock::SetSent);
 
 // Purpose: Stamps a block of protocol messages with the time it was sent.
 void framework::CLMMessageBlock::SetSent(std::uint32_t time) {
     firstSent = time;
     resendAt = time;
-}
-
-S3RE_METHOD(0x006017c0, framework::CLMMessageBlock::ScheduleResend);
-
-// Purpose: Schedules the next resend of an unacknowledged block of protocol
-// messages, waiting longer after each resend (750 ms up to 5 s).
-void framework::CLMMessageBlock::ScheduleResend(std::uint32_t now) {
-    CLMMessageBlock* const block = this;
-    std::int32_t resends = block->resends;
-    // The table is read with any count; the counts that occur are 0..4.
-    block->resendAt = static_cast<std::uint32_t>(g_messageResendDelays[resends]) + now;
-    if (resends <= kMaxCountedResends) {
-        ++resends;
-        block->resends = resends;
-    }
 }
 
 S3RE_METHOD(0x006017f0, framework::CLMMessageBlock::AppendMessage);

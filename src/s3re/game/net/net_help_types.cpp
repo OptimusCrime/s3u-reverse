@@ -358,11 +358,6 @@ std::uint32_t GameConfig_DetachFlags(const GameConfig* self) {
     return self->dword2c;
 }
 
-// Purpose: A lobby group's flags.
-std::uint32_t LobbyGroup_GetFlags(const lobby::Group* self) {
-    return self->flags;
-}
-
 // ---------------------------------------------------------------------------
 // CEventFile
 // ---------------------------------------------------------------------------

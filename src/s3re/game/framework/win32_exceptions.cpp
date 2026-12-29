@@ -88,11 +88,9 @@ std::uint32_t Npos() {
 
 }  // namespace
 
-s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, const String* msg);
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                    const char* format, ...);
-s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, const String* msg);
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
@@ -105,25 +103,11 @@ framework::CRunTimeError::CRunTimeError(const String* text)
     : CException(text) {
 }
 
-S3RE_FUNCTION(0x006003b0, Lobby_CDataError_Construct);
-
-// Purpose: Constructor of the "data error" exception (thrown when a data
-// file or a lobby message is malformed).
-lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) lobby::CDataError(msg);
-}
 
 lobby::CDataError::CDataError(const String* text)
     : CRunTimeError(text) {
 }
 
-S3RE_FUNCTION(0x00600720, Lobby_CSyncError_Construct);
-
-// Purpose: Constructor of the lobby's "sync error" exception (lobby data
-// that is invalid or out of sync).
-lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) lobby::CSyncError(msg);
-}
 
 lobby::CSyncError::CSyncError(const String* text)
     : CRunTimeError(text) {

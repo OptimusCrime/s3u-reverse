@@ -86,7 +86,7 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
         AssignLocal(servers, ConfigServers());
         self->lobby_client->NewSession();
         const std::uint32_t value = g_config.get().Dword28();
-        self->lobby_manager->Start(&self->player_name, value, 1);
+        self->lobby_manager->Start(&self->player_name, value, true);
         self->online = 1;
         self->lobby_group.Clear();
     } S3RE_FINALLY {

@@ -170,10 +170,7 @@ void MenuSharedData::DisconnectFromLobby() {
 // shared data's destructor doesn't log off).
 void MenuSharedData::UnlinkFromLobbyGame() {
     unlinked = 1;
-    const std::uint32_t kind =
-        g_gameSettings->TeamLayoutKind();
-    lobby_manager
-        ->UnlinkGameGroups(kind);
+    lobby_manager->UnlinkGameGroups();
 }
 
 // Purpose: The checked index of the connection-shortcut vector's operator[].

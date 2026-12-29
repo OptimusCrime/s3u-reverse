@@ -172,9 +172,7 @@ String* DescribeResultException(const Exception* self, String* result, const cha
 }  // namespace
 
 String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, String* result);
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, String* result);
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr,
@@ -236,14 +234,6 @@ String* framework::CDirectInputException::Describe(String* result) {
                                    &DirectX_CDirectInputException_ErrorCodeToString);
 }
 
-S3RE_FUNCTION(0x005bfdb0, DirectX_CDirectPlayException_Construct);
-
-// Purpose: constructor of the exception a failed DirectPlay call throws
-// (network; keeps the result code and the call's name for the error
-// report).
-framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, std::int32_t hr, const char* where) {
-    return ::new (static_cast<void*>(self)) framework::CDirectPlayException(hr, where);
-}
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
@@ -264,13 +254,6 @@ String* framework::CDirectPlayException::Describe(String* result) {
                                    &DirectX_CDirectPlayException_ErrorCodeToString);
 }
 
-S3RE_FUNCTION(0x005be180, DirectX_CDirectDrawException_Construct);
-
-// Purpose: constructor of the exception a failed DirectDraw call throws
-// (keeps the result code and the call's name for the error report).
-framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, std::int32_t hr, const char* where) {
-    return ::new (static_cast<void*>(self)) framework::CDirectDrawException(hr, where);
-}
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),

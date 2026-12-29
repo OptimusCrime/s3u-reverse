@@ -139,8 +139,6 @@ struct TypeDescriptor;
 }  // namespace rtti
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void* Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self,
-                                                           const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 void* Lobby_MessageVector_CopyContents_60a350(
@@ -151,17 +149,9 @@ std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
 namespace s3re::watcom {
 std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
                                             std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
-std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
 ::s3re::watcom::VectorBase* VectorConstructor_609f50(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self,
-                                            const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_5de270(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
-std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self);  // watcom/vectors_protocol.cpp
 std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
@@ -185,9 +175,6 @@ constexpr std::uint8_t kIdCloseConnection = 3;    // CLMCloseConnection
 constexpr std::uint8_t kIdAdjustTimeout = 254;    // CLMAdjustConnectionTimeout
 constexpr std::uint8_t kIdOpenConnection = 255;   // CLMOpenConnection
 constexpr std::uint32_t kGuaranteedFirstId = 1;   // the message id an open connection must come with
-
-constexpr std::uint32_t kIdListCapacity = 10;
-constexpr std::uint32_t kIdListGrow = 5;
 
 constexpr std::int32_t kLineNotClosed = 1979;
 constexpr std::int32_t kLineFilterBegin = 1983;

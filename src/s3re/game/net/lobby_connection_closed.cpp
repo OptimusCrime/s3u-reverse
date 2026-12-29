@@ -1,285 +1,59 @@
-// LobbyClient::priv::CLobbySession::OnConnectionClosed (0x005cc840, was
-// vf05_sub48) (Dirk\lobbyclient.cpp; r19-part6): thiscall on the
-// Lobby::CLMMessageHandler base (+0x48 of the session) (address, byLocal,
-// reason) ret 12. A connection of the lobby protocol was closed: the server
-// connection or the one of a private chat.
-//
-// - A local CPlayer (0x5d9e20). The address dynamic_cast from
-//   Lobby::CAddress to Lobby::CSocketAddress (__RTDynamicCast 0x61f9f0) and
-//   its text with the port (GetText 0x5ecee0 into a local string); DebugLog
-//   "ConnectionClosed %s %i %i" (the text or "", the low byte of byLocal,
-//   reason); the string destroyed (erase(0, npos) 0x407b10 with npos read
-//   from 0x655390, _Tidy(true) 0x402170).
-// - The address is the server's (+0x58): byLocal's low byte 0 -> Logout
-//   (0x5c5e80). reason != 0: a status message (CStatusMessage 0x5dc820 on a
-//   local: (6, reason == 1 ? 2 : 5, 0)) appended to the status list (+0x18c)
-//   by base_new_link 0x5e0c80 (none: the error hook 0x59f200), insert
-//   0x60b430 and last (+8) = the link. reason 0: (6, 7, 0) appended with the
-//   link allocation inlined (the list's allocator at +0x10 called with
-//   ECX = 16, else operator new(16); none: the error hook; the link
-//   constructed by 0x5e1190, inserted, last = it). Both: the byte +0x7c = 1
-//   and the server (+0x58) = 0.
-// - Another address: the private-chat partner of it (GetPrivateChatPartner
-//   0x5cb7e0 into a temporary) assigned to the local player (0x5da500), the
-//   temporary destroyed. Unless the player is set (0x5da3a0): nothing more.
-//   byLocal's low byte 0: ClosePrivateChat (0x5ca100) with a local
-//   CPrivateChat (0x5dc5f0 (the player's +4, 0x618250)), destroyed
-//   (0x5dc6f0). Else a status message (5, reason == 0 ? 0 : 2, the player's
-//   +4) appended inline as above (the error hook without the flags), then a
-//   local CPrivateChat (the player's +4); the private chats (+0x138) when
-//   not empty: their slot 3 (find (&chat, 1, &index)); found: the elements
-//   after the index moved down one (CPrivateChat::operator= 0x5dc7a0 from
-//   the next), the last one's slot 0 (0), length and `filled` one less. The
-//   local chat destroyed.
-// - The local player destroyed (~CPlayer 0x5da200; EAX its).
-// Unwinding (EH map 0x684890, every state's parent 0, state 0 the local
-// player): 1 the string (~string 0x401b60), 2 the string (_Tidy free
-// 0x401d20), 3/6/7 the link block's placement delete (the empty 0x428720
-// with (block, block)), 4 the temporary player (0x5da200), 5/8 the local
-// chat (0x5dc6f0).
+// LobbyClient::priv::CLobbySession::OnConnectionClosed (0x5cc840, Dirk\
+// lobbyclient.cpp).
 
-#include "game/framework/virtuals.h"
-#include "watcom/isv_slist.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/socket_address.h"
-#include "game/tables.h"
+#include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/net/lobby_group_access.h"
-#include "watcom/error_hook.h"
-#include "msvc6/try_finally.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-namespace rtti {
-struct TypeDescriptor;
-}  // namespace rtti
-}  // namespace s3re::msvc6
-namespace s3re::game {
-void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self,
-                                              const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
-                                            const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-using lobby::LobbySession;
-
-void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* address,
-                                                                      std::uint32_t byLocal, std::uint32_t reason);
+using namespace lobby_handlers;
 
 namespace {
 
-constexpr std::uint32_t kLinkBytes = sizeof(lobby::StatusMessageLink);  // 16
-// The status messages (CStatusMessage (category, code, player)).
-constexpr std::uint32_t kServerCategory = 6;
-constexpr std::uint32_t kChatCategory = 5;
-
-// Where an exception would leave the function (the EH map's states).
-enum Stage : int {
-    kNone = -1,
-    kPlayer = 0,
-    kText = 1,
-    kTextErase = 2,
-    kLinkServer = 3,
-    kPartner = 4,
-    kCloseLocalChat = 5,
-    kLinkChat = 6,
-    kLinkChatCoded = 7,
-    kRemoveLocalChat = 8,
-};
-
-struct Frame {
-    lobby::StatusMessageLink* mem = nullptr;  // [esp+10] / [esp+14]: the link block
-    msvc6::String text;
-    lobby::StatusMessage status;
-    lobby::Player player;
-    lobby::PrivateChat chat;
-    volatile int stage = kNone;
-};
-
-// The inlined new link: the list's allocator or operator new(16); the link
-// constructed (EH state `linkStage`) and appended. Without a block only the
-// error hook.
-bool AppendInline(Frame& f, lobby::StatusMessageQueue* list, const lobby::StatusMessage* message, int linkStage) {
-    void* block;
-    if (list->allocator != nullptr) {
-        block = list->allocator(kLinkBytes);
-    } else {
-        block = msvc6::GameOperatorNew(kLinkBytes);
-    }
-    auto* const mem = static_cast<lobby::StatusMessageLink*>(block);
-    f.mem = mem;
-    if (mem == nullptr) {
-        watcom::ErrorHook(list);
-        return false;
-    }
-    f.stage = linkStage;
-    watcom::StatusLink_Construct(mem, message);
-    f.stage = kPlayer;
-    auto* const link = static_cast<watcom::SLink*>(block);
-    list->Insert(link);
-    list->last = link;
-    return true;
-}
-
-void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::uint32_t reason) {
-    if (static_cast<std::uint8_t>(byLocal) == 0) {
-        session->Logout();
-    }
-    lobby::StatusMessageQueue* const list = &session->statusList;
-    if (reason != 0) {
-        const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-            &f.status, kServerCategory, reason == 1 ? 2 : 5, 0);
-        watcom::SLink* const link =
-            watcom::StatusList_NewLink(list, message);
-        if (link != nullptr) {
-            list->Insert(link);
-            list->last = link;
-        } else {
-            watcom::ErrorHook(list);
-        }
-    } else {
-        const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-            &f.status, kServerCategory, 7, 0);
-        AppendInline(f, list, message, kLinkServer);
-    }
-    session->connectionLost = 1;
-    session->server = 0;
-}
-
-// The private chats' element `index` and the ones after it moved down one,
-// the last destroyed.
-void RemoveChat(Frame& f, LobbySession* session) {
-    auto* const chats = &lobby::ListOf(session->privateChats);
-    std::int32_t index = 0;
-    if (chats->length == 0) {
-        return;
-    }
-    if (chats->Find(&f.chat, 1, &index) == 0) {
-        return;
-    }
-    for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
-        (*chats)[k].Assign(&(*chats)[k + 1]);
-    }
-    (*chats)[chats->length - 1].~PrivateChat();
-    --chats->length;
-    --chats->filled;
-}
-
-void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
-                std::uint32_t reason) {
-    f.player = session->GetPrivateChatPartner(address);
-    f.stage = kPlayer;
-    if (static_cast<std::uint8_t>(LobbyClient_CPlayer_IsValid(&f.player)) == 0) {
-        return;
-    }
-    if (static_cast<std::uint8_t>(byLocal) == 0) {
-        ::new (&f.chat) lobby::PrivateChat(f.player.GetId());
-        f.stage = kCloseLocalChat;
-        session->ClosePrivateChat(&f.chat);
-        f.stage = kPlayer;
-        f.chat.Destroy();
-        return;
-    }
-    lobby::StatusMessageQueue* const list = &session->statusList;
-    const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
-        &f.status, kChatCategory, reason == 0 ? 0 : 2,
-        f.player.GetId());
-    AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
-    ::new (&f.chat) lobby::PrivateChat(f.player.GetId());
-    f.stage = kRemoveLocalChat;
-    RemoveChat(f, session);
-    f.stage = kPlayer;
-    f.chat.Destroy();
-}
-
-void Unwind(Frame& f) {
-    switch (f.stage) {
-        case kText:
-            f.text.Destroy();
-            break;
-        case kTextErase:
-            f.text.TidyFree();
-            break;
-        case kLinkServer:
-        case kLinkChat:
-        case kLinkChatCoded:
-            break;
-        case kCloseLocalChat:
-        case kRemoveLocalChat:
-            f.chat.Destroy();
-            break;
-        default:
-            break;
-    }
-    if (f.stage != kNone) {
-        f.player.Destroy();
-    }
-}
-
-void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
-          std::uint32_t reason) {
-    S3RE_TRY {
-        ::new (&f.player) lobby::Player();
-        f.stage = kPlayer;
-        lobby::SocketAddress* const socket = dynamic_cast<lobby::SocketAddress*>(address);
-        const auto* const text = socket
-                                  ->GetText(&f.text, 1);
-        f.stage = kText;
-        const char* chars = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
-        DebugLog(texts::kLogConnectionClosed, chars,
-                                                         byLocal & 0xFF, reason);
-        f.stage = kTextErase;
-        f.text.Erase(0, msvc6::detail::Npos());
-        f.stage = kPlayer;
-        f.text.Tidy(1);
-        if (address == session->server) {
-            ServerClosed(f, session, byLocal, reason);
-        } else {
-            ChatClosed(f, session, address, byLocal, reason);
-        }
-        f.stage = kNone;
-        f.player.Destroy();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(f);
-        }
-    } S3RE_END;
-}
+// The status messages' kinds.
+constexpr std::uint32_t kChatClosed = 5;
+constexpr std::uint32_t kDisconnected = 6;
 
 }  // namespace
 
-S3RE_FUNCTION(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed);
+S3RE_METHOD(0x005cc840, lobby::LobbySession::OnConnectionClosed);
 
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
-void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self,
-                                                                      s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal,
-                                                                      std::uint32_t reason) {
-    auto* const session =
-        self->Session();
-    Frame f;
-    Body(f, session, address, byLocal, reason);
+void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, std::uint32_t byLocal,
+                                             std::uint32_t reason) {
+    const bool lost = (byLocal & 0xff) != 0;
+    msvc6::String text;
+    address->GetText(&text, 1);
+    DebugLog(texts::kLogConnectionClosed, text.CStr(), byLocal & 0xff, reason);
+    if (address == server) {
+        if (!lost) {
+            Logout();
+        }
+        AppendStatus(this, kDisconnected, reason == 0 ? 7 : reason == 1 ? 2 : 5, 0);
+        connectionLost = 1;
+        server = nullptr;
+        return;
+    }
+    const lobby::Player partner = GetPrivateChatPartner(address);
+    if (partner.id == 0) {
+        return;
+    }
+    const lobby::PrivateChat chat(partner.id);
+    if (!lost) {
+        ClosePrivateChat(&chat);
+        return;
+    }
+    AppendStatus(this, kChatClosed, reason == 0 ? 0 : 2, partner.id);
+    if (const lobby::PrivateChat* const found = FindSame(privateChats, chat); found != nullptr) {
+        privateChats.RemoveAt(static_cast<std::int32_t>(found - privateChats.data));
+    }
 }
 
 }  // namespace s3re::game

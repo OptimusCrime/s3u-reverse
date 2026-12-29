@@ -72,16 +72,6 @@ std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) co
     return detail::Npos();
 }
 
-// Purpose: Standard string find(text, pos): where the C text `s` (null
-// meaning "") first occurs at or after `pos` (npos if nowhere); used by the
-// lobby client.
-std::uint32_t String_FindText(const String* self, const char* s, std::uint32_t pos) {
-    if (s == nullptr) {
-        s = game::texts::kEmpty.c_str();  // "" (0x7a7868)
-    }
-    return self->Find(s, pos, detail::Length(s));
-}
-
 // Purpose: Standard string comparison with C text (null counts as ""):
 // whether they differ.
 std::uint32_t String_NotEqualText(const String* self, const char* text) {
@@ -114,7 +104,6 @@ std::int32_t String::Compare(const String* other) const {
 
 S3RE_METHOD(0x00411fc0, String::CStr);
 S3RE_METHOD(0x00409b40, String::Find);
-S3RE_FUNCTION(0x005d0690, String_FindText);
 S3RE_FUNCTION(0x00413ad0, String_NotEqualText);
 S3RE_METHOD(0x00441690, String::Compare);
 

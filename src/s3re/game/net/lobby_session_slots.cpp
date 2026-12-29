@@ -11,11 +11,6 @@
 
 namespace s3re::game {
 
-std::uint32_t LobbyClient_CLobbySession_vf00_sub48(lobby::CLMMessageHandler* self,
-                                                   framework::CLMMessageBlock* message);
-void LobbyClient_CLobbySession_OnConnectionClosed(lobby::CLMMessageHandler* self,
-                                                  lobby::SocketAddress* address, std::uint32_t byLocal,
-                                                  std::uint32_t reason);
 void LobbyClient_CLobbySession_OnAddGroupToGroup(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnAddGroupToGroup2(lobby::CLMMessageHandler* self,
@@ -60,15 +55,6 @@ void LobbyClient_CLobbySession_OnUpdateGroup2(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnGroupImages(lobby::CLMMessageHandler* self,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-
-std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
-    return LobbyClient_CLobbySession_vf00_sub48(
-        this, const_cast<framework::CLMMessageBlock*>(block));
-}
-
-void lobby::LobbySession::OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind) {
-    LobbyClient_CLobbySession_OnConnectionClosed(this, player, lost, kind);
-}
 
 void lobby::LobbySession::OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) {
     LobbyClient_CLobbySession_OnAddGroupToGroup(this, sender, message);

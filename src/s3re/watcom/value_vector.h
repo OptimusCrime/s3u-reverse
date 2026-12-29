@@ -112,6 +112,11 @@ struct WCVectorBase : WCBareVectorBase<T> {
         std::int32_t index = 0;
         return length != 0 && Find(&value, FindMode::First, &index) != 0;
     }
+    // A copy of the element at `index`, or of the nearest one there is; a new
+    // one if there is none.
+    T Nearest(std::int32_t index) const {
+        return length == 0 ? T() : this->data[std::clamp(index, 0, static_cast<std::int32_t>(length) - 1)];
+    }
     // Its elements, for a range-based for.
     T* begin() const { return this->data; }
     T* end() const { return this->data + length; }

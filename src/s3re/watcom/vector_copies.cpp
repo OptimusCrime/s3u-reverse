@@ -52,7 +52,6 @@ struct CConnectionShortcut;
 namespace s3re::watcom {
 
 // Our replacement called here (lobby_pair_vectors.cpp).
-std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* from);
 
 namespace {
 
@@ -153,17 +152,6 @@ std::uint32_t ConnectionShortcutVector_BareResize(VectorBase* self, std::uint32_
     return 1;
 }
 
-// Purpose: Assignment of the lobby server list's vector of server records
-// (GetServers 0x5e1710 returns one).
-void* ServerDataVector_Assign(VectorBase* self, const VectorBase* from) {
-    LobbyPairVector_CopyPart(
-        self, from);
-    self->grow = from->grow;
-    self->length = self->data != nullptr ? from->length : 0;
-    return self->data;
-}
-
-S3RE_FUNCTION(0x005f40b0, ServerDataVector_Assign);
 S3RE_FUNCTION(0x004a1350, UShortVector_CopyPart);
 S3RE_FUNCTION(0x00473120, ConnectionShortcutVector_CopyPart);
 S3RE_FUNCTION(0x00463a10, UShortVector_Assign);

@@ -1,317 +1,199 @@
-// CLobbyManager::Update (0x004532f0, Dirk\LobbyManager.cpp; r20-part2).
-// thiscall (unused argument) ret 4; EAX is what the last destructor left
-// (callers: CLogicThread::UpdateLobby, Menus::CNetThread::Step, the lobby
-// dialog functor 0x4465e0; not compared).
-// Locals, in the original's construction order: groups (sorted CGroup
-// vector, 0x457f20(10, 5), vtable 0x65707c), messages (CChatMessage
-// vector, 0x457fb0, vtable 0x657144), themeGroups (CGroup vector, as
-// groups), text (string, _Tidy), lines (String vector, 0x457ea0, vtable
-// 0x655440), a ZeroThreeDwords 0x5dc810 (never used), english (CGroup()),
-// and the seven "MessageThemes<language>" names.
-//   groups = client(+4)->GetGroups() 0x5dd3d0; messages =
-//   client->TakeChatMessages() 0x5dd4c0 (each through a temporary:
-//   resize(0) + assign when not the same object, then destroyed);
-//   RefreshGroupFromVector(groups, +0x20) 0x4524c0; then by state (+0xc):
-//   1: refresh +0x20 again; if +0x20 is a savegame (0x4373c0): when the
-//      selection +0xe00 is -1, the message ids +0xde4 = +0x20's vector
-//      D4 (resize(0) + assign) and, if there are ids, the selection =
-//      the position of id 0x91/0x92 (+0xde0 == 0 / != 0) or 0, byte
-//      +0xf2c = 1; key = ids[selection]; unless the selection is -1, the
-//      key is already in the text dictionary +0xe04 (+0xe7c = key), or
-//      client->GetTextMessage(key, &text, &lines) 0x5dd6e0 fails: +0xe04
-//      gets (key, text) (LobbyKeyedText 0x458060), +0xe90 gets (key,
-//      lines) (0x4582b0), byte +0xf2c = 1;
-//   2: refresh +0x13c and +0x258; 3: +0x490; 4: +0x5ac and every option
-//      group of +0x6c8; 5: +0x6e8;
-//   6: refresh +0x824 and +0x940; if +0x824 is valid and +0x940 not:
-//      themeGroups = +0x824's vector B8; for each: if language +0xde0 < 7
-//      and the name is MessageThemes<language>: SwitchGroup(theme, +0x940,
-//      "") 0x452120; if the name is MessageThemesEnglish: english =
-//      theme; afterwards (some theme groups), if +0x940 is still not
-//      valid: SwitchGroup(english, +0x940, ""). Then key = ids[selection]
-//      (selection != -1); refresh +0xa5c; ids = +0xa5c's vector D4; the
-//      selection = the key's position (or -1), or, if it was -1, the last
-//      id (byte +0xf2c = 1); unless -1 / known / no text as in state 1:
-//      +0xe04 gets (key, string(text)), +0xe90 gets (key, copy of
-//      lines); a pending id +0xf28 != -1 becomes the selection (its
-//      position or -1) and +0xf28 = -1; byte +0xf2c = 1.
-//   Every chat message whose group (CGroup(message id, 0, "", "", 0,
-//   CGroupEntry(), 0, 0)) is the chat group +0x490, or that has no
-//   +8 member, is appended to +0xdc4 (insertAt(count) 0x458ad0).
-//   Then the locals are destroyed.
+// CLobbyManager's polling (Dirk\LobbyManager.cpp): Update (0x4532f0) takes
+// the lobby client's news over, TakeStatusMessage (0x452510) its answers.
 
-#include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
-#include "game/ui/lobby_keyed_text.h"
-#include "game/ui/game_settings_layout.h"
-#include "game/call.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
-#include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
+#include "msvc6/string.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
-#include "watcom/skip_list_nodes.h"
-#include "watcom/vector_lifetime.h"
 
-#include <cstring>
-#include <vector>
-
-// The functions called here.
-namespace s3re::game {
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // 0x5dc810
-std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
-                                         const lobby::ChatMessage* value);  // 0x458ad0
-}  // namespace s3re::game
-namespace s3re::game::lobby {
-struct Group;
-struct GroupVector;
-}  // namespace s3re::game::lobby
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-struct VectorBase;
-s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x409c40
-std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self);  // 0x409d50
-std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self);  // 0x40a280
-s3re::watcom::KeyedStringVector* KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
-}  // namespace s3re::watcom
+#include <cstdint>
 
 namespace s3re::game {
-using namespace ui;
+
+using msvc6::String;
+using ui::LobbyState;
 
 namespace {
 
-using namespace ui::lobby;
-
-namespace up {
-constexpr Dword kFindPosition = 1;
-constexpr Dword kSavegameIdFirst = 0x91;  // 0x91 + (language != 0)
+constexpr std::uint32_t kWelcomeTextId = 0x91;  // the next one for all languages but German
 constexpr std::int32_t kLanguages = 7;
-constexpr std::uint32_t kInitialCapacity = 10;
-constexpr std::uint32_t kGrowBy = 5;
 
-}  // namespace up
+// What a status message is about.
+constexpr std::uint32_t kGroupAnswered = 1;  // (value 0: refused)
+constexpr std::uint32_t kGroupClosed = 2;
+constexpr std::uint32_t kDisconnected = 6;
 
-// WCValOrderedVector<String>.
-using StringVector = watcom::VectorBase;
+const String kNoText;
 
-void Refresh(CLobbyManager* self, game::lobby::Groups& groups, Group* group) {
-    self->RefreshGroupFromVector(&ListOf(groups), group);
-}
-
-Group* GroupAt(game::lobby::Groups& groups, Dword index) { return &groups[index]; }
-
-
-// target = source through resize(0) + assign, unless they are the same.
-
-// The position of *key in the ids (find mode 1), or -1.
-std::int32_t FindId(CLobbyManager* self, const void* key) {
-    std::int32_t position = 0;
-    if (self->entries.length != 0 &&
-        watcom::VectorAt(self->entries).Find(key, up::kFindPosition, &position) != 0) {
-        return position;
-    }
-    return -1;
-}
-
-Dword IdAt(CLobbyManager* self, std::int32_t index) {
-    const Dword slot = self->entries.Index(index);
-    return self->entries.Words()[slot];
-}
-
-void TakeIds(CLobbyManager* self, Group* group) {
-    const watcom::VectorBase* const source = group->GetTextIds();
-    if (&self->entries != source) {
-        self->entries.ResizeClampLength(0);
-        watcom::DwordVector_Assign(static_cast<s3re::watcom::VectorBase *>(&self->entries), source);
-    }
-}
-
-// The lookup shared by states 1 and 6: true when the texts of `key` are new
-// and were fetched into text and lines.
-bool FetchText(CLobbyManager* self, Dword key, String* text, game::lobby::TextVector& lines) {
-    self->texts.lookup_key = key;
-    if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) != nullptr) {
-        return false;
-    }
-    return (self->client->GetTextMessage(key, text, lines.Plain()) & 0xff) != 0;
-}
-
-// 0x4534f1..0x4536c1.
-void UpdateSavegameTexts(CLobbyManager* self, game::lobby::Groups& groups, String* text, game::lobby::TextVector& lines) {
-    Group* const group = &self->lobby_group;
-    Refresh(self, groups, group);
-    if (!group->IsJoined()) {
-        return;
-    }
-    if (self->selected_index == -1) {
-        TakeIds(self, group);
-        if (self->entries.length != 0) {
-            const Dword wanted = (self->language != 0 ? 1 : 0) + up::kSavegameIdFirst;
-            const std::int32_t position = FindId(self, &wanted);
-            self->selected_index = position == -1 ? 0 : position;
-            self->selection_changed = 1;
-        }
-    }
-    const Dword key = IdAt(self, self->selected_index);
-    if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
-        return;
-    }
-    LobbyKeyedText keyedText;
-    LobbyKeyedText_Construct(&keyedText, &key, text);
-    watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
-    EraseAndTidy(&keyedText.text);
-    watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
-    watcom::KeyedStringVector_Construct(&keyedLines, &key, lines.Plain());
-    watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.value);
-    self->selection_changed = 1;
-}
-
-bool NameIs(Group* group, const char* name) {
-    String groupName;
-    const bool same = group->GetName(&groupName)->CompareText(name) == 0;
-    return same;
-}
-
-// SwitchGroup(theme, +0x940, ""); `theme` is called after the string is built.
-template <typename Theme>
-void SwitchToTheme(CLobbyManager* self, Theme theme) {
-    String empty;
-    BuildEmpty(&empty, EmptyStart::kTidy);
-    self->SwitchGroup(theme(), &self->group940, &empty);
-}
-
-// 0x453770..0x453d63.
-void UpdateMessageThemes(CLobbyManager* self, game::lobby::Groups& groups, game::lobby::Groups& themeGroups, Group* english,
-                         const char* const* themes, String* text, game::lobby::TextVector& lines) {
-    Group* const parent = &self->group824;
-    Group* const themeGroup = &self->group940;
-    Refresh(self, groups, parent);
-    Refresh(self, groups, themeGroup);
-    if (parent->IsValid() && !themeGroup->IsValid()) {
-        themeGroups = parent->groups;
-        if (themeGroups.length != 0) {
-            for (Dword i = 0; i < themeGroups.length; ++i) {
-                const auto language = static_cast<std::int32_t>(self->language);
-                if (language < up::kLanguages) {
-                    // A negative language: the original reads its frame below the names (see the header).
-                    const char* const name = language >= 0 ? themes[language] : nullptr;
-                    Group* const theme = GroupAt(themeGroups, i);
-                    if (name != nullptr && NameIs(theme, name)) {
-                        SwitchToTheme(self, [&] { return GroupAt(themeGroups, i); });
-                    }
-                }
-                if (NameIs(GroupAt(themeGroups, i), texts::kMessageThemesEnglish)) {
-                    english->Assign(GroupAt(themeGroups, i));
-                }
-            }
-            if (!themeGroup->IsValid()) {
-                SwitchToTheme(self, [&] { return english; });
-            }
-        }
-    }
-    Dword key = 0;  // a frame leftover in the original when the selection is -1 (not read then)
-    if (self->selected_index != -1) {
-        key = IdAt(self, self->selected_index);
-    }
-    Group* const topics = &self->group_a5c;
-    Refresh(self, groups, topics);
-    TakeIds(self, topics);
-    if (self->selected_index != -1) {
-        self->selected_index = FindId(self, &key);
-    } else if (self->entries.length != 0) {
-        const auto last = static_cast<std::int32_t>(self->entries.length - 1);
-        self->selected_index = last;
-        key = IdAt(self, last);
-        self->selection_changed = 1;
-    }
-    if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
-        return;
-    }
-    LobbyKeyedText keyedText;
-    keyedText.key = key;
-    keyedText.text.FromSubstrDefault(text, 0, kAllChars);
-    watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
-    Destroy(&keyedText.text);
-    watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
-    keyedLines.key = key;
-    watcom::StringVector_CopyConstruct(&keyedLines.value, lines.Plain());
-    watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    watcom::StringVectorDestructor_409d50(&keyedLines.value);
-    if (self->selected_key != -1) {
-        self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
-        self->selected_key = -1;
-    }
-    self->selection_changed = 1;
-}
-
-// 0x453d6a..0x454041.
-void CollectChatMessages(CLobbyManager* self, const game::lobby::ChatMessages& messages) {
-    for (const ChatMessage& message : messages) {
-        const String none;
-        const GroupRecord entry{};
-        const game::lobby::Group group(message.GetMember4(), 0, &none, &none, 0, &entry, nullptr, 0);
-        if (self->chat_group.IsSame(&group) || message.GetMember8() == 0) {
-            watcom::VectorOf<game::lobby::ChatMessages>(&self->chat_messages)->Append(message);
-        }
-    }
+lobby::Group GroupWithId(std::uint32_t id) {
+    lobby::Group group;
+    group.id = id;
+    return group;
 }
 
 }  // namespace
 
+S3RE_METHOD(0x004524c0, CLobbyManager::RefreshGroupFromVector);
+S3RE_METHOD(0x00452510, CLobbyManager::TakeStatusMessage);
 S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 
-// Purpose: The lobby manager's per-frame update: takes the server's group
-// list and new chat messages, refreshes the groups of the current screen,
-// fetches the message-of-the-day / savegame texts and collects the chat
-// messages for the chat group.
-std::uint32_t CLobbyManager::Update(Dword) {
-    game::lobby::Groups groups = client->GetGroups();
-    const game::lobby::ChatMessages messages = client->TakeChatMessages();
-    game::lobby::Groups themeGroups;
-    String text;
-    game::lobby::TextVector lines;
-    game::lobby::Group english;
-    const char* const themes[up::kLanguages] = {
-        texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
-        texts::kMessageThemesFrench,  texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,
+// Purpose: Brings one of the manager's groups up to date from the lobby
+// client's list.
+void CLobbyManager::RefreshGroupFromVector(lobby::Groups& groups, lobby::Group& group) {
+    std::int32_t index = 0;
+    if (group.IsValid() && groups.length != 0 && groups.Find(&group, watcom::FindMode::First, &index) != 0) {
+        group = groups[index];
+    }
+}
+
+// Asks for a text that isn't there yet; true when it arrived just now.
+bool CLobbyManager::FetchText(std::uint32_t key) {
+    if (texts.contains(key)) {
+        return false;
+    }
+    Entry entry;
+    if (!client->GetTextMessage(key, &entry.title, &entry.lines)) {
+        return false;
+    }
+    texts.emplace(key, entry);
+    return true;
+}
+
+// The lobby's welcome page: the text in the player's language.
+void CLobbyManager::UpdateLobbyTexts() {
+    if (!lobby_group.IsJoined()) {
+        return;
+    }
+    if (selected_index == -1) {
+        entries = lobby_group.text_ids;
+        if (entries.length == 0) {
+            return;
+        }
+        const std::int32_t wanted = FindEntry(kWelcomeTextId + (language != 0 ? 1 : 0));
+        selected_index = wanted == -1 ? 0 : wanted;
+        selection_changed = 1;
+    }
+    if (FetchText(entries.Nearest(selected_index))) {
+        selection_changed = 1;
+    }
+}
+
+// The info pages: joins the message themes in the player's language (or
+// English), then follows the chosen theme's texts.
+void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
+    const char* const themes[kLanguages] = {
+        texts::kMessageThemesGerman, texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
+        texts::kMessageThemesFrench, texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,
         texts::kMessageThemesKorean,
     };
+    RefreshGroupFromVector(groups, group824);
+    RefreshGroupFromVector(groups, group940);
+    if (group824.IsValid() && !group940.IsValid() && group824.groups.length != 0) {
+        const auto wanted = static_cast<std::int32_t>(language);
+        lobby::Group english;
+        for (const lobby::Group& theme : group824.groups) {
+            if (wanted >= 0 && wanted < kLanguages && theme.name.CompareText(themes[wanted]) == 0) {
+                SwitchGroup(&theme, &group940, &kNoText);
+            }
+            if (theme.name.CompareText(texts::kMessageThemesEnglish) == 0) {
+                english = theme;
+            }
+        }
+        if (!group940.IsValid()) {
+            SwitchGroup(&english, &group940, &kNoText);
+        }
+    }
+    std::uint32_t key = selected_index != -1 ? entries.Nearest(selected_index) : 0;
+    RefreshGroupFromVector(groups, group_a5c);
+    entries = group_a5c.text_ids;
+    if (selected_index != -1) {
+        selected_index = FindEntry(key);
+    } else if (entries.length != 0) {
+        selected_index = static_cast<std::int32_t>(entries.length - 1);
+        key = entries[selected_index];
+        selection_changed = 1;
+    }
+    if (selected_index == -1 || !FetchText(key)) {
+        return;
+    }
+    if (selected_key != -1) {
+        selected_index = FindEntry(static_cast<std::uint32_t>(selected_key));
+        selected_key = -1;
+    }
+    selection_changed = 1;
+}
 
-    Refresh(this, groups, &lobby_group);
+// Purpose: Every poll of the lobby: takes over the lobby client's groups
+// for the current state, the texts asked for and the chat messages for the
+// player's chat room (and the server's).
+void CLobbyManager::Update() {
+    lobby::Groups groups = client->GetGroups();
+    const lobby::ChatMessages messages = client->TakeChatMessages();
+
+    RefreshGroupFromVector(groups, lobby_group);
     switch (state) {
-    case 1:
-        UpdateSavegameTexts(this, groups, &text, lines);
+    case LobbyState::kLobby:
+        UpdateLobbyTexts();
         break;
-    case 2:
-        Refresh(this, groups, &group13c);
-        Refresh(this, groups, &group258);
+    case LobbyState::kZones:
+        RefreshGroupFromVector(groups, group13c);
+        RefreshGroupFromVector(groups, group258);
         break;
-    case 3:
-        Refresh(this, groups, &chat_group);
+    case LobbyState::kChat:
+        RefreshGroupFromVector(groups, chat_group);
         break;
-    case 4:
-        Refresh(this, groups, &group5ac);
-        for (Dword i = 0; i < zone_groups.length; ++i) {
-            Refresh(this, groups, zone_groups.Elements() + i);
+    case LobbyState::kGameList:
+        RefreshGroupFromVector(groups, group5ac);
+        for (lobby::Group& option : zone_groups) {
+            RefreshGroupFromVector(groups, option);
         }
         break;
-    case 5:
-        Refresh(this, groups, &game_group);
+    case LobbyState::kGame:
+        RefreshGroupFromVector(groups, game_group);
         break;
-    case 6:
-        UpdateMessageThemes(this, groups, themeGroups, &english, themes, &text, lines);
+    case LobbyState::kInfo:
+        UpdateMessageThemes(groups);
         break;
     default:
         break;
     }
-    CollectChatMessages(this, messages);
 
-    return 0;
+    for (const lobby::ChatMessage& message : messages) {
+        const lobby::Group room = GroupWithId(message.unk04);
+        if (chat_group.IsSame(&room) || message.unk08 == 0) {
+            chat_messages.Append(message);
+        }
+    }
+}
+
+// Purpose: The lobby client's next status message, after the manager has
+// followed it: a group that can't be joined is left, a closed chat room
+// leads back to the zones, a lost connection out of the lobby.
+bool CLobbyManager::TakeStatusMessage(lobby::StatusMessage* message) {
+    if (!client->TakeStatusMessage(message)) {
+        return false;
+    }
+    const lobby::Group none;
+    const lobby::Group group = GroupWithId(message->GetId());
+    if (message->GetKind() == kGroupAnswered && message->GetValue() == 0) {
+        lobby::Group* const current = state == LobbyState::kChat   ? &chat_group
+                                      : state == LobbyState::kGame ? &game_group
+                                                                   : nullptr;
+        if (current != nullptr && !current->IsValid()) {
+            *current = group;
+        } else {
+            client->LeaveGroup(&group);
+        }
+    } else if (message->GetKind() == kGroupClosed && message->GetValue() != 0) {
+        if (state == LobbyState::kChat && chat_group.IsSame(&group)) {
+            chat_group.Clear();
+            ChangeState(LobbyState::kZones, &none, &kNoText);
+        }
+    } else if (message->GetKind() == kDisconnected && message->GetValue() != 0) {
+        ChangeState(LobbyState::kNone, &none, &kNoText);
+    }
+    return true;
 }
 
 }  // namespace s3re::game

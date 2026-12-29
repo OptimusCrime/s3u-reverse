@@ -62,8 +62,6 @@ namespace s3re::msvc6 {
 
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
-                                         const s3re::game::lobby::Player* value);  // watcom/lobby_vector_members.cpp
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self,
                                            const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
@@ -77,15 +75,8 @@ using lobby::Player;
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uint32_t kFindInsertPoint = 3;                // base_find_with_index's mode (as passed)
 constexpr std::uint32_t kSessionBytes = sizeof(lobby::LobbySession);  // 0x24c
 constexpr std::uint32_t kNewSessionLine = 2730;
-
-void EmptyString(msvc6::String& s) {
-    s.ptr = nullptr;
-    s.len = 0;
-    s.res = 0;
-}
 
 // new CLobbySession, freed when its constructor throws.
 lobby::LobbySession* AllocateSession() {

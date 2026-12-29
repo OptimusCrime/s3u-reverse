@@ -126,7 +126,7 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
     if (lobby_client != nullptr &&
         static_cast<std::uint8_t>(lobby_client->IsLoggedIn()) != 0) {
         const std::uint32_t value = g_config.get().Dword28();
-        lobby_manager->Start(&player_name, value, 0u);
+        lobby_manager->Start(&player_name, value, false);
         online = 1;
         lobby_group.Clear();
     }

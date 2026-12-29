@@ -73,13 +73,6 @@ constexpr std::int32_t kLineAssignProtocol = 1620;
 
 }  // namespace
 
-// Purpose: Destructor of a pair of the message block dictionary: the block's
-// (0x60b2d0, an adjusting jump to ~CLMMessageBlock; the exceptions' unwinding
-// calls it).
-void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self) {
-    self->value->Destroy();
-}
-
 namespace {
 
 // The library's assignments the copy constructors go through.

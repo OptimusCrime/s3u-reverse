@@ -120,7 +120,6 @@ struct MessageQueue;
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 
