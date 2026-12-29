@@ -38,16 +38,13 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -74,19 +71,8 @@ const String* const kPatchFileValue = &g_patchFileValueName.get();
 const String* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
 
 constexpr std::uint32_t kKeyNameBytes = 0x400;
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // A temporary string: built by `fill` (it may throw), then erased and freed
 // (normally and by the original's unwind actions).
@@ -176,14 +162,13 @@ bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, in
 // The try block with its catch: the next index.
 int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
                     const char* text, String* file, String* name) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         if (HandleSubKey(key, sub, number, text, file, name)) {
             return index;
         }
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
     return index + 1;
 }
 

@@ -30,12 +30,10 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -101,10 +99,7 @@ LengthError::~LengthError() noexcept(false) {}
 
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
 void LengthError::Doraise() const {
-    ObjectBytes<LengthError> copy;  // destroyed through the throw info, not by this frame
-    ::new (copy.get()) LengthError(*this);
-    msvc6::ThrowObject(copy.get(), game::throw_info::kStdLengthError);
-    S3RE_UNREACHABLE();
+    throw *this;
 }
 
 const char* Exception::What() const {

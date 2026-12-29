@@ -68,7 +68,6 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"

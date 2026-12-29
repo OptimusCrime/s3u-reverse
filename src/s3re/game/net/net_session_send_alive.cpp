@@ -29,7 +29,6 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"

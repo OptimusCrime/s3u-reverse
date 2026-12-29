@@ -69,7 +69,6 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

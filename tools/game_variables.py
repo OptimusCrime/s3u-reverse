@@ -121,7 +121,7 @@ PARTS_OF_TABLES = {"g_raceAnimations": {"g_raceRankAnimations"}}
 def generate_constants():
     rows = variables(CONSTANT, ("globals.h", "tables.h"))
     starts = {row[0] for row in rows} | {row[0] for row in variables()}
-    for header in ("texts.h", "vtables.h"):
+    for header in ("texts.h",):
         with open(os.path.join(GAME, header), encoding="utf-8") as f:
             starts |= {int(address, 16) for _, address in OTHER.findall(f.read())}
     starts = sorted(starts)

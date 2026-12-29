@@ -26,7 +26,6 @@
 #include "game/tables.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 

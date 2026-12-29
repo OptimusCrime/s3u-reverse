@@ -57,12 +57,10 @@
 #include "game/framework/structured_exception.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -130,9 +128,7 @@ S3RE_METHOD(0x00610800, framework::CObject::CObject);
 // exceptions: throws them as a C++ CStructuredException (with the record and
 // the context), which the thread's catch blocks report.
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
-    msvc6::ObjectBytes<framework::CStructuredException> object;
-    ::new (object.get()) framework::CStructuredException(code, pointers);
-    msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
+    throw framework::CStructuredException(code, pointers);
 }
 
 // Purpose: builds the exception object for a structured exception: message

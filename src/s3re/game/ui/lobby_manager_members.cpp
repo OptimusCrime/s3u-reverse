@@ -108,7 +108,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "msvc6/string.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"

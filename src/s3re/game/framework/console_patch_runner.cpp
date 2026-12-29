@@ -65,9 +65,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
@@ -78,7 +76,6 @@
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
@@ -126,7 +123,6 @@ constexpr std::size_t kKeyNameBytes = 0x400;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
 
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
@@ -156,16 +152,6 @@ void SetText(framework::CRegistryKey* key, const String& name, const char* text)
     String value{};
     value.FromChars(text, 0xFFFFFFFFu);
     SetString(key, name, value);
-}
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
 }
 
 // target = key's value `name` (QueryString's result in a temporary that
@@ -286,13 +272,12 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
 
 template <typename Body>
 bool TryCHResult(Body body) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         body();
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CHResult* caught) {
+        delete caught;
         return false;
-    } S3RE_CATCH_END
+    }
     return true;
 }
 

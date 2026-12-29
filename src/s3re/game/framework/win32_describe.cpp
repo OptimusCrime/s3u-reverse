@@ -48,11 +48,11 @@
 //   the message (+8) split, erased and freed (both inlined), then ~CObject
 //   (0x610330). Callers ignore EAX.
 
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

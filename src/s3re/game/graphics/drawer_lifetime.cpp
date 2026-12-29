@@ -34,10 +34,8 @@
 
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>

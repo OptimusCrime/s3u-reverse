@@ -43,7 +43,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "registration.h"
 

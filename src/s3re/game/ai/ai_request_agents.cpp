@@ -40,7 +40,6 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 

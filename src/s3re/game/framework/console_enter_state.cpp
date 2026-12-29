@@ -68,9 +68,7 @@
 #include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"
@@ -86,7 +84,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "watcom/ptr_vector.h"
-#include "msvc6/throw.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/try_finally.h"
@@ -164,7 +161,6 @@ constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
-constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
 GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -298,23 +294,12 @@ void CreateDirectDraw(CConsoleThread* self) {
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
-int CatchInputException(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
-                                                             kCDirectInputExceptionPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 void TryAcquire(CConsoleThread* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse->DIAcquire();
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* caught) {
+        delete caught;
+    }
 }
 
 // 0x404f09..0x404fc4.

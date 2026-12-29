@@ -111,7 +111,6 @@
 //   throws std::_Xlen above it.
 
 #include "common/word_size.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -329,15 +328,13 @@ void MoveInto(WString* self, char16_t* block, std::uint32_t capacity) {
     self->ptr[length] = 0;
 }
 
-constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
-
 // The try block's part after the allocation; false: the catch (...) ran.
 bool MoveIntoCatching(WString* self, char16_t* block, std::uint32_t capacity) {
-    S3RE_TRY_CATCH {
+    try {
         MoveInto(self, block, capacity);
-    } S3RE_CATCH(kCatchAll) {
+    } catch (...) {
         return false;
-    } S3RE_CATCH_END
+    }
     return true;
 }
 

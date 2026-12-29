@@ -46,12 +46,10 @@
 #include "game/framework/exception_strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -151,10 +149,9 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
         framework::CallEraseAndFree(s);
     }
-    void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
-    void* thrown = error != nullptr ? ::new (error) lobby::CSocketError(&message, code) : nullptr;
-    msvc6::ThrowObject(&thrown, throw_info::kCSocketError);
-    S3RE_UNREACHABLE();  // _CxxThrowException never returns
+    auto* const exception = new lobby::CSocketError(&message, code);
+    message.Destroy();
+    throw exception;
 }
 
 // Purpose: Resolves the host name of a lobby network address (a name given

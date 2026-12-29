@@ -109,7 +109,6 @@
 #include "game/tables.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "game/framework/app_thread.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

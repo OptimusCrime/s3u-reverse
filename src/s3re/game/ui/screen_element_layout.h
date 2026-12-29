@@ -18,7 +18,6 @@
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/string.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"

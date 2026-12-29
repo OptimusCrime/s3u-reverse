@@ -71,12 +71,10 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstdint>

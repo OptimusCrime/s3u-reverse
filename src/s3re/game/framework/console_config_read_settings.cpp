@@ -65,9 +65,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
@@ -117,17 +115,6 @@ constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 
 // The catch clauses: Win32::CHResult*.
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
     return (key->ValueExists(CStr(name)) & 0xFF) != 0;
@@ -365,26 +352,24 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     watcom::VectorBase* servers = &self->index_servers;
     watcom::StringVector_Resize(servers, 0u);
     servers->length = 0;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         ReadIndexServerValues(key, servers);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
+    } catch (framework::CHResult* caught) {
         watcom::StringVector_Resize(servers, 0u);
         servers->length = 0;
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+        delete caught;
+    }
 }
 
 // The body after the key's construction (an exception passing through
 // destroys the key in the caller's __finally).
 void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     ReadUserName(self);
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         ReadValues(self, key);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
     key->Close();
 
     // 3. (0x40f311..0x40f38d)

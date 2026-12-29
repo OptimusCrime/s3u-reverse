@@ -31,7 +31,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
-SKIP = {"game/raw.h", "game/global_access.h", "game/globals.h", "game/tables.h", "game/texts.h", "game/vtables.h"}
+SKIP = {"game/raw.h", "game/global_access.h", "game/globals.h", "game/tables.h", "game/texts.h"}
 CODE_END = 0x63A000
 
 ADDRESS = re.compile(r"0x0*([0-9a-fA-F]{6})\b")

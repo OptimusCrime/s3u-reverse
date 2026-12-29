@@ -54,11 +54,11 @@
 //   element of the link WCIsvSListBase::find 0x60b4e0 gives, null without
 //   one. Was Menu_sub_463db0.
 
+#include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -71,7 +71,6 @@
 #include "watcom/value_slist_iter.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
@@ -126,33 +125,9 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     return handles;
 }
 
-// 0x60db66..0x60dc0e: throws a CTimeout ("CWin32Waitable::WaitForXYZ"); the
-// message string is destroyed while the throw unwinds.
+// 0x60db66..0x60dc0e
 [[noreturn]] void ThrowWaitTimeout() {
-    void* const block = msvc6::GameOperatorNew(kTimeoutBytes);
-    void* thrown = nullptr;
-    String message;
-    bool messageLive = false;
-    S3RE_TRY {
-        if (block != nullptr) {
-            message.Default();
-            String text;
-            text.FromText(texts::kWaitForXYZ.c_str());
-            String copy;
-            copy.FromSubstr(&text, 0, 0xFFFFFFFFu);
-            message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-            copy.Tidy(1);
-            text.Tidy(1);
-            messageLive = true;
-            thrown = ::new (block) framework::CTimeout(&message);
-        }
-        msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
-    } S3RE_FINALLY {
-        if (messageLive) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_UNREACHABLE();
+    throw new framework::CTimeout(framework::TextMessage(texts::kWaitForXYZ.c_str()).get());
 }
 
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last

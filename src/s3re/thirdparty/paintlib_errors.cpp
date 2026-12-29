@@ -15,10 +15,8 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "thirdparty/paintlib_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "thirdparty/png_struct.h"
 
@@ -67,9 +65,7 @@ void CPicDecoder_raiseError(std::int32_t code, const char* text) {
     char message[256];
     msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
-    msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    ::new (exception.get()) CTextException(code, message);
-    msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
+    throw CTextException(code, message);
 }
 
 S3RE_FUNCTION(0x005a4c40, CPicDecoder_raiseError);

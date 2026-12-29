@@ -46,12 +46,6 @@
 // CDrawer::SetConfiguredDisplayMode (0x0042ca70): vtable slot 10,
 //   thiscall (): SetDisplayMode(g_displayWidth, g_displayHeight,
 //   g_displayBitsPerPixel, 0, 0) (0x42ce90). EAX = SetDisplayMode's.
-//
-// SetMouseCursor's catch (...) { unlock; throw; } goes through
-// msvc6::CatchAllCleanUpRethrow: the frames of Negate and DrawSprite unwind
-// first, then the unlock (an exception it throws, CheckResult's
-// ThrowIfDDFailed, replaces the first one, as from the original's catch
-// block), then the same exception goes on (b2-part4; was an SEH filter).
 
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
@@ -66,7 +60,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/virtual_class.h"
 #include "system/windowing.h"
 
@@ -96,11 +89,12 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
     gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
     gfx::Point16 negated{};
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; }
-        [&] {
-            image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
-        },
-        [&] { ddraw::UnlockChecked(mouseSurface, desc->surface); });
+    try {
+        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+    } catch (...) {
+        ddraw::UnlockChecked(mouseSurface, desc->surface);
+        throw;
+    }
 }
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.

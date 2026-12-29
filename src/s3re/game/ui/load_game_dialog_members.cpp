@@ -21,7 +21,6 @@
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
 #include "registration.h"
 
 #include <cstddef>

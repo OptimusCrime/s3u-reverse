@@ -80,7 +80,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/game_settings_vectors.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

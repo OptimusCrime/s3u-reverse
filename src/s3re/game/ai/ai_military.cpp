@@ -8,11 +8,7 @@
 //              g_aiPlayer->message_queue, the reset byte 0x7e3410), then
 //              the reset byte is cleared. The original wraps the call in
 //              catch (...) { DebugLog("Marcus: FOE ATTACK EXCEPTION!");
-//              throw; } (a C++ handler; VC6's catch (...) also catches
-//              structured exceptions): ours through
-//              msvc6::CatchAllCleanUpRethrow (the inner frames unwind, then
-//              the log, then the same exception goes on; b2-part4, was an
-//              SEH filter). EAX =
+//              throw; }. EAX =
 //              RunMilitary's (not used by CComputerPlayer).
 //   0x0058f990 AI::RunMilitary(world ECX, player EDX, queue, reset byte)
 //              fastcall, ret 8. With the reset byte: unless
@@ -94,7 +90,6 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -627,11 +622,12 @@ namespace {
 
 // T_ATTACK_AGENT::Run's catch (...): log, then the exception goes on.
 void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
-    msvc6::CatchAllCleanUpRethrow(
-        [&] { AI_RunMilitary(g_aiWorld, g_aiPlayerNumber, queue, reset); },
-        [] {
-            DebugLog(texts::kAiFoeAttackException.c_str());
-        });
+    try {
+        AI_RunMilitary(g_aiWorld, g_aiPlayerNumber, queue, reset);
+    } catch (...) {
+        DebugLog(texts::kAiFoeAttackException.c_str());
+        throw;
+    }
 }
 
 }  // namespace

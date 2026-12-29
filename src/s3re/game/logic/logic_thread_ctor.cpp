@@ -42,11 +42,9 @@
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 

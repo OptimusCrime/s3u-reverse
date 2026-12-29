@@ -13423,6 +13423,7 @@
 0x0061efc7 HostTypeInfoDestroy
 0x0061eff0 HostTypeInfoDeletingDestructor
 0x0061f00c type_info::operator_equals
+0x0061f027 __CxxThrowException_8
 0x0061f061 HostCrt_Purecall
 0x0061f18a EhVector_Destroy
 0x0061f1f2 EhVector_DestroyFinally

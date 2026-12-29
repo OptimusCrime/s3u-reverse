@@ -36,7 +36,6 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 

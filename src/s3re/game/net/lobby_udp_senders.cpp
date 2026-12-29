@@ -26,7 +26,6 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -56,9 +55,8 @@ constexpr std::uint32_t kLineAddSender = 2508;
 
 using Senders = watcom::PointerVector<lobby::SocketAddress>;
 
-int FreeAndPass(void* block) {
+void FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
-    return msvc6::kNotCaught;
 }
 
 // operator new + the copy constructor (the block freed when it throws).

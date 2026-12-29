@@ -26,13 +26,7 @@
 //   ~decoder (0x5a4600); ~bmp (0x5a43e0).
 // The catch block (0x448b9e..0x448d1f) is part of this function.
 //
-// The catch by value: an SEH filter that never handles copies the thrown
-// CTextException with its copy constructor in the search pass (where the
-// runtime's BuildCatchObject does), and a C++ catch (...) runs the catch
-// block (other exceptions rethrown); our runtime then destroys the thrown
-// object through its ThrowInfo, after the block, as the original's does.
-// (Handling it with __except instead destroyed the thrown object during
-// the unwinding, before the catch block.) The unwinding (funcinfo of 0x636588) is mirrored: the path string
+// The unwinding (funcinfo of 0x636588) is mirrored: the path string
 // (state 3) when the exception leaves the try block, the decoder and the
 // bitmap when any other exception leaves the function.
 // Known difference (uninitialized stack data): the default pair's string
@@ -45,10 +39,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
-#include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "thirdparty/paintlib_layout.h"
@@ -86,8 +77,6 @@ namespace fn {
 constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
 
-// The catch clause's type (".?AVCTextException@@") and code values.
-constexpr char kTextExceptionName[] = ".?AVCTextException@@";
 constexpr int kCodeResetsPair[] = {4, 3, 5};
 
 // The state of the original's unwind map that matters here.
@@ -102,26 +91,6 @@ struct Frame {
     bool decoderBuilt = false;
     bool pathBuilt = false;
 };
-
-// The copy of a thrown CTextException, made where the runtime builds the
-// catch object: in the first (search) pass, before the unwinding. Its bytes:
-// built and destroyed through the hooked functions where the original does.
-struct CaughtText {
-    bool matched = false;
-    msvc6::ObjectBytes<thirdparty::CTextException> copy;
-};
-
-int CopyTextException(msvc6::Thrown record, CaughtText* out) {
-    // Matched like a pointer catch, but the object is the thrown one itself.
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCTextException, kTextExceptionName);
-    if (match.matched && !out->matched) {
-        out->matched = true;
-        const auto* const text = record->text;
-        ::new (out->copy.get()) thirdparty::CTextException(*text);
-    }
-    return msvc6::kNotCaught;
-}
 
 std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {
     const std::uint32_t r = bgra[2] & 0xf8u;
@@ -163,8 +132,7 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
 }
 
 // The catch block.
-void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
-    const int code = caught->code;
+void OnTextException(CLobbyDialog* self, int code) {
     if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
         lobby::ImageDescription none;  // an empty one
         Lobby_CImageDescription_Construct(&none);
@@ -174,33 +142,17 @@ void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
         none.name.Erase(0, msvc6::detail::Npos());
         none.name.Tidy(1);
     }
-    thirdparty::CTextException_Destroy(caught);
 }
 
-// The try block with a filter that only builds the catch object.
-void LoadWithCopy(CLobbyDialog* self, Frame& f, CaughtText* caught) {
-    S3RE_TRY_CATCH {
-        LoadIntoSurface(self, f);
-    } S3RE_CATCH(CopyTextException(S3RE_THROWN, caught)) {
-    } S3RE_CATCH_END
-}
-
-// try { } catch (CTextException e): a C++ catch (...) of our compiler, so
-// that its runtime destroys the thrown object after the catch block, as the
-// original's does; other exceptions are rethrown.
 void TryLoad(CLobbyDialog* self, Frame& f) {
-    CaughtText caught;
     try {
-        LoadWithCopy(self, f, &caught);
-    } catch (...) {
-        if (!caught.matched) {
-            throw;
-        }
+        LoadIntoSurface(self, f);
+    } catch (const thirdparty::CTextException& exception) {
         if (f.pathBuilt) {  // the unwinding to the try's state
             f.pathBuilt = false;
             f.path.Destroy();
         }
-        OnTextException(self, caught.copy.get());
+        OnTextException(self, exception.code);
     }
 }
 

@@ -67,4 +67,8 @@ constexpr std::uint32_t kIntegerDivisionByZero = 0xC0000094;
 constexpr std::uint32_t kStackOverflow = 0xC00000FD;
 }  // namespace fault
 
+// What a filter of a Windows exception answers: go on looking for a handler, or run this one's block.
+inline constexpr int kLookFurther = 0;
+inline constexpr int kHandleHere = 1;
+
 }  // namespace s3re

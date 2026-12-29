@@ -71,7 +71,6 @@
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"

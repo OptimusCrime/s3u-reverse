@@ -27,7 +27,6 @@
 
 #include "watcom/skip_list_pairs.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "game/raw.h"
 #include "registration.h"
 #include "watcom/dictionary_lifetime.h"

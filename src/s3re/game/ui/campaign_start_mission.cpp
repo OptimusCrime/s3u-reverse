@@ -46,7 +46,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/value_vectors.h"

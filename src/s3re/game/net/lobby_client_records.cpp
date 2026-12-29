@@ -44,7 +44,6 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 
 #include <cstdint>

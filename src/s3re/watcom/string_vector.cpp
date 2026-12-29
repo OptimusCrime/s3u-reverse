@@ -61,7 +61,6 @@
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
-#include "game/vtables.h"
 
 #include "registration.h"
 #include "msvc6/game_heap.h"

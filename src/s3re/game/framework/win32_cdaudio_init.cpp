@@ -25,21 +25,11 @@
 // EAX: 0 when no device is open (+8), otherwise SetTimeFormatTMSF's; after
 // the second catch the continuation address 0x615716 the CRT leaves in EAX
 // when it jumps there.
-//
-// Ours: SEH filters take the clauses (msvc6/catch_match.h) and the catch
-// blocks run in the __except blocks, after the unwinding, as in the
-// original. catch (...) + rethrow: the filter saves the exception
-// (msvc6::SaveForRethrow), the __except block closes after the inner frames
-// unwound and raises it again (msvc6::Rethrow; b2-part4, Close ran in the
-// filter before). Like the original's MSVC 6 catch (...), it also takes
-// non-C++ (SEH) exceptions.
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -63,7 +53,6 @@ using framework::CCDAudio;
 
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
 
-constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(framework::CException* caught, String* described, String* message) {
@@ -71,24 +60,12 @@ void BuildMessage(framework::CException* caught, String* described, String* mess
     msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 
-// The first try's clause: CMCIException* only.
-int OpenFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // The try block of 0x615520 and its catch.
 void CreateAndOpen(CCDAudio* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->CreateCallbackWindow();
         self->Open();
-    } S3RE_CATCH(OpenFilter(S3RE_THROWN, &caught)) {
+    } catch (framework::CMCIException* caught) {
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
@@ -96,27 +73,8 @@ void CreateAndOpen(CCDAudio* self) {
         message.Tidy(1);
         described.Erase(0, msvc6::detail::Npos());
         msvc6::detail::Release(described.ptr);
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// The clauses of the second try: CMCIException* (handled after the
-// unwinding), then catch (...): saved, closed and rethrown after the
-// unwinding (`*caught` stays null). An exception that can't be saved (none
-// of the game's) is closed in the search phase and passed on.
-int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CException** caught,
-                        msvc6::SavedException* saved) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
-    if (match.matched) {
-        *caught = match.object;
-        return msvc6::kCaught;
+        delete caught;
     }
-    if (msvc6::SaveForRethrow(info, saved)) {
-        return msvc6::kCaught;
-    }
-    self->Close();
-    return msvc6::kNotCaught;
 }
 
 }  // namespace
@@ -132,17 +90,9 @@ std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     if (device == 0) {
         return 0;
     }
-    framework::CException* caught = nullptr;
-    msvc6::SavedException saved;
-    saved.saved = false;
-    std::uint32_t eax = 0;
-    S3RE_TRY_CATCH {
-        eax = SetTimeFormatTMSF();
-    } S3RE_CATCH(SetTimeFormatFilter(S3RE_THROWN, this, &caught, &saved)) {
-        if (saved.saved) {  // catch (...)
-            Close();
-            msvc6::Rethrow(&saved);
-        }
+    try {
+        return SetTimeFormatTMSF();
+    } catch (framework::CMCIException* caught) {
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
@@ -152,8 +102,10 @@ std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
         described.Tidy(1);
         Close();
         return kAfterSecondCatch;
-    } S3RE_CATCH_END
-    return eax;
+    } catch (...) {
+        Close();
+        throw;
+    }
 }
 
 S3RE_METHOD(0x00615520, framework::CCDAudio::Init);

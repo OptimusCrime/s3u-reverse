@@ -49,11 +49,9 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/throw.h"
 #include "msvc6/address_number.h"
 #include "msvc6/try_finally.h"
 

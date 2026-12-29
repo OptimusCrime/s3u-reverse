@@ -47,7 +47,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
@@ -55,7 +54,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/throw.h"
 #include "msvc6/crt_api_idioms.h"
 #include "tooling/wrapped.h"
 

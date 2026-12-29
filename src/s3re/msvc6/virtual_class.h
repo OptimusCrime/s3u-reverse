@@ -10,7 +10,6 @@
 // - Destructors are noexcept(false): the original (MSVC 6) lets an exception through a destructor.
 
 #include "common/word_size.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 

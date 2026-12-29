@@ -23,11 +23,7 @@
 //              TextLayout::AddToken, the DC's font restored, the scanner's
 //              data freed, and a new scroller (interval = the layout's frame
 //              limit); 1. Its catch of cmy::exceptions::Exception reports
-//              ("tokenize", line 0x1ad) and rethrows: ours reports from a
-//              __finally after a filter has seen the exception, in the
-//              original's order (the try block's objects first, the report,
-//              then the file owner), which differs only for an exception
-//              nobody catches.
+//              ("tokenize", line 0x1ad) and rethrows.
 //   0x005a3fc0 CreditsView::Init(CSurface*) ret 4: stores the surface, the
 //              time (cmy::impuls::Now), the surface's width and height
 //              (GetSurfaceDesc, slot 0x58, CheckResult "CSurface::
@@ -41,7 +37,6 @@
 // (CreditsView::Init).
 
 #include "common/word_size.h"
-#include "msvc6/catch_match.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"
@@ -50,13 +45,9 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/throw.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/exception_record.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "system/clock.h"
@@ -96,7 +87,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
 void* Crt_Malloc(std::uint32_t size);
-// msvc6/crt_support.cpp
 // msvc6/host_crt_heap.cpp
 void HostCrt_Free(void* block);
 // msvc6/host_crt_stdio.cpp
@@ -162,9 +152,7 @@ constexpr std::uint32_t kLineTokenize = 0x1ad;
 
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     Credits_ReportCreatingException(message, file, line);
-    volatile std::uint8_t exception;
-    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    S3RE_UNREACHABLE();
+    throw CreditsError{};
 }
 
 void Fclose(Msvc6File* file) { msvc6::HostCrt_Fclose(file); }
@@ -184,21 +172,6 @@ void ReadFileData(FileData* self, Msvc6File* file) {
     if ((file->flag & kStreamError) != 0) {
         ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
     }
-}
-
-// Load's exception filter: notes a cmy::exceptions::Exception (and the
-// object) for the report of the __finally; never handles it.
-struct CaughtNote {
-    bool cmy;
-    void* object;
-};
-
-int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
-    if (record->credits != nullptr) {
-        note->cmy = true;
-        note->object = record->credits;
-    }
-    return msvc6::kNotCaught;
 }
 
 // The try block of Load (states 1..3): the scanner and the font restorer.
@@ -288,9 +261,8 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
         owner->bytes = nullptr;
     }
     S3RE_TRY {
-        CaughtNote note{false, nullptr};
         LoadState state{};
-        S3RE_TRY_CATCH {
+        try {
             S3RE_TRY {
                 TokenizeFile(self, &owner, file, dc, width, height, state);
             } S3RE_FINALLY {
@@ -301,14 +273,12 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
                     if (state.scannerBuilt) {
                         FreeScanner(state);
                     }
-                    if (note.cmy) {  // the catch block 0x5a20d6, then the rethrow
-                        Credits_ReportCaughtException(
-                            note.object, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
-                    }
                 }
             } S3RE_END;
-        } S3RE_CATCH(NoteCmyException(S3RE_THROWN, &note)) {
-        } S3RE_CATCH_END
+        } catch (CreditsError& error) {  // 0x5a20d6
+            Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
+            throw;
+        }
         RestoreFont(dc, state);
         FreeScanner(state);
         Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));

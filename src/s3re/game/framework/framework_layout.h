@@ -17,7 +17,6 @@
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/windowing.h"

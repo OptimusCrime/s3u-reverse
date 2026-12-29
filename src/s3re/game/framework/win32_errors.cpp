@@ -43,22 +43,16 @@
 // Ours is the low byte of our own temporary's address, so this byte
 // differs; the allocator of MSVC 6.0's string is an empty class that is
 // never read, so it has no effect (see CLAUDE.md, "Allocator bytes").
-//
-// The throwers free their object's block if its constructor throws, and
-// ThrowOutOfMemory destroys its message while the exception unwinds, as the
-// originals' EH frames do (framework::ThrowWithMessage /
-// ConstructThrownObject, exception_strings.h).
 
+#include "game/framework/exceptions.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -168,12 +162,7 @@ S3RE_FUNCTION(0x006119b0, Win32_ThrowAssertmentFailed);
 // Purpose: The framework's assert: throws CAssertmentFailed with the failed
 // expression, source file and line (ends in the game's error report).
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line) {
-    // The block is freed if the constructor throws (the original's EH state
-    // 0, funclet 0x652f90).
-    void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
-        return ::new (block) framework::CAssertmentFailed(expression, file, static_cast<std::uint32_t>(line));
-    });
-    framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
+    throw new framework::CAssertmentFailed(expression, file, static_cast<std::uint32_t>(line));
 }
 
 S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
@@ -226,14 +215,11 @@ S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);
 // Purpose: Throws the out-of-memory exception after operator new returned
 // null, with the place (text, source file, line) in its message.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line) {
-    String message;  // destroyed while the exception unwinds (ThrowWithMessage)
+    String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
-    framework::ThrowWithMessage(
-        &message, kOutOfMemoryBytes,
-        [&](void* block) {
-            return ::new (block) framework::COutOfMemory(&message);
-        },
-        throw_info::kCOutOfMemory);
+    auto* const exception = new framework::COutOfMemory(&message);
+    message.Destroy();
+    throw exception;
 }
 
 }  // namespace s3re::game

@@ -69,13 +69,10 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "game/net/message_bytes.h"
 #include "tooling/wrapped.h"
 
@@ -170,16 +167,6 @@ std::uint32_t LocalStep(const NetThread* thread) {
     return thread->player_steps[thread->local_index];
 }
 
-int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, ".PAVCTimeout@Win32@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x46ab75..0x46aba6: waits for work when there is none.
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 &&
@@ -196,12 +183,11 @@ void StepBody(NetThread* thread);
 }  // namespace
 
 void net::NetThread::Step() {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         StepBody(this);
-    } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CTimeout* caught) {
+        delete caught;
+    }
 }
 
 namespace {

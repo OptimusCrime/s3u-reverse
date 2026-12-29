@@ -63,7 +63,6 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
@@ -72,7 +71,6 @@
 #include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
 

@@ -24,14 +24,13 @@
 // the temporaries and `local` by DestroyStringMember14 (0x411980), which is
 // the inline destroy (String::Destroy of the host name at +0x14).
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -62,17 +61,6 @@ constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::uint32_t kSockAddrSize = 16;       // sizeof(sockaddr_in)
 constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
 
-constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
-
-int CatchSocketError(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, kCSocketErrorPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // local = temp, then the temporary destroyed (also when the assignment
 // throws: the original's unwind action 0x411980).
@@ -122,13 +110,12 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         OpenTestSocket(config, local);
-    } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (lobby::CSocketError* caught) {
+        delete caught;
         config->winsock_works = 0;
-    } S3RE_CATCH_END
+    }
 }
 
 }  // namespace

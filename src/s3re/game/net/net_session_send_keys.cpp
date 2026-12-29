@@ -32,7 +32,6 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_vector.h"

@@ -64,7 +64,6 @@
 #include "watcom/isv_slist.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"

@@ -29,7 +29,6 @@
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -89,27 +88,27 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
 
 // Purpose: The edit field in a list view cell (null if the cell is another control).
 ui::CEditControl* ui::CListView::GetCellEdit(std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CEditControl>(this, CellKey(line, column), type_descriptor::kCEditControl);
+    return CellAs<ui::CEditControl>(this, CellKey(line, column));
 }
 
 // Purpose: The text in a list view cell (null if the cell is another control).
 ui::CStaticText* ui::CListView::GetCellStaticText(std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CStaticText>(this, CellKey(line, column), type_descriptor::kCStaticText);
+    return CellAs<ui::CStaticText>(this, CellKey(line, column));
 }
 
 // Purpose: The image button in a list view cell (null if the cell is another control).
 ui::CImageButton* ui::CListView::GetCellImageButton(std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CImageButton>(this, CellKey(line, column), type_descriptor::kCImageButton);
+    return CellAs<ui::CImageButton>(this, CellKey(line, column));
 }
 
 // Purpose: The sprite frame in a list view cell (null if the cell is another control).
 ui::CStaticFrame* ui::CListView::GetCellStaticFrame(std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CStaticFrame>(this, CellKey(line, column), type_descriptor::kCStaticFrame);
+    return CellAs<ui::CStaticFrame>(this, CellKey(line, column));
 }
 
 // Purpose: The up-down number field in a list view cell (null if the cell is another control).
 CUpDown* ui::CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) {
-    return CellAs<CUpDown>(this, CellKey(line, column), type_descriptor::kCUpDown);
+    return CellAs<CUpDown>(this, CellKey(line, column));
 }
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.

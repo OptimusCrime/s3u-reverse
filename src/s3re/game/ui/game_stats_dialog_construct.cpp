@@ -50,7 +50,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"

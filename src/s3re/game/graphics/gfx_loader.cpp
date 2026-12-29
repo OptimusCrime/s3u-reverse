@@ -88,12 +88,9 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -210,36 +207,16 @@ void RestoreSavedDirectory(const char* saved) {
     }
 }
 
-int CatchHResult(msvc6::Thrown info, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCHResultPointer,
-                                                            ".PAVCHResult@Win32@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// try { RestoreSavedDirectory } catch (Win32::CHResult* e) { delete e; }
-// (no C++ objects in this frame, so __try is allowed).
 void RestoreSavedDirectoryGuarded(const char* saved) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         RestoreSavedDirectory(saved);
-        return;
-    } S3RE_CATCH(CatchHResult(S3RE_THROWN, &caught)) {
-    } S3RE_CATCH_END
-    msvc6::DeleteCaughtException(caught);
+    } catch (framework::CHResult* exception) {
+        delete exception;
+    }
 }
 
-// throw new Win32::CFileNotFound(name).
-void ThrowFileNotFound(const char* name) {
-    auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
-    void* thrown = nullptr;
-    if (object != nullptr) {
-        thrown = ::new (object) framework::CFileNotFound(name);
-    }
-    msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
+[[noreturn]] void ThrowFileNotFound(const char* name) {
+    throw new framework::CFileNotFound(name);
 }
 
 // ---------------------------------------------------------------------------

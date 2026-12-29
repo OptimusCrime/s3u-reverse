@@ -35,6 +35,7 @@
 // are an uninitialized byte of the original's frame ([esp+0xf]); ours
 // stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
 
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
@@ -44,9 +45,7 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/skip_list.h"
@@ -135,27 +134,16 @@ namespace {
 
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x47020b..0x470246: try { DPClose } catch (CDirectPlayException* e)
 // { delete e; } (slot 0 with 1, when not null). DPClose rethrows what
 // Close or the reconnect throws (the "NET: Close end exception" path; on a
 // LAN host after New Game, every time); other exceptions go on.
 void CloseDirectPlay(net::NetSession* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->DPClose();
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectPlayException* caught) {
+        delete caught;
+    }
 }
 
 // CloseSession's work under the lock.

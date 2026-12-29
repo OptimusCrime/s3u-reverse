@@ -19,8 +19,7 @@
 //     (COM slot 0x80 of the surface's +8) checked by
 //     CSurface::CheckResult(hr, "CSurface::DDUnlock") 0x5bf2e0, both once
 //     more when that returns DDERR_SURFACELOST. Negate and DrawSprite are
-//     inside `try {} catch (...) { unlock as above; throw; }` (ours:
-//     msvc6::CatchAllCleanUpRethrow, as in the in-game drawer).
+//     inside `try {} catch (...) { unlock as above; throw; }`.
 //   - without: PostMessageA(window +0xc, 0x802, resource, 0), the resource
 //     -1 for cursor -1, else from the table 0x6577ac (pairs (cursor,
 //     resource), 9 of them; an unlisted cursor reads the dword after it,
@@ -39,7 +38,6 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "system/windowing.h"
 
 #include <cstddef>
@@ -70,11 +68,12 @@ void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDe
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
     gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
     gfx::Point16 negated{};
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
-        [&] {
-            image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
-        },
-        [&] { ddraw::UnlockChecked(self->mouse_surface, desc->surface); });
+    try {
+        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+    } catch (...) {
+        ddraw::UnlockChecked(self->mouse_surface, desc->surface);
+        throw;
+    }
 }
 
 // 0x4986fe..0x498814: frame `cursor` drawn into the mouse surface.

@@ -19,7 +19,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 

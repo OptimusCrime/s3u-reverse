@@ -33,7 +33,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "system/exceptions.h"
 #include "system/files.h"
 #include "system/memory.h"
@@ -151,7 +150,7 @@ void PrintCodeBytes(void* file, const std::uint8_t* code) {
     for (int i = 0; i < kCodeBytes; ++i) {
         __try {
             Win32_hprintf(file, t::kCrashCodeByte.c_str(), code[i]);
-        } __except (msvc6::kCaught) {
+        } __except (kHandleHere) {
             Win32_hprintf(file, t::kCrashUnreadableByte.c_str());
         }
     }
@@ -202,7 +201,7 @@ void PrintStackDumpGuarded(void* file, std::uintptr_t esp) {
     Win32_hprintf(file, t::kCrashStackDump.c_str());  // (before the original's __try)
     __try {
         PrintStackDump(file, esp);
-    } __except (msvc6::kCaught) {
+    } __except (kHandleHere) {
         Win32_hprintf(file, t::kCrashStackDumpFailed.c_str());
     }
 }
@@ -275,7 +274,7 @@ void Win32_PrintTime(char* output, FILETIME time) {
 void Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
     __try {
         ShowModule(file, module);
-    } __except (msvc6::kCaught) {
+    } __except (kHandleHere) {
     }
 }
 
@@ -336,7 +335,7 @@ void Win32_RecordSystemInformation(void* file) {
 // exception handler; the exception goes on to the next handler.
 int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
     if (g_crashReportWritten.get() != 0) {
-        return msvc6::kNotCaught;
+        return kLookFurther;
     }
     g_crashReportWritten.get() = 1;
     char fileName[kPathSize];
@@ -358,7 +357,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
                                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         TellDebugger(t::kCrashLogCreateError.c_str());
-        return msvc6::kNotCaught;
+        return kLookFurther;
     }
     MoveInFile(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
@@ -385,7 +384,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
     PrintStackDumpGuarded(file, StackAddress(context));
     Win32_RecordModuleList(file);
     CloseObject(file);
-    return msvc6::kNotCaught;
+    return kLookFurther;
 }
 
 }  // namespace s3re::thirdparty

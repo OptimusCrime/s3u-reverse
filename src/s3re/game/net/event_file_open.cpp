@@ -28,6 +28,7 @@
 //   Finally +0x68 = mode. EAX: not read by the callers (CNetThread::OnStart
 //   0x46a710); ours returns the mode.
 
+#include "game/framework/exceptions.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -36,7 +37,6 @@
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -75,12 +75,9 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     joined.Tidy(1);
 }
 
-// 0x49dc56..0x49dca0: throw new Win32::CFileNotFound(path, 1).
+// 0x49dc56..0x49dca0
 [[noreturn]] void ThrowFileNotFound(const msvc6::String* path) {
-    void* const thrown = framework::ConstructThrownObject(sizeof(framework::CFileNotFound), [&](void* block) {
-        return ::new (block) framework::CFileNotFound(msvc6::detail::CStr(path));
-    });
-    framework::ThrowPointer(thrown, throw_info::kCFileNotFoundPointer);
+    throw new framework::CFileNotFound(msvc6::detail::CStr(path));
 }
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.

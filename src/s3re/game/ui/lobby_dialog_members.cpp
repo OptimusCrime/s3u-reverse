@@ -56,7 +56,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -100,9 +99,8 @@ constexpr std::uint32_t kCommandOtherwise = 1;
 namespace callee {
 }  // namespace callee
 
-int FreeAndPass(void* block) {
+void FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
-    return msvc6::kNotCaught;
 }
 
 CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {

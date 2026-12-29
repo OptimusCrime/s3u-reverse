@@ -71,10 +71,6 @@
 // // 0. The results of the Describe functions keep theirs (a known,
 // behaviour-irrelevant difference: MSVC 6.0's allocator is an empty class).
 //
-// The throwers destroy their message string while the exception unwinds,
-// and free the object's block if its constructor throws, as the originals'
-// EH frames do (framework::ThrowWithMessage, exception_strings.h).
-//
 // Known difference: CHResult::Describe of a non-Win32 code
 // reads the pointer FormatMessageA left behind even when it failed; the
 // original's is an uninitialized local (it would take strlen of garbage),
@@ -89,7 +85,6 @@
 #include "game/framework/structured_exception.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/game_heap.h"
@@ -259,15 +254,11 @@ namespace {
 
 void ThrowHResultObject(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const String* location) {
-    String message;  // destroyed while the exception unwinds (ThrowWithMessage)
+    String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
-    framework::ThrowWithMessage(
-        &message, kHResultBytes,
-        [&](void* block) {
-            return ::new (block) framework::CHResult(&message, hr,
-                                                              location);
-        },
-        throw_info::kCHResultPointer);
+    auto* const exception = new framework::CHResult(&message, hr, location);
+    message.Destroy();
+    throw exception;
 }
 
 }  // namespace
@@ -306,14 +297,11 @@ S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
 // Purpose: throws CTimeout with the place of the wait that timed out.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
-    String message;  // destroyed while the exception unwinds
+    String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
-    framework::ThrowWithMessage(
-        &message, kTimeoutBytes,
-        [&](void* block) {
-            return ::new (block) framework::CTimeout(&message);
-        },
-        throw_info::kCTimeoutPointer);
+    auto* const exception = new framework::CTimeout(&message);
+    message.Destroy();
+    throw exception;
 }
 
 // ---------------------------------------------------------------------------
@@ -361,14 +349,11 @@ S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
 
 // Purpose: throws CMMException for a failed multimedia timer call.
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    String message;  // destroyed while the exception unwinds
+    String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
-    framework::ThrowWithMessage(
-        &message, kCodeExceptionBytes,
-        [&](void* block) {
-            return ::new (block) framework::CMMException(&message, code);
-        },
-        throw_info::kCMMExceptionPointer);
+    auto* const exception = new framework::CMMException(&message, code);
+    message.Destroy();
+    throw exception;
 }
 
 S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
@@ -450,12 +435,9 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     for (String* s : destroyed) {
         s->Destroy();
     }
-    framework::ThrowWithMessage(
-        &message, kCodeExceptionBytes,
-        [&](void* block) {
-            return ::new (block) framework::CMCIException(&message, code);
-        },
-        throw_info::kCMCIExceptionPointer);
+    auto* const exception = new framework::CMCIException(&message, code);
+    message.Destroy();
+    throw exception;
 }
 
 // ---------------------------------------------------------------------------

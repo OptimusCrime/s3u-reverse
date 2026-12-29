@@ -86,8 +86,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/vtables.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -96,7 +94,6 @@
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "tooling/wrapped.h"
 
@@ -129,7 +126,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
@@ -203,25 +199,14 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     Push(self, message);
 }
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPosition(x, y);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         self->SetSoftwareCursor(hwnd, nullptr);
-    } S3RE_CATCH_END
+    }
 }
 
 // A failed VERIFY: ThrowWin32Error with GetLastError() and the location.

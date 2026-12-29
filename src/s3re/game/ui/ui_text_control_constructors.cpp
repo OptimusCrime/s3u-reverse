@@ -100,7 +100,6 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/text_by_id.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

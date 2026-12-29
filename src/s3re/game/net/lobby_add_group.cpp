@@ -69,7 +69,6 @@
 #include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 

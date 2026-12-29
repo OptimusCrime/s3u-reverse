@@ -22,11 +22,9 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstdint>

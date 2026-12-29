@@ -30,7 +30,6 @@
 #include "game/framework/waitable_bag.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"

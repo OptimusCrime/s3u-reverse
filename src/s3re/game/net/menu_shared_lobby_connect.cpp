@@ -27,7 +27,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

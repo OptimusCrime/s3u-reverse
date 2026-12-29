@@ -80,13 +80,9 @@
 //   0x803, 0, 0), deletes (slot 0 with 1) and forgets the mouse, text and
 //   landscape surfaces, CGraphicsData::Close, deletes the flip surface (or
 //   the primary, through its virtual base, and the back surface), forgets
-//   the three surface pointers, rethrows. Ours runs both catches with SEH:
-//   the outer one through msvc6::CatchAllCleanUpRethrow (the inner frames
-//   unwind first, then the cleanup, then the same exception is raised
-//   again, as the original's order); the inner typed catch is an __except
-//   whose filter matches the thrown type as the C++ runtime does
-//   (msvc6::MatchPointerCatch, as CDrawer::DoFlip's).
+//   the three surface pointers, rethrows.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -107,9 +103,7 @@
 #include "game/graphics/text_surface.h"
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -393,38 +387,25 @@ void OpenSound(Setup& s) {
 // (0x42eeb1..0x42eef2): e deleted, the surface hidden, deleted, forgotten.
 void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
-    msvc6::DeleteCaughtException(caught);
+    delete caught;
     self->mouse_surface->Hide();
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
 
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-
-// catch (DirectX::CDirectDrawException* e): the caught pointer.
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // 0x42ee68..0x42eea1, inside try { }: the mouse surface over the primary.
 void TryMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPixelFormat(&s.desc.pixel_format);
         self->mouse_surface->Create(self->back_surface, kMouseSurfaceSize, kMouseSurfaceSize, 0, 0);
         self->SetMouseCursor(kCursorWait);
         self->software_cursor = 1;
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectDrawException* caught) {
         DropMouseSurface(caught, s);
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x42ede7..0x42ef19: the software cursor's surface.
@@ -612,7 +593,12 @@ void CleanUpOnException(CDrawer* self) {
 }
 
 void BuildSurfacesProtected(Setup& s) {
-    msvc6::CatchAllCleanUpRethrow([&] { BuildSurfaces(s); }, [&] { CleanUpOnException(s.self); });
+    try {
+        BuildSurfaces(s);
+    } catch (...) {
+        CleanUpOnException(s.self);
+        throw;
+    }
 }
 
 }  // namespace

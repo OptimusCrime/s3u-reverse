@@ -55,7 +55,6 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -102,7 +101,7 @@ void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column,
     if (ColumnBare(this, column).type != kUpDownColumn) {
         return;
     }
-    auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column), type_descriptor::kCUpDown);
+    auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column));
     spinner->SetRange(static_cast<std::int32_t>(minimum), static_cast<std::int32_t>(maximum));
     spinner->SetValue(static_cast<std::int32_t>(value));
 }
@@ -113,7 +112,7 @@ void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column,
     if (ColumnBare(this, column).type != kProgressColumn) {
         return;
     }
-    CellAs<ui::CProgressBar>(this, CellKey(line, column), type_descriptor::kCProgressBar)->SetProgress(maximum, value);
+    CellAs<ui::CProgressBar>(this, CellKey(line, column))->SetProgress(maximum, value);
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
@@ -121,7 +120,7 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
     ColumnBare(this, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < lines.length; ++line, key += 0x10000) {
-        CellAs<ui::CControl>(this, key, type_descriptor::kCControl)->SetTooltipTextId(textId);
+        CellAs<ui::CControl>(this, key)->SetTooltipTextId(textId);
     }
 }
 
@@ -189,7 +188,7 @@ void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column,
     if (ColumnBare(this, column).type == kEditColumn) {
         return;
     }
-    CellAs<ui::CStaticText>(this, CellKey(line, column), type_descriptor::kCStaticText)->SetColor(colour);
+    CellAs<ui::CStaticText>(this, CellKey(line, column))->SetColor(colour);
 }
 
 S3RE_METHOD(0x00424780, ui::CListView::SetCellTextColor);

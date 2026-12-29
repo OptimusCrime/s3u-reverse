@@ -74,7 +74,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"

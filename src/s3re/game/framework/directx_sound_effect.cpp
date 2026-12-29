@@ -82,13 +82,13 @@
 // when the exception unwinds (the original's frame frees it), as in the
 // other throwers (win32_errors.cpp).
 
+#include "game/framework/exceptions.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/app_not_active.h"
 #include "game/framework/directx_sound_layout.h"
 
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -103,7 +103,6 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
 #include "watcom/value_vector.h"
@@ -289,24 +288,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
 // "throw new CAppNotActiveException(string(""), 1)" (also used by the
 // DirectDraw wrappers: app_not_active.h).
 [[noreturn]] void framework::ThrowAppNotActive() {
-    void* object = msvc6::GameOperatorNew(kExceptionBytes);
-    if (object != nullptr) {
-        String message;  // left alive: the original's unwinding frees it, ours has no frame
-        message.Tidy(0);
-        String text;
-        text.Tidy(0);
-        const char* const empty = texts::kEmpty.c_str();
-        text.AssignChars(empty, msvc6::detail::Length(empty));
-        String copy;
-        copy.Tidy(0);
-        copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
-        message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        text.Tidy(1);
-        object = ::new (object) framework::CAppNotActiveException(&message);
-    }
-    msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
-    S3RE_UNREACHABLE();
+    throw new framework::CAppNotActiveException(framework::TextMessage(texts::kEmpty.c_str()).get());
 }
 
 namespace {

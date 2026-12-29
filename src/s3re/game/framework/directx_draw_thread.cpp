@@ -42,24 +42,14 @@
 //   Step's EAX).
 // CGameDrawThread::OnActivate (0x005b6710): vtable slot 10, (active) ret 4:
 //   +0x50 = 1 (redraw completely), then CGameThread::OnActivate. EAX: its.
-//
-// OnStart's catch (...) goes through msvc6::CatchAllCleanUpRethrow: the
-// inner frames unwind first (CDrawThread::CreateDrawer's unwind frees a
-// drawer whose constructor threw; ThrowOutOfMemory's frees its message),
-// then the cleanup, then the same exception goes on, as in the original
-// (b2-part4; was an SEH filter). Step's typed catch is a filter that
-// matches like MSVC's handler (msvc6/catch_match.h) and an __except block.
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -88,8 +78,6 @@ constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp
 
 // Virtual slots (indexes).
 
-constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
-const msvc6::rtti::TypeDescriptor* const& kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
 
 using framework::CGameDrawThread;
 
@@ -100,46 +88,24 @@ struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
     std::uint32_t Draw(std::uint32_t) override { return 0; }
 };
 
-// 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
+// 0x5b6641, in the catch block.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     delete thread->drawer;
     DirectX_CGameThread_OnExit(thread);
 }
 
-// 0x5b6606..0x5b662d, OnStart's try block.
+// 0x5b6606..0x5b662d, OnStart's try block and its catch (...).
 std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
-    std::uint32_t result = 0;
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            thread->CreateDrawer();
-            if (thread->drawer == nullptr) {
-                Win32_ThrowOutOfMemory(
-                    texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
-            }
-            result = thread->drawer->Initialize(thread->window);
-        },
-        [&] { CleanUpFailedStart(thread); });
-    return result;
-}
-
-int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, kAppNotActiveDescriptor, kAppNotActiveName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
+    try {
+        thread->CreateDrawer();
+        if (thread->drawer == nullptr) {
+            Win32_ThrowOutOfMemory(texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
+        }
+        return thread->drawer->Initialize(thread->window);
+    } catch (...) {
+        CleanUpFailedStart(thread);
+        throw;
     }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
-bool DrawFrameGuarded(CGameDrawThread* thread, framework::CException** caught) {
-    S3RE_TRY_CATCH {
-        thread->Draw(thread->full_redraw);
-        thread->full_redraw = 0;
-        return true;
-    } S3RE_CATCH(AppNotActiveFilter(S3RE_THROWN, caught)) {
-        return false;
-    } S3RE_CATCH_END
 }
 
 }  // namespace
@@ -221,12 +187,11 @@ void framework::CGameDrawThread::OnExit() {
 
 void framework::CGameDrawThread::Step() {
     ++frames;
-    framework::CException* caught = nullptr;
-    if (DrawFrameGuarded(this, &caught)) {
-        return;
-    }
-    if (caught != nullptr) {
-        msvc6::DeleteCaughtException(caught);
+    try {
+        Draw(full_redraw);
+        full_redraw = 0;
+    } catch (framework::CAppNotActiveException* exception) {
+        delete exception;
     }
 }
 

@@ -49,6 +49,7 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -66,13 +67,10 @@
 #include "game/ui/dialog_scene_stubs.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"
 
@@ -162,7 +160,6 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 namespace callee {
 }  // namespace callee
 
-constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
@@ -226,33 +223,11 @@ void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
 
 // --- the catch blocks ---
 
-struct Caught {
-    framework::CException* error = nullptr;  // the CLobbyClientError
-    std::uint32_t code = 0;
-};
-
 std::uint32_t ErrorCode(framework::CException* error) {
     return error->GetCode();
 }
 
-// catch (CLobbyClientError*). The error's code is read in the catch block
-// (after the unwinding); for state 1 (`onlyLogonCodes`) codes other than
-// 10, 6 and 7 are rethrown there (`throw;`): the filter saves the
-// exception for that (msvc6::SaveForRethrow; b2-part4, the code was read
-// and the rethrow decided in the filter before).
-int CatchLobbyError(msvc6::Thrown info, Caught* caught, msvc6::SavedException* saved) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCLobbyClientErrorPointer,
-                                                             kCLobbyClientErrorPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->error = match.object;
-    if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
-        return msvc6::kNotCaught;  // never: a pointer is thrown
-    }
-    return msvc6::kCaught;
-}
-
+// The codes state 1 handles; an error with another one goes on.
 bool IsLogonCode(std::uint32_t code) {
     return code == poll::kErrorCode10 || code == poll::kErrorCode6 || code == poll::kErrorCode7;
 }
@@ -320,28 +295,25 @@ void LogOn(CLogonStatusDialog* self, Locals* locals) {
 }
 
 // 0x43b1d2..0x43b484: state 1's catch block.
-void LogOnFailed(CLogonStatusDialog* self, const Caught& caught) {
-    msvc6::DeleteCaughtException(caught.error);
-    const std::uint32_t id = caught.code == poll::kErrorCode10  ? poll::kTextError10
-                             : caught.code == poll::kErrorCode6 ? poll::kTextError6
-                                                                : poll::kTextError7;
+void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
+    const std::uint32_t id = code == poll::kErrorCode10  ? poll::kTextError10
+                             : code == poll::kErrorCode6 ? poll::kTextError6
+                                                         : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
     Close(self);
 }
 
 void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
-    Caught caught;
-    msvc6::SavedException saved;
-    saved.saved = false;
-    S3RE_TRY_CATCH {
+    try {
         LogOn(self, locals);
-    } S3RE_CATCH(CatchLobbyError(S3RE_THROWN, &caught, &saved)) {
-        caught.code = ErrorCode(caught.error);
-        if (!IsLogonCode(caught.code)) {
-            msvc6::Rethrow(&saved);  // the original's `throw;`
+    } catch (lobby::CLobbyClientError* error) {
+        const std::uint32_t code = ErrorCode(error);
+        if (!IsLogonCode(code)) {
+            throw;
         }
-        LogOnFailed(self, caught);
-    } S3RE_CATCH_END
+        delete error;
+        LogOnFailed(self, code);
+    }
 }
 
 // SetTexts(serial number, name, password); the serial string is destroyed
@@ -378,19 +350,17 @@ void ListServers(CLogonStatusDialog* self) {
 }
 
 void TryListServers(CLogonStatusDialog* self) {
-    Caught caught;
-    S3RE_TRY_CATCH {
+    try {
         ListServers(self);
-    } S3RE_CATCH(CatchLobbyError(S3RE_THROWN, &caught, nullptr)) {
-        // 0x43b600..0x43b6e8: only code 0x1e is handled (the others are
-        // swallowed and not deleted).
-        caught.code = ErrorCode(caught.error);
-        if (caught.code == poll::kErrorCodeServerList) {
-            msvc6::DeleteCaughtException(caught.error);
+    } catch (lobby::CLobbyClientError* error) {
+        // 0x43b600..0x43b6e8: only this code says something, the others are swallowed.
+        const bool timedOut = ErrorCode(error) == poll::kErrorCodeServerList;
+        delete error;  // (the original deletes only the first kind)
+        if (timedOut) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
             Close(self);
         }
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.

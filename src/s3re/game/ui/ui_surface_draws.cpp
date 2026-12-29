@@ -30,10 +30,7 @@
 //   CheckResult). Otherwise CScreenGroup::FillBackground 0x417460 on
 //   this-0xc (EAX: its).
 //
-// Both wrap the drawing in catch (...) { unlock; throw; }: ours through
-// msvc6::CatchAllCleanUpRethrow (the frames inside unwind first, then the
-// unlock, then the same exception goes on, as in the original; b2-part4,
-// was an SEH filter that unlocked in the search phase).
+// Both wrap the drawing in catch (...) { unlock; throw; }.
 
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -47,7 +44,6 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 
 #include <cstdint>
 #include <cstring>
@@ -150,7 +146,7 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* c
     CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
-    msvc6::CatchAllCleanUpRethrow([&] {
+    try {
         const PixelRect top{thumb.left, thumb.top, thumb.right,
                             Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
@@ -160,7 +156,10 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* c
         DrawPart(&desc, clip, PixelRect{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
         const std::int32_t bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
-    }, [&] { Unlock(surface, desc); });
+    } catch (...) {
+        Unlock(surface, desc);
+        throw;
+    }
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
@@ -178,11 +177,12 @@ std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface,
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
-        },
-        [&] { Unlock(surface, desc); });
+    try {
+        image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
+    } catch (...) {
+        Unlock(surface, desc);
+        throw;
+    }
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 

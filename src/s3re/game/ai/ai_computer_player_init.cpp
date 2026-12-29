@@ -37,7 +37,6 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 

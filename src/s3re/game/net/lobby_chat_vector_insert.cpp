@@ -19,7 +19,6 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"

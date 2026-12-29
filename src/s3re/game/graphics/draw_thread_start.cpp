@@ -21,28 +21,19 @@
 //      rethrown.
 //   3. Win32::CException* e: the same DebugLog, rethrown.
 //   4. catch (...): DebugLog "DRAW: Error during Init", rethrown.
-//
-// Ours: one SEH filter picks the clause in that order (matching the thrown
-// type as MSVC's handler does, msvc6/catch_match.h) and saves the exception
-// (msvc6::SaveForRethrow); the clause's body runs in the __except block,
-// after the frames between the throw and OnStart are unwound, as in the
-// original, and a rethrow raises the saved exception again
-// (msvc6::Rethrow; b2-part4, was done in the filter before).
 
+#include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -64,9 +55,6 @@ namespace {
 constexpr std::uint32_t kMessageThreadStarted = 0x800;   // to the application's message thread
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
 
-constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-constexpr char kWin32ExceptionName[] = ".PAVCException@Win32@@";
 
 using gfx::CDrawThread;
 
@@ -92,92 +80,28 @@ void LogDescription(framework::CException* caught) {
     text.Destroy();
 }
 
-enum class Handled { kNone, kAppNotActive, kDirectDraw, kWin32, kAll };
-
-struct Catch {
-    Handled handled = Handled::kNone;
-    framework::CException* object = nullptr;
-};
-
-// The four catch clauses, in order: which one takes the exception (all of
-// them do; catch (...) takes the rest). The exception is saved for the
-// rethrows; if it can't be (never for the game's pointer throws), the
-// clause's body runs here and the exception goes on unchanged.
-int StartFilter(msvc6::Thrown info, Catch* out, msvc6::SavedException* saved) {
-    const msvc6::Thrown record = info;
-    msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCAppNotActiveExceptionPointer, kAppNotActiveName);
-    if (match.matched) {
-        out->handled = Handled::kAppNotActive;
-    } else if ((match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer,
-                                                 kDirectDrawExceptionName))
-                   .matched) {
-        out->handled = Handled::kDirectDraw;
-    } else if ((match = msvc6::MatchPointerCatch(record, type_descriptor::kCWin32ExceptionPointer,
-                                                 kWin32ExceptionName))
-                   .matched) {
-        out->handled = Handled::kWin32;
-    } else {
-        out->handled = Handled::kAll;
-    }
-    out->object = match.object;
-    if (msvc6::SaveForRethrow(info, saved)) {
-        return msvc6::kCaught;
-    }
-    switch (out->handled) {  // fallback: the body in the search phase
-    case Handled::kAppNotActive:
-        return msvc6::kCaught;
-    case Handled::kDirectDraw:
-        LogDescription(out->object);
-        return out->object->GetCode() == kDDErrNoExclusiveMode
-                   ? msvc6::kCaught
-                   : msvc6::kNotCaught;
-    case Handled::kWin32:
-        LogDescription(out->object);
-        return msvc6::kNotCaught;
-    default:
-        DebugLog(texts::kDrawInitError);
-        return msvc6::kNotCaught;
-    }
-}
-
-// The catch blocks (0x42c40e..): after the inner frames are unwound.
-void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
-    switch (caught.handled) {
-    case Handled::kAppNotActive:
-        LogDescription(caught.object);
-        msvc6::DeleteCaughtException(caught.object);
-        return;
-    case Handled::kDirectDraw:
-        if (saved->saved) {
-            LogDescription(caught.object);
-            if (caught.object->GetCode() != kDDErrNoExclusiveMode) {
-                msvc6::Rethrow(saved);
-            }
-        }
-        DebugLog(texts::kDrawNoExclusiveMode);
-        msvc6::DeleteCaughtException(caught.object);
-        return;
-    case Handled::kWin32:
-        LogDescription(caught.object);
-        msvc6::Rethrow(saved);
-    default:
-        DebugLog(texts::kDrawInitError);
-        msvc6::Rethrow(saved);
-    }
-}
-
 }  // namespace
 
 void gfx::CDrawThread::OnStart() {
-    Catch caught;
-    msvc6::SavedException saved;
-    saved.saved = false;
-    S3RE_TRY_CATCH {
+    try {
         StartDrawing(this);
-    } S3RE_CATCH(StartFilter(S3RE_THROWN, &caught, &saved)) {
-        HandleStartException(caught, &saved);
-    } S3RE_CATCH_END
+    } catch (framework::CAppNotActiveException* exception) {
+        LogDescription(exception);
+        delete exception;
+    } catch (framework::CDirectDrawException* exception) {
+        LogDescription(exception);
+        if (exception->GetCode() != kDDErrNoExclusiveMode) {
+            throw;
+        }
+        DebugLog(texts::kDrawNoExclusiveMode);
+        delete exception;
+    } catch (framework::CException* exception) {
+        LogDescription(exception);
+        throw;
+    } catch (...) {
+        DebugLog(texts::kDrawInitError);
+        throw;
+    }
 }
 
 }  // namespace s3re::game

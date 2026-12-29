@@ -47,18 +47,7 @@
 //              source (if constructed) and rethrow.
 //
 // Both catch only PaintLib's CTextException (other exceptions pass
-// through without the cleanup). The catch blocks are __finally blocks
-// here, run when the exception unwinds the function: the cleanup happens
-// at the same point (after the frames inside the try block are unwound,
-// before the frames outside), and the exception goes on unchanged. (A
-// __except that saves and rethrows the exception would not do: when an
-// __except of our DLL handles a C++ exception, its runtime destroys the
-// thrown object, and the CTextException thrown by value would lose its
-// text.) A filter that never handles notes that a CTextException (matched
-// like the original's catch clause; not another exception, nor a longjmp's
-// unwinding) is on its way. Differs only in when the outer handler is
-// searched for (docs/known_differences.md), e.g. for an exception
-// nobody catches: the original would run the cleanup before the crash.
+// through without the cleanup).
 // Known difference: an exception from png_create_read_struct or
 // png_create_info_struct reaches the original's catch with the png / info
 // locals not yet set (stack garbage passed to png_destroy_read_struct);
@@ -69,14 +58,11 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "thirdparty/paintlib_layout.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
-#include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
@@ -90,7 +76,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 Msvc6File* HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
 std::int32_t HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
@@ -145,17 +130,6 @@ constexpr std::size_t kMessageBytes = 256;
 void PaintlibPngWarning(PngStruct*, const char*) {}
 void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     CPNGDecoder_ReadData(png, data, length);
-}
-
-// The filter standing for the catch (CTextException) blocks: notes a
-// CTextException (the clause's type descriptor 0x69a4b0), handles nothing.
-constexpr char kTextExceptionName[] = ".?AVCTextException@@";
-int NoteTextException(msvc6::Thrown pointers, bool* seen) {
-    if (msvc6::MatchPointerCatch(pointers, game::type_descriptor::kCTextException, kTextExceptionName)
-            .matched) {
-        *seen = true;
-    }
-    return msvc6::kNotCaught;
 }
 
 // --- DoDecode ------------------------------------------------------------------
@@ -317,10 +291,7 @@ CFileSource* NewFileSource() {
     msvc6::Sprintf(opening, game::texts::kPaintlibOpeningFailed, fileName);
     msvc6::Sprintf(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
-    msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    ::new (exception.get()) CTextException(code, text);
-    msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
-    S3RE_UNREACHABLE();
+    throw CTextException(code, text);
 }
 
 // The try block of MakeBmpFromFile (0x5a4a81..0x5a4b5d); `source` is the
@@ -353,17 +324,12 @@ S3RE_FUNCTION(0x005a4a00, CPicDecoder_MakeBmpFromFile);
 void CPNGDecoder::DoDecode() {
     PngStruct* png = nullptr;
     PngInfo* info = nullptr;
-    bool exception = false;
-    S3RE_TRY {
-        S3RE_TRY_CATCH {
-            DecodePng(this, &png, &info);
-        } S3RE_CATCH(NoteTextException(S3RE_THROWN, &exception)) {
-        } S3RE_CATCH_END
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && exception) {  // the catch block 0x5a4932
-            png_destroy_read_struct(&png, &info, nullptr);
-        }
-    } S3RE_END;
+    try {
+        DecodePng(this, &png, &info);
+    } catch (const CTextException&) {  // 0x5a4932
+        png_destroy_read_struct(&png, &info, nullptr);
+        throw;
+    }
 }
 
 // Purpose: Loads a picture file (the lobby's banner, Banner\Banner.png)
@@ -373,17 +339,12 @@ void CPicDecoder::MakeBmpFromFile(const char* fileName, CBmp* target, std::int32
     msvc6::Sprintf(message, game::texts::kPaintlibDecodingFile, fileName);
     Trace(message, kDecodingTraceLevel);
     CFileSource* source = nullptr;
-    bool exception = false;
-    S3RE_TRY {
-        S3RE_TRY_CATCH {
-            DecodeFile(this, fileName, target, bppWanted, &source);
-        } S3RE_CATCH(NoteTextException(S3RE_THROWN, &exception)) {
-        } S3RE_CATCH_END
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && exception) {  // the catch block 0x5a4b86
-            DeleteSource(source);
-        }
-    } S3RE_END;
+    try {
+        DecodeFile(this, fileName, target, bppWanted, &source);
+    } catch (const CTextException&) {  // 0x5a4b86
+        DeleteSource(source);
+        throw;
+    }
     DeleteSource(source);
 }
 

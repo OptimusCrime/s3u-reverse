@@ -89,21 +89,19 @@
 // are 0. Push copies them into the queue; the readers of these message
 // types read type, modifiers, value, x and y.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/direct_input.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "tooling/wrapped.h"
 
@@ -129,7 +127,6 @@ namespace {
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // The input message types.
 namespace input {
@@ -165,25 +162,14 @@ void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, 
     Post(self, message);
 }
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPosition(x, y);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         self->SetSoftwareCursor(hwnd, nullptr);
-    } S3RE_CATCH_END
+    }
 }
 
 }  // namespace

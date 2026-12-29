@@ -38,7 +38,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/ui_message.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/value_slist.h"
 

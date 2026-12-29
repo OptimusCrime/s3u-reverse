@@ -34,7 +34,6 @@
 
 #include "game/framework/netsession_layout.h"
 #include "game/framework/running_session.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/bare_vector.h"
 #include "watcom/vector_lifetime.h"

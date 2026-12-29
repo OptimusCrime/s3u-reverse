@@ -64,13 +64,11 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/protocol_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 

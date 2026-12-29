@@ -50,14 +50,12 @@
 #include "game/net/lobby_errors_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -152,65 +150,16 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     msvc6::String_ConcatChars(&t[3], &t[2], number);
 }
 
-// The constructors are called through their S3.EXE addresses (ours through
-// the hooks), as the originals call them.
-// The constructor on the block; if it throws, the four message strings are
-// destroyed (~string 0x401b60, the whole message first: EH states 11..8)
-// and the block freed (state 7) while that exception unwinds.
+// Both throwers: a new Exception with the place in its message.
 template <class Exception>
-Exception* ConstructDataError(Exception*(* construct)(Exception* self, const String* msg),
-                              Exception* block, String message[4], bool* messageAlive) {
-    Exception* thrown = nullptr;
-    bool constructed = false;
-    S3RE_TRY {
-        thrown = construct(block, &message[3]);
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            for (const int k : {3, 2, 1, 0}) {
-                message[k].Destroy();
-            }
-            *messageAlive = false;
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return thrown;
-}
-
-// The shape of both throwers: the message built and destroyed once (a
-// removed log call), then built again for a new `construct` object that is
-// thrown with `throwInfo`. While the exception unwinds, the four strings of
-// the second message are destroyed in the order they were built (EH states
-// 15..12 of 0x5ffcc0 / 0x600170 / 0x5fff00, each guarded by a flag).
-template <class Exception>
-[[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
-                                    Exception*(* construct)(Exception* self, const String* msg),
-                                    const msvc6::ThrowInfo* throwInfo) {
-    String first[4];
-    BuildMessage(first, text, file, line);
-    for (const int k : {3, 2, 1, 0}) {
-        first[k].Erase(0, Npos());
-        first[k].Tidy(1);
-    }
-    auto* const error = static_cast<Exception*>(msvc6::GameOperatorNew(sizeof(Exception)));
-    void* thrown = nullptr;
+[[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line) {
     String message[4];
-    bool messageAlive = false;
-    S3RE_TRY {
-        if (error != nullptr) {
-            BuildMessage(message, text, file, line);
-            messageAlive = true;
-            thrown = ConstructDataError(construct, error, message, &messageAlive);
-        }
-        msvc6::ThrowObject(&thrown, throwInfo);
-    } S3RE_FINALLY {
-        if (messageAlive) {
-            for (const int k : {0, 1, 2, 3}) {
-                message[k].Destroy();
-            }
-        }
-    } S3RE_END;
-    S3RE_UNREACHABLE();  // _CxxThrowException never returns
+    BuildMessage(message, text, file, line);
+    auto* const exception = new Exception(&message[3]);
+    for (String& part : message) {
+        part.Destroy();
+    }
+    throw exception;
 }
 
 }  // namespace
@@ -220,8 +169,7 @@ S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct,
-                      throw_info::kCDataError);
+    ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
 S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
@@ -229,8 +177,7 @@ S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, &Lobby_CSyncError_Construct,
-                      throw_info::kCSyncError);
+    ThrowWithLocation<lobby::CSyncError>(text, file, line);
 }
 
 S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
@@ -245,8 +192,7 @@ void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::
     msvc6::Crt_vsprintf(buffer, format, arguments);
     va_end(arguments);
     DebugLog(buffer);
-    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct,
-                      throw_info::kCDataError);
+    ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
 }  // namespace s3re::game

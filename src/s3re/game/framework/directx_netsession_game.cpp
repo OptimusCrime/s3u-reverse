@@ -220,9 +220,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/clock.h"
@@ -236,7 +234,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "watcom/value_vectors.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
@@ -480,52 +477,13 @@ void RemoveIndexAt(PlayerIndexVector* index, std::int32_t at) {
     --index->filled;
 }
 
-// The catch of the players' members: a CDirectPlayException* (recorded in
-// *caught).
-struct CaughtException {
-    bool caught = false;
-    // The thrown pointer (may be null: ThrowIfDPFailed throws a null one when operator new fails).
-    framework::CException* object = nullptr;
-};
-
-int DirectPlayExceptionFilter(msvc6::Thrown record, CaughtException* caught) {
-    static constexpr char kName[] = ".PAVCDirectPlayException@DirectX@@";
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->caught = true;
-    caught->object = match.object;
-    return msvc6::kCaught;
-}
-
 std::uint32_t CodeOf(framework::CException* exception) { return exception->GetCode(); }
 
 // The end of every catch: the code reported to the session (its slot 1),
 // the exception deleted.
 void ReportAndDelete(const CPlayer* player, framework::CException* exception) {
     SessionOf(player)->ReportError(CodeOf(exception));
-    msvc6::DeleteCaughtException(exception);
-}
-
-// A call guarded by the catch; *caught is the exception when it threw.
-template <typename Body>
-std::uint32_t Guarded(Body body, CaughtException* caught) {
-    std::uint32_t eax = 0;
-    S3RE_TRY_CATCH {
-        eax = body();
-    } S3RE_CATCH(DirectPlayExceptionFilter(S3RE_THROWN, caught)) {
-    } S3RE_CATCH_END
-    return eax;
-}
-
-// The destructors' frames: a throw from the body unwinds the base part
-// (`unwind`) first, then lets the exception pass.
-template <typename Self, typename Target>
-int UnwindThen(Target unwind, Self* self) {
-    std::invoke(unwind, self);
-    return msvc6::kNotCaught;
+    delete exception;
 }
 
 }  // namespace
@@ -547,11 +505,10 @@ framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
 
 namespace {
 
-int UnwindSession(CGameNetSession* session) {
+void UnwindSession(CGameNetSession* session) {
     session->shortcut->Destroy();
     watcom::ElementVectorDestructor_4627b0(&session->shortcuts);
     watcom::VectorDestructor_5bdbd0(&session->playerIndex);
-    return msvc6::kNotCaught;  // (then the CDirectPlay part, by the C++ destructor)
 }
 
 void CloseUnwinding(CGameNetSession* session) {
@@ -643,9 +600,8 @@ std::uint32_t framework::CGameNetSession::ReportError(std::uint32_t code) {
 
 namespace {
 
-int FreeBlock(void* block) {
+void FreeBlock(void* block) {
     msvc6::GameOperatorDelete(block);
-    return msvc6::kNotCaught;
 }
 
 CPlayer* ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
@@ -817,15 +773,13 @@ std::uint32_t framework::CGameLocalPlayer::Clear() {
     if (sessionLost != 0) {
         id = 0;
     }
-    CaughtException caught;
-    const std::uint32_t eax =
-        Guarded([&] { return DirectX_CLocalPlayer_Clear(this); }, &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CLocalPlayer_Clear(this);
+    } catch (framework::CDirectPlayException* exception) {
+        DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(exception), id);
+        ReportAndDelete(this, exception);
+        return kAfterCatchLocalClear;
     }
-    DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(caught.object), id);
-    ReportAndDelete(this, caught.object);
-    return kAfterCatchLocalClear;
 }
 
 namespace {
@@ -834,19 +788,14 @@ namespace {
 std::uint32_t GetPlayerDataCatching(CPlayer* self, void* data, std::uint32_t* size, std::uint32_t flags,
                                     std::uint32_t afterCatch) {
     CPlayer* const player = self;
-    CaughtException caught;
-    const std::uint32_t eax = Guarded(
-        [&] {
-            return DirectX_CPlayer_GetPlayerData(self, data, size, flags);
-        },
-        &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CPlayer_GetPlayerData(self, data, size, flags);
+    } catch (framework::CDirectPlayException* exception) {
+        DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(exception), player->id, flags);
+        ReportAndDelete(player, exception);
+        *size = 0;
+        return afterCatch;
     }
-    DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(caught.object), player->id, flags);
-    ReportAndDelete(player, caught.object);
-    *size = 0;
-    return afterCatch;
 }
 
 }  // namespace
@@ -856,35 +805,30 @@ std::uint32_t framework::CGameLocalPlayer::GetPlayerData(void* data, std::uint32
 }
 
 std::uint32_t framework::CGameLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) {
-    CaughtException caught;
-    const std::uint32_t eax = Guarded(
-        [&] { return DirectX_CLocalPlayer_Send(this, to, flags, data, size); },
-        &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CLocalPlayer_Send(this, to, flags, data, size);
+    } catch (framework::CDirectPlayException* exception) {
+        if (to != nullptr) {
+            DebugLog(texts::kDPlaySendError, CodeOf(exception), id, to->id, flags);
+        } else {
+            DebugLog(texts::kDPlaySendToAllError, CodeOf(exception), id, flags);
+        }
+        ReportAndDelete(this, exception);
+        return kAfterCatchLocalSend;
     }
-    if (to != nullptr) {
-        DebugLog(texts::kDPlaySendError, CodeOf(caught.object), id, to->id, flags);
-    } else {
-        DebugLog(texts::kDPlaySendToAllError, CodeOf(caught.object), id, flags);
-    }
-    ReportAndDelete(this, caught.object);
-    return kAfterCatchLocalSend;
 }
 
 std::uint32_t framework::CGameLocalPlayer::GetMessageCount() {
-    CaughtException caught;
-    const std::uint32_t eax = Guarded(
-        [&] { return DirectX_CLocalPlayer_GetMessageCount(this); }, &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CLocalPlayer_GetMessageCount(this);
+    } catch (framework::CDirectPlayException* exception) {
+        std::uint32_t message = kSessionLost;
+        DebugLog(texts::kDPlayGetMessageCountError, CodeOf(exception), id);
+        SessionOf(this)->OnSessionLost(&message);
+        delete exception;
+        sessionLost = 1;
+        return 0;
     }
-    std::uint32_t message = kSessionLost;
-    DebugLog(texts::kDPlayGetMessageCountError, CodeOf(caught.object), id);
-    SessionOf(this)->OnSessionLost(&message);
-    msvc6::DeleteCaughtException(caught.object);
-    sessionLost = 1;
-    return 0;
 }
 
 void framework::CGameLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
@@ -933,15 +877,13 @@ framework::CGameRemotePlayer::~CGameRemotePlayer() noexcept(false) {
 }
 
 std::uint32_t framework::CGameRemotePlayer::Clear() {
-    CaughtException caught;
-    const std::uint32_t eax =
-        Guarded([&] { return DirectX_CPlayer_Clear(this); }, &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CPlayer_Clear(this);
+    } catch (framework::CDirectPlayException* exception) {
+        DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(exception), id);
+        ReportAndDelete(this, exception);
+        return kAfterCatchRemoteClear;
     }
-    DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(caught.object), id);
-    ReportAndDelete(this, caught.object);
-    return kAfterCatchRemoteClear;
 }
 
 // Purpose: clears a remote player's record (a failure is logged and
@@ -955,15 +897,13 @@ std::uint32_t framework::CGameRemotePlayer::GetPlayerData(void* data, std::uint3
 }
 
 std::uint32_t framework::CGameRemotePlayer::DestroyPlayer() {
-    CaughtException caught;
-    const std::uint32_t eax = Guarded(
-        [&] { return DirectX_CRemotePlayer_DestroyPlayer(this); }, &caught);
-    if (!caught.caught) {
-        return eax;
+    try {
+        return DirectX_CRemotePlayer_DestroyPlayer(this);
+    } catch (framework::CDirectPlayException* exception) {
+        DebugLog(texts::kDPlayKillError, CodeOf(exception), id);
+        ReportAndDelete(this, exception);
+        return kAfterCatchRemoteDestroyPlayer;
     }
-    DebugLog(texts::kDPlayKillError, CodeOf(caught.object), id);
-    ReportAndDelete(this, caught.object);
-    return kAfterCatchRemoteDestroyPlayer;
 }
 
 S3RE_METHOD(0x005bb410, framework::CGameNetSession::CGameNetSession);
@@ -990,33 +930,14 @@ S3RE_FUNCTION(0x005bd9f0, DirectX_CGameRemotePlayer_Clear);
 namespace {
 
 // DPClose's catch (...): open = 0, the DebugLog, then the exception goes on.
-int CloseFailed(CGameNetSession* session) {
+void CloseFailed(CGameNetSession* session) {
     session->open = 0;
     DebugLog(texts::kNetCloseEndException);
-    return msvc6::kNotCaught;
 }
 
-void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
-    void* made = nullptr;
-    S3RE_TRY {
-        made = DirectX_CDirectPlayException_Construct(static_cast<framework::CDirectPlayException*>(block), hr,
-                                                      where);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            FreeBlock(block);
-        }
-    } S3RE_END;
-    return made;
-}
-
-// DPClose's inlined throw (as ThrowIfDPFailed 0x5bb890: new(0x20),
-// CDirectPlayException(hr, where, 1) - the block freed when the
-// constructor throws -, thrown as a pointer; a null one when operator new
-// fails).
-void ThrowDirectPlayError(std::int32_t hr, const GameText& where) {
-    void* const block = msvc6::GameOperatorNew(kDirectPlayExceptionBytes);
-    void* exception = block != nullptr ? ConstructDirectPlayException(block, hr, where.c_str()) : nullptr;
-    msvc6::ThrowObject(&exception, throw_info::kDirectPlayException);
+// DPClose's inlined throw (as ThrowIfDPFailed 0x5bb890).
+[[noreturn]] void ThrowDirectPlayError(std::int32_t hr, const GameText& where) {
+    throw new framework::CDirectPlayException(hr, where.c_str());
 }
 
 // The try block: IDirectPlay4::Close and the reconnection.
@@ -1069,34 +990,19 @@ void ClearShortcuts(ShortcutVector* list) {
     list->length = 0;
 }
 
-// The catches that keep one error code: a CDirectPlayException* with
-// `code` (or a null one, whose code the original's catch reads and faults
-// on: the handler does the same); other codes go on (the original
-// rethrows them).
-int CodeFilter(msvc6::Thrown record, CaughtException* caught, std::uint32_t code) {
-    if (DirectPlayExceptionFilter(record, caught) != msvc6::kCaught) {
-        return msvc6::kNotCaught;
-    }
-    if (caught->object != nullptr && CodeOf(caught->object) != code) {
-        return msvc6::kNotCaught;
-    }
-    return msvc6::kCaught;
-}
-
 // DPLGetConnectionSettings: true when the game was started by a lobby.
 bool TakeConnectionSettings(CGameNetSession* session) {
     std::uint8_t settings[kConnectionSettingsBytes];
     std::uint32_t size = kConnectionSettingsBytes;
-    CaughtException caught;
-    S3RE_TRY_CATCH {
+    try {
         session->DPLGetConnectionSettings(0, settings, &size);
         return true;
-    } S3RE_CATCH(CodeFilter(S3RE_THROWN, &caught, kDPErrNotLobbied)) {
-    } S3RE_CATCH_END
-    if (caught.object == nullptr) {
-        CodeOf(nullptr);  // faults like the original's catch
+    } catch (framework::CDirectPlayException* exception) {
+        if (CodeOf(exception) != kDPErrNotLobbied) {
+            throw;
+        }
+        delete exception;
     }
-    msvc6::DeleteCaughtException(caught.object);
     return false;
 }
 
@@ -1173,12 +1079,11 @@ namespace {
 
 // The temporary's unwinding (EH states 1 and 3 of 0x5bbd60): the result
 // first when it was being filled, then the temporary; the exception goes on.
-int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
+void UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
     if (result != nullptr) {
         watcom::ElementVectorDestructor_5bde60(result);
     }
     watcom::ElementVectorDestructor_4629a0(temp);
-    return msvc6::kNotCaught;
 }
 
 // IDirectPlay4::EnumSessions into `temp`; a failure thrown as
@@ -1239,19 +1144,17 @@ namespace {
 
 // GetPlayers' unwinding (EH states 1 and 5 of 0x5bbfe0): the result first
 // when it was being filled, then the temporary; the exception goes on.
-int UnwindPlayers(VectorBase* temp, VectorBase* result) {
+void UnwindPlayers(VectorBase* temp, VectorBase* result) {
     if (result != nullptr) {
         watcom::VectorDestructor_5bdf70(result);
     }
     watcom::VectorDestructor_462b00(temp);
-    return msvc6::kNotCaught;
 }
 
 // The catch (...) around the enumeration: the list pointer cleared, the
 // exception rethrown.
-int ClearPlayerList(CGameNetSession* session) {
+void ClearPlayerList(CGameNetSession* session) {
     session->playerList = nullptr;
-    return msvc6::kNotCaught;
 }
 
 void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
@@ -1384,9 +1287,8 @@ void DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, c
 namespace {
 
 // The temporary CPlayer destroyed when the index part throws or faults.
-int DestroyTemporaryPlayer(framework::CPlayer* player) {
+void DestroyTemporaryPlayer(framework::CPlayer* player) {
     player->Destroy();
-    return msvc6::kNotCaught;
 }
 
 }  // namespace
@@ -1460,9 +1362,8 @@ void InsertSession(RunningSessionVector* list, framework::CRunningSession* local
     ++list->filled;
 }
 
-int DestroyLocalSession(framework::CRunningSession* local) {
+void DestroyLocalSession(framework::CRunningSession* local) {
     DestroyStringMember50_45f060(local);
-    return msvc6::kNotCaught;
 }
 
 void InsertSessionGuarded(RunningSessionVector* list, framework::CRunningSession* local) {
@@ -1515,7 +1416,7 @@ void AssignShortName(msvc6::String* name) {
         name->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String::TidyFree, &local);
+            local.TidyFree();
         }
     } S3RE_END;
     local.Tidy(1);
@@ -1530,7 +1431,7 @@ void AssignLongName(msvc6::String* name, const msvc6::String* host) {
         name->String::AssignSubstr(result, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String::Destroy, &sum);
+            sum.Destroy();
         }
     } S3RE_END;
     sum.Destroy();
@@ -1564,7 +1465,7 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
         shortcut->flags = 0;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&framework::CDirectPlay::Destroy, play);
+            play->Destroy();
         }
     } S3RE_END;
 }
@@ -1590,7 +1491,7 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
         ConstructTcp(shortcut, host);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String::Destroy, host);
+            host->Destroy();
         }
     } S3RE_END;
 }
@@ -1717,7 +1618,7 @@ void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* ma
         AppendShortcut(list, made);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&framework::CConnectionShortcut::Destroy, shortcut);
+            shortcut->Destroy();
         }
     } S3RE_END;
 }
@@ -1830,11 +1731,18 @@ void ConnectAt(CGameNetSession* session, std::uint32_t i) {
     session->Connect(&(*list)[at]);
 }
 
-void TryConnectAt(CGameNetSession* session, std::uint32_t i, CaughtException* caught) {
-    S3RE_TRY_CATCH {
+// The same with its catch: false when this kind of connection isn't there.
+bool TryConnectAt(CGameNetSession* session, std::uint32_t i) {
+    try {
         ConnectAt(session, i);
-    } S3RE_CATCH(CodeFilter(S3RE_THROWN, caught, kDPErrUnavailable)) {
-    } S3RE_CATCH_END
+        return true;
+    } catch (framework::CDirectPlayException* exception) {
+        if (CodeOf(exception) != kDPErrUnavailable) {
+            throw;
+        }
+        delete exception;
+        return false;
+    }
 }
 
 // The catch body: the connection removed (removeAt() inlined: the position
@@ -1881,17 +1789,11 @@ VectorBase* framework::CGameNetSession::GetConnections() {
                       kEnumConnectionsFlags);
     std::uint32_t i = 0;
     while (i < list->length) {
-        CaughtException caught;
-        TryConnectAt(session, i, &caught);
-        if (!caught.caught) {
+        if (TryConnectAt(session, i)) {
             ++i;
-            continue;
+        } else {
+            RemoveShortcutAt(list, i);
         }
-        if (caught.object == nullptr) {
-            CodeOf(nullptr);  // faults like the original's catch
-        }
-        RemoveShortcutAt(list, i);
-        msvc6::DeleteCaughtException(caught.object);
     }
     if (created) {
         DPDisconnect();

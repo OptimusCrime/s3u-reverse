@@ -38,10 +38,6 @@
 //   Then for every collected key other than `keep`: ~CSoundEffect and
 //   operator delete of effects[key] (if not null), remove the key from both
 //   dictionaries (0x60be20).
-//
-// GetEffect's catch (...) goes through msvc6::CatchAllCleanUpRethrow: the
-// inner frames unwind first, then the log, then the same exception goes on,
-// as in the original (b2-part4; was an SEH filter that logged first).
 
 #include "game/sound/sound_layout.h"
 
@@ -49,9 +45,7 @@
 #include "game/file_view.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
@@ -240,11 +234,12 @@ S3RE_METHOD(0x005ff4f0, sound::CSoundData::GetEffect);
 // created from the SND file on first use and cached.
 framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
-    CSoundEffect* effect = nullptr;
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
-        [&] { effect = GetEffectBody(this, id, variant, &logged); },
-        [&] { DebugLog(texts::kGetEffectException, logged); });
-    return effect;
+    try {
+        return GetEffectBody(this, id, variant, &logged);
+    } catch (...) {
+        DebugLog(texts::kGetEffectException, logged);
+        throw;
+    }
 }
 
 }  // namespace s3re::game

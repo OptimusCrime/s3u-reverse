@@ -45,12 +45,10 @@
 #include "game/globals.h"
 #include "game/raw.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
 #include "system/threads.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
@@ -92,39 +90,6 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 
 namespace {
 
-// constructor(hr, where) on the block; if it throws, the block is freed
-// while the exception unwinds (the originals' EH state 0), after the frames
-// inside the constructor.
-template <typename Exception>
-using ExceptionCtor = Exception* (*)(Exception*, std::int32_t hr, const char* where);
-
-template <typename Exception>
-Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, std::int32_t hr, const char* where) {
-    Exception* exception = nullptr;
-    bool constructed = false;
-    S3RE_TRY {
-        exception = ctor(static_cast<Exception*>(block), hr, where);
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return exception;
-}
-
-// new + constructor(hr, where) + _CxxThrowException, as both throw
-// helpers do.
-template <typename Exception>
-void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* throwInfo, std::int32_t hr, const char* where) {
-    void* const block = msvc6::GameOperatorNew(sizeof(Exception));
-    Exception* exception = nullptr;
-    if (block != nullptr) {
-        exception = ConstructGameException(ctor, block, hr, where);
-    }
-    msvc6::ThrowObject(&exception, throwInfo);
-}
-
 }  // namespace
 
 S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
@@ -134,7 +99,7 @@ S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 // framework catches it and reports the error.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
-        ThrowGameException<framework::CDirectDrawException>(&DirectX_CDirectDrawException_Construct, throw_info::kDirectDrawException, hr, where);
+        throw new framework::CDirectDrawException(hr, where);
     }
     return 0;
 }
@@ -146,7 +111,7 @@ S3RE_FUNCTION(0x005bb890, DirectX_ThrowIfDPFailed);
 // result other than 0 counts as failed.
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     if (hr != 0) {
-        ThrowGameException<framework::CDirectPlayException>(&DirectX_CDirectPlayException_Construct, throw_info::kDirectPlayException, hr, where);
+        throw new framework::CDirectPlayException(hr, where);
     }
     return 0;
 }

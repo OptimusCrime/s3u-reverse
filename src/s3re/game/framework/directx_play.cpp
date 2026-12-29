@@ -87,9 +87,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -183,9 +181,8 @@ namespace {
 // catch (...) { Release; throw; }: releases the IDirectPlay4A and lets every
 // exception pass (ours in a __finally while the exception unwinds, after
 // the inner frames).
-int ReleaseOnException(framework::CDirectPlay* self) {
+void ReleaseOnException(framework::CDirectPlay* self) {
     self->DPDisconnect();
-    return msvc6::kNotCaught;
 }
 
 }  // namespace

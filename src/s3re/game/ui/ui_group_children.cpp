@@ -42,7 +42,6 @@
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_base.h"
 

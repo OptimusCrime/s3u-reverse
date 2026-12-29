@@ -96,13 +96,11 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "system/program.h"
 
@@ -383,12 +381,7 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
         return hr;
     }
     if (hr < 0) {
-        void* exception = msvc6::GameOperatorNew(kExceptionBytes);
-        if (exception != nullptr) {
-            exception = ::new (exception) framework::CDirectInputException(hr, where);
-        }
-        msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
-        return hr;  // not reached
+        throw new framework::CDirectInputException(hr, where);
     }
     // A message is built and thrown away (a removed log call).
     String code;

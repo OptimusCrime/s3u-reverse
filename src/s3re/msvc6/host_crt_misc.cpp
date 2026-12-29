@@ -27,7 +27,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "host/host_mode.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/host_crt.h"
 #include "system/c_library.h"
 
@@ -77,17 +76,10 @@ using TerminateHandlerFn = void (*)();
 
 // The handler call of terminate: whatever it raises is swallowed.
 void CallTerminateHandler(TerminateHandlerFn handler) {
-#ifdef S3RE_PORTABLE
     try {
         handler();
     } catch (...) {
     }
-#else
-    __try {
-        handler();
-    } __except (kCaught) {
-    }
-#endif
 }
 
 }  // namespace

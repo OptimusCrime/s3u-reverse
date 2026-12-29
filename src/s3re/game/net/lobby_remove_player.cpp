@@ -43,7 +43,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"

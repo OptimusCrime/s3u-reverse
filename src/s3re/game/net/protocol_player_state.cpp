@@ -73,6 +73,7 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
+#include "game/framework/exception_strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/framework/game_new.h"
@@ -86,7 +87,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -94,7 +94,6 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -351,25 +350,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
         ->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
     Answer(1, value);
-    lobby::CReparseError* const block = framework::AllocateObject<lobby::CReparseError>(kReparseErrorSize);
-    lobby::CReparseError* error = nullptr;
-    msvc6::String message{};
-    if (block != nullptr) {
-        message.Tidy(0);
-        msvc6::String text{};
-        text.Tidy(0);
-        const char* const name = texts::kReceivedOpenConnection.c_str();
-        text.AssignChars(name, static_cast<std::uint32_t>(std::strlen(name)));
-        msvc6::String copy{};
-        copy.Tidy(0);
-        copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
-        message.String::AssignSubstr(&copy, 0, g_stringNpos);
-        copy.Tidy(1);
-        text.Tidy(1);
-        error = ::new (block) lobby::CReparseError(&message);
-        message.Destroy();  // ~string 0x401b60, as the original's unwinding
-    }
-    msvc6::ThrowObject(&error, throw_info::kCReparseErrorPointer);
+    throw new lobby::CReparseError(framework::TextMessage(texts::kReceivedOpenConnection.c_str()).get());
 }
 
 // CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our

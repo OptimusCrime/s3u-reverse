@@ -30,7 +30,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"

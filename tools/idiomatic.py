@@ -123,38 +123,27 @@ EXCEPTION_HELPERS = {
     "AddressNumber": "src/s3re/msvc6/address_number.h",  # alignment and sign tests of an address
     "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
     "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
-    "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
     "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
-    "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number
-    "CompleteObjectLocatorOf": "src/s3re/msvc6/rtti.h",  # the RTTI record before an object's vtable
-    "VirtualBaseOffset": "src/s3re/msvc6/rtti.h",  # a virtual base's offset, from RTTI displacements
-    "ConstructionDisplacement": "src/s3re/msvc6/rtti.h",  # the vtordisp in front of a virtual base
     "MultibyteText": "src/s3re/msvc6/crt_api_idioms.h",  # a text as the C runtime's multibyte type (unsigned char)
     "MessageAs": "src/s3re/game/net/message_bytes.h",  # a received message (a byte buffer) as its type
     "MemberCode": "src/s3re/game/ui/functors.h",  # a member function as the address a MemberPointer keeps
     "MemberFunction": "src/s3re/game/ui/functors.h",  # the member function behind such an address
     "VtordispOf": "src/s3re/game/ui/screen_element_layout.h",  # the vtordisp in front of the CScreenElement virtual base
-    "UnboundedEnd": "src/s3re/msvc6/host_crt_streambuf.cpp",  # the end of a text buffer of unknown size: the last address
     "PageAddress": "src/s3re/thirdparty/exception_report.cpp",  # the address of a page number
-    "ThrowPointer": "src/s3re/game/framework/exception_strings.h",  # throw of a pointer to an object of any type
     "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
     "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer
     "SystemTranslator": "src/s3re/msvc6/crt_api_idioms.h",  # the SE translator as _set_se_translator's type
-    "TypeInfoOf": "src/s3re/msvc6/rtti.h",  # a class record as std::type_info (64-bit)
     "DestructorOf": "src/s3re/game/framework/virtuals.h",  # an object of any class with a virtual destructor
     "ReturnThis": "src/s3re/game/framework/directx_drawer.cpp",  # one `return this` the linker kept for several classes
     "RawAt": "src/s3re/game/raw.h",  # memory of unknown or unstructured layout
-    "DynamicCast": "src/s3re/msvc6/dynamic_cast.h",  # dynamic_cast of an object known by its RTTI
-    "ThrowObject": "src/s3re/msvc6/throw.h",  # throw of an object of any type
-    "Crt_CxxThrowException": "src/s3re/msvc6/crt_support.cpp",  # the runtime's throw, an object of any type
 }
 # The mechanism of the injected build and of the compiler's start-up tables:
 # what S3RE_CALL, S3RE_GLOBAL, S3RE_VTABLE... expand to, storage for an object
 # built later, and the functions the generated static-initializer tables run
 # (their entries are addresses). Their casts count as "exception" too.
 MECHANISM = {
-    "src/s3re/game/call.h", "src/s3re/game/global_access.h", "src/s3re/game/vtables.h", "src/s3re/game/debug_log.h",
-    "src/s3re/msvc6/virtual_class.h", "src/s3re/msvc6/virtual_base.h", "src/s3re/msvc6/exception_data.h",
+    "src/s3re/game/call.h", "src/s3re/game/global_access.h", "src/s3re/game/debug_log.h",
+    "src/s3re/msvc6/virtual_class.h",
     "src/s3re/msvc6/static_stubs.cpp", "src/s3re/msvc6/static_stub_others.cpp", "src/s3re/msvc6/static_string_inits.cpp",
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")

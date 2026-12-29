@@ -89,8 +89,7 @@
 //     mapping's Create and MapView; unk148 = the header's +0x14 if that is
 //     not -1 and unk148 still is; table = view + header.table.
 //   - the locals' destructors.
-//   The catches are SEH filters here (__except): an unhandled code is not
-//   caught at all, which is what the original's `throw;` amounts to. Strings
+//   Strings
 //   are built through the same chain of temporaries as the original (the
 //   emulator compares the heap calls); their allocator bytes come from
 //   uninitialized locals there, ours are 0 (none survives the call).
@@ -113,9 +112,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -128,7 +125,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstddef>
@@ -253,48 +249,8 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
                                           &message);
 }
 
-// The original's `catch (DirectX::CDirectSoundException* e)` blocks that
-// handle some codes and rethrow the others: the filter takes only the
-// handled ones (a rethrow is the same as not catching). A null pointer is
-// taken too: the handler then reads its code like the original does (and
-// faults like it).
-struct DSCatch {
-    const std::int32_t* codes;
-    std::size_t count;
-    framework::CException* caught;
-};
-
 std::int32_t ExceptionCode(framework::CException* exception) {
     return static_cast<std::int32_t>(exception->GetCode());
-}
-
-int CatchDSException(msvc6::Thrown info, DSCatch* clause) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        info, type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    bool handled = match.object == nullptr || clause->codes == nullptr;
-    if (!handled) {
-        const std::int32_t code = ExceptionCode(match.object);
-        for (std::size_t i = 0; i < clause->count; ++i) {
-            handled |= code == clause->codes[i];
-        }
-    }
-    if (!handled) {
-        return msvc6::kNotCaught;
-    }
-    clause->caught = match.object;
-    return msvc6::kCaught;
-}
-
-// The handler's start: the code is read (a null pointer faults here, as in
-// the original), then the exception deleted.
-void DeleteCaught(framework::CException* exception) {
-    if (exception == nullptr) {
-        ExceptionCode(exception);
-    }
-    msvc6::DeleteCaughtException(exception);
 }
 
 // ---------------------------------------------------------------------------
@@ -303,14 +259,16 @@ void DeleteCaught(framework::CException* exception) {
 
 // try { Connect(null) } catch: the sound card is missing or busy.
 bool TryConnect(CSoundData* sound) {
-    static const std::int32_t kHandled[] = {kDSErrAllocated, kDSErrNoDriver, kEFail};
-    DSCatch clause{kHandled, 3, nullptr};
-    S3RE_TRY_CATCH {
+    try {
         sound->Connect(nullptr);
         return true;
-    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
-    } S3RE_CATCH_END
-    DeleteCaught(clause.caught);
+    } catch (framework::CDirectSoundException* exception) {
+        const std::int32_t code = ExceptionCode(exception);
+        if (code != kDSErrAllocated && code != kDSErrNoDriver && code != kEFail) {
+            throw;
+        }
+        delete exception;
+    }
     DebugLog(texts::kDSCannotCreate);
     return false;
 }
@@ -324,14 +282,16 @@ void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t l
 // try { priority level } catch DSERR_ALLOCATED: the normal level; returns
 // whether the primary buffer's format may be set.
 bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
-    static const std::int32_t kHandled[] = {kDSErrAllocated};
-    DSCatch clause{kHandled, 1, nullptr};
-    S3RE_TRY_CATCH {
+    try {
         SetCooperativeLevel(sound, window, kCoopPriority);
         return true;
-    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
-    } S3RE_CATCH_END
-    DeleteCaught(clause.caught);
+    } catch (framework::CDirectSoundException* exception) {
+        const std::int32_t code = ExceptionCode(exception);
+        if (code != kDSErrAllocated) {
+            throw;
+        }
+        delete exception;
+    }
     DebugLog(texts::kDSNoPriorityLevel);
     SetCooperativeLevel(sound, window, kCoopNormal);
     return false;
@@ -354,14 +314,16 @@ void SetPrimaryFormat(CSoundData* sound) {
 
 // try { SetFormat } catch DSERR_BADFORMAT: the card's own format stays.
 void TrySetPrimaryFormat(CSoundData* sound) {
-    static const std::int32_t kHandled[] = {kDSErrBadFormat};
-    DSCatch clause{kHandled, 1, nullptr};
-    S3RE_TRY_CATCH {
+    try {
         SetPrimaryFormat(sound);
         return;
-    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
-    } S3RE_CATCH_END
-    DeleteCaught(clause.caught);
+    } catch (framework::CDirectSoundException* exception) {
+        const std::int32_t code = ExceptionCode(exception);
+        if (code != kDSErrBadFormat) {
+            throw;
+        }
+        delete exception;
+    }
     DebugLog(texts::kDSFormatNotCapable);
 }
 
@@ -543,13 +505,12 @@ S3RE_METHOD(0x005fdef0, sound::CSoundData::Restore);
 // off.
 std::uint32_t sound::CSoundData::Restore() {
     CSoundData* const sound = this;
-    DSCatch clause{nullptr, 0, nullptr};
-    S3RE_TRY_CATCH {
+    try {
         RestoreEffects(sound);
         return 0;
-    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
-    } S3RE_CATCH_END
-    msvc6::DeleteCaughtException(clause.caught);
+    } catch (framework::CDirectSoundException* exception) {
+        delete exception;
+    }
     DebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;
     return 0;
@@ -664,12 +625,7 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
     if (msvc6::String_EqualsText(&found, texts::kEmpty) != 0) {
-        auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
-        void* thrown = nullptr;
-        if (object != nullptr) {
-            thrown = ::new (object) framework::CFileNotFound(CStr(file));
-        }
-        msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
+        throw new framework::CFileNotFound(CStr(file));
     }
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');

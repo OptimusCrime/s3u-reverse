@@ -1,21 +1,14 @@
 #pragma once
 
 // Documented exceptions (docs/reimplementation_notes.md, "Documented
-// exceptions"): EXCEPTION_RECORD::ExceptionInformation is an array of
-// numbers, in which a C++ throw passes two pointers (the thrown object and
-// its throw info), and the registers of a CONTEXT are numbers, also those
-// that hold an address. Each helper does one conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
+// exceptions"): the registers of a CONTEXT are numbers, also those that hold
+// an address. The helper does one conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
 
 #include "common/word_size.h"
 
 #include <cstdint>
 
 namespace s3re::msvc6 {
-
-// A C++ exception's parameters (_CxxThrowException): the magic number, the
-// thrown object, its throw info and, in 64 bits, where the program that threw
-// is loaded.
-inline constexpr std::uint32_t kCxxParameterCount = 4;
 
 // Purpose: the memory a register of a CONTEXT points at (Eip, Esp).
 __forceinline const std::uint8_t* ContextPointer(std::uintptr_t registerValue) noexcept {

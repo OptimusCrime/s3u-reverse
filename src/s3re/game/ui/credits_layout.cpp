@@ -72,11 +72,8 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "game/vtables.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/throw.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -116,7 +113,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t Crt_sscanf(const char* text, const char* format, ...);
-// msvc6/crt_support.cpp
 // msvc6/host_crt_heap.cpp
 void HostCrt_Free(void* block);
 }  // namespace s3re::msvc6
@@ -141,9 +137,7 @@ constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 // thrown by value (an empty class: its one byte is never initialized).
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     Credits_ReportCreatingException(message, file, line);
-    volatile std::uint8_t exception;
-    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    S3RE_UNREACHABLE();
+    throw CreditsError{};
 }
 
 // A piece that is not kept: its chain (none) and text go, then the piece.
@@ -588,17 +582,15 @@ void DeleteFollowing(TextPiece* piece) {
 
 // Purpose: Destroys a text piece and every piece after it in the chain.
 // The deletion loop sits in a catch (...) that reports "~TextStueck" and
-// rethrows (0x5a19f8): ours through msvc6::CatchAllCleanUpRethrow (the
-// inner frames unwind, then the report, then the same exception goes on;
-// b2-part4, was a __finally after a noting filter).
+// rethrows (0x5a19f8).
 void* Credits_TextStueck_Destroy(TextPiece* piece) {
     if (piece->next != nullptr) {
-        msvc6::CatchAllCleanUpRethrow([&] { DeleteFollowing(piece); },
-                                      [] {
-                                          Credits_ReportCaughtUnknown(
-                                              texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(),
-                                              kLineTextStueckCatch);
-                                      });
+        try {
+            DeleteFollowing(piece);
+        } catch (...) {
+            Credits_ReportCaughtUnknown(texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(), kLineTextStueckCatch);
+            throw;
+        }
     }
     msvc6::GameOperatorDelete(piece->text);
     return nullptr;  // EAX is not used

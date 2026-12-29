@@ -20,7 +20,6 @@
 #include "common/game_build.h"
 #include "log.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/catch_match.h"
 #include "platform/platform.h"
 #include "system/start.h"
 #include "system/texts.h"
@@ -150,14 +149,12 @@ void AtEnd() {
             throw;
         } catch (const std::exception& error) {
             what = error.what();
+        } catch (s3re::game::framework::CException* exception) {
+            s3re::msvc6::String text{};
+            what = typeid(*exception).name();
+            what += std::string(": ") + s3re::msvc6::detail::CStr(exception->Describe(&text));
         } catch (...) {
-            const s3re::msvc6::ThrownException thrown = s3re::msvc6::CurrentException();
             what = "of a type unknown here";
-            if (thrown.pointer != nullptr) {
-                s3re::msvc6::String text{};
-                what = typeid(*thrown.pointer).name();
-                what += std::string(": ") + s3re::msvc6::detail::CStr(thrown.pointer->Describe(&text));
-            }
         }
     }
     S3RE_LOG("ended by std::terminate, exception: %s", what.c_str());

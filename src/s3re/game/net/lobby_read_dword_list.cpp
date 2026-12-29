@@ -23,7 +23,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"

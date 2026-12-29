@@ -64,11 +64,9 @@ set(S3RE_SOURCES
     system/windowing.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
-    msvc6/catch_match.cpp
     msvc6/std_xthrow.cpp
     msvc6/deleting_destructors.cpp
     msvc6/import_thunks.cpp
-    msvc6/class_data.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_format.cpp
@@ -89,7 +87,6 @@ set(S3RE_SOURCES
     msvc6/system_c.cpp
     msvc6/system_c.h
     msvc6/crt_strings.cpp
-    msvc6/crt_support.cpp
     msvc6/crt_time.cpp
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp

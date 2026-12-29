@@ -124,9 +124,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
@@ -192,17 +190,6 @@ bool ValueExists(framework::CRegistryKey* key, const String& name) {
 }
 
 // The catch clauses of ReadSerial: Win32::CHResult*.
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // 0x40fba1..0x40fcbd, try block 1: the stored text. The inner __finally is
 // the original's unwind action for the name (0x630a48), run when any
@@ -211,8 +198,7 @@ int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
 void TryReadText(framework::CRegistryKey* key, String* raw) {
     String name{};
     bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         S3RE_TRY {
             key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_serialValueName.get())) {
@@ -230,9 +216,9 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
                 name.Destroy();
             }
         } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 // 0x40fcde..0x40fdec, try block 2: the seed (unwind action 0x630a80 for the
@@ -240,8 +226,7 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
 void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed) {
     String name{};
     bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         S3RE_TRY {
             key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
@@ -257,9 +242,9 @@ void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed)
                 name.Destroy();
             }
         } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 // The inlined operator[] of the decoding loop (0x40fe2a): the buffer + i
@@ -408,8 +393,7 @@ struct CampaignValue {
 
 // 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
             key->QueryValue(CStr(g_campaignsValueName.get()), &campaigns->type, campaigns->bytes, &campaigns->size);
@@ -419,9 +403,9 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
             key->QueryValue(CStr(g_campaignsPlusValueName.get()), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 // 0x4104c6..0x41068e, try block 2 of ReadCampaigns: the seed (the name's
@@ -429,8 +413,7 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
 void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     String name{};
     bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         S3RE_TRY {
             key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
@@ -446,9 +429,9 @@ void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
                 name.Destroy();
             }
         } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 bool IsCampaignValue(const CampaignValue& value) {
@@ -608,8 +591,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     bool found = false;
     String name{};
     bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         S3RE_TRY {
             key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
@@ -636,10 +618,10 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
                 name.Destroy();
             }
         } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CHResult* caught) {
+        delete caught;
         found = false;
-    } S3RE_CATCH_END
+    }
     return found;
 }
 
@@ -679,14 +661,13 @@ void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32
 
 // 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(CStr(g_campaignsPlusValueName.get()), kRegBinary, plus->bytes, kCampaignBufferBytes);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 }  // namespace

@@ -40,7 +40,6 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"

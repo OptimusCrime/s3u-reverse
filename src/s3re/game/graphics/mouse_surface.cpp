@@ -25,9 +25,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -119,8 +117,7 @@ void gfx::CMouseSurface::Clear() {
 //   target base or 0, &clip, DDOVER_SHOW | DDOVER_DDFX | 0x80000 (0x86000),
 //   &fx +0x8c) (0x5bfc70). The update sits in `try {} catch
 //   (DirectX::CAppNotActiveException** e) { delete e; }` (the type
-//   descriptor 0x69c3a0, ".PAPAV..."), which nothing in the game throws; ours
-//   is an SEH filter (msvc6/catch_match.h). EAX = Leave's.
+//   descriptor 0x69c3a0, ".PAPAV..."), which nothing in the game throws. EAX = Leave's.
 // IsOverlaySupported (0x00469470): under a CLock of the section:
 //   CDirectDraw::DDGetCaps(&driver, &hel) (0x5bedb0) on the owner (+0xc);
 //   true only if the driver caps have DDCAPS_OVERLAY (0x800), at least one
@@ -135,7 +132,6 @@ namespace {
 constexpr std::int32_t kStartX = 400;
 constexpr std::int32_t kStartY = 300;
 constexpr std::uint32_t kOverlayShow = 0x86000;  // raw-ok: DDOVER flag bits, not an offset; DDOVER_SHOW | DDOVER_DDFX | 0x80000 (DDOVER_KEYDESTOVERRIDE)
-constexpr char kAppNotActivePointerPointerName[] = ".PAPAVCAppNotActiveException@DirectX@@";
 
 // DDCAPS as IsOverlaySupported reads it (0x16c bytes).
 constexpr std::uint32_t kCapsBytes = 0x16c;
@@ -149,24 +145,9 @@ constexpr std::uint32_t kCaps4000 = 0x4000;
 constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
-int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        record, type_descriptor::kCAppNotActiveExceptionPointerPointer, kAppNotActivePointerPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// 0x46929e..0x4692cc: the overlay update inside its try.
+// 0x46929e..0x4692cc. (The original has a catch around it for a CAppNotActiveException**, which nothing throws.)
 void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
-    } S3RE_CATCH(AppNotActiveFilter(S3RE_THROWN, &caught)) {
-        msvc6::GameOperatorDelete(caught);
-    } S3RE_CATCH_END
+    surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
 }
 
 }  // namespace

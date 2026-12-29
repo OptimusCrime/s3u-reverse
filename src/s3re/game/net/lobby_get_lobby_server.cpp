@@ -35,12 +35,10 @@
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -77,8 +75,6 @@ using namespace lobby_frames;
 using lobby::LobbyServerVector;
 using lobby::LobbySession;
 using watcom::VectorBase;
-
-const msvc6::ThrowInfo* const& kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorCode = 30;
@@ -139,8 +135,7 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerLocals* locals, volatile std::uint
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
-    lobby::CLobbyClientError* thrown = error;
-    msvc6::ThrowObject(&thrown, kErrorThrowInfo);
+    throw error;
 }
 
 void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerLocals* locals, volatile std::uint32_t& flags) {

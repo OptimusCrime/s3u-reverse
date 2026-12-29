@@ -10,7 +10,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
@@ -113,30 +112,6 @@ void DropDescription(Exception* exception, String*(* describe)(Exception* self, 
     EraseAndFree(&description);
 }
 
-// The thrown object of the framework's throwers: `construct(block)` on a
-// block of `bytes` from operator new (null when that fails). If the
-// constructor throws, the block is freed with operator delete while that
-// exception unwinds, after the constructor's own frames, as the throwers'
-// EH frames do (their state around the constructor call).
-template <typename Construct>
-void* ConstructThrownObject(std::uint32_t bytes, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(bytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    void* object = nullptr;
-    bool constructed = false;
-    S3RE_TRY {
-        object = construct(block);
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
 // `call` (a thrower such as ThrowWin32Error, given `s` by reference) with
 // `s` destroyed (~string 0x401b60) while the exception it throws unwinds,
 // as the original's EH state around the VERIFY macro's location string:
@@ -165,27 +140,6 @@ void UndoOnUnwind(Body body, Undo undo) {
             undo();
         }
     } S3RE_END;
-}
-
-// The game's throw (_CxxThrowException 0x61f027) of a pointer.
-[[noreturn]] inline void ThrowPointer(void* object, const msvc6::ThrowInfo* info) {
-    msvc6::ThrowObject(&object, info);
-    S3RE_UNREACHABLE();
-}
-
-// The end of ThrowOutOfMemory, ThrowWin32Error, ThrowHResult, ThrowTimeout,
-// ThrowMMError and ThrowMCIError (0x610960..0x6119a1): the exception object
-// built (ConstructThrownObject) and thrown; while the exception unwinds,
-// their local message string is destroyed (~string 0x401b60, EH state 3 of
-// each), after a failed constructor's block is freed.
-template <typename Construct>
-[[noreturn]] void ThrowWithMessage(String* message, std::uint32_t bytes, Construct construct, const msvc6::ThrowInfo* info) {
-    S3RE_TRY {
-        ThrowPointer(ConstructThrownObject(bytes, construct), info);
-    } S3RE_FINALLY {
-        message->Destroy();
-    } S3RE_END;
-    S3RE_UNREACHABLE();
 }
 
 }  // namespace s3re::game::framework

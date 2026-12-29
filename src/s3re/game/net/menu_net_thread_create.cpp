@@ -39,6 +39,7 @@
 // exceptions than CDirectPlayException* don't unwind.
 
 #include "watcom/isv_slist.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
@@ -57,9 +58,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -148,16 +147,6 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;  // a CDirectPlayException*
-    return msvc6::kCaught;
-}
-
 // 0x46138c: the catch block's message (built, never logged).
 void DropDescription(framework::CException* caught) {
     String described{};
@@ -171,17 +160,16 @@ void DropDescription(framework::CException* caught) {
 
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         thread->session
             ->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
         return 0;
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectPlayException* caught) {
         DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(caught->GetCode());
-        msvc6::DeleteCaughtException(caught);
+        delete caught;
         return hr;
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.

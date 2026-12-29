@@ -25,19 +25,18 @@
 // (0x7a7868) built through temporaries, exactly as the original (no
 // allocation; the bytes are only on the stack).
 
+#include "game/framework/exception_strings.h"
 #include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/logic/message_queue.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -76,24 +75,7 @@ void MakeEmpty(String* s) {
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
 [[noreturn]] void ThrowOverflow() {
-    void* object = msvc6::GameOperatorNew(kOverflowBytes);
-    if (object != nullptr) {
-        String text;
-        MakeEmpty(&text);
-        String fromText;
-        MakeEmpty(&fromText);
-        const char* empty = texts::kEmpty.c_str();
-        fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-        String copy;
-        MakeEmpty(&copy);
-        copy.String::AssignSubstr(&fromText, 0, kStringNpos);
-        text.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        fromText.Tidy(1);
-        ::new (object) CEventQueueOverflow(&text);
-    }
-    msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
-    S3RE_UNREACHABLE();
+    throw new CEventQueueOverflow(framework::TextMessage(texts::kEmpty.c_str()).get());
 }
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).

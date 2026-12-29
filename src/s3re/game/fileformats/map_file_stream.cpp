@@ -32,11 +32,6 @@
 // CMapFileStream::GetSize (0x004a59d0): () CFile::GetSize (0x61a080:
 //   GetFileSize without a high dword), also with an error pending. EAX =
 //   -1 if an error is pending afterwards, else the size.
-//
-// After a caught exception, Seek returns what EAX holds when MSVC 6.0's
-// exception handler jumps back into the function: the address the catch
-// block returned (_JumpToContinuation 0x61eb95 jumps through EAX),
-// 0x4a59a8. No caller uses Seek's result.
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
@@ -46,9 +41,7 @@
 #include "system/files.h"
 
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/framework/framework_layout.h"
 
 #include <cstring>
@@ -72,150 +65,34 @@ using fileformats::CMapFileStream;
 namespace fileformats {
 namespace {
 
-// ---------------------------------------------------------------------------
-// The catch clauses, as MSVC 6.0's handler matches them: by the thrown
-// object's catchable types (pointer types match by type descriptor; the
-// name compare covers descriptors from other modules, as MSVC does).
-// ---------------------------------------------------------------------------
-
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-constexpr char kCFileNotFoundPointerName[] = ".PAVCFileNotFound@Win32@@";
 constexpr std::uint32_t kFileNotFoundError = 2;  // ERROR_FILE_NOT_FOUND
 
-enum class CatchClause { None, FileNotFound, HResult };
-
-struct Caught {
-    CatchClause clause = CatchClause::None;
-    framework::CException* object = nullptr;  // the caught pointer (adjusted to the clause's type)
-};
-
-// The first clause (in source order) whose type the thrown object has.
-Caught MatchClauses(msvc6::Thrown record, bool withFileNotFound) {
-    if (withFileNotFound) {
-        const msvc6::CatchMatch match =
-            msvc6::MatchPointerCatch(record, type_descriptor::kCFileNotFoundPointer, kCFileNotFoundPointerName);
-        if (match.matched) {
-            return {CatchClause::FileNotFound, match.object};
+// A call on the file; an error is kept in the stream (and passed on, if the stream was built for that).
+template <typename Call>
+void KeepError(CMapFileStream* stream, Call call) {
+    try {
+        call();
+    } catch (framework::CHResult* exception) {
+        stream->error = exception->GetCode();
+        if (stream->rethrow != 0) {
+            throw;
         }
+        delete exception;
     }
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (match.matched) {
-        return {CatchClause::HResult, match.object};
-    }
-    return {};
-}
-
-// Win32::CHResult's code (the folded getter 0x613900: +0x18).
-std::uint32_t HResultCode(framework::CException* exception) {
-    return exception->GetCode();
-}
-
-// The part of the catch block before `throw;` / delete.
-void StoreError(CMapFileStream* stream, const Caught& caught) {
-    stream->error = caught.clause == CatchClause::FileNotFound ? kFileNotFoundError : HResultCode(caught.object);
-}
-
-struct FilterState {
-    CMapFileStream* stream;
-    bool withFileNotFound;
-    Caught caught;
-};
-
-// With `rethrow` set, the catch block stores the error and rethrows the
-// same exception: here the error is stored and the search goes on.
-int StreamFilter(msvc6::Thrown pointers, FilterState* state) {
-    const Caught caught = MatchClauses(pointers, state->withFileNotFound);
-    if (caught.clause == CatchClause::None) {
-        return msvc6::kNotCaught;
-    }
-    if (state->stream->rethrow != 0) {
-        StoreError(state->stream, caught);
-        return msvc6::kNotCaught;
-    }
-    state->caught = caught;
-    return msvc6::kCaught;
-}
-
-// The rest of the catch block: store the error and delete the exception.
-void FinishCatch(CMapFileStream* stream, const Caught& caught) {
-    StoreError(stream, caught);
-    msvc6::DeleteCaughtException(caught.object);
-}
-
-// ---------------------------------------------------------------------------
-// The CFile calls (Win32\Mapping.cpp, at their S3.EXE addresses).
-// ---------------------------------------------------------------------------
-
-// The continuation addresses EAX holds after a caught exception (see the
-// file header).
-constexpr std::uint32_t kSeekCatchContinuation = 0x004a59a8;
-
-// The try blocks: true if the body ran without a caught exception. No C++
-// objects in these frames, so __try is allowed.
-bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std::uint32_t share,
-                 std::uint32_t creation) {
-    S3RE_TRY_CATCH {
-        Win32_CFile_Open(state->stream->file.get(), name, access, share, nullptr, creation,
-                         kFileNormal, nullptr);
-        return true;
-    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
-        return false;
-    } S3RE_CATCH_END
 }
 
 enum class Direction { Read, Write };
 
-bool GuardedTransfer(FilterState* state, Direction direction, void* buffer, std::uint32_t size,
-                     std::uint32_t* transferred) {
-    S3RE_TRY_CATCH {
-        framework::CFile* const file = state->stream->file.get();
-        if (direction == Direction::Read) {
-            Win32_CFile_Read(file, buffer, size, transferred, nullptr);
-        } else {
-            Win32_CFile_Write(file, buffer, size, transferred, nullptr);
-        }
-        return true;
-    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
-        return false;
-    } S3RE_CATCH_END
-}
-
-bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, std::uint32_t* position) {
-    S3RE_TRY_CATCH {
-        *position = Win32_CFile_Seek(state->stream->file.get(), offset, nullptr, origin);
-        return true;
-    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
-        return false;
-    } S3RE_CATCH_END
-}
-
-bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
-    S3RE_TRY_CATCH {
-        *size = Win32_CFile_GetSize(state->stream->file.get(), nullptr);
-        return true;
-    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
-        return false;
-    } S3RE_CATCH_END
-}
-
-bool GuardedClose(FilterState* state) {
-    S3RE_TRY_CATCH {
-        state->stream->file->Close();
-        return true;
-    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
-        return false;
-    } S3RE_CATCH_END
-}
-
-// Read and Write: the same frame around CFile::Read / CFile::Write.
 std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer, std::uint32_t size) {
     std::uint32_t transferred = 0;
     if (stream->error == 0) {
-        FilterState state{stream, false, {}};
-        if (!GuardedTransfer(&state, direction, buffer, size, &transferred)) {
-            FinishCatch(stream, state.caught);
-        }
+        KeepError(stream, [&] {
+            if (direction == Direction::Read) {
+                Win32_CFile_Read(stream->file.get(), buffer, size, &transferred, nullptr);
+            } else {
+                Win32_CFile_Write(stream->file.get(), buffer, size, &transferred, nullptr);
+            }
+        });
     }
     if (stream->error != 0) {
         return -1;
@@ -255,10 +132,17 @@ std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
             share = 0;
         }
         const char* name = path->ptr != nullptr ? path->ptr : static_cast<const char*>(g_stringNullBuffer);
-        FilterState state{this, true, {}};
-        if (!GuardedOpen(&state, name, access, share, creation)) {
-            FinishCatch(this, state.caught);
-        }
+        KeepError(this, [&] {
+            try {
+                Win32_CFile_Open(file.get(), name, access, share, nullptr, creation, kFileNormal, nullptr);
+            } catch (framework::CFileNotFound* exception) {
+                error = kFileNotFoundError;
+                if (rethrow != 0) {
+                    throw;
+                }
+                delete exception;
+            }
+        });
     }
     return error == 0 ? 1 : 0;
 }
@@ -267,10 +151,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
 // error.
 std::uint32_t fileformats::CMapFileStream::Close() {
     if (this->error == 0) {
-        FilterState state{this, false, {}};
-        if (!GuardedClose(&state)) {
-            FinishCatch(this, state.caught);
-        }
+        KeepError(this, [&] { file->Close(); });
     }
     const std::uint32_t error = this->error;
     this->error = 0;
@@ -295,11 +176,7 @@ std::int32_t fileformats::CMapFileStream::Write(const void* buffer,
 std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
                                                 std::uint32_t origin) {
     std::uint32_t position = 0;
-    FilterState state{this, false, {}};
-    if (!GuardedSeek(&state, offset, origin, &position)) {
-        FinishCatch(this, state.caught);
-        return kSeekCatchContinuation;
-    }
+    KeepError(this, [&] { position = Win32_CFile_Seek(file.get(), offset, nullptr, origin); });
     return position;
 }
 
@@ -307,13 +184,7 @@ std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
 // pass.
 std::uint32_t fileformats::CMapFileStream::GetSize() {
     std::uint32_t size = 0;
-    FilterState state{this, false, {}};
-    if (!GuardedGetSize(&state, &size)) {
-        FinishCatch(this, state.caught);
-        // -1 below, since the catch left an error. (Its code is 0 only for a
-        // file of exactly 0xffffffff bytes; then the original returns the
-        // leftover pointer to the caught exception, 0x4a5a34, and ours 0.)
-    }
+    KeepError(this, [&] { size = Win32_CFile_GetSize(file.get(), nullptr); });
     if (error != 0) {
         return 0xffffffffu;  // -1: also for an error pending before the call
     }

@@ -16,13 +16,8 @@
 //     (ECX = the draw surface +0x5f6c8, EDX = the back surface +0x5f6c4's
 //     CSurface base (through its vbtable; 0 without a back surface), (1,
 //     &rect, &rect): one rect, source = destination). EAX = the callback's.
-//
-// The catch (...) goes through msvc6::CatchAllCleanUpRethrow: the frames
-// inside unwind first, then the DebugLog, then the same exception goes on,
-// as in the original (b2-part4; was an SEH filter); the typed catch is a
-// filter that matches like MSVC's handler (msvc6/catch_match.h) and an
-// __except block.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
@@ -31,9 +26,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -50,30 +43,18 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // g
 
 namespace {
 
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
 void WaitForVerticalBlank(CDrawer* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         g_config->bytes58[kVsyncEnabled] = 0;
-    } S3RE_CATCH_END
+    }
 }
 
 std::uint32_t Flip(CDrawer* self) {
@@ -99,9 +80,12 @@ S3RE_METHOD(0x0042cd70, CDrawer::DoFlip);
 // or copies the drawn picture with the blit function chosen for the pixel
 // format (optionally after waiting for the vertical blank).
 std::uint32_t CDrawer::DoFlip() {
-    std::uint32_t result = 0;
-    msvc6::CatchAllCleanUpRethrow([&] { result = Flip(this); }, [] { LogFlipCrash(); });
-    return result;
+    try {
+        return Flip(this);
+    } catch (...) {
+        LogFlipCrash();
+        throw;
+    }
 }
 
 }  // namespace s3re::game

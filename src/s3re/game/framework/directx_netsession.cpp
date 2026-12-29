@@ -65,9 +65,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -129,10 +127,9 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
 // destroys the long name, then the short name (0x401b60), while the
 // exception unwinds (a __finally: after the inner frames, as the original's
 // unwind actions).
-int UnwindNames(CConnectionShortcut* shortcut) {
+void UnwindNames(CConnectionShortcut* shortcut) {
     shortcut->longName.Destroy();
     shortcut->shortName.Destroy();
-    return msvc6::kNotCaught;
 }
 
 void CopyConnectionUnwindingNames(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {

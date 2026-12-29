@@ -63,7 +63,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/except.h"

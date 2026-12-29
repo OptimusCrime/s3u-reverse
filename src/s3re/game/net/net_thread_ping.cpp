@@ -36,7 +36,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"

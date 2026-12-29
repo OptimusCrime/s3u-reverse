@@ -78,9 +78,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
@@ -132,7 +130,6 @@ constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;     // GetTimeout(0): 25 s (INFINITE with -debug)
 constexpr std::uint8_t kThreadRunning = 4;        // bit 2 of a thread's +0x18
-constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
 
 std::uint32_t IsActive(framework::CGameApp* app) {
     return DirectX_CApplication_IsActive(app);
@@ -260,29 +257,6 @@ std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw*
     return eax;  // not used by the caller
 }
 
-// 0x5b57ab..0x5b5822: one thread's wait for its end under the try block;
-// true when a CTimeout* was caught (it is returned in `caught`).
-int StopThreadsTimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer,
-                                                             kTimeoutPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-bool WaitForThreadGuarded(ThreadIter* iterator, framework::CException** caught) {
-    S3RE_TRY_CATCH {
-        framework::CGameThread* const thread = iterator->Current();
-        const std::uint32_t timeout = DirectX_GetTimeout(kStopTimeoutKind);
-        thread->Wait(timeout, 1);
-        return false;
-    } S3RE_CATCH(StopThreadsTimeoutFilter(S3RE_THROWN, caught)) {
-        return true;
-    } S3RE_CATCH_END
-}
-
 // Purpose: stops every game thread (asks each to quit, waits for each, a
 // wait that times out is logged and ignored) and deletes them; used when
 // the game window closes and at shutdown.
@@ -299,12 +273,11 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
         }
         iterator.Reset();
         while (iterator.Advance(1) != nullptr) {
-            framework::CException* caught = nullptr;
-            if (WaitForThreadGuarded(&iterator, &caught)) {
+            try {
+                iterator.Current()->Wait(DirectX_GetTimeout(kStopTimeoutKind), 1);
+            } catch (framework::CTimeout* timeout) {
                 DebugLog(texts::kSuppressingTimeout);
-                if (caught != nullptr) {
-                    msvc6::DeleteCaughtException(caught);
-                }
+                delete timeout;
             }
         }
         while (app->threads.last != nullptr) {

@@ -46,7 +46,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"

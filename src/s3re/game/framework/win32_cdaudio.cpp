@@ -51,14 +51,12 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "system/cd_audio.h"
 #include "system/exceptions.h"
 #include "system/media.h"
 #include "system/windowing.h"
 
-#include "msvc6/catch_match.h"
 #include "game/call.h"
 
 #include <cstddef>

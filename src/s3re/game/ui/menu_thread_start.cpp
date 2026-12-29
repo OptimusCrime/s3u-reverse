@@ -57,7 +57,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"

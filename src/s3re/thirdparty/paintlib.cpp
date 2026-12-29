@@ -51,7 +51,6 @@
 //     and cursor; returns 0. Vtable slot 2, overridden by CFileSource's.
 
 #include "game/globals.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "thirdparty/paintlib_layout.h"

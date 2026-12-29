@@ -22,7 +22,6 @@
 //   0x004728a0 4  voidp                 WCPtrSortedVector_CExecuteType
 //   0x00472920 4  ulong                 WCVectorBase_ulong
 
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_lifetime.h"

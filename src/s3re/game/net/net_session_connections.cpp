@@ -47,11 +47,9 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstddef>

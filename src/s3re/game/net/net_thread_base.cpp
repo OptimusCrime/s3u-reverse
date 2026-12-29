@@ -29,7 +29,6 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/framework/app_thread.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

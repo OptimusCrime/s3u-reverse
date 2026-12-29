@@ -44,7 +44,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 

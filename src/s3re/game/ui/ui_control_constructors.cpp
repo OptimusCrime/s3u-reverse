@@ -87,7 +87,6 @@
 #include "game/texts.h"
 #include "game/ui/control_building.h"
 #include "game/ui/list_view_access.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"

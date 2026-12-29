@@ -24,9 +24,7 @@
 // der Nachricht", for each collected message "LOB: Message %i Size %i" (id,
 // size; the element is looked up twice through the index check 0x60a390),
 // "LOB: Nun folgt ein Dump der Nachricht", for each byte of the block "DUMP:
-// %i %x" (index, CheckedAt), then rethrow. Ours: msvc6::CatchAllCleanUpRethrow
-// (the loop's temporary is destroyed first, then the logs, then the same
-// exception goes on; b2-part4, was an SEH filter). The original's unwinding
+// %i %x" (index, CheckedAt), then rethrow. The original's unwinding
 // (FuncInfo 0x68c5e0) destroys the temporary message (0x602190), a result
 // whose construction had begun (0x60a630), the local message (0x602190) and
 // the local vector (0x609940); ours does the same with __finally blocks.
@@ -45,9 +43,7 @@
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -155,14 +151,15 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
 
 // The loop inside try { } catch (...) { dump; throw; }.
 void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list) {
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            std::uint32_t pos = 0;
-            while (pos < BlockSize(block)) {
-                pos = TakeMessage(block, message, list, pos);
-            }
-        },
-        [&] { DumpMessages(block, list); });
+    try {
+        std::uint32_t pos = 0;
+        while (pos < BlockSize(block)) {
+            pos = TakeMessage(block, message, list, pos);
+        }
+    } catch (...) {
+        DumpMessages(block, list);
+        throw;
+    }
 }
 
 }  // namespace

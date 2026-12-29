@@ -36,7 +36,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "game/call.h"
 #include "game/replacements.h"

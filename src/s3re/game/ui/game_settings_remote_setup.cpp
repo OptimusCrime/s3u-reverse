@@ -73,7 +73,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -81,7 +80,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "msvc6/throw.h"
 #include "watcom/except.h"
 
 #include <cstddef>

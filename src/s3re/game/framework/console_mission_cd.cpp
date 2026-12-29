@@ -44,20 +44,14 @@
 // two temporaries) and Win32::ThrowWin32Error(expr text, Console.cpp, line,
 // GetLastError(), &loc) (0x610de0, throws a Win32::CHResult*); the unwind
 // destroys loc (~string 0x401b60) and the strings of the enclosing block
-// (~string), as ours does with __finally.
-//
-// The catch is an SEH __except handler (it runs after the inner frames are
-// unwound, as the original's catch block); the rethrow raises the same
-// pointer with the same throw info again.
+// (~string).
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -66,7 +60,6 @@
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
@@ -112,7 +105,6 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;             // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
 
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 void Destroy(String* s) { s->Destroy(); }
@@ -206,43 +198,22 @@ void CopyMissionFile() {
     EraseAndFree(&target);
 }
 
-struct CaughtHResult {
-    framework::CException* object = nullptr;
-    void* thrown = nullptr;
-    const msvc6::ThrowInfo* info = nullptr;
-};
-
-int CatchCHResult(msvc6::Thrown record, CaughtHResult* caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->object = match.object;
-    caught->thrown = match.thrown;
-    caught->info = match.info;
-    return msvc6::kCaught;
-}
-
-// The catch block 0x409a0e.
-void HandleCopyError(const CaughtHResult& caught) {
-    if (caught.object->GetCode() == kPathNotFound) {
+// The catch block 0x409a0e (called from it).
+void HandleCopyError(framework::CHResult* exception) {
+    if (exception->GetCode() == kPathNotFound) {
         AskUser(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
-        msvc6::DeleteCaughtException(caught.object);
+        delete exception;
         Exit(kExitFailure);
     }
-    using ThrowFn = void (*)(void* object, const void* throwInfo);
-    void* thrown = caught.thrown;
-    msvc6::ThrowObject(&thrown, caught.info);
+    throw;
 }
 
 void TryCopyMissionFile() {
-    CaughtHResult caught;
-    S3RE_TRY_CATCH {
+    try {
         CopyMissionFile();
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        HandleCopyError(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* exception) {
+        HandleCopyError(exception);
+    }
 }
 
 // 0x4095da..0x4096fa.

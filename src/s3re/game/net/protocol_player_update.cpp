@@ -50,7 +50,6 @@
 #include "game/net/lobby_frames.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "system/clock.h"
 #include "watcom/error_hook.h"

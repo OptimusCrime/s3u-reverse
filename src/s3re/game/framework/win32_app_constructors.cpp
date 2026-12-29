@@ -50,7 +50,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "system/threads.h"
 #include "game/call.h"

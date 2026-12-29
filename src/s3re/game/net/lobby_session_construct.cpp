@@ -38,6 +38,7 @@
 // while its constructor runs.
 
 #include "common/word_size.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -46,15 +47,12 @@
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -164,59 +162,24 @@ R* NewObject(Cleanups& c, std::uint32_t bytes, R* (T::*construct)()) {
     return NewObjectWith(c, bytes, [&](void* block) { return (static_cast<T*>(block)->*construct)(); });
 }
 
-int SocketErrorFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// The inner try: true when the socket is open; else *caught is the error.
-bool TryOpen(LobbySession* self, std::uint32_t port, framework::CException** caught) {
-    S3RE_TRY_CATCH {
-        self->Open(port);
-        return true;
-    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, caught)) {
-        return false;
-    } S3RE_CATCH_END
-}
-
-// The loop; returns the error the inner catch rethrows (none: open).
-void* OpenLoop(LobbySession* self) {
-    std::uint32_t port = kFirstPort;
-    for (;;) {
-        framework::CException* error = nullptr;
-        if (TryOpen(self, port, &error)) {
-            return nullptr;
-        }
-        if (error->GetCode() != kAddressInUse) {
-            return error;  // throw;
-        }
-        msvc6::DeleteCaughtException(error);
-        ++port;
-    }
-}
-
-void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
-    DebugLog(texts::kLogSocketInitFailed,
-                                                         error->GetCode());
-    self->connectionLost = 1;
-    msvc6::DeleteCaughtException(error);
-}
-
+// The socket at the first free port; none at all: the session counts as not connected.
 void OpenSocket(LobbySession* self) {
-    framework::CException* caught = nullptr;
-    void* rethrown = nullptr;
-    S3RE_TRY_CATCH {
-        rethrown = OpenLoop(self);
-    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, &caught)) {
-        rethrown = caught;
-    } S3RE_CATCH_END
-    if (rethrown != nullptr) {
-        OnSocketInitFailed(self, static_cast<framework::CException*>(rethrown));  // the outer catch's body (outside its try)
+    try {
+        for (std::uint32_t port = kFirstPort;; ++port) {
+            try {
+                self->Open(port);
+                return;
+            } catch (lobby::CSocketError* exception) {
+                if (exception->GetCode() != kAddressInUse) {
+                    throw;
+                }
+                delete exception;
+            }
+        }
+    } catch (lobby::CSocketError* exception) {
+        DebugLog(texts::kLogSocketInitFailed, exception->GetCode());
+        self->connectionLost = 1;
+        delete exception;
     }
 }
 

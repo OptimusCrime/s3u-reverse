@@ -4,8 +4,7 @@
 // strings). S3.EXE always loads at 0x400000, so every such object has a
 // fixed address. Each one is declared exactly once, with its type, in
 // game/globals.h (variables), game/tables.h (constant tables),
-// game/texts.h (strings) or game/vtables.h (vtables and other
-// compiler-generated class data); re/globals.csv records what is known
+// game/texts.h (strings); re/globals.csv records what is known
 // about it. tools/typed_access_lint.py rejects data addresses anywhere
 // else.
 //

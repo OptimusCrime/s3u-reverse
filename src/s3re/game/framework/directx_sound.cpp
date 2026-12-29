@@ -88,11 +88,9 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
-#include "msvc6/throw.h"
 #include "system/program.h"
 
 #include <cstdint>
@@ -143,11 +141,7 @@ S3RE_FUNCTION(0x005c1c40, DirectX_CheckDSResult);
 // exception (CDirectSoundException with the code and the call's name).
 std::uint32_t DirectX_CheckDSResult(void* /*self*/, std::int32_t hr, const char* where) {
     if (hr != 0) {
-        void* exception = msvc6::GameOperatorNew(kExceptionBytes);
-        if (exception != nullptr) {
-            exception = ::new (exception) framework::CDirectSoundException(hr, where);
-        }
-        msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
+        throw new framework::CDirectSoundException(hr, where);
     }
     return 0;
 }

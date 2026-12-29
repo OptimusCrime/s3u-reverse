@@ -22,7 +22,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -200,9 +199,9 @@ inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
     return *static_cast<CScreenElement* volatile*>(CellSlot(view, key));
 }
 
-// The cell as a control of type `type`, whose class is Control.
+// The cell as a Control (null: it is something else).
 template <typename Control>
-Control* CellAs(CListView* view, std::uint32_t key, const msvc6::rtti::TypeDescriptor* type) {
+Control* CellAs(CListView* view, std::uint32_t key) {
     return dynamic_cast<Control*>(LookUpCell(view, key));
 }
 

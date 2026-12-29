@@ -116,7 +116,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/up_down_methods.h"
-#include "game/vtables.h"
 #include "crash_log.h"
 #include "log.h"
 #include "tooling/tool_time.h"

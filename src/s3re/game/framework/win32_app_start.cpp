@@ -50,7 +50,6 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "system/exceptions.h"
 #include "system/windowing.h"
@@ -58,7 +57,6 @@
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/crt_thread_data.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -80,11 +78,6 @@ void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* p
 
 namespace {
 
-// ThrowInfo of the rethrown objects.
-const msvc6::ThrowInfo* const& kThrowExceptionPointer = throw_info::kCExceptionPointer;
-const msvc6::ThrowInfo* const& kThrowInt = throw_info::kInt;
-const msvc6::ThrowInfo* const& kThrowChar = throw_info::kChar;
-
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = sizeof(QueuedMessage);  // 0x1c
@@ -95,13 +88,6 @@ constexpr char kThrownChar = 'a';
 std::uint32_t CreateMessageQueue() {
     alignas(void*) std::uint8_t message[kMessageBytes];
     return static_cast<std::uint32_t>(LookForMessage(message, nullptr, 0, 0, kPeekNoRemove));
-}
-
-// Throws the value `thrown` points at.
-template <typename Value>
-[[noreturn]] void Throw(Value* thrown, const msvc6::ThrowInfo* info) {
-    msvc6::ThrowObject(thrown, info);
-    S3RE_UNREACHABLE();
 }
 
 }  // namespace
@@ -184,19 +170,12 @@ std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, 
     DebugLog(texts::kWindowedAppOnException);
     switch (kind) {
         case 0:
-        case 1: {
-            std::uintptr_t thrown = exception;  // a Win32::CException*
-            Throw(&thrown, kThrowExceptionPointer);
-        }
-        case kExceptionKindInt: {
-            std::int32_t thrown = 0;
-            Throw(&thrown, kThrowInt);
-        }
-        case kExceptionKindChar: {
-            // (the original reuses the argument's slot: only its low byte is the char)
-            std::uintptr_t thrown = (exception & ~std::uintptr_t{0xFF}) | static_cast<std::uint8_t>(kThrownChar);
-            Throw(&thrown, kThrowChar);
-        }
+        case 1:
+            throw reinterpret_cast<framework::CException*>(exception);
+        case kExceptionKindInt:
+            throw 0;
+        case kExceptionKindChar:
+            throw kThrownChar;
         default:
             return kind;  // (the original's EAX still holds the kind it switched on)
     }

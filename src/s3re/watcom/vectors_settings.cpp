@@ -13,7 +13,6 @@
 //   0x004377a0 204  CPlayer
 
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_lifetime.h"
 

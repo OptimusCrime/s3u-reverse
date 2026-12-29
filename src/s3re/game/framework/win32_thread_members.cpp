@@ -15,8 +15,7 @@
 //   (states 1 and 3: operator delete); the Create, the critical section
 //   and its check are a try block (states 2..3) whose catch (...)
 //   0x5b6053 deletes the event (vtable slot 0 of its handle part +4, with
-//   1) and rethrows. Ours: __finally blocks and
-//   msvc6::CatchAllCleanUpRethrow, in the original's order.
+//   1) and rethrows.
 // Win32::CMessagedThread::Start (0x0060f390): (CThread* parent) ret 4:
 //   +4 = new CEvent (null if out of memory, no check), Create(0, 0, 0, 0)
 //   (an auto-reset event), CThread::Start(parent) (0x60e060) on the
@@ -33,9 +32,7 @@
 
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -151,8 +148,12 @@ framework::CGameThread::CGameThread()
         Win32_ThrowOutOfMemory(
             texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
     }
-    // catch (...) 0x5b6053: delete the event, throw;
-    msvc6::CatchAllCleanUpRethrow([this] { CreateEventAndSection(this); }, [this] { delete event; });
+    try {
+        CreateEventAndSection(this);
+    } catch (...) {  // 0x5b6053
+        delete event;
+        throw;
+    }
 }
 
 // Purpose: starts a thread that has a message queue and waits until the

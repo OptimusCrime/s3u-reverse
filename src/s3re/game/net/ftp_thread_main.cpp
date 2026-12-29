@@ -68,9 +68,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
@@ -78,7 +76,6 @@
 #include "system/registry.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
@@ -139,7 +136,6 @@ constexpr std::uint32_t kLineRestoreDirectory = 0x7c;
 constexpr std::size_t kPathBytes = 0x400;
 constexpr std::uint32_t kAll = 0xffffffffu;            // the literal -1 of the copies
 
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 // The test fakes see a CFTPSession by value as its five dwords.
 using menus::InternetHandle;
@@ -374,27 +370,16 @@ void Download(Frame& f, std::uint32_t index) {
     Tidy(&f.copy);
 }
 
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x465df8..0x465e2a: the patches' last id, 1 when it can't be read.
 std::int32_t ReadPatchId(Frame& f) {
     std::int32_t id = 1;
-    framework::CException* caught = nullptr;
     f.state = 46;
-    S3RE_TRY_CATCH {
+    try {
         id = static_cast<std::int32_t>(
             f.patches->QueryDword(&g_ftpPatchIdValueName.get()));
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
     f.state = kTryState;
     return id;
 }
@@ -524,13 +509,12 @@ void OnError(Frame& f, framework::CHResult* caught) {
             }
         }
     } S3RE_END;
-    msvc6::DeleteCaughtException(caught);
+    delete caught;
 }
 
 // The try block with its catch (states 4..54).
 void TryBody(Frame& f) {
-    framework::CException* caught = nullptr;  // a Win32::CHResult*
-    S3RE_TRY_CATCH {
+    try {
         S3RE_TRY {
             Body(f);
         } S3RE_FINALLY {
@@ -538,9 +522,9 @@ void TryBody(Frame& f) {
                 UnwindBody(f);
             }
         } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
+    } catch (framework::CHResult* caught) {
         OnError(f, static_cast<framework::CHResult*>(caught));
-    } S3RE_CATCH_END
+    }
 }
 
 // With the locals made (state 3).

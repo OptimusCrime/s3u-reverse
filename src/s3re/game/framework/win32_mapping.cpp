@@ -68,10 +68,10 @@
 //   finds the view and the entries after it move down one place, length
 //   and filled - 1. EAX = the new `filled`, or 0 (empty list / not found).
 
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -80,7 +80,6 @@
 #include "system/program.h"
 #include "watcom/ptr_vector.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -128,14 +127,8 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
                                                 error, &message);
 }
 
-// throw new Win32::CFileNotFound(name).
-void ThrowFileNotFound(const char* name) {
-    auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
-    void* thrown = nullptr;
-    if (object != nullptr) {
-        thrown = ::new (object) framework::CFileNotFound(name);
-    }
-    msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
+[[noreturn]] void ThrowFileNotFound(const char* name) {
+    throw new framework::CFileNotFound(name);
 }
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with

@@ -39,10 +39,9 @@
 //   After the loop the protocol handler's 0x607390. A CSocketError*
 //   caught in the loop or there: reported as above (no second lock; 0x607390
 //   skipped). Then the lock's release.
-//   EAX: ~CLock's. The catch clauses are written with SEH (__except with
-//   msvc6::MatchPointerCatch), which runs them after the unwinding as
-//   MSVC's do.
+//   EAX: ~CLock's.
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
@@ -54,12 +53,9 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "system/clock.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstdint>
@@ -91,23 +87,12 @@ constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 
-// The catch clauses' filter: a Lobby::CSocketError* (its pointer kept).
-int CatchSocketError(msvc6::Thrown info, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCSocketErrorPointer,
-                                                             ".PAVCSocketError@Lobby@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(CHelperThread* thread, framework::CException* error) {
     thread->session->ReportConnectionError(error);
     if (error != nullptr) {
-        msvc6::DeleteCaughtException(error);
+        delete error;
     }
     thread->Post(kWmQuit, 0, 0);
 }
@@ -151,13 +136,12 @@ void ReceiveFrames(CHelperThread* thread, char* buffer) {
 
 void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* buffer) {
     S3RE_TRY {
-        framework::CException* error = nullptr;
-        S3RE_TRY_CATCH {
+        try {
             ReceiveFrames(thread, buffer);
             thread->protocol->UpdatePlayers();
-        } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &error)) {
+        } catch (lobby::CSocketError* error) {
             ReportSocketError(thread, error);
-        } S3RE_CATCH_END
+        }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             lock->Unlock();
@@ -205,12 +189,11 @@ S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);
 void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self) {
     CHelperThread* const thread = framework::ObjectFromQueue(self);
     char buffer[kFrameBytes];
-    framework::CException* error = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         WaitForSession(thread);
-    } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &error)) {
+    } catch (lobby::CSocketError* error) {
         ReportSocketErrorLocked(thread, error);
-    } S3RE_CATCH_END
+    }
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
     ReceiveFramesLocked(thread, &lock, buffer);

@@ -29,7 +29,6 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 

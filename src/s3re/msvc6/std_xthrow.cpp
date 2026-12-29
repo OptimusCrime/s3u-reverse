@@ -15,11 +15,9 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/string.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -40,14 +38,11 @@ struct MessageString {
 
 // Throws an Error (length_error, out_of_range) with a message by value.
 template <typename Error>
-[[noreturn]] void ThrowStdError(const char* text, const ThrowInfo* info) {
+[[noreturn]] void ThrowStdError(const char* text) {
     MessageString message;
     message.s.Tidy(0);
     message.s.AssignChars(text, static_cast<std::uint32_t>(Crt_strlen(text)));
-    ObjectBytes<Error> error;  // destroyed through the throw info, not by this frame
-    ::new (error.get()) Error(message.s);
-    ThrowObject(error.get(), info);
-    S3RE_UNREACHABLE();
+    throw Error(message.s);
 }
 
 }  // namespace
@@ -64,13 +59,13 @@ S3RE_FUNCTION(0x0061e646, Std_Xran);
 // Purpose: Throws std::length_error("string too long") (a string would grow
 // past max_size).
 void Std_Xlen() {
-    ThrowStdError<LengthError>(game::texts::kStdStringTooLong.c_str(), game::throw_info::kStdLengthError);
+    ThrowStdError<LengthError>(game::texts::kStdStringTooLong.c_str());
 }
 
 // Purpose: Throws std::out_of_range("invalid string position") (a string
 // position past the end).
 void Std_Xran() {
-    ThrowStdError<OutOfRange>(game::texts::kStdInvalidStringPosition.c_str(), game::throw_info::kStdOutOfRange);
+    ThrowStdError<OutOfRange>(game::texts::kStdInvalidStringPosition.c_str());
 }
 
 }  // namespace s3re::msvc6

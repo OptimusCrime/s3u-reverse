@@ -42,24 +42,16 @@
 // DIDEVICEOBJECTDATA entries of the original's frame (uninitialized; only
 // 2 are ever asked for); `code` is uninitialized until ProcessMessage
 // writes it (it does when it returns 1).
-//
-// The catches are SEH __except handlers (they run after the inner frames
-// are unwound, as the original's catch blocks do). The rethrow raises the
-// same pointer with the same throw info again (_CxxThrowException), which
-// is what the original's `throw;` does.
 
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "system/windowing.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -85,7 +77,6 @@ constexpr std::size_t kEventSlots = 16;              // the original's buffer
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
 constexpr std::uint32_t kWaitArgument = 0xff;
 
-constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
 // One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
 using MouseEvent = framework::DirectInputEvent;
@@ -98,57 +89,29 @@ framework::CMessageQueue* QueueOf(CConsoleThread* thread) {
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
-// A caught CDirectInputException*: the adjusted pointer for the handler,
-// and the thrown pointer and throw info for the rethrow.
-struct CaughtInput {
-    framework::CException* object = nullptr;
-    void* thrown = nullptr;
-    const msvc6::ThrowInfo* info = nullptr;
-};
-
-int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
-                                                             kCDirectInputExceptionPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->object = match.object;
-    caught->thrown = match.thrown;
-    caught->info = match.info;
-    return msvc6::kCaught;
-}
-
-[[noreturn]] void Rethrow(const CaughtInput& caught) {
-    void* thrown = caught.thrown;
-    msvc6::ThrowObject(&thrown, caught.info);
-    S3RE_UNREACHABLE();
-}
-
 // 0x40495b..0x404982 (and 0x404a9c..): the mouse acquired again; its own
 // CDirectInputException is deleted and forgotten.
 void TryAcquire(CConsoleThread* thread) {
-    CaughtInput caught;
-    S3RE_TRY_CATCH {
+    try {
         thread->mouse->DIAcquire();
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught.object);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        delete exception;
+    }
 }
 
-// The catch blocks 0x404909 / 0x404a4e.
-void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
-    auto* const exception = caught.object;
+// The catch blocks 0x404909 / 0x404a4e (called from them: other errors go on).
+void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* exception) {
     if (exception->GetCode() == kInputLost) {
-        msvc6::DeleteCaughtException(caught.object);
+        delete exception;
         thread->main_window->ReleaseCursorClip();
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
-        msvc6::DeleteCaughtException(caught.object);
+        delete exception;
         TryAcquire(thread);
         return;
     }
-    Rethrow(caught);
+    throw;
 }
 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
@@ -172,16 +135,15 @@ void DropMouseEvents(CConsoleThread* thread, MouseEvent* events) {
 }
 
 void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
-    CaughtInput caught;
-    S3RE_TRY_CATCH {
+    try {
         if (feed) {
             FeedMouseEvents(thread, events);
         } else {
             DropMouseEvents(thread, events);
         }
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        HandleInputError(thread, caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        HandleInputError(thread, exception);
+    }
 }
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.

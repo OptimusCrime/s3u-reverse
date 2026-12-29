@@ -42,11 +42,6 @@
 //   freed the same way inline, then the 16 panel captions (+0xc65c0,
 //   std::string) through the iterator with ~string 0x401b60. Callers:
 //   LeaveGame, CDrawThread::OnExit, CLogicThread::OnExit. Was App_sub_405a50.
-//
-// Known difference: the original's exception frames (the try block of
-// ReleaseDirectDraw is reimplemented with SEH: the catch runs as an
-// __except handler after the inner frames are unwound, which is what the
-// original's frame handler does too).
 
 #include "game/framework/main_window_layout.h"
 #include "game/framework/directx_input_layout.h"
@@ -57,16 +52,13 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/logic/logic_thread_layout.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,7 +84,6 @@ constexpr std::uint32_t kStateGame = 1;
 constexpr std::int32_t kInvalidGameStateLine = 0x19f;
 constexpr std::uint32_t kDdsclNormal = 8;
 constexpr std::uint32_t kBitsPerPixel = 16;
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // The display modes of SetDisplayMode (mode 0, 1, 2).
 struct DisplayMode {
@@ -106,24 +97,13 @@ void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         directDraw->DDRestoreDisplayMode();
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
+    }
 }
 
 // A std::wstring freed as the original inlines it (and 0x409a50 does).

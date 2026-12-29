@@ -20,23 +20,17 @@
 //   The flags are not cleared here (the constructor does). The try blocks'
 //   code after the first is in the rows 0x4115cc, 0x411605 and 0x411645
 //   (not real function starts). Caller: CConsoleThread::vf04.
-//
-// The catches are SEH __except handlers (msvc6::MatchPointerCatch); an
-// exception of another type passes on, and the objects' destructors run on
-// the way (C++ unwinding of DirectXProbes), as in the original.
 
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -53,67 +47,45 @@ namespace s3re::game {
 
 namespace {
 
-struct Catch {
-    const msvc6::rtti::TypeDescriptor* const& descriptor;  // (a reference: filled in by another file at the start)
-    const char* name;
-};
-const Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};
-const Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDirectDrawException@DirectX@@"};
-const Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
-const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
-
-int Filter(msvc6::Thrown record, const Catch& clause, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         input->Create(&g_guidSysMouse.get());
         input->Release();
         self->has_direct_input = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kInputCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        delete exception;
+    }
 }
 
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         DirectX_CDirectDraw_Connect(draw, nullptr);
         DirectX_CDirectDraw_Disconnect(draw);
         self->has_direct_draw = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kDrawCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectDrawException* exception) {
+        delete exception;
+    }
 }
 
 void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         play->Connect();
         const std::uint32_t version = play->version;
         play->Disconnect();
         self->directplay = version;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kPlayCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectPlayException* exception) {
+        delete exception;
+    }
 }
 
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         sound->Connect(0);
         sound->Disconnect();
         self->has_direct_sound = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kSoundCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectSoundException* exception) {
+        delete exception;
+    }
 }
 
 }  // namespace

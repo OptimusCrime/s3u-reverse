@@ -106,7 +106,6 @@
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_codes.h"

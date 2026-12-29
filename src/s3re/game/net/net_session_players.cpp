@@ -17,9 +17,6 @@
 //   base_find's 0, or the id (loaded into EAX for the
 //   last DebugLog, a bare `ret` in this build).
 //
-// The original's catch (...) logs after the inner frames are unwound and
-// rethrows; ours the same through msvc6::CatchAllCleanUpRethrow (b2-part4;
-// was a __finally, which logged only after the outer filters had run).
 // GetPlayer throws only on a DirectPlay error.
 
 #include "game/call.h"
@@ -30,7 +27,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -55,13 +51,12 @@ void Log(const GameText& format, std::uint32_t value) {
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
 framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
-    framework::CPlayer* player = nullptr;
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            player = (self)->GetPlayer(id);
-        },
-        [] { DebugLog(texts::kLobGetPlayerFromId5); });
-    return player;
+    try {
+        return self->GetPlayer(id);
+    } catch (...) {
+        DebugLog(texts::kLobGetPlayerFromId5);
+        throw;
+    }
 }
 
 }  // namespace

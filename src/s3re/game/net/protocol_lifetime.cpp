@@ -107,7 +107,6 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/net/protocol.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

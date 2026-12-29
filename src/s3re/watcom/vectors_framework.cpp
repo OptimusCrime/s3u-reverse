@@ -18,7 +18,6 @@
 
 #include "game/framework/directdraw_device_layout.h"
 #include "game/graphics/direct_draw.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_lifetime.h"
 

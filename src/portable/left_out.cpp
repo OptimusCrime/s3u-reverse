@@ -14,7 +14,6 @@
 #include "host/registry_view.h"
 #include "registration.h"
 #include "log.h"
-#include "msvc6/catch_match.h"
 #include "pristine_code.h"
 #include "tooling/ftp_redirect.h"
 #include "tooling/lan_start.h"
@@ -60,5 +59,5 @@ std::string RedirectedDump(const std::string& name) { return name; }
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.
 namespace s3re::thirdparty {
-int Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return msvc6::kNotCaught; }
+int Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return kLookFurther; }
 }  // namespace s3re::thirdparty

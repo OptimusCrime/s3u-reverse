@@ -36,9 +36,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -799,37 +797,6 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
     PushToNet(thread, frame.step_message, frame.step_message[2] >> 2);
 }
 
-// The catch of the original (0x53b823): Win32::CTimeout* (type descriptor
-// ".PAVCTimeout@Win32@@" at 0x698e98), thrown by the queue's wait when no
-// message comes in time. Matched like MSVC's handler does, by the thrown
-// type's catchable types.
-constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
-
-struct CaughtTimeout {
-    framework::CException* object = nullptr;
-};
-
-int TimeoutFilter(msvc6::Thrown record, CaughtTimeout* caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->object = match.object;
-    return msvc6::kCaught;
-}
-
-// Runs the body inside the equivalent of the original's try block; true if
-// a CTimeout ended it (no C++ objects in this frame, so __try is allowed).
-bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint32_t* stepped, CaughtTimeout* caught) {
-    S3RE_TRY_CATCH {
-        ExecuteMessages(thread, *frame, *stepped);
-        return false;
-    } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, caught)) {
-        return true;
-    } S3RE_CATCH_END
-}
-
 }  // namespace
 
 }  // namespace commands
@@ -849,10 +816,10 @@ std::uint32_t CLogicThread::ExecuteCommands() {
     frame.garrison_soldiers = 0;
     frame.garrison_bowmen = 0;
     std::uint32_t stepped = 0;
-    commands::CaughtTimeout caught;
-    if (commands::ExecuteMessagesGuarded(this, &frame, &stepped, &caught) && caught.object != nullptr) {
-        // 0x53b823: delete the exception (deleting destructor, vtable slot 0).
-        delete caught.object;
+    try {
+        commands::ExecuteMessages(this, frame, stepped);
+    } catch (framework::CTimeout* timeout) {  // 0x53b823: no message in time
+        delete timeout;
     }
     return stepped;
 }

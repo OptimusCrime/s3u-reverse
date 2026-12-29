@@ -54,12 +54,12 @@
 // translator and to catch (...) here.
 
 #include "common/word_size.h"
+#include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/structured_exception.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/string.h"

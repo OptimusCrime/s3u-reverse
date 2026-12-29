@@ -111,21 +111,19 @@
 // 0x68d4d0) then destroys the blocks (0x6014b0) and vMsgs (0x609940), as
 // ours does in __finally blocks. A null exception pointer is not deleted.
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
@@ -414,41 +412,7 @@ constexpr std::uint32_t kMessagesGrow = 5;
 constexpr std::int32_t kStateOpening = 1;            // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::uint32_t kWithPort = 1;
 
-constexpr char kCDataErrorPointerName[] = ".PAVCDataError@priv@Lobby@@";
-constexpr char kCSyncErrorPointerName[] = ".PAVCSyncError@priv@Lobby@@";
-constexpr char kCReparseErrorPointerName[] = ".PAVCReparseError@priv@Lobby@@";
-
-enum class CaughtKind { None, DataError, SyncError, Reparse };
-
-struct Caught {
-    CaughtKind kind = CaughtKind::None;
-    framework::CException* object = nullptr;
-};
-
-// The try block's catch clauses, in the original's order (FuncInfo 0x68d4d0).
-int CatchProtocolError(msvc6::Thrown record, Caught* caught) {
-    struct Clause {
-        const msvc6::rtti::TypeDescriptor* descriptor;
-        const char* name;
-        CaughtKind kind;
-    };
-    const Clause clauses[] = {
-        {type_descriptor::kCDataErrorPointer, kCDataErrorPointerName, CaughtKind::DataError},
-        {type_descriptor::kCSyncErrorPointer, kCSyncErrorPointerName, CaughtKind::SyncError},
-        {type_descriptor::kCReparseErrorPointer, kCReparseErrorPointerName, CaughtKind::Reparse},
-    };
-    for (const Clause& clause : clauses) {
-        const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
-        if (match.matched) {
-            caught->kind = clause.kind;
-            caught->object = match.object;
-            return msvc6::kCaught;
-        }
-    }
-    return msvc6::kNotCaught;
-}
-
-// The receive loop's state (the original's frame).
+// The locals of ReceiveData.
 struct ReceiveFrame {
     lobby_protocol::LobbyProtocol* self;
     lobby::SocketAddress* key;
@@ -532,21 +496,21 @@ void OnSyncError(ReceiveFrame* f) {
     CloseUnlessOpening(f->self, f->key);
 }
 
-// One pass of the loop: the try block and its catches; true when a
+// One pass of the loop: the try block and its catches (in the original's order, FuncInfo 0x68d4d0); true when a
 // CReparseError asks for another pass.
 bool ReceivePass(ReceiveFrame* f) {
-    Caught caught;
-    S3RE_TRY_CATCH {
+    try {
         ReceiveOnce(f);
-    } S3RE_CATCH(CatchProtocolError(S3RE_THROWN, &caught)) {
-        switch (caught.kind) {
-        case CaughtKind::DataError: OnDataError(f); break;
-        case CaughtKind::SyncError: OnSyncError(f); break;
-        default: break;
-        }
-        msvc6::DeleteCaughtException(caught.object);
-        return caught.kind == CaughtKind::Reparse;
-    } S3RE_CATCH_END
+    } catch (lobby::CDataError* exception) {
+        OnDataError(f);
+        delete exception;
+    } catch (lobby::CSyncError* exception) {
+        OnSyncError(f);
+        delete exception;
+    } catch (lobby::CReparseError* exception) {
+        delete exception;
+        return true;
+    }
     return false;
 }
 

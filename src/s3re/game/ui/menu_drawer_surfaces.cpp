@@ -39,7 +39,7 @@
 //     0x469310, Lock (0, &desc, 0); frame 0 of the cursor animation 0x20014
 //     drawn with GfxDword::DrawSprite 0x5fadb0 (desc, Point16(10, 10)
 //     0x5fdab0, clip (0, 0, 32, 32), 255, 0x10000) inside catch (...)
-//     { unlock; throw; } (ours: msvc6::CatchAllCleanUpRethrow); the checked
+//     { unlock; throw; }; the checked
 //     unlock; VERIFY(::GetCursorPos (&pCursor)) (line 6471: ThrowWin32Error
 //     with GetLastError and a location built from "");
 //     CMouseSurface::SetPosition 0x4691e0 (x, y); SetCursor(6). Then
@@ -51,6 +51,7 @@
 // constructor throws are reproduced (NewObject); the frees of the VERIFY
 // location's temporaries when their construction throws are not.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -65,9 +66,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -206,14 +205,15 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
                         static_cast<std::int32_t>(kMouseSurfaceSize)};
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498502)
-        [&] {
-            const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
-            gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
-            const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
-            image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
-        },
-        [&] { ddraw::UnlockChecked(self->mouse_surface, desc->surface); });
+    try {
+        const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+        gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
+        const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
+        image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
+    } catch (...) {
+        ddraw::UnlockChecked(self->mouse_surface, desc->surface);
+        throw;
+    }
 }
 
 // 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
@@ -253,30 +253,18 @@ void DeleteMouseSurface(CDrawer* self) {
     self->mouse_surface = nullptr;
 }
 
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
 // delete the surface } (0x498557). True when the surface stays.
 bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         SetUpMouseSurface(self, desc);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         self->mouse_surface->Hide();
         DeleteMouseSurface(self);
         return false;
-    } S3RE_CATCH_END
+    }
     return true;
 }
 

@@ -11,7 +11,6 @@
 // empty string at 0x6553a0, whose "count byte" (0x65539f) assign() reads and
 // can even increment.
 
-#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 
 #include "game/call.h"
@@ -222,9 +221,8 @@ std::uint32_t String::MaxSize() const {
 // caller (seen at runtime, session 72: the original allocates twice and the
 // fault escapes; ours looped until then). The compiler keeps the block in
 // n's argument slot, so the catch's n is the failed block (0): the retry
-// asks for 2 bytes and the string ends up empty with capacity 0. Ours: an
-// SEH handler around that code (String_CopyInto), then the retry without
-// one. Only on out of memory (or a broken string).
+// asks for 2 bytes and the string ends up empty with capacity 0. Ours: a
+// try block around that code (String_CopyInto), then the retry without one. Only on out of memory (or a broken string).
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -247,15 +245,13 @@ void MoveInto(String* self, char* block, std::uint32_t capacity) {
     self->Eos(oldLength > capacity ? capacity : oldLength);
 }
 
-constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
-
 // The try block's part after the allocation; false: the catch (...) ran.
 bool String_CopyInto(String* self, char* block, std::uint32_t capacity) {
-    S3RE_TRY_CATCH {
+    try {
         MoveInto(self, block, capacity);
-    } S3RE_CATCH(kCatchAll) {
+    } catch (...) {
         return false;
-    } S3RE_CATCH_END
+    }
     return true;
 }
 

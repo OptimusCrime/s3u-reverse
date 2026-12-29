@@ -74,7 +74,6 @@
 #include "game/ui/ui_message.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 
@@ -118,8 +117,7 @@ constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line
 // game/ui/ui_message.h.
 
 void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) {
-    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column),
-                            type_descriptor::kCStaticText)
+    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))
         ->SetHighlight(on);
 }
 
@@ -183,14 +181,14 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column,
                                 const msvc6::String* text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(this, column).type == kTextImageButtonColumn) {
-        CellAs<ui::CTextButton>(this, key, type_descriptor::kCTextButton)->SetText(text);
+        CellAs<ui::CTextButton>(this, key)->SetText(text);
         return;
     }
     if (ColumnOrdered(this, column).type == kEditColumn) {
-        CellAs<ui::CEditControl>(this, key, type_descriptor::kCEditControl)->SetText(text);
+        CellAs<ui::CEditControl>(this, key)->SetText(text);
         return;
     }
-    auto* label = CellAs<ui::CStaticText>(this, key, type_descriptor::kCStaticText);
+    auto* label = CellAs<ui::CStaticText>(this, key);
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
     CStaticText_SetText(label, copy);
@@ -201,12 +199,12 @@ void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column,
                                  std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(this, column).type == kStaticImageColumn) {
-        CellAs<ui::CStaticImage>(this, key, type_descriptor::kCStaticImage)->SetImage(image);
+        CellAs<ui::CStaticImage>(this, key)->SetImage(image);
         return;
     }
     if (ColumnBare(this, column).type == kImageButtonColumn ||
         ColumnBare(this, column).type == kTextImageButtonColumn) {
-        CellAs<ui::CImageButton>(this, key, type_descriptor::kCImageButton)->SetGfxFile(image);
+        CellAs<ui::CImageButton>(this, key)->SetGfxFile(image);
     }
 }
 
@@ -215,11 +213,11 @@ void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column,
                                  std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnOrdered(this, column).type == kStaticFrameColumn) {
-        CellAs<ui::CStaticFrame>(this, key, type_descriptor::kCStaticFrame)->SetFrame(a, b);
+        CellAs<ui::CStaticFrame>(this, key)->SetFrame(a, b);
         return;
     }
     if (ColumnBare(this, column).type == kColorIndexedFrameColumn) {
-        CellAs<ui::CStaticColorIndexedFrame>(this, key, type_descriptor::kCStaticColorIndexedFrame)
+        CellAs<ui::CStaticColorIndexedFrame>(this, key)
             ->SetFrame(a, b, c);
     }
 }

@@ -59,7 +59,6 @@
 #include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"

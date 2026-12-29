@@ -1385,21 +1385,6 @@ S3RE_GLOBAL(g_crtDecimalPoint, 0x7a580c, char);  // '.' in the C locale
 // page and its locale id.
 S3RE_GLOBAL(g_crtMbCodePage, 0x7e9744, std::uint32_t);
 S3RE_GLOBAL(g_crtMbLocaleId, 0x7e9964, std::uint32_t);
-// libs-r13: _CxxThrowException (msvc6/crt_support.cpp): RaiseException and
-// the exception record it starts from (code 0xe06d7363 "msc", flags
-// EXCEPTION_NONCONTINUABLE, three parameters, the first 0x19930520).
-using RaiseExceptionImport = void (*)(std::uint32_t code, std::uint32_t flags, std::uint32_t count,
-                                      const std::uint32_t* arguments);
-S3RE_IMPORT(g_importRaiseException, 0x655224, RaiseExceptionImport);  // KERNEL32.dll
-struct CxxExceptionRecordTemplate {
-    std::uint32_t code;            // +0x00
-    std::uint32_t flags;           // +0x04
-    std::uint32_t record;          // +0x08
-    std::uint32_t address;         // +0x0c
-    std::uint32_t parameterCount;  // +0x10
-    std::uint32_t parameters[3];   // +0x14 magic, object, throw info
-};
-static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString,

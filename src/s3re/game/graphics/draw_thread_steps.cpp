@@ -55,12 +55,9 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
@@ -92,32 +89,10 @@ constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer
 
-constexpr char kTimeoutName[] = ".PAVCTimeout@Win32@@";
 
 using gfx::CDrawThread;
 
 void LogNoDrawData() { DebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
-
-int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
-bool FetchGuarded(CDrawThread* thread, framework::CException** caught) {
-    S3RE_TRY_CATCH {
-        const std::uint32_t timeout = App_WaitTime(kDrawDataWaitKind);
-        thread->producer->Wait(timeout, 1);
-        thread->draw_data = ExchangeDrawData(thread->shared_slot, thread->draw_data);
-        return true;
-    } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, caught)) {
-        return false;
-    } S3RE_CATCH_END
-}
 
 // 0x42c6e1: the constructor call; the block is freed when it throws.
 void* ConstructDrawer(void* block, CDrawThread* thread) {
@@ -220,13 +195,12 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
 void gfx::CDrawThread::FetchDrawData() {
-    framework::CException* caught = nullptr;
-    if (FetchGuarded(this, &caught)) {
-        return;
-    }
-    LogNoDrawData();
-    if (caught != nullptr) {
-        msvc6::DeleteCaughtException(caught);
+    try {
+        producer->Wait(App_WaitTime(kDrawDataWaitKind), 1);
+        draw_data = ExchangeDrawData(shared_slot, draw_data);
+    } catch (framework::CTimeout* timeout) {
+        LogNoDrawData();
+        delete timeout;
     }
 }
 

@@ -32,9 +32,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
@@ -85,9 +83,7 @@ constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
 [[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
     Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(),
                                     line);
-    volatile std::uint8_t exception;
-    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    S3RE_UNREACHABLE();
+    throw CreditsError{};
 }
 
 // The CRT's _ftol 0x61fe98: truncation through a 64-bit integer, the low

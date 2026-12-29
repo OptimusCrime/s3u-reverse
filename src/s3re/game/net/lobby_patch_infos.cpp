@@ -55,14 +55,11 @@
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -138,8 +135,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, built);
-    lobby::CLobbyClientError* thrown = error;
-    msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
+    throw error;
 }
 
 lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
@@ -162,26 +158,18 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     }
 }
 
-int SocketErrorFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
-// The try block; true with *caught when its catch (CSocketError*) runs.
-bool TryResolveAddresses(Cleanups& c, LobbySession* session, framework::CException** caught) {
+// The try block and its catch; true, with the error's code, when it failed.
+bool ResolvingFailed(Cleanups& c, LobbySession* session, std::uint32_t* code) {
     const int depth = c.Depth();
-    S3RE_TRY_CATCH {
+    try {
         ResolveAddresses(c, session);
         return false;
-    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, caught)) {
+    } catch (lobby::CSocketError* exception) {
         c.UnwindTo(depth);
+        *code = exception->GetCode();
+        delete exception;
         return true;
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x5c540f..0x5c54f2: the request sent to every server address.
@@ -265,15 +253,9 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
             session->patchDword = 0;
             session->protocolPending = 1;
             session->answerReceived = 0;
-            framework::CException* caught = nullptr;
-            if (TryResolveAddresses(cleanups, session, &caught)) {
-                // The catch (CSocketError* e) block.
-                const std::uint32_t code = caught->GetCode();
-                const bool unresolved =
-                    code == kHostNotFound || caught->GetCode() == kTryAgain;
-                if (caught != nullptr) {
-                    msvc6::DeleteCaughtException(caught);
-                }
+            std::uint32_t code = 0;
+            if (ResolvingFailed(cleanups, session, &code)) {
+                const bool unresolved = code == kHostNotFound || code == kTryAgain;
                 if (unresolved) {
                     ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
                                kCodeUnresolved, flags, kUnresolvedTextBuilt);

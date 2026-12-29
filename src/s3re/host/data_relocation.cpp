@@ -13,7 +13,6 @@
 //     calling it would fault;
 //   - any other address in .rdata or .data: a string only tables point to
 //     (map lists, error names, day names), which gets storage of its own.
-// (The class data our vtables and exceptions use is msvc6/class_data.cpp.)
 
 #include "host/data_relocation.h"
 #include "common/word_size.h"

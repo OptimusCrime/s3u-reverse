@@ -24,7 +24,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/address_number.h"
 #include "msvc6/virtual_class.h"

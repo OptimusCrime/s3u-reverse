@@ -37,7 +37,6 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/net/net_session_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_slist.h"

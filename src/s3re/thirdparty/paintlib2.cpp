@@ -49,17 +49,13 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
-#include "msvc6/exception_data.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "system/files.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/paintlib_layout.h"
-#include "msvc6/throw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -165,10 +161,7 @@ void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t len
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
-        msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-        ::new (exception.get()) CTextException(kEndOfFileCode,
-                                 game::texts::kPaintlibEndOfFile.c_str());
-        msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
+        throw CTextException(kEndOfFileCode, game::texts::kPaintlibEndOfFile.c_str());
     }
     std::memcpy(data, from, length);
     return source;

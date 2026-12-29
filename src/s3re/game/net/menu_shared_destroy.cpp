@@ -25,7 +25,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/vtables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

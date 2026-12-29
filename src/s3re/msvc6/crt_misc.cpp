@@ -24,7 +24,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "msvc6/crt_api_idioms.h"
-#include "msvc6/rtti.h"
 #include "msvc6/crt_thread_data.h"
 
 #include <cstddef>

@@ -30,7 +30,6 @@
 //   0x005f3cc0 WCValSortedVector<unsigned int>   0x6571b8
 //   0x005f3e40 WCValOrderedVector<unsigned int>  0x656d44
 
-#include "game/vtables.h"
 #include "registration.h"
 #include "watcom/vector_lifetime.h"
 

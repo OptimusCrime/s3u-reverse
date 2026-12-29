@@ -160,7 +160,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"

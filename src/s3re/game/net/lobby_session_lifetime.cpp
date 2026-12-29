@@ -32,13 +32,10 @@
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
 #include <cstdint>
@@ -78,16 +75,6 @@ constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 
 constexpr std::uint32_t kDeleteFlag = 1;
-
-int CatchCHResult(msvc6::Thrown info, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
@@ -232,14 +219,13 @@ S3RE_METHOD(0x005c4f30, lobby::LobbySession::StopHelperThread);
 void lobby::LobbySession::StopHelperThread() {
     LobbySession* const session = this;
     if (session->helperThread != nullptr) {
-        framework::CException* error = nullptr;
-        S3RE_TRY_CATCH {
+        try {
             QuitAndWait(session->helperThread);
-        } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &error)) {
+        } catch (framework::CHResult* error) {
             if (error != nullptr) {
-                msvc6::DeleteCaughtException(error);
+                delete error;
             }
-        } S3RE_CATCH_END
+        }
         if (session->helperThread != nullptr) {
             delete static_cast<framework::CThread*>(session->helperThread);
         }

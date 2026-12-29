@@ -4,8 +4,8 @@
 // CDrawer::InitSurfaces calls SurfaceCopy_SelectFastest (0x42eb36,
 // 0x42f288) and keeps the routine it returns.
 //
-// Cpu_GetSignature (0x005c3900): cpuid(1) EAX & 0x3fff inside
-//   __try/__except(1); 0 when the instruction faults (a CPU without cpuid).
+// Cpu_GetSignature (0x005c3900): cpuid(1) EAX & 0x3fff;
+//   0 when the CPU has no cpuid.
 // Cpu_HasMmx (0x005c3970): cpuid(1) inside __try. Quirk kept: the success
 //   flag (1, or 0 after a fault) is compared with ECX as it is afterwards,
 //   which after cpuid holds cpuid's ECX feature bits (the compiler assumed
@@ -48,9 +48,7 @@
 //   IDirectDrawSurface::Unlock(bits) of src and of dst, each checked by
 //   CSurface::CheckResult(hr, "CSurface::DDUnlock") and repeated once when
 //   that returns DDERR_SURFACELOST. try/catch(...) { unlock; throw; } around
-//   the src part and the copy: ours through msvc6::CatchAllCleanUpRethrow
-//   (the inner frames unwind first, then the unlock, then the same
-//   exception goes on, as in the original; b2-part4, were SEH filters).
+//   the src part and the copy.
 //   EAX = the last CheckResult's.
 // SurfaceCopy_Movs / Fpu / Mmx (0x005c3a40 / 0x5c3d40 / 0x5c3ee0):
 //   fastcall (src, dst, count, srcRects, dstRects) ret 0xc: LockedCopy with
@@ -85,7 +83,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
@@ -287,20 +284,24 @@ void CopyWithSourceLocked(framework::CSimpleSurface* src, const ddraw::SurfaceDe
     ddraw::SurfaceDesc srcDesc;
     LockWhole(src, &srcDesc, 0);
     auto* const srcBits = static_cast<std::uint8_t*>(srcDesc.surface);
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            rowCopy(srcBits, srcDesc.pitch, static_cast<std::uint8_t*>(dstDesc.surface), dstDesc.pitch,
-                                                   static_cast<std::int32_t>(dstDesc.pixel_format.bit_count >> 3), count, srcRects,
-                                                   dstRects);
-        },
-        [&] { UnlockChecked(src, srcBits); });
+    try {
+        rowCopy(srcBits, srcDesc.pitch, static_cast<std::uint8_t*>(dstDesc.surface), dstDesc.pitch,
+                static_cast<std::int32_t>(dstDesc.pixel_format.bit_count >> 3), count, srcRects, dstRects);
+    } catch (...) {
+        UnlockChecked(src, srcBits);
+        throw;
+    }
     UnlockChecked(src, srcBits);
 }
 
 void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count,
                    const PixelRect* srcRects, const PixelRect* dstRects, CopyRectsFn rowCopy) {
-    msvc6::CatchAllCleanUpRethrow([&] { CopyWithSourceLocked(src, dstDesc, count, srcRects, dstRects, rowCopy); },
-                                  [&] { UnlockChecked(dst, dstDesc.surface); });
+    try {
+        CopyWithSourceLocked(src, dstDesc, count, srcRects, dstRects, rowCopy);
+    } catch (...) {
+        UnlockChecked(dst, dstDesc.surface);
+        throw;
+    }
 }
 
 // Waits until the surface can blit again (0x5c4226..).
@@ -358,16 +359,12 @@ bool ReadCpuid(Cpuid* out) {
     (void)out;
     return false;
 #else
-    __try {
-        int registers[4];
-        __cpuid(registers, kCpuidFeatures);
-        out->eax = static_cast<std::uint32_t>(registers[0]);
-        out->ecx = static_cast<std::uint32_t>(registers[2]);
-        out->edx = static_cast<std::uint32_t>(registers[3]);
-        return true;
-    } __except (msvc6::kCaught) {
-        return false;
-    }
+    int registers[4];
+    __cpuid(registers, kCpuidFeatures);
+    out->eax = static_cast<std::uint32_t>(registers[0]);
+    out->ecx = static_cast<std::uint32_t>(registers[2]);
+    out->edx = static_cast<std::uint32_t>(registers[3]);
+    return true;
 #endif
 }
 

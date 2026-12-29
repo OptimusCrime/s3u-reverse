@@ -227,7 +227,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/deleting_destructor_callees.h"
 #include "msvc6/game_heap.h"

@@ -11,20 +11,15 @@
 // The throwers (libs-r10): std::bitset's out-of-range error _Xran 0x559550
 // and its byte-identical copies in two other object files (0x58b520,
 // 0x596570), and the _Doraise virtuals of logic_error 0x5597a0 and
-// out_of_range 0x559830. They build the error object in their own frame
-// and throw it by value through the game's _CxxThrowException 0x61f027
-// with the game's throw info, so the game's catch handlers see the same
-// object; they never return.
+// out_of_range 0x559830.
 
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -39,11 +34,6 @@ namespace {
 void CopyMessage(String* message, const String* source) {
     detail::Clear(message);
     message->String::AssignSubstr(source, 0, detail::Npos());
-}
-
-[[noreturn]] void ThrowByValue(LogicError* object, const ThrowInfo* throwInfo) {
-    msvc6::ThrowObject(object, throwInfo);
-    S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }
 
 // The text string of bitset::_Xran, destroyed (0x401d20) when the throw
@@ -65,9 +55,7 @@ struct TemporaryText {
     TemporaryText temporary;
     const char* text = game::texts::kInvalidBitsetPosition.c_str();
     temporary.text.AssignChars(text, detail::Length(text));
-    ObjectBytes<OutOfRange> error;  // destroyed through the throw info, not by this frame
-    ::new (error.get()) OutOfRange(temporary.text);
-    ThrowByValue(error.get(), game::throw_info::kStdOutOfRange);
+    throw OutOfRange(temporary.text);
 }
 
 }  // namespace
@@ -99,9 +87,7 @@ const char* LogicError::What() const {
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
 void LogicError::Doraise() const {
-    ObjectBytes<LogicError> copy;  // destroyed through the throw info, not by this frame
-    ::new (copy.get()) LogicError(*this);
-    ThrowByValue(copy.get(), game::throw_info::kStdLogicError);
+    throw *this;
 }
 
 OutOfRange::OutOfRange(const String& text) : LogicError(text) {
@@ -115,9 +101,7 @@ OutOfRange::~OutOfRange() noexcept(false) {}
 
 // Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
 void OutOfRange::Doraise() const {
-    ObjectBytes<OutOfRange> copy;  // destroyed through the throw info, not by this frame
-    ::new (copy.get()) OutOfRange(*this);
-    ThrowByValue(copy.get(), game::throw_info::kStdOutOfRange);
+    throw *this;
 }
 
 void Bitset_Xran(const void* self);

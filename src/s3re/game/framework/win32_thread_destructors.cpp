@@ -35,7 +35,6 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"

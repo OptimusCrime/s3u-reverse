@@ -47,6 +47,7 @@
 // Other exceptions than CDirectPlayException don't
 // destroy L, V and D (no unwinding; known difference).
 
+#include "game/framework/directx_input_layout.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
@@ -57,9 +58,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
@@ -128,16 +127,6 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;  // a CDirectPlayException*
-    return msvc6::kCaught;
-}
-
 std::uint32_t HResultOf(framework::CException* caught) {
     return caught->GetCode();
 }
@@ -161,8 +150,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     desc->application = g_applicationGuid.get();
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
                                                      : g_stringNullBuffer.get();
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         msvc6::ObjectBytes<SessionVector> result{};  // built by the callee
         const VectorBase* const found = DirectX_CDirectPlay_EnumSessions(
             thread->session, result->Plain(), *desc, kEnumFlags);
@@ -172,12 +160,12 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
         }
         watcom::DestroyInPlace(result.get());
         return 0;
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectPlayException* caught) {
         DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(HResultOf(caught));
-        msvc6::DeleteCaughtException(caught);
+        delete caught;
         return hr;
-    } S3RE_CATCH_END
+    }
 }
 
 // The reset to "no session selected" (0x462213 / 0x4624a5).
@@ -207,8 +195,7 @@ void ClearPlayers(MenuSharedData* shared) {
 // hr from the catch.
 void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, CRunningSession* copy,
                           std::int32_t* hr) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
         const auto* const found =
             static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), copy));
@@ -217,10 +204,10 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
             players->Plain()->Assign(found);
         }
         watcom::DestroyInPlace(result.get());
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectPlayException* caught) {
         *hr = static_cast<std::int32_t>(HResultOf(caught));
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+        delete caught;
+    }
 }
 
 // 0x46233b..0x46257d: the selected session's players.
