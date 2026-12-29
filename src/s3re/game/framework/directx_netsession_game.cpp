@@ -282,8 +282,6 @@ void NoOp();                                                          // ai/ai_c
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, std::uint32_t id, msvc6::String name0c,
-                                           msvc6::String name1c);  // framework/directx_play.cpp
 
 namespace {
 

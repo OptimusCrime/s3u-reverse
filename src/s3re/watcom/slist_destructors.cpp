@@ -70,17 +70,5 @@ std::uint32_t DestroyValueList(IsvSList* self) {
 
 }  // namespace
 
-// Purpose: Destructors of the screens' element stacks and message queues,
-// the network thread's waitable lists, the draw thread's surface, palette
-// and thread lists and the lobby's status-message queues: destroy every
-// link, then the list base.
-std::uint32_t SListDestructor_427ea0(IsvSList* self) {
-    return DestroyValueList<WCStack<ui::CScreenElement*>>(self);
-}
-std::uint32_t SListDestructor_427f10(IsvSList* self) {
-    return DestroyValueList<WCStack<bool>>(self);
-}
-S3RE_FUNCTION(0x00427ea0, SListDestructor_427ea0);
-S3RE_FUNCTION(0x00427f10, SListDestructor_427f10);
 
 }  // namespace s3re::watcom

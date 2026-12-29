@@ -141,7 +141,6 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 
 }  // namespace
 
-framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, std::uint32_t id, String name0c, String name1c);
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
                                             std::uint32_t flags);
@@ -158,7 +157,6 @@ S3RE_METHOD(0x005c0700, framework::CDirectPlay::CDirectPlay);
 framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {
 }
 
-S3RE_METHOD(0x005c0740, framework::CDirectPlay::Destroy);
 
 framework::CDirectPlay::~CDirectPlay() noexcept(false) {
     if (play != nullptr) {
@@ -167,11 +165,6 @@ framework::CDirectPlay::~CDirectPlay() noexcept(false) {
     if (lobby != nullptr) {
         DPLDisconnect();
     }
-}
-
-// Purpose: destructor of the DirectPlay object (releases both interfaces).
-void framework::CDirectPlay::Destroy() {
-    this->CDirectPlay::~CDirectPlay();
 }
 
 namespace {
@@ -368,7 +361,6 @@ framework::CPlayer::CPlayer() {
     }
 }
 
-S3RE_FUNCTION(0x005c0bb0, DirectX_CPlayer_Construct);
 
 framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
     id = playerId;
@@ -379,27 +371,11 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
     EraseAndFree(&computerName);
 }
 
-// Purpose: constructor of a network player record from its DirectPlay id
-// and its two names (taken by value and destroyed here).
-framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, std::uint32_t id, String name0c,
-                                           String name1c) {
-    // (the original stores the vtable after the assignments, which can throw)
-    ::new (self) CPlayer(id, name0c, name1c);
-    return self;
-}
-
-S3RE_METHOD(0x005c0d20, framework::CPlayer::Destroy);
 
 framework::CPlayer::~CPlayer() noexcept(false) {
     if (id != 0) {
         DirectX_CPlayer_Clear(this);
     }
-}
-
-// Purpose: destructor of a network player record (clears a registered
-// player first, then frees both names).
-void framework::CPlayer::Destroy() {
-    this->CPlayer::~CPlayer();
 }
 
 S3RE_METHOD(0x005c0ee0, framework::CPlayer::SetDirectPlay);

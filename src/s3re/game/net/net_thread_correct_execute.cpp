@@ -60,13 +60,9 @@
 // Our replacements called here.
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self,
-                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-std::uint32_t VectorDestructor_4721c0(::s3re::watcom::VectorBase* self);  // watcom/vectors_net_thread.cpp
 ::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_net_thread.cpp

@@ -196,17 +196,7 @@ std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
 // Purpose: Copy constructor of a vector of strings (the console's command
 // list, the lobby's chat lines).
 namespace {
-VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
-    CopyConstructVectorOf<WCValOrderedVector<String>>(self, from);
-    for (std::int32_t i = 0; self->data != nullptr && i < self->filled; ++i) {
-    }
-    return self;
-}
 }  // namespace
-
-VectorBase* StringVector_CopyConstruct(VectorBase* self, const VectorBase* from) {
-    return CopyStrings(self, from);
-}
 
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).
@@ -236,7 +226,6 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
 
 S3RE_FUNCTION(0x0040a380, StringVector_BaseCopy);
 
-S3RE_FUNCTION(0x00409c40, StringVector_CopyConstruct);
 S3RE_FUNCTION(0x004148a0, StringVector_InsertAt);
 S3RE_FUNCTION(0x00429750, StringVector_RemoveAt);
 

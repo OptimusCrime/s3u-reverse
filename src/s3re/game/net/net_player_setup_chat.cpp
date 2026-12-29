@@ -66,12 +66,6 @@ void Std_Xlen();                                                                
 std::size_t Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t UShortVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self,
-                                     std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t UShortVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                   const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 }  // namespace s3re::game

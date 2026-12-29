@@ -214,12 +214,6 @@ framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     this->Append(&other);
 }
 
-S3RE_METHOD(0x00600e70, framework::CMemoryBlock::Destroy);
-
-// Purpose: Destructor of a protocol buffer (frees its data).
-void framework::CMemoryBlock::Destroy() {
-    Lobby_FreeBlock_601250(this);
-}
 
 framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
     Lobby_FreeBlock_601250(this);

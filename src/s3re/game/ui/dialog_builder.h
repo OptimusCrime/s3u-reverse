@@ -19,7 +19,6 @@ namespace s3re::game {
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, PixelRect rect, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::build {

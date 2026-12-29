@@ -47,40 +47,5 @@ using game::framework::CPlayer;
 using game::framework::CRunningSession;
 using game::framework::SessionPlayerIndex;
 
-std::uint32_t VectorDestructor_462b00(VectorBase* self) {
-    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
-}
-std::uint32_t VectorDestructor_5bdf70(VectorBase* self) {  // (libs-r7; was a "constructor")
-    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
-}
-std::uint32_t VectorDestructor_5bdbd0(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<SessionPlayerIndex>>(self);
-}
-
-// Purpose: Destructors of the network's vectors of connection shortcuts:
-// destroy each element, then free the block.
-std::uint32_t ElementVectorDestructor_4627b0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
-}
-std::uint32_t ElementVectorDestructor_472b10(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
-}
-
-// Purpose: Destructors of the network's vectors of running sessions: destroy
-// each element's name, then free the block.
-std::uint32_t ElementVectorDestructor_4629a0(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
-}
-std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self) {
-    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
-}
-
-S3RE_FUNCTION(0x00462b00, VectorDestructor_462b00);
-S3RE_FUNCTION(0x005bdf70, VectorDestructor_5bdf70);
-S3RE_FUNCTION(0x005bdbd0, VectorDestructor_5bdbd0);
-S3RE_FUNCTION(0x004627b0, ElementVectorDestructor_4627b0);
-S3RE_FUNCTION(0x00472b10, ElementVectorDestructor_472b10);
-S3RE_FUNCTION(0x004629a0, ElementVectorDestructor_4629a0);
-S3RE_FUNCTION(0x005bde60, ElementVectorDestructor_5bde60);
 
 }  // namespace s3re::watcom

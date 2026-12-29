@@ -105,7 +105,6 @@ std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, st
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {

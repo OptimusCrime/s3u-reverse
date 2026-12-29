@@ -55,14 +55,8 @@ namespace s3re::watcom {
 
 namespace {
 
-constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
-
 void CopyRaw(void* to, const void* from, std::uint32_t size) {
     std::memcpy(to, from, size);
-}
-
-void CopyShortcut(void* to, const void* from, std::uint32_t) {
-    ::new (to) game::framework::CConnectionShortcut(*(static_cast<const game::framework::CConnectionShortcut*>(from)));
 }
 
 template <typename CopyElement>
@@ -105,57 +99,11 @@ void CopyPointers(VectorBase* self, const VectorBase* from) {
     CopyPart(self, from, sizeof(void*), CopyRaw);
 }
 
-// Purpose: Copies a vector of 16-bit values (the player setup's id list).
-std::uint32_t UShortVector_CopyPart(VectorBase* self, const VectorBase* from) {
-    return CopyPart(self, from, 2, CopyRaw);
-}
-
-// Purpose: Copies the session's vector of connection shortcuts.
-std::uint32_t ConnectionShortcutVector_CopyPart(VectorBase* self, const VectorBase* from) {
-    return CopyPart(self, from, kShortcutSize, CopyShortcut);
-}
-
-// Purpose: Assignment of a vector of 16-bit values (menu network code).
-std::uint32_t UShortVector_Assign(VectorBase* self, const VectorBase* from) {
-    return AssignAll(self, from, 2);
-}
-
 // Purpose: Assignment of a vector of dwords (menu and lobby code).
 std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from) {
     return AssignAll(self, from, 4);
 }
 
-// Purpose: Resizes the bare vector of connection shortcuts (the network
-// connections the menus offer).
-std::uint32_t ConnectionShortcutVector_BareResize(VectorBase* self, std::uint32_t n) {
-    const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    std::uint8_t* block = nullptr;
-    if (n != 0) {
-        block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(n * kShortcutSize));
-        if (block == nullptr) {
-            return 0;
-        }
-        for (std::int32_t i = 0; i < keep; ++i) {
-            void* const to = block + static_cast<std::uint32_t>(i) * kShortcutSize;
-            if (to != nullptr) {
-                CopyShortcut(to, self->BytesAt(static_cast<std::uint32_t>(i), kShortcutSize), kShortcutSize);
-            }
-        }
-    }
-    for (std::int32_t i = 0; i < self->filled; ++i) {
-        game::framework::DestructorOf(self->BytesAt(static_cast<std::uint32_t>(i), kShortcutSize)).DeletingDestructor(0);
-    }
-    msvc6::GameOperatorDelete(self->data);
-    self->filled = keep;
-    self->data = block;
-    self->capacity = n;
-    return 1;
-}
-
-S3RE_FUNCTION(0x004a1350, UShortVector_CopyPart);
-S3RE_FUNCTION(0x00473120, ConnectionShortcutVector_CopyPart);
-S3RE_FUNCTION(0x00463a10, UShortVector_Assign);
 S3RE_FUNCTION(0x00463ab0, DwordVector_Assign);
-S3RE_FUNCTION(0x00463c10, ConnectionShortcutVector_BareResize);
 
 }  // namespace s3re::watcom

@@ -99,8 +99,6 @@ std::uint32_t StringVector_Resize(PtrVector* self,
                                   std::uint32_t n);  // ../watcom/string_vector.cpp
 void StringVector_BaseCopy(VectorBase* self,
                            const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
-VectorBase* StringVector_CopyConstruct(VectorBase* self,
-                                       const VectorBase* from);        // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.

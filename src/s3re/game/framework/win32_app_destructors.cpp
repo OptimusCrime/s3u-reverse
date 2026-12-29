@@ -103,7 +103,6 @@ using framework::ThreadThis;
 void NoOp();                                                                // ai/ai_constant_slots.cpp
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
 
-void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);
 
 namespace {
 
@@ -142,12 +141,5 @@ CGameAppDraw::~CGameAppDraw() noexcept(false) {
 // The destructors under their second names. They get
 // the CThread, whose virtual destructor they override; the original's (and
 // so the hooked functions) its CWin32Handle part.
-S3RE_FUNCTION(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);
-
-// Purpose: destructor of a bag of waitables (the menu's network thread
-// waits on one): deletes the waitables still in it.
-void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self) {
-    watcom::DestroyInPlace(self);
-}
 
 }  // namespace s3re::game

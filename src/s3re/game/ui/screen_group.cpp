@@ -34,8 +34,6 @@
 
 namespace s3re::watcom {
 // watcom/slist_destructors.cpp
-std::uint32_t SListDestructor_427ea0(IsvSList* self);
-std::uint32_t SListDestructor_427f10(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

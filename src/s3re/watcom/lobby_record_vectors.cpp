@@ -110,7 +110,6 @@ std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage*
 
 namespace s3re::msvc6 {
 // Our replacement called here (msvc6/deleting_destructors.cpp).
-s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -120,13 +119,7 @@ namespace s3re::watcom {
 struct PtrVector;
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);   // string_vector.cpp
 void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from);  // string_vector.cpp
-std::uint32_t RunningSessionVector_BareResize(VectorBase* self,
-                                              std::uint32_t n);  // running_session_vector.cpp
-s3re::game::lobby::ImageDescription* LobbyImageDescription_Copy(s3re::game::lobby::ImageDescription* self, const s3re::game::lobby::ImageDescription* other);  // below
-std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t LobbyPrivateChatVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
 
@@ -148,21 +141,7 @@ T* ElementOf(const VectorBase* vector, std::int32_t index) {
     return static_cast<T*>(vector->data) + index;
 }
 
-void CopyConstructString(msvc6::String* to, const msvc6::String* from) {
-    to->ptr = nullptr;
-    to->len = 0;
-    to->res = 0;
-    *to = *from;
-}
-
-// The elements' copy constructors, their assignments and their destructors
-// as the vectors use them.
-void CopyConstruct(Player* to, const Player* from) { ::new (to) Player(*from); }
 void CopyConstruct(Group* to, const Group* from) { ::new (to) Group(*from); }
-void CopyConstruct(PrivateChat* to, const PrivateChat* from) { ::new (to) PrivateChat(*from); }
-void CopyConstruct(ChatMessage* to, const ChatMessage* from) {
-    ::new (to) ChatMessage(*from);
-}
 void CopyConstruct(StatusMessage* to, const StatusMessage* from) { *to = *from; }
 void CopyConstruct(GameChunk* to, const GameChunk* from) { *to = *from; }
 
@@ -302,24 +281,10 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 
 // --- bare resizes -----------------------------------------------------------
 
-// Purpose: Resizes the block of a vector of lobby players (WCBareVectorBase<
-// LobbyClient::CPlayer>::resize).
-std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<Player>(self, n);
-}
 // Purpose: Resizes the block of a vector of lobby groups (chat rooms).
 std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n) {
     return BareResize<Group>(self, n);
 }
-// Purpose: Resizes the block of a vector of private chats.
-std::uint32_t LobbyPrivateChatVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<PrivateChat>(self, n);
-}
-// Purpose: Resizes the block of a vector of chat messages.
-std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<ChatMessage>(self, n);
-}
-
 // --- resizes ----------------------------------------------------------------
 
 // Purpose: Resizes a vector of strings (the lobby screens' text lists).
@@ -340,12 +305,6 @@ std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index) {
     return FixIndexInline<GameChunk>(self, index);
 }
 
-// Purpose: Clamps an index into an ordered vector of the netdialogs code,
-// making room for one element when it is empty.
-std::uint32_t NetDialogsVector_FixIndex(VectorBase* self, std::uint32_t index) {
-    return FixIndexWith(&RunningSessionVector_BareResize, self, index);
-}
-
 // --- insert, find, remove ---------------------------------------------------
 
 // Purpose: Inserts a 12-byte record into a vector at an index (the lobby
@@ -355,17 +314,6 @@ std::uint32_t LobbyStatusMessageVector_InsertAt(VectorBase* self, std::uint32_t 
 }
 
 // --- the image descriptions ---------------------------------------------------
-
-// Purpose: Copy constructor of an image description (the lobby's banner:
-// its id, its version and its file's name).
-s3re::game::lobby::ImageDescription* LobbyImageDescription_Copy(s3re::game::lobby::ImageDescription* self, const s3re::game::lobby::ImageDescription* other) {
-    ImageDescription* const to = self;
-    const auto* const from = other;
-    to->id = from->id;
-    to->second = from->second;
-    CopyConstructString(&to->name, &from->name);
-    return self;
-}
 
 // --- equivalence functions and the functor ----------------------------------
 
@@ -382,16 +330,11 @@ std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, 
 // The instances share this code; one stands for all.
 using LobbyFunctor = game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>;
 
-S3RE_FUNCTION(0x0044d0d0, LobbyPlayerVector_BareResize);
 S3RE_FUNCTION(0x0044d4e0, LobbyGroupVector_BareResize);
-S3RE_FUNCTION(0x0044d9e0, LobbyPrivateChatVector_BareResize);
-S3RE_FUNCTION(0x0044e980, LobbyChatMessageVector_BareResize);
 S3RE_FUNCTION(0x0044e340, LobbyStringVector_Resize_44e340);
 S3RE_FUNCTION(0x0044d600, LobbyGroupVector_FixIndex);
 S3RE_FUNCTION(0x00499840, GameChunkVector_FixIndex);
-S3RE_FUNCTION(0x00499700, NetDialogsVector_FixIndex);
 S3RE_FUNCTION(0x0044e080, LobbyStatusMessageVector_InsertAt);
-S3RE_FUNCTION(0x0044c7d0, LobbyImageDescription_Copy);
 S3RE_FUNCTION(0x0044c4c0, LobbyGroupLess);
 S3RE_FUNCTION(0x0044cc80, LobbyStatusMessageEquivalent);
 S3RE_METHOD(0x0044cd00, CFunctor1::Invoke);

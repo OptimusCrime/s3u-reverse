@@ -166,9 +166,6 @@ void JmpThunk_5befd0();  // 0x5befd0
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from);       // 0x463dd0 watcom/running_session_vector.cpp
-std::uint32_t ConnectionShortcutVector_CopyPart(VectorBase* self, const VectorBase* from);  // 0x473120 watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -382,11 +379,6 @@ std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self
     return self->OpenFromLobby(0);
 }
 
-// Purpose: The record of a list's link (its link at +0x20), or none.
-net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self) {
-    return self->current != nullptr ? &net::ExecuteTypesDict::Node::Of(self->current)->pair : nullptr;
-}
-
 // Purpose: The record of a list's link (its link at +0xc), or none.
 const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self) {
     return self->current == nullptr ? nullptr : net::SyncInfoNode::Of(self->current);
@@ -432,18 +424,6 @@ void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
         lock.Unlock();
     }
     thread->shared->EndNetOperation(0);
-}
-
-// Purpose: Takes the entry with a key out of a waitable list; returns its
-// value (+4), or 0.
-s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, std::uint32_t key) {
-    watcom::SLink* const node = self->Get(static_cast<std::int32_t>(key));
-    if (node == nullptr) {
-        return nullptr;
-    }
-    auto* const value = static_cast<framework::CWin32Waitable*>(node->element);
-    self->DestroyLink(node);
-    return value;
 }
 
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
@@ -523,12 +503,10 @@ S3RE_METHOD(0x004717e0, net::NetSession::KillPlayer);
 S3RE_FUNCTION(0x00471590, NetPlayerOfId);
 S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
 S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
-S3RE_FUNCTION(0x00473100, Net_IsvListFirst20);
 S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
 S3RE_FUNCTION(0x00473270, Net_LinkInit);
 S3RE_FUNCTION(0x004730c0, Net_PtrVectorRemoveAt);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
-S3RE_FUNCTION(0x00462ff0, Menu_RemoveWaitable);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);
 S3RE_METHOD(0x004653d0, menus::CFTPThread::CloseConnection);

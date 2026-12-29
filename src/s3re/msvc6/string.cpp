@@ -567,13 +567,6 @@ String* String::AssignRepeat(std::uint32_t n, std::uint32_t c) {
     return this;
 }
 
-S3RE_METHOD(0x005f3bf0, String::FromRepeat);
-
-// Purpose: Standard string constructor: n copies of one character.
-String* String::FromRepeat(std::uint32_t n, std::uint32_t c) {
-    Clear(this);
-    return AssignRepeat(n, c);
-}
 
 S3RE_METHOD(0x00407b10, String::Erase);
 

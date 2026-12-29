@@ -56,8 +56,6 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SkipListIterBase;
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // watcom/list_iterators.cpp
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self,
-                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp

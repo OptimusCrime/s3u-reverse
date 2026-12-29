@@ -144,7 +144,6 @@ struct VectorBase;
 
 namespace s3re::msvc6 {
 struct WString;
-void WString_Destroy(s3re::msvc6::WString* self);  // 0x409a50
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
@@ -179,7 +178,6 @@ namespace s3re::game::ui {
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

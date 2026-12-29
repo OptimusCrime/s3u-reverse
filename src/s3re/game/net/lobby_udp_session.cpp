@@ -105,7 +105,6 @@ void Win32_ThrowTimeout(const char* text, const char* file,
                         std::int32_t line);  // game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t VectorDestructor_5f3de0(::s3re::watcom::VectorBase* self);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

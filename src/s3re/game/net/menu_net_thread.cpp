@@ -105,8 +105,6 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self,
-                                             std::uint32_t key);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;

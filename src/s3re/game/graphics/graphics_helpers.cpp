@@ -56,7 +56,6 @@ using gfx::CGraphicsData;
 }  // namespace
 
 std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);
 
 S3RE_FUNCTION(0x004c7b00, Render_PackColour);
 
@@ -102,22 +101,6 @@ s3re::game::gfx::Point16* gfx::Point16::Construct(std::uint32_t x, std::uint32_t
     return this;
 }
 
-S3RE_FUNCTION(0x005437b0, DrawExtraSprite_Construct);
-
-// Purpose: Empties a draw record of a map effect (no animation), as the
-// draw data's hundred extra sprites start.
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self) {
-    self->x = 0;
-    self->y = 0;
-    self->column = 0;
-    self->row = 0;
-    self->animation = 0xffffffffu;
-    self->frame = 0;
-    self->colour = 0;
-    self->param = 0;
-    self->sound = 0;
-    return self;
-}
 
 // Batch 25.
 //

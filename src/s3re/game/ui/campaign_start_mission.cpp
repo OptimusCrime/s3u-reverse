@@ -69,7 +69,6 @@ String* String_ConcatChars2(String* self, const String* left, const char* right)
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_437570(VectorBase* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

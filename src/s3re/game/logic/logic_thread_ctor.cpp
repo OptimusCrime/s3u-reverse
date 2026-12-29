@@ -69,7 +69,6 @@ struct IsvListBase;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -80,7 +79,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
-void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {

@@ -80,10 +80,5 @@ using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 using game::lobby::StatusMessage;
 
-std::uint32_t VectorDestructor_5f3de0(VectorBase* self) {
-    return DestroyVectorOf<WCPtrSortedVector<SocketAddress>>(self);
-}
-
-S3RE_FUNCTION(0x005f3de0, VectorDestructor_5f3de0);
 
 }  // namespace s3re::watcom

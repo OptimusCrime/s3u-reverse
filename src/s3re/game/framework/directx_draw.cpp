@@ -224,13 +224,6 @@ framework::CDirectDraw::CDirectDraw(const CDirectDraw* other) : directDraw(nullp
     }
 }
 
-S3RE_METHOD(0x005beb30, framework::CDirectDraw::Destroy);
-
-// Purpose: Destructor of the DirectDraw wrapper: disconnects from
-// DirectDraw if still connected.
-void framework::CDirectDraw::Destroy() {
-    this->CDirectDraw::~CDirectDraw();
-}
 
 framework::CDirectDraw::~CDirectDraw() noexcept(false) {
     if (directDraw != nullptr) {

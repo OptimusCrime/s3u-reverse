@@ -79,7 +79,6 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 

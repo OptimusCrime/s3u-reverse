@@ -38,14 +38,10 @@
 
 namespace s3re::watcom {
 
-std::uint32_t VectorDestructor_437570(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<int>>(self);
-}
 VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
 }
 
-S3RE_FUNCTION(0x00437570, VectorDestructor_437570);
 S3RE_FUNCTION(0x005fda00, VectorConstructor_5fda00);
 
 }  // namespace s3re::watcom

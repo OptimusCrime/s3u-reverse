@@ -68,7 +68,6 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

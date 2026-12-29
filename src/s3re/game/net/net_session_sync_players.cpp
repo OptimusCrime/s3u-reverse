@@ -65,8 +65,6 @@ struct SkipListIterBase;
 std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // watcom/list_iterators.cpp
-std::uint32_t Record8Vector_FixIndex(::s3re::watcom::VectorBase* self,
-                                     std::uint32_t index);  // watcom/record8_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,

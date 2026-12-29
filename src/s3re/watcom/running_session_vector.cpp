@@ -58,68 +58,8 @@ namespace {
 using msvc6::String;
 
 using RunningSession = game::framework::CRunningSession;
-constexpr std::uint32_t kElementBytes = sizeof(RunningSession);
 static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == 0x60);
 
-// The element at index of a block.
-RunningSession* Element(void* data, std::int32_t i) {
-    return static_cast<RunningSession*>(data) + i;
-}
-
 }  // namespace
-
-std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from);
-S3RE_FUNCTION(0x00463510, RunningSessionVector_BareResize);
-S3RE_FUNCTION(0x00463dd0, RunningSessionVector_CopyPart);
-
-// Purpose: Resizes the multiplayer menu's list of found network sessions
-// (emptied with 0 whenever the list is reset).
-std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n) {
-    const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    RunningSession* block = nullptr;
-    if (n != 0) {
-        block = static_cast<RunningSession*>(msvc6::GameOperatorNew(n * kElementBytes));
-        if (block == nullptr) {
-            return 0;  // (after the library's empty error hook 0x59f200)
-        }
-        for (std::int32_t i = 0; i < keep; ++i) {
-            RunningSession* const to = Element(block, i);
-            ::new (to) RunningSession(*Element(self->data, i));
-        }
-    }
-    for (std::int32_t i = 0; i < self->filled; ++i) {
-        Element(self->data, i)->~RunningSession();
-    }
-    msvc6::GameOperatorDelete(self->data);
-    self->filled = keep;
-    self->data = block;
-    self->capacity = n;
-    return 1;
-}
-
-// Purpose: Copies the multiplayer menu's session list (the element part of
-// the list's assignment).
-std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from) {
-    self->unk04 = from->unk04;
-    self->filled = from->filled;
-    self->capacity = from->capacity;
-    if (static_cast<std::int32_t>(self->capacity) <= 0) {
-        self->data = nullptr;
-        return self->capacity;
-    }
-    self->data = msvc6::GameOperatorNew(self->capacity * kElementBytes);
-    if (self->data == nullptr) {
-        self->filled = 0;
-        self->capacity = 0;  // (then the library's empty error hook 0x59f200)
-        return 0;
-    }
-    std::int32_t i = 0;
-    for (; i < self->filled; ++i) {
-        RunningSession* const to = Element(self->data, i);
-        ::new (to) RunningSession(*Element(from->data, i));
-    }
-    return static_cast<std::uint32_t>(self->filled);
-}
 
 }  // namespace s3re::watcom

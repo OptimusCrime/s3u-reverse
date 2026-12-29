@@ -255,18 +255,6 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText)
     max_length = kNone;
 }
 
-// Purpose: Builds a one-line text field (the player name and chat inputs):
-// a wide-character copy of the start text, the cursor behind it, no
-// length limit.
-s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, PixelRect rect, String text) {
-    ::new (static_cast<void*>(control)) ui::CEditControl(rect, &text);
-    // The argument's inlined destructor, in state 3 (a throwing operator
-    // delete frees it once more through _Tidy_free; the control stays built).
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&text);
-    return control;
-}
-
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
 ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
@@ -364,7 +352,6 @@ CDropdown::CDropdown(const PixelRect* place)
 
 S3RE_METHOD(0x0041dd60, ui::CStaticSurface::CStaticSurface);
 S3RE_METHOD(0x0041dea0, ui::CStaticSurface::~CStaticSurface);
-S3RE_FUNCTION(0x00418820, CEditControl_Construct);
 S3RE_METHOD(0x00420510, ui::CTextView::CTextView);
 S3RE_METHOD(0x0041ea20, ui::CListBox::CListBox);
 S3RE_METHOD(0x00421c90, CDropdown::CDropdown);

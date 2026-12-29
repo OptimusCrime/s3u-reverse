@@ -91,7 +91,6 @@ struct String {
     void Eos(std::uint32_t n);
     std::uint32_t Find(const char* s, std::uint32_t pos, std::uint32_t n) const;
     void Freeze();
-    String* FromRepeat(std::uint32_t n, std::uint32_t c);
     String* FromSubstrDefault(const String* x, std::uint32_t pos, std::uint32_t n);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     const char* IndexConst(std::uint32_t pos) const;

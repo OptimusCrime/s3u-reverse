@@ -61,9 +61,6 @@ namespace {
 // classes (they only restore the base's vtable).
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept*) {
 }
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept*) {
-}
-
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'
 // string tables, the network's request tables); false at the end.
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self) {
@@ -84,6 +81,5 @@ std::uint32_t SkipListIter_Increment(SkipListIterBase* self) {
 
 S3RE_FUNCTION(0x00499df0, SkipListIter_Increment);
 S3RE_FUNCTION(0x00499620, static_cast<void (*)(WCIterExcept*)>(WCIterExcept_Destroy));
-S3RE_FUNCTION(0x00423a10, WCSkipNonTempBase_Destroy);
 
 }  // namespace s3re::watcom

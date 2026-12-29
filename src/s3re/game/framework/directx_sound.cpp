@@ -172,13 +172,6 @@ void framework::CDirectSound::Disconnect() {
     sound = nullptr;
 }
 
-S3RE_METHOD(0x005c1d00, framework::CDirectSound::Destroy);
-
-// Purpose: destructor of the DirectSound object: disconnects it and
-// unregisters it.
-void framework::CDirectSound::Destroy() {
-    this->CDirectSound::~CDirectSound();
-}
 
 framework::CDirectSound::~CDirectSound() noexcept(false) {
     if (sound != nullptr) {

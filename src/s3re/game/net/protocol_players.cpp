@@ -249,12 +249,6 @@ void lobby_protocol::PlayerProtocol::AdjustConnectionTimeout(std::uint32_t value
 
 // --- CPlayerIndex -------------------------------------------------------------
 
-S3RE_METHOD(0x00606950, lobby_protocol::PlayerIndex::Destroy);
-
-// Purpose: Destructor of a player index entry (deletes the object it owns).
-void lobby_protocol::PlayerIndex::Destroy() {
-    this->PlayerIndex::~PlayerIndex();
-}
 
 lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
     delete protocol;

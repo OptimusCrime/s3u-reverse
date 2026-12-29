@@ -74,8 +74,6 @@ void AssignMember(String* member, const String* x) {
 }  // namespace
 
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);
-void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);
-void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
 
 // ---------------------------------------------------------------------------
@@ -90,23 +88,7 @@ void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self) {
     self->host.Destroy();
 }
 
-S3RE_FUNCTION(0x00441740, DestroyStringMember08_441740);
 
-// Purpose: Destructor of a lobby picture description (CImageDescription: its
-// name at +0x08; the elements of WCValOrderedVector<CImageDescription>,
-// 0x44e320 deletes one; also run by exception cleanup).
-void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self) {
-    self->name.Destroy();
-}
-
-S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
-
-// Purpose: Destructor of a key and value pair (the string at +0x04), the
-// team setup pair the game setup dialog inserts; only reached from
-// exception cleanup.
-void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self) {
-    self->value.Destroy();
-}
 
 // ---------------------------------------------------------------------------
 // Setters

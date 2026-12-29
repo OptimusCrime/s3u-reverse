@@ -143,10 +143,8 @@ struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);  // 0x441740 game/framework/string_members.cpp
 std::uint32_t CExecuteType_Destroy(s3re::game::net::OwnedBlock* self);  // 0x49d980 game/net/net_help_types.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980 game/framework/string_members.cpp
-void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);  // 0x463020 game/framework/win32_app_destructors.cpp
 void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info);  // 0x616320 game/framework/win32_registry.cpp
 }  // namespace s3re::game
 
@@ -171,17 +169,5 @@ void JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
 namespace s3re::watcom {
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // 0x499620 watcom/list_iterators.cpp
 std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self);  // 0x409d50 watcom/string_vector.cpp
-std::uint32_t VectorDestructor_437570(s3re::watcom::VectorBase* self);  // 0x437570 watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_462b00(s3re::watcom::VectorBase* self);  // 0x462b00 watcom/vectors_sessions.cpp
-std::uint32_t VectorDestructor_4721c0(s3re::watcom::VectorBase* self);  // 0x4721c0 watcom/vectors_net_thread.cpp
-std::uint32_t SListDestructor_427ea0(s3re::watcom::IsvSList* self);  // 0x427ea0 watcom/slist_destructors.cpp
-std::uint32_t SListDestructor_427f10(s3re::watcom::IsvSList* self);  // 0x427f10 watcom/slist_destructors.cpp
-std::uint32_t ElementVectorDestructor_5b7ac0(s3re::watcom::VectorBase* self);  // 0x5b7ac0 watcom/vectors_framework.cpp
-std::uint32_t VectorDestructor_5b7c10(s3re::watcom::VectorBase* self);  // 0x5b7c10 watcom/vectors_framework.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // 0x423a10 watcom/list_iterators.cpp
 std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self);  // 0x616050 watcom/skiplist_dicts.cpp
-std::uint32_t ElementVectorDestructor_4629a0(s3re::watcom::VectorBase* self);  // 0x4629a0 watcom/vectors_sessions.cpp
-std::uint32_t ElementVectorDestructor_4627b0(s3re::watcom::VectorBase* self);  // 0x4627b0 watcom/vectors_sessions.cpp
-std::uint32_t VectorDestructor_5bdbd0(s3re::watcom::VectorBase* self);  // 0x5bdbd0 watcom/vectors_sessions.cpp
-std::uint32_t VectorDestructor_5f3de0(s3re::watcom::VectorBase* self);  // 0x5f3de0 watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom

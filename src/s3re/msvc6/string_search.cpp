@@ -117,12 +117,5 @@ S3RE_METHOD(0x00441690, String::Compare);
 // FindDirectoryContainingFile.
 // ---------------------------------------------------------------------------
 
-// Purpose: Standard string comparison with C text (null counts as ""):
-// whether they are equal.
-std::uint8_t String_EqualsText(const String* self, const char* text) {
-    return String_NotEqualText(self, text) == 0 ? 1 : 0;
-}
-
-S3RE_FUNCTION(0x00444710, String_EqualsText);
 
 }  // namespace s3re::msvc6

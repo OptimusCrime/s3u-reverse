@@ -292,13 +292,6 @@ static_assert(kMaxSize == 0x7FFFFFFDu);
 // and CLogicThread's message lines, unwind funclets): _Tidy(true) inlined.
 // EAX not read.
 
-// Purpose: Destructor of a wide string (the console's and the logic
-// thread's message lines).
-void WString_Destroy(WString* self) {
-    self->Tidy(1);
-}
-
-S3RE_FUNCTION(0x00409a50, WString_Destroy);
 S3RE_METHOD(0x00429980, WString::CompareChars);
 
 S3RE_METHOD(0x004289e0, WString::Copy);

@@ -366,13 +366,6 @@ framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
 framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
 }
 
-S3RE_METHOD(0x005b9e40, framework::CDirectInputDevice::Destroy);
-
-// Purpose: destructor of a DirectInput device: releases the device and the
-// waitable handle part.
-void framework::CDirectInputDevice::Destroy() {
-    this->CDirectInputDevice::~CDirectInputDevice();
-}
 
 framework::CDirectInputDevice::~CDirectInputDevice() noexcept(false) {
     if (device != nullptr) {

@@ -206,12 +206,6 @@ const void* framework::CRunningSession::GetInstance() {
     return &session->desc.instance;
 }
 
-// Purpose: a copy of the session's name.
-String* framework::CRunningSession::GetName(String* out) {
-    *out = name;
-    return out;
-}
-
 // Purpose: whether two session records describe the same session (same
 // application and instance GUIDs; two empty records are equal).
 bool framework::CRunningSession::Equals(const CRunningSession* other) {
@@ -251,7 +245,6 @@ S3RE_METHOD(0x005bb060, framework::CRunningSession::CRunningSession);
 S3RE_METHOD(0x005bb0b0, framework::CRunningSession::CRunningSession);
 S3RE_METHOD(0x005be000, framework::CRunningSession::operator=);
 S3RE_METHOD(0x005bb200, framework::CRunningSession::GetInstance);
-S3RE_METHOD(0x005bb210, framework::CRunningSession::GetName);
 S3RE_METHOD(0x005bb340, framework::CRunningSession::Equals);
 S3RE_METHOD(0x005bb3a0, framework::CRunningSession::Less);
 S3RE_METHOD(0x005bb800, framework::CGameNetSession::IsLobbyConnected);

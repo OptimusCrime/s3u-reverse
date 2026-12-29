@@ -34,7 +34,6 @@ struct CWin32Handle : CObject {
     Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 
-    void Destroy();
     void* Set(void* handle, std::uint32_t owned);
 
     // <generated methods: python tools/class_methods.py gen>

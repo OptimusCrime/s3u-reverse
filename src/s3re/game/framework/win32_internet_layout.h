@@ -32,7 +32,6 @@ struct CInternetHandle : CWininetLoader {
     CInternetHandle* Assign(CInternetHandle* other);
     std::uint32_t Attach(void* handle, std::uint32_t owns);
     std::uint32_t Close();
-    void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
     void* GetHandle() const;

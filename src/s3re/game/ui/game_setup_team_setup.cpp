@@ -43,7 +43,6 @@ void* Crt_OperatorNew(std::uint32_t size);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/string_vector.cpp
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
 }  // namespace s3re::watcom

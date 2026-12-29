@@ -80,7 +80,6 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // framework/string_members.cpp
-void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_setup_apply_teams.cpp

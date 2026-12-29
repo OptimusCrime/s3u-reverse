@@ -159,7 +159,6 @@ struct PlayerIndex {
 
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
-    void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

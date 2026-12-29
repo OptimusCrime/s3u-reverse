@@ -38,40 +38,9 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
-
 // The dictionary's nodes: the key, the string, the links.
 using StringNode = watcom::SkipNode<watcom::KeyValue<msvc6::ObjectBytes<String>>>;
 
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
-
-void Assign(String* to, const String* from, std::uint32_t n) {
-    to->AssignSubstr(from, 0, n);
-}
-
 }  // namespace
-
-// Purpose: Returns a copy of the string the dictionary iterator stands on
-// (an empty string when it stands on nothing).
-String* StringDictIter_Value(const watcom::SkipListIterBase* self, String* result) {
-    if (self->current != nullptr) {
-        result->ptr = nullptr;
-        result->len = 0;
-        result->res = 0;
-        Assign(result, StringNode::Of(self->current)->pair.value.get(), kAll);
-        return result;
-    }
-    watcom::ErrorHook(self);
-    String empty;
-    Tidy(&empty, false);
-    String copy;
-    Tidy(&copy, false);
-    Assign(&copy, &empty, kAll);
-    Tidy(result, false);
-    Assign(result, &copy, kAll);
-    return result;
-}
-
-S3RE_FUNCTION(0x00499e40, StringDictIter_Value);
 
 }  // namespace s3re::game

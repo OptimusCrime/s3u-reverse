@@ -34,57 +34,6 @@ struct Record8 {
 };
 static_assert(sizeof(Record8) == 8);
 
-// resize(1) of an empty vector, inlined: false when operator new fails.
-bool MakeRoomForOne(VectorBase* self) {
-    const std::int32_t keep = self->filled < 1 ? self->filled : 1;
-    Record8* const block = static_cast<Record8*>(msvc6::GameOperatorNew(sizeof(Record8)));
-    if (block == nullptr) {
-        return false;
-    }
-    for (std::int32_t i = 0; i < keep; ++i) {
-        Record8* const to = block + i;
-        if (to != nullptr) {
-            const Record8* const from = static_cast<const Record8*>(self->data) + i;
-            to->words[0] = from->words[0];
-            to->words[1] = from->words[1];
-        }
-    }
-    msvc6::GameOperatorDelete(self->data);
-    self->filled = keep;
-    self->data = block;
-    self->capacity = 1;
-    return true;
-}
-
-void LengthChanged(VectorBase* self) {
-    self->LengthChanged();
-}
-
 }  // namespace
-
-std::uint32_t Record8Vector_FixIndex(VectorBase* self, std::uint32_t index);
-
-S3RE_FUNCTION(0x004729a0, Record8Vector_FixIndex);
-
-// Purpose: Clamps an index into a vector of 8-byte records (the DirectPlay
-// player list, the net thread's sync list), making room for one record
-// when the vector is empty.
-std::uint32_t Record8Vector_FixIndex(VectorBase* self, std::uint32_t index) {
-    const auto signedIndex = static_cast<std::int32_t>(index);
-    const std::uint32_t length = self->length;
-    const auto last = static_cast<std::int32_t>(length - 1);
-    if (signedIndex >= 0 && signedIndex <= last) {
-        return index;
-    }
-    if (length != 0) {
-        return signedIndex < 0 ? 0 : static_cast<std::uint32_t>(last);
-    }
-    if (self->capacity == 0 && !MakeRoomForOne(self)) {
-        return 0;
-    }
-    LengthChanged(self);
-    self->length = 1;
-    return 0;
-}
 
 }  // namespace s3re::watcom

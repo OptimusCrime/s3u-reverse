@@ -43,7 +43,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {

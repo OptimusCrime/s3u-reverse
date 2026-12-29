@@ -44,8 +44,6 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct IsvSList;
-std::uint32_t VectorDestructor_5b7c10(VectorBase* self);         // ../watcom/vectors_framework.cpp
-std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self);  // ../watcom/vectors_framework.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -55,7 +53,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
-std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self);  // directx_drawer_lifetime.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {

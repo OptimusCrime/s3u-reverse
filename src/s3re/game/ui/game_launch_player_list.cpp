@@ -76,7 +76,6 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
-void WString_Destroy(WString* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {

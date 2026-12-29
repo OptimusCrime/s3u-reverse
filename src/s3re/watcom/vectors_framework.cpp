@@ -28,19 +28,5 @@ namespace s3re::watcom {
 using game::ddraw::SurfaceDesc;
 using game::framework::DirectDrawDevice;
 
-// Purpose: Destructor of the vector of display modes: frees the element
-// block.
-std::uint32_t VectorDestructor_5b7c10(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
-}
-
-// Purpose: Destructor of the drawer's vector of DirectDraw devices: destroy
-// each device's names, then free the block.
-std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<DirectDrawDevice>>(self);
-}
-
-S3RE_FUNCTION(0x005b7c10, VectorDestructor_5b7c10);
-S3RE_FUNCTION(0x005b7ac0, ElementVectorDestructor_5b7ac0);
 
 }  // namespace s3re::watcom

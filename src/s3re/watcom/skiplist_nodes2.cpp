@@ -103,35 +103,10 @@ void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
 
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result);
-
-S3RE_FUNCTION(0x00472ef0, SkipIterValue_472ef0);
-
 namespace {
-
-constexpr std::uint32_t kDefaultCapacity = 10;
-constexpr std::uint32_t kDefaultGrow = 5;
 
 using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
 }  // namespace
-
-// Purpose: The value at the network request table iterator's position, a
-// copy of its vector of requests (an empty vector when the iterator is not
-// on an entry).
-s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, s3re::watcom::VectorBase* result) {
-    const SkipLinks* const node = self->current;
-    auto* const out = result;
-    if (node == nullptr) {
-        // (The library's error hook 0x59f200 here.) A default value: an empty
-        // WCVectorBase<void*>(10, 5), copied.
-        const ExecuteTypes empty(kDefaultCapacity, kDefaultGrow);
-        ::new (static_cast<void*>(out)) ExecuteTypes(empty);
-        return result;
-    }
-    const auto* const value = &SkipNode<VectorKeyVal>::Of(node)->pair.value;
-    CopyConstructVectorOf<ExecuteTypes>(out, value);
-    return result;
-}
 
 }  // namespace s3re::watcom

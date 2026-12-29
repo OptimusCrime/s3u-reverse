@@ -55,7 +55,6 @@ namespace {
 
 constexpr std::uint32_t kChunkDescriptionSize = 0x120;
 constexpr std::uint32_t kGamePlayerStatusSize = 0x18;
-constexpr std::uint32_t kUShortSize = 2;
 
 void CopyElement(void* to, const void* from, std::uint32_t size) {
     std::memmove(to, from, size);
@@ -153,18 +152,6 @@ std::uint32_t PointerIndex(VectorBase* self, std::int32_t index) {
     return CheckedIndex(self, index, [&] { return ResizePointers(self, 1); });
 }
 
-// Purpose: Resizes a Watcom vector of 16-bit values (its bare part / the
-// ordered vector, which also shortens its length; network and menu ids).
-std::uint32_t UShortVectorBareResize(VectorBase* self, std::uint32_t n) {
-    return Reallocate(self, n, kUShortSize, false) ? 1 : 0;
-}
-
-// Purpose: Inserts a 16-bit value into a Watcom vector (the player setup's
-// id list).
-std::uint32_t UShortVectorInsertAt(VectorBase* self, std::int32_t index, const void* value) {
-    return InsertAt(self, index, value, kUShortSize);
-}
-
 // Purpose: Resizes the vector of player states that the lobby's game status
 // message carries (its bare part / the ordered vector, which also shortens
 // its length).
@@ -186,8 +173,6 @@ std::uint32_t GamePlayerStatusIndex(VectorBase* self, std::int32_t index) {
 S3RE_FUNCTION(0x005f4830, GamePlayerStatusBareResize);
 S3RE_FUNCTION(0x005f4740, GamePlayerStatusResize);
 S3RE_FUNCTION(0x005f4610, GamePlayerStatusIndex);
-S3RE_FUNCTION(0x00463d30, UShortVectorBareResize);
-S3RE_FUNCTION(0x004a1000, UShortVectorInsertAt);
 S3RE_FUNCTION(0x00499790, ChunkDescriptionBareResize);
 S3RE_FUNCTION(0x00428d10, WordVectorInsertAt);
 S3RE_FUNCTION(0x00499980, ChunkDescriptionInsertAt);

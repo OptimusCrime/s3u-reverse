@@ -28,7 +28,6 @@
 namespace s3re::watcom {
 
 // Our replacement called here (watcom/lobby_record_vectors.cpp).
-std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
 

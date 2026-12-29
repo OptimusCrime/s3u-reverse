@@ -72,12 +72,6 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 }  // namespace
 
-// Purpose: Destroys a Windows handle wrapper: closes the handle if the
-// object owns it.
-void framework::CWin32Handle::Destroy() {
-    this->CWin32Handle::~CWin32Handle();
-}
-
 framework::CWin32Handle::~CWin32Handle() noexcept(false) {
     Win32_CWin32Handle_Close(this);
 }
@@ -110,7 +104,6 @@ framework::CGameThread::~CGameThread() noexcept(false) {
     delete section;
 }
 
-S3RE_METHOD(0x0060beb0, framework::CWin32Handle::Destroy);
 S3RE_METHOD(0x0060d660, framework::CCriticalSection::~CCriticalSection);
 
 }  // namespace s3re::game

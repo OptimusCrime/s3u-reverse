@@ -34,8 +34,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 msvc6::String* String_ConstructEmpty(msvc6::String* self);  // below
-msvc6::WString* WString_ConstructEmpty(msvc6::WString* self);  // below (the same code)
-DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);  // graphics/graphics_helpers.cpp
 
 msvc6::String* String_ConstructEmpty(msvc6::String* self);
 
@@ -44,15 +42,6 @@ S3RE_FUNCTION(0x00523540, String_ConstructEmpty);
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).
 msvc6::String* String_ConstructEmpty(msvc6::String* self) {
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
-    return self;
-}
-
-// std::wstring's empty constructor: the same code as std::string's, which
-// the linker folded.
-msvc6::WString* WString_ConstructEmpty(msvc6::WString* self) {
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;

@@ -288,11 +288,6 @@ framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt
     owns = static_cast<std::uint8_t>(ownsIt);
 }
 
-// Purpose: closes the handle when the object goes away.
-void framework::CInternetHandle::Destroy() {
-    this->CInternetHandle::~CInternetHandle();
-}
-
 framework::CInternetHandle::~CInternetHandle() noexcept(false) {
     if (handle != nullptr) {
         Close();
@@ -347,7 +342,6 @@ std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status,
 }
 
 S3RE_METHOD(0x00618510, framework::CInternetHandle::CInternetHandle);
-S3RE_METHOD(0x00618560, framework::CInternetHandle::Destroy);
 S3RE_METHOD(0x00618580, framework::CInternetHandle::Close);
 S3RE_METHOD(0x006187c0, framework::CInternetHandle::Assign);
 S3RE_METHOD(0x006187e0, framework::CInternetHandle::Attach);

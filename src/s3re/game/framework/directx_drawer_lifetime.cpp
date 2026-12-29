@@ -60,11 +60,9 @@ using Link = watcom::SLink;
 
 }  // namespace
 
-std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self);
 
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::IsEqual);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
-S3RE_FUNCTION(0x005b6f00, DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
 std::uint32_t framework::DirectDrawDevice::IsEqual(const framework::DirectDrawDevice* other) const {
@@ -80,12 +78,6 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
     palettes.exceptions = kAllExceptions;
     devices.exceptions = kAllExceptions;
     g_drawer = this;
-}
-
-// Purpose: shuts the framework drawer down: disconnects from DirectDraw
-// and deletes its palettes and the device list.
-std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self) {
-    return self->CGameDrawer::Shutdown();
 }
 
 std::uint32_t framework::CGameDrawer::Shutdown() {

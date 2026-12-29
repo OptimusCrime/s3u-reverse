@@ -372,7 +372,6 @@ struct CDirectDraw : CObject {
     std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
-    void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -489,7 +488,6 @@ struct CDirectSound {
 
     std::uint32_t Connect(const void* device);
     std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
-    void Destroy();
     void Disconnect();
 
     // <generated methods: python tools/class_methods.py gen>
@@ -616,7 +614,6 @@ struct CDirectPlay {
     std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
     void Disconnect();
 
-    void Destroy();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -641,7 +638,6 @@ struct CPlayer {
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
 
-    void Destroy();
     std::uint32_t Equals(const CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     const msvc6::String* GetName();
@@ -708,7 +704,6 @@ struct CMemoryBlock {
     CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
     CMemoryBlock* Copy(const CMemoryBlock* other);
-    void Destroy();
     std::uint32_t Equal(const CMemoryBlock* other);
     std::uint32_t Reserve(std::uint32_t n);
 

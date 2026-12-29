@@ -241,7 +241,6 @@
 // Shared code called here under the names of our aliases (S3RE_FOLDED).
 namespace s3re::watcom {
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);       // watcom/list_iterators.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -269,9 +268,6 @@ Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t fl
 s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags) {
     return DeletingDestructor(&String::Destroy, self, flags);
 }
-s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::DestroyStringMember08_441740, self, flags);
-}
 s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, std::uint32_t flags) {
     return DeletingDestructor(&game::CExecuteType_Destroy, self, flags);
 }
@@ -286,7 +282,6 @@ s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* 
 
 
 S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);
-S3RE_FUNCTION(0x0044e320, ScalarDeletingDestructor_44e320);
 S3RE_FUNCTION(0x0046db20, ScalarDeletingDestructor_46db20);
 S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);
 

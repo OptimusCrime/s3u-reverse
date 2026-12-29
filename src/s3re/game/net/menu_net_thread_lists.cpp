@@ -82,14 +82,6 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                  std::uint32_t n);  // watcom/vector_copies.cpp
-std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self,
-                                     std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t UShortVector_Assign(::s3re::watcom::VectorBase* self,
-                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t RunningSessionVector_BareResize(::s3re::watcom::VectorBase* self,
-                                              std::uint32_t n);  // watcom/running_session_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 }  // namespace s3re::game

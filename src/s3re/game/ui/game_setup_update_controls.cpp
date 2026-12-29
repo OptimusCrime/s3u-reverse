@@ -65,7 +65,6 @@ struct SkipListIterBase;
 // watcom/list_iterators.cpp
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self);
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);
 // watcom/string_vector.cpp
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
 }  // namespace s3re::watcom
@@ -78,7 +77,6 @@ void NoOp();
 // graphics/graphics_helpers.cpp
 // ui/menu_dialog_members.cpp
 // ui/string_dict_iter_value.cpp
-msvc6::String* StringDictIter_Value(const watcom::SkipListIterBase* self, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp

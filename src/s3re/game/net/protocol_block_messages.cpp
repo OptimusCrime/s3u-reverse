@@ -70,7 +70,6 @@ std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std:
                                                      std::uint32_t grow);  // watcom/vectors_protocol.cpp
 std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

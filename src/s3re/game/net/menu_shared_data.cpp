@@ -63,8 +63,6 @@ namespace s3re::game {
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
-std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                  std::uint32_t n);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

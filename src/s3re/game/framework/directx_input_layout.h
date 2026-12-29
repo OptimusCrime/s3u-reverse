@@ -67,7 +67,6 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     std::int32_t DISetCooperativeLevel(WindowHandle window, std::uint32_t flags);
     std::int32_t DISetEventNotification(void* event);
     std::int32_t DISetProperty(PropertyId property, const DirectInputPropertyHeader* header);
-    void Destroy();
     std::uint32_t Release();
     std::int32_t DISetDataFormat(const DirectInputDataFormat* format);
 

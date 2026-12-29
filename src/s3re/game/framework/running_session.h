@@ -108,7 +108,6 @@ struct CRunningSession {
 
     bool Equals(const CRunningSession* other);
     const void* GetInstance();
-    msvc6::String* GetName(msvc6::String* out);
     bool Less(const CRunningSession* other);
 
     // <generated methods: python tools/class_methods.py gen>

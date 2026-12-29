@@ -140,7 +140,6 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index,
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uint8_t String_EqualsText(const String* self, const char* text);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
