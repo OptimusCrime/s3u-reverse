@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, cleanup, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -109,7 +109,7 @@
         },
         {
           "title": "Clean-up",
-          "status": "planned",
+          "status": "current",
           "tab": "cleanup",
           "summary": "Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step."
         }

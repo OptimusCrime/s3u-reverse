@@ -4,6 +4,10 @@ Moved out of `CLAUDE.md` on 2026-11-24. How to run the original game with
 our DLL unattended, and the whole-game checks built on it. Before any run
 that opens the game window, take the game lock (`docs/tools/game_lock.md`).
 
+**Since 2026-12-29 the build that ran inside S3.EXE is gone.** The options below are options of `s3re.exe` itself; those that hook, count,
+test in process or leave out hooks (`--test`, `--skip-hooks`, `--unverified`, `--host`) exist only in the launcher kept in `evidence/programs/`, which
+still runs S3.EXE (`tools/build_dirs.py`). For everyday checks: `simulate.py`, `check_all_screens.py`, `check_menus.py`.
+
 ## Launcher options
 
 - **The simulation is deterministic** given the map, the RNG seed and (so
@@ -106,13 +110,6 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   0x..." when the game reaches a C runtime function the host doesn't
   provide yet, and logs every exception the host sees with its C++ type
   and message ("host: exception ...").
-  **The direct build** (`--build x86-direct/Release`, CMake preset
-  `direct-release`) is one program, `s3re.exe`, which `--host` starts
-  there instead of s3re_host.exe, with S3.EXE's address range
-  inaccessible; the checks take the original's side from the normal build
-  (`build/x86/bin/Release`, so build that too). `check_menus.py`,
-  `check_scripted.py` and `check_lobby.py` take `--host` as well
-  (2026-12-15).
 - **Leaving out single replacements:** `--skip-hooks NAME[,NAME...]` (hook
   names as in the "hooked NAME" lines of s3re.log) installs everything
   except those, so the original runs there: to find which replacement makes
@@ -1151,10 +1148,6 @@ so that the original and our code can be compared on it.
   and a shipyard; each product is ordered, stopped or finished, the
   building is destroyed at work, and the ships are shot at until they
   sink. "workshop-test:" lines.
-- **`--desync-test TICK`** (`src/s3re/tooling/desync_test.cpp`, needs
-  `--ftp-dir DIR`): two SyncCheck commands with different checksums; the
-  game's dumps d:\*.dmp go to DIR, their hashes to the log
-  ("desync-test:" lines).
 - **`tools/input_scripts/priest.txt`** with `--spell-test 100`: one priest
   selected (`view-settler` / `click-settler`), the spell page with its bars.
 - **`check_lobby.py --script tools/lobby_scripts/server_page.txt`** opens the

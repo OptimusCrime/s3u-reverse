@@ -191,7 +191,7 @@ def main():
                 stem += f"-vs-{args.computer_race}"
         traces, logs, recordings = [], [], []
         for label, mode in (("original", ["--original"]), ("ours", ["--host"] if args.host else [])):
-            # The direct build (--build x86-direct/...) can't run the original.
+            # Our program can't run the original.
             (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             recording = os.path.join(work, f"{stem}-{label}.s3rec")
             if os.path.exists(recording):

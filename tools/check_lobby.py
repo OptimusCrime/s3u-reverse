@@ -277,7 +277,7 @@ def run_mode(mode, args, out, index_port, lobby_port):
         time.sleep(1)
         if server.poll() is not None:
             sys.exit(f"check_lobby: the server did not start (exit {server.returncode})")
-        # The direct build (--build x86-direct/...) can't run the original.
+        # Our program can't run the original.
         program, bindir = build_dirs.launchers(args.build)[1 if mode == "original" else 0]
         launcher = [program]
         if mode == "original":

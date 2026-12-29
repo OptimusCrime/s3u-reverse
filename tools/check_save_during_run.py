@@ -136,7 +136,7 @@ def main():
         # 1. Play and save.
         traces, logs, folders = [], [], []
         for label, mode in runs:
-            # The direct build (--build x86-direct/...) can't run the original.
+            # Our program can't run the original.
             (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             folder = os.path.join(work, f"{game}-{label}")
             shutil.rmtree(folder, ignore_errors=True)

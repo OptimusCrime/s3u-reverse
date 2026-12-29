@@ -30,11 +30,11 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
    that `simulate.py`, `check_screens.py`, `check_menus.py` and `check_films.py` need neither S3.EXE's code nor the
    32-bit build. Pictures and savegames of the original hold its art: they stay out of the repository.
    A git tag marks the last version that can be compared function by function.
-   **Complete (2026-12-28) but for the tag:** `tools/evidence.py` keeps it all in `evidence/`; the checks look there first. Complete: traces (46 games),
+   **Complete (2026-12-28):** `tools/evidence.py` keeps it all in `evidence/`; the checks look there first. Complete: traces (46 games),
    menu scripts (12), films (`tools/indeo/hashes-win32.txt`), pictures as listed by `tools/check_all_screens.py`. Network and lobby games need a running
    S3.EXE: so the finished launcher and DLL are kept as well (`evidence/programs/`), and S3.EXE can be started without their sources.
    All of it was run that day: in-process tests, the emulator suite with `--full`, simulations, all pictures and menus with the portable program.
-   The tag is set right before step 5, as findings of the user's long game may still change the code; `python tools/evidence.py check` before it.
+   The tag is `last-32bit` (2026-12-29, right before step 5 came to `main`).
 
 **Then delete:**
 5. The build that runs inside S3.EXE: hooks, launcher, in-process tests, emulator specs.
@@ -48,7 +48,7 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
    **Constructors, destructors and exceptions are C++'s own:** classes, their members and the global objects are built by constructors
    and freed by destructors, plain `new` and `delete` work for every class (on the game's heap), strings are passed and returned as
    values, and the last imitated `__finally` is gone. Left: raw storage in a few places (`msvc6::ObjectBytes`, about 20), the element functions of
-   Watcom's vectors (`watcom/vector_elements.cpp`), and `msvc6/deleting_destructors.cpp`.
+   Watcom's vectors (`watcom/vector_elements.cpp`).
    **To find what nothing uses any more:** `python tools/build_clang.py --check unused --target s3re`, then `python tools/unused_functions.py`.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**
