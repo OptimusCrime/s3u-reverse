@@ -205,10 +205,9 @@ std::string EnvironmentText(const char* name) {
 
 }  // namespace
 
-void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
-    watcom::StringVector_Resize(servers, 0);
-    servers->length = 0;
-    watcom::StringVector_InsertAt(servers, servers->length, GameText(server).get());
+void ReplaceIndexServers(watcom::WCValOrderedVector<msvc6::String>& servers, const char* server) {
+    servers.Clear();
+    servers.Append(msvc6::String(server));
 }
 
 namespace {
@@ -219,10 +218,10 @@ void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
     game::config_registry::GameConfig_ReadSettings(self);
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
-        auto* servers = &self->index_servers;
+        auto& servers = self->index_servers;
         S3RE_LOG("lobby-server: index server list (%u entries from the registry or the default) "
                  "replaced by %s",
-                 servers->length, server.c_str());
+                 servers.length, server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
 }

@@ -217,9 +217,9 @@ void GameConfig::SetByte189(std::uint32_t value) {
     unk189 = static_cast<std::uint8_t>(value);
 }
 
-// Purpose: Gives the address of the configuration's list of index servers (strings).
-const watcom::VectorBase* GameConfig::Object3C() const {
-    return &index_servers;
+// Purpose: The addresses of the lobby's index servers.
+const watcom::WCValOrderedVector<msvc6::String>& GameConfig::IndexServers() const {
+    return index_servers;
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
@@ -269,7 +269,7 @@ S3RE_METHOD(0x00412800, GameConfig::Byte6C);
 S3RE_METHOD(0x00414020, GameConfig::Byte15A);
 S3RE_METHOD(0x00412280, GameConfig::SetByte24);
 S3RE_METHOD(0x00414040, GameConfig::SetByte189);
-S3RE_METHOD(0x00412110, GameConfig::Object3C);
+S3RE_METHOD(0x00412110, GameConfig::IndexServers);
 S3RE_METHOD(0x00412120, GameConfig::String14);
 S3RE_METHOD(0x004120e0, GameConfig::HasDirectPlay);
 S3RE_METHOD(0x004131a0, GameConfig::FontSize);

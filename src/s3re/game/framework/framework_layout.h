@@ -148,35 +148,33 @@ struct CRegistryKey {
     CRegistryKey();                                // 0x616430: no key open
     CRegistryKey(const CRegistryKey& other);       // 0x616460: its own handle to the same key
     virtual ~CRegistryKey() noexcept(false);       // slot 0 (0x616440); 0x616490: closes the key
-    CRegistryKey& operator=(const CRegistryKey&) = delete;  // (Assign, 0x618260)
+    CRegistryKey& operator=(const CRegistryKey& other);  // 0x618260: closes this key, opens the other one
 
     // (the vptr)          // +0x00
     RegistryKeyHandle key;              // +0x04 the HKEY (null: none open)
 
-    CRegistryKey* Assign(const CRegistryKey* other);
     std::uint32_t Close();
-    CRegistryKey* Copy(const CRegistryKey* other);
     std::uint32_t* Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
                           std::uint32_t sam, const void* security, std::uint32_t* disposition);
     std::uint32_t DeleteSubKey(const char* subKey);
-    void Destroy();
     std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass,
                           std::uint32_t* classLength, void* lastWrite);
     std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type,
                             void* data, std::uint32_t* dataSize);
-    CRegistryKey* GetSubKey(CRegistryKey* result, std::uint32_t index);
+    CRegistryKey GetSubKey(std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
-    CRegistryValueInfo* GetValueInfo(CRegistryValueInfo* result, std::uint32_t index);
+    CRegistryValueInfo GetValueInfo(std::uint32_t index);
     std::uint32_t Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const msvc6::String* name);
     std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys,
                             std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values,
                             std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
                             std::uint32_t* securityDescriptorSize, void* lastWrite);
-    msvc6::String* QueryString(msvc6::String* result, const msvc6::String* name);
+    msvc6::String QueryString(const msvc6::String* name);
     std::uint32_t QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
     std::uint32_t SetDword(const msvc6::String* name, std::uint32_t value);
+    void SetString(const msvc6::String* name, const msvc6::String& value, bool expand = false);
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
 

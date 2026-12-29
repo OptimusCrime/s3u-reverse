@@ -32,19 +32,12 @@
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "system/windowing.h"
-#include "game/call.h"
-#include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -59,11 +52,6 @@ using msvc6::String;
 
 constexpr int kMapPairs = 19;
 constexpr int kNames = 2 * kMapPairs;
-constexpr int kNamesBuiltByDefault = 20;  // the first 20 through string_default, the rest string_from_cstr
-constexpr std::size_t kReasonBytes = 0x400;
-constexpr int kRenameFailed = -1;          // rename's only error result
-constexpr int kAccessDenied = 13;          // EACCES (an errno, never returned by rename)
-constexpr std::uint32_t kIconHand = 0x10;  // MB_ICONHAND
 
 // The (old, new) names in the original's order.
 constexpr const GameText* kMapNames[kNames] = {
@@ -79,71 +67,18 @@ constexpr const GameText* kMapNames[kNames] = {
     &texts::kMapRename36, &texts::kMapRename37,
 };
 
-// 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
-void BuildFolder(String* folder) {
-    String joined;
-    msvc6::Join(&joined, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
-    folder->FromSubstr(&joined, 0, 0xffffffffu);
-}
-
-// 0x4064ab..0x40732f: the names. `built` counts the strings that exist
-// (the original's EH states), so an exception destroys exactly those.
-void BuildNames(String* names, int* built) {
-    for (int i = 0; i < kNamesBuiltByDefault; ++i) {
-        names[i].Default();
-        ++*built;
-        names[i] = kMapNames[i]->c_str();
-    }
-    for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
-        names[i].FromChars(kMapNames[i]->c_str(), 0xffffffffu);
-        ++*built;
-    }
-}
-
-int Rename(const String* folder, const String* from, const String* to) {
-    String newPath;
-    String oldPath;
-    int result = 0;
-    msvc6::Join(&newPath, folder, to);
-    S3RE_TRY {
-        const char* const newText = msvc6::detail::CStr(&newPath);
-        msvc6::Join(&oldPath, folder, from);
-        S3RE_TRY {
-            result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), newText);
-        } S3RE_FINALLY {
-        } S3RE_END;
-    } S3RE_FINALLY {
-    } S3RE_END;
-    return result;
-}
-
 // 0x407366..0x4074af: one pair.
-void RenamePair(const String* folder, const String* from, const String* to) {
-    DebugLog(texts::kCheckFileLog, msvc6::detail::CStr(from));
-    const int result = Rename(folder, from, to);
+void RenamePair(const String& folder, const char* from, const char* to) {
+    DebugLog(texts::kCheckFileLog, from);
+    String oldPath;
+    String newPath;
+    msvc6::Join(&oldPath, &folder, from);
+    msvc6::Join(&newPath, &folder, to);
+    const int result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), msvc6::detail::CStr(&newPath));
     if (result == 0) {
         DebugLog(texts::kRenameOkLog);
-        return;
-    }
-    char reason[kReasonBytes];
-    bool showBox = false;
-    if (result == kRenameFailed) {
-        msvc6::Sprintf(
-            reason, texts::kFileNotFoundOrTargetExists);
-    } else if (result == kAccessDenied) {
-        msvc6::Sprintf(reason,
-                                                                                      texts::kTargetExistsOrNotCreated);
-    } else {
-        // The std::string by value (see the file comment).
-        std::uint32_t words[4];
-        std::memcpy(words, from, sizeof(words));
-        msvc6::Sprintf(reason, texts::kErrorRenamingMap, words[0], words[1],
-                                                              words[2], words[3], result);
-        showBox = true;
-    }
-    DebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));
-    if (showBox) {
-        AskUser(nullptr, reason, texts::kSiedler3Info, kIconHand);
+    } else {  // (the original has texts for other results, but rename only gives -1)
+        DebugLog(texts::kRenameErrorReason, result, texts::kFileNotFoundOrTargetExists.c_str());
     }
 }
 
@@ -154,22 +89,12 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // each step; probably part of the patch.
 void CConsoleThread::RenameOldMultiplayerMaps() {
     String folder;
-    BuildFolder(&folder);
-    String names[kNames] = {};
-    int built = 0;
-    S3RE_TRY {
-        BuildNames(names, &built);
-        DebugLog(texts::kMapRenamingStart);
-        for (int pair = 0; pair < kMapPairs; ++pair) {
-            RenamePair(&folder, &names[2 * pair], &names[2 * pair + 1]);
-        }
-        DebugLog(texts::kMapRenamingDone);
-    } S3RE_FINALLY {
-        while (built > 0) {
-            --built;
-            names[built].Destroy();
-        }
-    } S3RE_END;
+    msvc6::Join(&folder, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
+    DebugLog(texts::kMapRenamingStart);
+    for (int pair = 0; pair < kMapPairs; ++pair) {
+        RenamePair(folder, kMapNames[2 * pair]->c_str(), kMapNames[2 * pair + 1]->c_str());
+    }
+    DebugLog(texts::kMapRenamingDone);
 }
 
 S3RE_METHOD(0x00406420, CConsoleThread::RenameOldMultiplayerMaps);

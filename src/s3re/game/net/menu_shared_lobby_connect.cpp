@@ -41,13 +41,8 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self,
-                                  std::uint32_t n);  // watcom/string_vector.cpp
-void StringVector_BaseCopy(::s3re::watcom::VectorBase* self,
-                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
@@ -56,38 +51,6 @@ namespace s3re::game {
 
 namespace {
 
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
-
-// 0x467761..0x4677b4: the inlined operator=.
-void AssignLocal(ServerVector& v, const watcom::VectorBase* from) {
-    if (v.Plain() == from) {
-        return;
-    }
-    if (watcom::StringVector_Resize(v.Plain(), 0) != 0 &&
-        v.length > 0) {
-        v.length = 0;
-    }
-    watcom::StringVector_BaseCopy(v.Plain(), from);
-    v.grow = from->grow;
-    v.length = v.data != nullptr ? from->length : 0;
-}
-
-// The configuration's list of lobby servers.
-const watcom::VectorBase* ConfigServers() {
-    return g_config.get().Object3C();
-}
-
-// The part under the shared data's lock.
-void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
-    const GameLock locked(self->GetLock());
-    AssignLocal(servers, ConfigServers());
-    self->lobby_client->NewSession();
-    const std::uint32_t value = g_config.get().Dword28();
-    self->lobby_manager->Start(&self->player_name, value, true);
-    self->online = 1;
-    self->lobby_group.Clear();
-}
 
 }  // namespace
 
@@ -96,8 +59,11 @@ S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
 void MenuSharedData::ConnectToLobby() {
-    ServerVector servers;
-    LogOnToLobby(this, servers);
+    const GameLock locked(GetLock());
+    lobby_client->NewSession();
+    lobby_manager->Start(&player_name, g_config->Dword28(), true);
+    online = 1;
+    lobby_group.Clear();
 }
 
 }  // namespace s3re::game

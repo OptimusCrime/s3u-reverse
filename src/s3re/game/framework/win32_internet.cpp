@@ -385,7 +385,7 @@ std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHan
 // Purpose: connects the session to an FTP server and returns the
 // connection; a refused connection becomes an exception with the server's
 // answer.
-framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, s3re::game::framework::CFTPSession* result, const char* server,
+framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags) {
     void* const connection = Win32_CWininetLoader_InternetConnectA(
@@ -397,8 +397,7 @@ framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framewo
         }
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineConnect);
     }
-    ::new (result) framework::CFTPSession(connection);
-    return result;
+    return framework::CFTPSession(connection);
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).

@@ -35,195 +35,52 @@
 //   slot in the original. Callers: CCampaignDialog's constructor and
 //   App_sub_410370 (the registry). Was App_sub_413f20.
 
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/call.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_lifetime.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <string>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
-                                 const void* value);  // ../watcom/vector_insert.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
-namespace {
-
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
-
-
-// The sorted vector's virtual find (WCSortedVectorBase::base_find_with_index,
-// slot 3): (const T* value, occurrence, int* index) -> found.
-constexpr std::int32_t kFindAny = 0;
-constexpr std::int32_t kFindFirst = 1;
-constexpr std::int32_t kFindInsertPosition = 3;
-
-std::uint32_t Find(watcom::VectorBase* vector, const std::int32_t* value, std::int32_t occurrence,
-                   std::int32_t* index) {
-    return vector->Find(value, occurrence, index);
-}
-
-// The flags +0x58..+0x60 (+0x58 and +0x5f off, the others on).
-constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
-
-}  // namespace
-
-// Purpose: Builds the global configuration object with its defaults at
-// program start (the registry values are read later).
-GameConfig* GameConfig::Construct() {
-    serial_unencoded = 0;
-    framework::MakeEmpty(&serial);
-    framework::MakeEmpty(&player_name);
-    clan_flag = 0;
-    dword28 = 0;
-    dword2c = 3;
-    has_direct_draw = 0;
-    has_direct_sound = 0;
-    directplay = 0;
-    has_direct_input = 0;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&index_servers, kVectorCapacity,
-                                                                         kVectorGrow);
-    std::memcpy(bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
-    unk060[0] = 1;
-    notification_level = 9;
-    game_zone_selection = 0x1ff;
-    first_logon = 1;
-    screen_layout = 0;
-    fog_speed = 3;
-    scroll_mode = 0;
-    scroll_speed = 5;
-    build_help = 1;
-    sound_format = 1;
-    video_format = 0;
-    window_width = 800;
-    window_height = 600;
-    color_bits = 16;
-    byte98 = 0;
-    framework::MakeEmpty(&string9c);
-    framework::MakeEmpty(&stringAC);
-    byteBC = 0;
-    for (msvc6::String& path : paths) {
-        framework::MakeEmpty(&path);
-    }
-    cd_copies[4] = 16;
-    cd_copies[0] = 0;
-    cd_copies[1] = 5;
-    cd_copies[2] = 0xfffffffeu;
-    cd_copies[3] = 0x1c;
-    framework::MakeEmpty(&font_name);
+GameConfig::GameConfig() {
     font_name = texts::kMsSansSerif.c_str();
-    font_size = 15;
-    banner_ids[0] = 0;
-    banner_ids[1] = 0;
-    has_mission_cd = 0;
-    dword154 = 0xffffffffu;
-    has_amazons = 0;
-    gfx_group61 = 0;
-    byte15a = 0;
-    framework::MakeEmpty(&start_map);
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<int>>(&campaign_ids, kVectorCapacity, kVectorGrow);
-    campaign_ids_changed = 0;
-    unk189 = 0;
-    return this;
 }
 
-// Purpose: Destroys the global configuration object at program exit.
-void GameConfig::Destruct() {
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<int>>(&campaign_ids);
-    framework::CallEraseAndFree(&start_map);
-    framework::CallEraseAndFree(&font_name);
-    for (int i = 5; i >= 0; --i) {
-        framework::CallEraseAndFree(&paths[i]);
-    }
-    framework::CallEraseAndFree(&stringAC);
-    framework::CallEraseAndFree(&string9c);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&index_servers);
-    framework::CallEraseAndFree(&player_name);
-    framework::CallEraseAndFree(&serial);
-}
-
-// Purpose: Gives the dialogs the name of the font to draw texts with.
+// Purpose: The name of the dialogs' font.
 msvc6::String* GameConfig::FontName(msvc6::String* out) const {
-    msvc6::detail::Clear(out);
     *out = font_name;
     return out;
 }
 
-// Purpose: Whether an id is in the configuration's sorted id list
-// (probably a campaign mission that was won; the load dialog asks).
+// Purpose: Whether a campaign's mission was won.
 std::uint32_t GameConfig::HasCampaignId(std::int32_t id) {
-    watcom::VectorBase* ids = &campaign_ids;
-    std::int32_t index = 0;
-    if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
-        return 1;
-    }
-    return 0;
+    return campaign_ids.Contains(id) ? 1 : 0;
 }
 
-// Purpose: Adds an id to the configuration's sorted id list or removes it
-// (probably marks a campaign mission as won), noting that it changed.
+// Purpose: Notes that a campaign's mission was won (or, with `add` 0, takes
+// it out again); WriteCampaigns stores the list.
 void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
-    watcom::VectorBase* ids = &campaign_ids;
-    std::int32_t index = 0;
-    if ((add & 0xff) != 0) {
-        if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
-            return;
-        }
-        index = 0;
-        if (ids->length != 0) {
-            Find(ids, &id, kFindInsertPosition, &index);
-        }
-        watcom::IntVectorOf(ids)->InsertAt(index, &id);
-        campaign_ids_changed = 1;
+    const bool wanted = (add & 0xff) != 0;
+    if (campaign_ids.Contains(id) == wanted) {
         return;
     }
-    if (ids->length == 0 || Find(ids, &id, kFindAny, &index) == 0) {
-        return;
-    }
-    index = 0;
-    if (ids->length != 0 && Find(ids, &id, kFindFirst, &index) != 0) {
-        // 0x413fd9: the elements after it move down one place.
-        auto* data = static_cast<std::int32_t*>(ids->data);
-        for (std::int32_t i = index; i < static_cast<std::int32_t>(ids->length) - 1; ++i) {
-            data[i] = data[i + 1];
-        }
-        ids->length -= 1;
-        ids->filled -= 1;
+    if (wanted) {
+        campaign_ids.Insert(id);
+    } else {
+        std::int32_t index = 0;
+        campaign_ids.Find(&id, watcom::FindMode::First, &index);
+        campaign_ids.RemoveAt(index);
     }
     campaign_ids_changed = 1;
 }
 
-using ConstructFn = GameConfig* (*)(GameConfig*);
-using DestructFn = void (*)(GameConfig*);
-using FontNameFn = msvc6::String* (*)(const GameConfig* self, msvc6::String* out);
-using HasIdFn = std::uint32_t (*)(GameConfig*, std::int32_t id);
-using SetIdFn = void (*)(GameConfig*, std::int32_t id, std::uint32_t add);
-S3RE_METHOD(0x0040d170, GameConfig::Construct);
-S3RE_METHOD(0x0040d470, GameConfig::Destruct);
+S3RE_METHOD(0x0040d170, GameConfig::GameConfig);
+S3RE_METHOD(0x0040d470, GameConfig::~GameConfig);
 S3RE_METHOD(0x00413070, GameConfig::FontName);
 S3RE_METHOD(0x00413ee0, GameConfig::HasCampaignId);
 S3RE_METHOD(0x00413f20, GameConfig::SetCampaignId);
-
-namespace {
-
-using ConstructFn = GameConfig* (*)(GameConfig*);
-using DestructFn = void (*)(GameConfig*);
-using FontNameFn = msvc6::String* (*)(const GameConfig* self, msvc6::String* out);
-using HasIdFn = std::uint32_t (*)(GameConfig*, std::int32_t id);
-using SetIdFn = void (*)(GameConfig*, std::int32_t id, std::uint32_t add);
-
-}  // namespace
 
 }  // namespace s3re::game

@@ -62,7 +62,6 @@
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -73,11 +72,9 @@
 #include "system/registry.h"
 #include "system/threads.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -100,9 +97,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const s3re::msvc6::String* name,
-                                           msvc6::String value,
-                                           std::uint32_t expand);  // framework/win32_registry.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -124,17 +118,7 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
-std::uint32_t Npos() { return msvc6::detail::Npos(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-// The out-of-line erase (0x407b10), then _Tidy(true).
-void EraseAndFree(String* s) {
-    s->Erase(0, Npos());
-    s->Tidy(1);
-}
-void Assign(String* target, const String* source) {
-    *target = *source;
-}
-
 [[noreturn]] void Exit(int code) {
     host::HostExit(code);
     S3RE_UNREACHABLE();
@@ -144,7 +128,7 @@ const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
 void SetString(framework::CRegistryKey* key, const String& name, const String& value) {
-    Win32_CRegistryKey_SetString(key, ValueName(name), value, 0);
+    key->SetString(&name, value);
 }
 void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
     String value(text);
@@ -155,10 +139,9 @@ void SetText(framework::CRegistryKey* key, const String& name, const char* text)
 // is assigned, then erased and freed; ~string when the assignment throws,
 // _Tidy_free while it is erased: the original's unwind actions).
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
-    String temp;
-    key->QueryString(&temp, ValueName(name));
+    const String value = key->QueryString(&name);
     if (target != nullptr) {
-        Assign(target, &temp);
+        *target = value;
     }
 }
 
@@ -235,8 +218,7 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     r->patch.QueryDword(ValueName(g_patchValue7a7758Name));
     r->lastIndex = number;
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
-    String temp(name);
-    Assign(&r->keyName, &temp);
+    r->keyName = name;
 }
 
 template <typename Body>
@@ -250,16 +232,6 @@ bool TryCHResult(Body body) {
     return true;
 }
 
-// 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
-void OpenSubKey(Runner* r, std::uint32_t index) {
-    framework::CRegistryKey temp;
-    r->patches.GetSubKey(&temp, index);
-    S3RE_TRY {
-        r->patch.Assign(&temp);
-    } S3RE_FINALLY {
-    } S3RE_END;
-}
-
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count =
@@ -271,7 +243,7 @@ void FindPendingPatch(Runner* r) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(msvc6::Crt_atoi(name));
-        OpenSubKey(r, static_cast<std::uint32_t>(i));
+        r->patch = r->patches.GetSubKey(static_cast<std::uint32_t>(i));
         TryCHResult([&] { ConsiderSubKey(r, number, name); });
     }
 }
@@ -279,14 +251,9 @@ void FindPendingPatch(Runner* r) {
 // VERIFY(expression) failed: location = string(""), then ThrowWin32Error;
 // the unwind destroys the location string.
 [[noreturn]] void ThrowVerifyFailed(std::uint32_t line) {
-    String location;
-    framework::ConstructFromText(&location, texts::kEmpty);
-    S3RE_TRY {
-        const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
-                                          texts::kConsoleFile, line, error, &location);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    const std::uint32_t error = LastSystemError();
+    const String location(texts::kEmpty.c_str());
+    Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle, texts::kConsoleFile, line, error, &location);
     S3RE_UNREACHABLE();
 }
 
@@ -326,7 +293,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     SetText(&r->patches, g_patchConvertValueName, text);
     r->patches.Close();
     DebugLog(texts::kPatchStartConvert);
-    Assign(&r->folder, &g_gameFolder.get());
+    r->folder = g_gameFolder.get();
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLineConvertHandle);
     const char* const mode = CStr(&g_convertGfxArgument.get());
@@ -339,15 +306,6 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     String program;
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
-    EraseAndFree(&update.full);
-    EraseAndFree(&update.named);
-    EraseAndFree(&update.quote);
-    EraseAndFree(&game.full);
-    EraseAndFree(&game.named);
-    EraseAndFree(&game.quote);
-    EraseAndFree(&fileConvert.full);
-    fileConvert.named.Destroy();
-    fileConvert.quote.Destroy();
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
@@ -355,12 +313,10 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
     r->patches.SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
-    String keyName;
-    keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
-    SetString(&r->patches, g_patchKeyNameValueName, keyName);
+    SetString(&r->patches, g_patchKeyNameValueName, r->keyName);
     SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
     r->patches.Close();
-    Assign(&r->folder, &g_gameFolder.get());
+    r->folder = g_gameFolder.get();
     String target;
     msvc6::Join(&target, &r->folder, &r->fileName);
     String patchesFolder;
@@ -370,8 +326,6 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     CopyFileTo(CStr(&source), CStr(&target), 0);
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLinePatchHandle);
-    String logText;  // "PATCH: Starte Patch " + file, built and dropped (the log call is not in the build)
-    msvc6::Join(&logText, texts::kPatchStartPatch.c_str(), &r->fileName);
     QuotedPath file{};
     QuotedPath game{};
     QuotedPath update{};
@@ -381,15 +335,6 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     String program;
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileText, number, nullptr);
-    EraseAndFree(&update.full);
-    EraseAndFree(&update.named);
-    EraseAndFree(&update.quote);
-    EraseAndFree(&game.full);
-    EraseAndFree(&game.named);
-    EraseAndFree(&game.quote);
-    EraseAndFree(&file.full);
-    EraseAndFree(&file.named);
-    EraseAndFree(&file.quote);
     AskUser(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }

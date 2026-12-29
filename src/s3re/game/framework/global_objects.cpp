@@ -228,7 +228,7 @@ using FontHandles = watcom::WCValOrderedVector<SystemFont*>;
 // Purpose: Constructs the game's global objects, before WinMain.
 void CreateGlobalObjects() {
     CreateTexts();
-    g_config->Construct();
+    ::new (&g_config.get()) GameConfig();
     ::new (&g_gameSettings.get()) GameSettings();
     g_cdAudio->Construct();
     watcom::ConstructVectorOf<FontHandles>(&g_dialogFontHandles, 10u, 5u);  // (first size, growth)
@@ -252,7 +252,7 @@ void DestroyGlobalObjects() {
     watcom::DestroyVectorOf<FontHandles>(&g_dialogFontHandles);
     g_cdAudio->Destroy();
     g_gameSettings->~GameSettings();
-    g_config->Destruct();
+    g_config->~GameConfig();
     DestroyTexts();
 }
 

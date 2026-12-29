@@ -257,28 +257,13 @@ void CreateMouse(CConsoleThread* self) {
     CSiedlerMainWindow_SetMouse(self->main_window, self->mouse);
 }
 
-// 0x405034..0x40508b: list = *source (the inlined operator=).
-void AssignServerList(VectorBase* list, const VectorBase* source) {
-    if (list == source) {
-        return;
-    }
-    if (watcom::StringVector_Resize(list, 0) != 0 && list->length > 0) {
-        list->length = 0;
-    }
-    watcom::StringVector_BaseCopy(list, source);
-    list->grow = source->grow;
-    list->length = list->data != 0 ? source->length : 0;
-}
-
 }  // namespace
 
 namespace {
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
-    watcom::WCValOrderedVector<String> servers;
-    VectorBase* const list = servers.Plain();
-    AssignServerList(list, ConfigAddress()->Object3C());
+    watcom::WCValOrderedVector<String> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
         self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
     }

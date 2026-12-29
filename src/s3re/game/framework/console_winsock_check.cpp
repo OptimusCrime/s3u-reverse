@@ -32,7 +32,6 @@
 #include "game/net/socket_address.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,7 +40,6 @@
 namespace s3re::game {
 
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);
 std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
 std::uintptr_t Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
 std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
@@ -62,16 +60,6 @@ constexpr std::uint32_t kSockAddrSize = 16;       // sizeof(sockaddr_in)
 constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
 
 
-// local = temp, then the temporary destroyed (also when the assignment
-// throws: the original's unwind action 0x411980).
-void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
-    S3RE_TRY {
-        local->Assign(temp);
-    } S3RE_FINALLY {
-        temp->host.Destroy();
-    } S3RE_END;
-}
-
 // 0x41172f..0x4118a4: the try block (states 1..5).
 void OpenTestSocket(GameConfig* config, SocketAddress* local) {
     std::uintptr_t s = 0;
@@ -79,8 +67,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
-        lobby::SocketAddress any(0, 0);
-        AssignFromTemporary(local, &any);
+        *local = SocketAddress(0, 0);
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
             if (s == kInvalidSocket) {
@@ -103,8 +90,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         config->winsock_works = 0;
         return;
     }
-    lobby::SocketAddress bound(name);
-    AssignFromTemporary(local, &bound);
+    *local = SocketAddress(name);
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
@@ -122,22 +108,14 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 // socket can be made and bound to a free port), probably to decide whether
 // the internet lobby can be offered; the result is the flag at +0x39.
 void GameConfig::CheckWinsock() {
-    GameConfig* const config = this;
-    lobby::SocketAddress local(0, 0);
-    S3RE_TRY {
-        lobby::CWinsockLoader loader;  // (an empty object)
-        Lobby_CWinsockLoader_Construct(&loader);
-        config->winsock_works = 1;
-        std::uint8_t data[kWsaDataBytes];
-        if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
-            config->winsock_works = 0;
-        }
-        TryOpenTestSocket(config, &local);
-        Lobby_Winsock_WSACleanup();
-    } S3RE_FINALLY {
-        // The original's state 0/7 unwind action and its inline destroy.
-        local.host.Destroy();
-    } S3RE_END;
+    SocketAddress local(0, 0);
+    winsock_works = 1;
+    std::uint8_t data[kWsaDataBytes];
+    if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
+        winsock_works = 0;
+    }
+    TryOpenTestSocket(this, &local);
+    Lobby_Winsock_WSACleanup();
 }
 
 S3RE_METHOD(0x004116c0, GameConfig::CheckWinsock);

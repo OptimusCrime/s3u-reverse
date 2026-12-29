@@ -88,9 +88,9 @@ struct WCVectorBase : WCBareVectorBase<T> {
     }
     ~WCVectorBase() noexcept(false) override = 0;
     // Whether *a == *b (not 0), by the elements' addresses.
-    virtual std::uint32_t Equivalent(const T* a, const T* b) = 0;  // slot 2
+    virtual std::uint32_t Equivalent(const T* a, const T* b) const = 0;  // slot 2
     // Not 0: found, and its index is in *index.
-    virtual std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) = 0;  // slot 3
+    virtual std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) const = 0;  // slot 3
 
     // The same object as the plain struct.
     using PlainVector = typename PlainVectorOf<T>::Type;
@@ -108,7 +108,7 @@ struct WCVectorBase : WCBareVectorBase<T> {
         Resize(0);
         length = 0;
     }
-    bool Contains(const T& value) {
+    bool Contains(const T& value) const {
         std::int32_t index = 0;
         return length != 0 && Find(&value, FindMode::First, &index) != 0;
     }
@@ -157,7 +157,7 @@ struct WCOrderedVectorBase : WCVectorBase<T> {
     // The first element equal to *value from *index on.
     // slot 3: 0x40a220, 0x4295a0, 0x437c30, 0x44dc30, 0x44e2a0, 0x462e60, 0x468550, 0x499b30, 0x499da0, 0x5b8290,
     // 0x5b83e0, 0x5de970, 0x5df140, 0x5df740
-    std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) override;
+    std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) const override;
 };
 
 template <typename T>
@@ -171,9 +171,9 @@ struct WCSortedVectorBase : WCVectorBase<T> {
     // The element equal to *value, by binary search (FindMode); AfterLast
     // sets *index also when there is none.
     // slot 3: 0x437eb0, 0x44d330, 0x44d730, 0x44d850, 0x4585f0, 0x463840, 0x541790, 0x5bdd60, 0x5e0280
-    std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) override;
+    std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) const override;
     // Whether *a < *b (not 0).
-    virtual std::uint32_t LessThan(const T* a, const T* b) = 0;  // slot 4
+    virtual std::uint32_t LessThan(const T* a, const T* b) const = 0;  // slot 4
     // At its place, behind the equal ones.
     void Insert(const T& value) {
         std::int32_t index = 0;
@@ -206,7 +206,7 @@ struct WCValOrderedVector : WCOrderedVectorBase<T> {
     ~WCValOrderedVector() noexcept(false) override {}
     // slot 2: 0x409bd0, 0x427fc0, 0x437530, 0x44c4a0, 0x44ca80, 0x44cb00, 0x44cbc0, 0x44cc80, 0x462850, 0x4682f0,
     // 0x499050, 0x5b7aa0, 0x5b7bf0, 0x5dd740, 0x5dd880, 0x5ddb60, 0x609920, 0x609ce0
-    std::uint32_t Equivalent(const T* a, const T* b) override { return VectorElement<T>::Equal(a, b); }
+    std::uint32_t Equivalent(const T* a, const T* b) const override { return VectorElement<T>::Equal(a, b); }
 };
 
 template <typename T>
@@ -230,9 +230,9 @@ struct WCValSortedVector : WCSortedVectorBase<T> {
     }
     ~WCValSortedVector() noexcept(false) override {}
     // slot 2: 0x409bd0, 0x427fc0, 0x44c4a0, 0x44ca80, 0x462960, 0x541650, 0x5ddb60
-    std::uint32_t Equivalent(const T* a, const T* b) override { return VectorElement<T>::Equal(a, b); }
+    std::uint32_t Equivalent(const T* a, const T* b) const override { return VectorElement<T>::Equal(a, b); }
     // slot 4: 0x414180, 0x437550, 0x44c4c0, 0x44c910, 0x462980, 0x472420, 0x541670, 0x5bdbb0, 0x5ddb80
-    std::uint32_t LessThan(const T* a, const T* b) override { return VectorElement<T>::Less(a, b); }
+    std::uint32_t LessThan(const T* a, const T* b) const override { return VectorElement<T>::Less(a, b); }
 };
 
 // Vectors of pointers to T, on the void* vectors. Base:
@@ -263,7 +263,7 @@ struct WCPtrOrderedVector : WCPtrVectorBase<T, WCOrderedVectorBase<void*>> {
     }
     ~WCPtrOrderedVector() noexcept(false) override {}
     // slot 2: 0x472220, 0x472340
-    std::uint32_t Equivalent(void* const* a, void* const* b) override {
+    std::uint32_t Equivalent(void* const* a, void* const* b) const override {
         return PointedElement<T>::Equal(static_cast<T*>(*a), static_cast<T*>(*b));
     }
 };
@@ -284,11 +284,11 @@ struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
     }
     ~WCPtrSortedVector() noexcept(false) override {}
     // slot 2: 0x462ac0, 0x472180, 0x4722a0, 0x5f3da0
-    std::uint32_t Equivalent(void* const* a, void* const* b) override {
+    std::uint32_t Equivalent(void* const* a, void* const* b) const override {
         return PointedElement<T>::Equal(static_cast<T*>(*a), static_cast<T*>(*b));
     }
     // slot 4: 0x462ae0, 0x4721a0, 0x4722c0, 0x5f3dc0
-    std::uint32_t LessThan(void* const* a, void* const* b) override {
+    std::uint32_t LessThan(void* const* a, void* const* b) const override {
         return PointedElement<T>::Less(static_cast<T*>(*a), static_cast<T*>(*b));
     }
 };
@@ -422,7 +422,7 @@ WCOrderedVectorBase<T>::~WCOrderedVectorBase() noexcept(false) {
 }
 
 template <typename T>
-std::uint32_t WCOrderedVectorBase<T>::Find(const T* value, FindMode, std::int32_t* index) {
+std::uint32_t WCOrderedVectorBase<T>::Find(const T* value, FindMode, std::int32_t* index) const {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(this->length); ++i) {
         if (this->Equivalent(this->data + i, value) != 0) {
             *index = i;
@@ -437,7 +437,7 @@ WCSortedVectorBase<T>::~WCSortedVectorBase() noexcept(false) {
 }
 
 template <typename T>
-std::uint32_t WCSortedVectorBase<T>::Find(const T* value, FindMode mode, std::int32_t* index) {
+std::uint32_t WCSortedVectorBase<T>::Find(const T* value, FindMode mode, std::int32_t* index) const {
     const auto count = [this] { return static_cast<std::int32_t>(this->length); };
     if (mode == FindMode::AtIndex) {
         const std::int32_t i = *index;

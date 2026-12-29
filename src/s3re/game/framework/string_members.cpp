@@ -88,7 +88,6 @@ void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
 framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
                                              const char* name);
-s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, String name, std::uint32_t value);
 
 // ---------------------------------------------------------------------------
 // Destructors
@@ -193,24 +192,10 @@ framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::
     return self;
 }
 
-S3RE_FUNCTION(0x006161e0, CRegistryValueInfo_Construct);
 
-// Purpose: Constructor of Win32::CRegistryValueInfo (a registry value's name
-// and a number, probably its type or size), used when the game lists
-// registry values.
-s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistryValueInfo* info, String name,
-                                              std::uint32_t value) {
-    ::new (info) CRegistryValueInfo(name, value);
-    // ~string of the by-value parameter (its fields are not cleared: the
-    // parameter goes away with the stack frame).
-    sd::Erase(&name, 0, sd::Npos());
-    return info;
-}
+framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType)
+    : name(valueName), value(valueType) {}
 
-framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType) {
-    sd::Clear(&name);
-    name = valueName;
-    value = valueType;
-}
+S3RE_METHOD(0x006161e0, framework::CRegistryValueInfo::CRegistryValueInfo);
 
 }  // namespace s3re::game

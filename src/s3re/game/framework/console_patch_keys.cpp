@@ -35,22 +35,16 @@
 // there would leave them allocated; ours mirrors that).
 
 #include "game/framework/console_thread_layout.h"
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/try_finally.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -76,94 +70,33 @@ const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNu
 
 // A temporary string: built by `fill` (it may throw), then erased and freed
 // (normally and by the original's unwind actions).
-struct Temp {
-    String s;
-};
-
-// 0x408ffb..0x40902a: the file name read once and dropped.
-void ReadAndDrop(framework::CRegistryKey* sub) {
-    Temp t{};
-    bool live = false;
-    S3RE_TRY {
-        sub->QueryString(&t.s, kPatchFileValue);
-        live = true;
-    } S3RE_FINALLY {
-        if (live) {
-            framework::CallEraseAndFree(&t.s);
-        }
-    } S3RE_END;
-}
-
-// 0x40903c..0x40908a: file = sub.QueryString(file value).
-void ReadFile(framework::CRegistryKey* sub, String* file) {
-    Temp t{};
-    bool live = false;
-    S3RE_TRY {
-        sub->QueryString(&t.s, kPatchFileValue);
-        live = true;
-        *file = t.s;
-    } S3RE_FINALLY {
-        if (live) {
-            framework::CallEraseAndFree(&t.s);
-        }
-    } S3RE_END;
-}
-
-// 0x409099..0x4090ea: name = string(text) through a temporary (freed with
-// _Tidy(true) only: no erase, unlike the other temporaries).
-void SetName(String* name, const char* text) {
-    Temp t{};
-    framework::MakeEmpty(&t.s);
-    bool live = false;
-    S3RE_TRY {
-        t.s = text;
-        live = true;  // state 8 from here (the original)
-        *name = t.s;
-    } S3RE_FINALLY {
-        if (live) {
-            t.s.Tidy(1);
-        }
-    } S3RE_END;
-}
 
 // 0x40913a..0x40917b: DeleteFileA(g_gameFolder + file).
-void DeleteFile(const String* file) {
-    Temp t{};
-    bool live = false;
-    S3RE_TRY {
-        msvc6::String_ConcatString(&t.s, &g_gameFolder.get(), file);
-        RemoveFile(CStr(t.s));
-        live = true;  // the original registers the temporary (state 9) only after the call
-    } S3RE_FINALLY {
-        if (live) {
-            framework::CallEraseAndFree(&t.s);
-        }
-    } S3RE_END;
+void DeleteFile(const String& file) {
+    const String path = g_gameFolder.get() + file;
+    RemoveFile(CStr(path));
 }
 
 // 0x408fdc..0x409180: the try block's body. Returns true when the key was
 // deleted (the index stays).
-bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int number, const char* text,
-                  String* file, String* name) {
+bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int number, const char* name) {
     if (number == 0 || sub->QueryDword(kPatchDoneValue) != 0) {
         return false;
     }
-    ReadAndDrop(sub);
-    sub->QueryDword(kPatchValue7a7758);
-    ReadFile(sub, file);
-    SetName(name, text);
+    sub->QueryDword(kPatchValue7a7758);  // (not used; without the value the patch is left alone)
+    const String file = sub->QueryString(kPatchFileValue);
     sub->SetDword(kPatchDoneValue, 1);
     sub->Close();
-    key->DeleteSubKey(CStr(*name));
+    key->DeleteSubKey(name);
     DeleteFile(file);
     return true;
 }
 
 // The try block with its catch: the next index.
 int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
-                    const char* text, String* file, String* name) {
+                    const char* name) {
     try {
-        if (HandleSubKey(key, sub, number, text, file, name)) {
+        if (HandleSubKey(key, sub, number, name)) {
             return index;
         }
     } catch (framework::CHResult* caught) {
@@ -172,17 +105,8 @@ int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, 
     return index + 1;
 }
 
-// 0x408fb3..0x408fd5: sub = key->GetSubKey(index), through a temporary.
-void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index) {
-    framework::CRegistryKey temp;
-    key->GetSubKey(&temp, index);
-    S3RE_TRY {
-        sub->Assign(&temp);
-    } S3RE_FINALLY {
-    } S3RE_END;
-}
-
-void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, String* file, String* name) {
+void WalkSubKeys(framework::CRegistryKey* key) {
+    framework::CRegistryKey sub;
     char text[kKeyNameBytes];
     int index = 0;
     while (index < static_cast<int>(key->GetSubKeyCount())) {
@@ -192,8 +116,8 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
             continue;
         }
         const int number = msvc6::Crt_atoi(text);
-        OpenSubKey(key, sub, index);
-        index = TryHandleSubKey(key, sub, index, number, text, file, name);
+        sub = key->GetSubKey(static_cast<std::uint32_t>(index));
+        index = TryHandleSubKey(key, &sub, index, number, text);
     }
 }
 
@@ -203,17 +127,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
 void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
-    framework::CRegistryKey sub;
-    String file;
-    String name;
-    framework::MakeEmpty(&file);
-    framework::MakeEmpty(&name);
-    S3RE_TRY {
-        WalkSubKeys(key, &sub, &file, &name);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-        }
-    } S3RE_END;
+    WalkSubKeys(key);
 }
 
 S3RE_METHOD(0x00408f10, CConsoleThread::DeleteDonePatchKeys);
