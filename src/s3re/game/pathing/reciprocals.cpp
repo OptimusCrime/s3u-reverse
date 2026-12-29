@@ -8,8 +8,6 @@
 #include "game/layout.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,42 +35,5 @@ std::uint32_t __fastcall CGameData_InitReciprocals(CGameData* world, void*) {
 using InitReciprocalsFn = decltype(&CGameData_InitReciprocals);
 S3RE_HOOK(0x004a1eb0, CGameData_InitReciprocals, InitReciprocalsFn, Original_CGameData_InitReciprocals,
           CGameData_InitReciprocals);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareReciprocals(test::Context& ctx, InitReciprocalsFn candidate, int cases) {
-    constexpr std::size_t kSize = offsetof(CGameData, reciprocal) + sizeof(CGameData::reciprocal) + 64;
-    constexpr std::size_t kFrom = offsetof(CGameData, reciprocal) - 64;
-    for (int i = 0; i < cases; ++i) {
-        test::WorldPair worlds(ctx, kSize);
-        const std::uint32_t a = Original_CGameData_InitReciprocals(worlds.original(), nullptr);
-        const std::uint32_t b = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(a, b) || !worlds.Same(ctx, kFrom, kSize - kFrom)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: [0] gets 0x10000 too.
-std::uint32_t __fastcall WrongInitReciprocals(CGameData* world, void* edx) {
-    const std::uint32_t result = CGameData_InitReciprocals(world, edx);
-    world->reciprocal[0] = kOne;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_InitReciprocals_MatchesOriginal) {
-    CompareReciprocals(ctx, &CGameData_InitReciprocals, 3);
-}
-
-S3RE_TEST(CGameData_InitReciprocals_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareReciprocals(probe, &WrongInitReciprocals, 1);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

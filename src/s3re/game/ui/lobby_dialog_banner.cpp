@@ -51,14 +51,7 @@
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "thirdparty/paintlib_layout.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -137,12 +130,7 @@ int CopyTextException(msvc6::Thrown record, CaughtText* out) {
         msvc6::MatchPointerCatch(record, type_descriptor::kCTextException, kTextExceptionName);
     if (match.matched && !out->matched) {
         out->matched = true;
-#if S3RE_64BIT()
         const auto* const text = record->text;
-#else
-        const auto* const text =
-            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->details[1]);
-#endif
         S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(out->copy.get(), nullptr, text);
     }
     return msvc6::kNotCaught;
@@ -264,175 +252,5 @@ void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
     Frame f;
     LoadBanner(self, f);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in a separate buffer (its fields lie past
-// the scene), the CSurface at scene +0x100 (its IDirectDrawSurface a FakeCom
-// at +0x40), the pixels at +0x1000. Faked: MakeBmpFromFile (creates the
-// bitmap, 1..8 x 1..8, random pixels, or throws CTextException code 1..6
-// through CPicDecoder::raiseError), GetSurface, Lock (desc: size 0..9 x
-// 0..9, pitch 2 * width + 0..3, red mask 0xf800 or 0x7c00) and CheckResult
-// (DDERR_SURFACELOST sometimes; or throws a CTextException). Compared: the
-// scene, heap, calls, and the dialog's pair fields with the string by
-// contents.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace fn {
-S3RE_CODE_CONSTANT std::uintptr_t kGetSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);         // CStaticSurface::GetSurface
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSimpleSurface_Lock);        // DirectX::CSurface::Lock
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);        // DirectX::CSurface::CheckResult
-}  // namespace fn
-
-inline std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
-namespace scene = test::scene;
-
-constexpr std::size_t kSurface = 0x100;
-constexpr std::size_t kDdSurfaceObject = 0x40;
-constexpr std::size_t kPixels = 0x1000;
-constexpr std::size_t kDialogBytes = 0x5e70;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-std::uint32_t g_throwCheck = 0;  // CheckResult throws in this run
-
-void Raise(int code) {
-    S3RE_CALL(0x005a4c40, thirdparty::CPicDecoder_raiseError)(code, texts::kDDUnlock.c_str());
-}
-
-Dword __fastcall FakeMakeBmp(std::uintptr_t decoder, void*, Dword file, Dword bmp, Dword bpp) {
-    scene::Log({0x5a4a00u, scene::Norm(static_cast<Dword>(decoder)), bpp});
-    const char* name = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(file));
-    for (; *name != 0; ++name) {
-        scene::Log({static_cast<std::uint8_t>(*name)});
-    }
-    test::Rng& rng = scene::Current().rng;
-    if (rng.Chance(1, 4)) {
-        Raise(1 + static_cast<int>(rng.Below(6)));
-    }
-    const std::int32_t w = 1 + static_cast<std::int32_t>(rng.Below(8));
-    const std::int32_t h = 1 + static_cast<std::int32_t>(rng.Below(8));
-    S3RE_CALL(0x005a4d20, thirdparty::CBmp_Create)(reinterpret_cast<s3re::thirdparty::CBmp*>(static_cast<std::uintptr_t>(bmp)), nullptr, w,
-                                                   h, 32, 0);  // CBmp::Create
-    for (std::int32_t y = 0; y < h; ++y) {
-        rng.Fill(reinterpret_cast<thirdparty::CBmp*>(static_cast<std::uintptr_t>(bmp))->lines[y],
-                 static_cast<std::size_t>(w) * 4);
-    }
-    return 0;
-}
-Dword __fastcall FakeGetSurface(std::uintptr_t self, void*) {
-    scene::Log({0x41df30u, static_cast<Dword>(self - Addr(g_dialog))});
-    return scene::SceneAt(kSurface);
-}
-Dword __fastcall FakeLock(std::uintptr_t self, void*, Dword rect, Dword desc, Dword flags) {
-    scene::Log({0x5bf050u, scene::Norm(static_cast<Dword>(self)), rect, flags});
-    test::Rng& rng = scene::Current().rng;
-    const Dword w = rng.Below(10), h = rng.Below(10);
-    auto* const d = reinterpret_cast<ddraw::SurfaceDesc*>(static_cast<std::uintptr_t>(desc));
-    d->width = w;
-    d->height = h;
-    d->pitch = static_cast<std::int32_t>(2 * w + rng.Below(4));
-    d->surface = reinterpret_cast<void*>(static_cast<std::uintptr_t>(scene::SceneAt(kPixels)));
-    d->pixel_format.red_mask = rng.Chance(1, 2) ? kRedMask565 : 0x7c00;
-    return 0;
-}
-Dword __fastcall FakeCheckResult(std::uintptr_t self, void*, Dword hr, Dword text) {
-    scene::Log({0x5bf2e0u, scene::Norm(static_cast<Dword>(self)), hr, text});
-    test::Rng& rng = scene::Current().rng;
-    if (g_throwCheck != 0 && rng.Chance(1, 2)) {
-        Raise(1 + static_cast<int>(rng.Below(6)));
-    }
-    return rng.Chance(1, 2) ? static_cast<Dword>(ddraw::kSurfaceLost) : hr;
-}
-
-struct DialogState {
-    Dword pairA, pairB;
-    std::vector<std::uint8_t> text;
-    Dword textLen;
-    bool textBuffer;
-};
-
-DialogState Snapshot() {
-    DialogState s;
-    const auto* const dialog = reinterpret_cast<const CLobbyDialog*>(g_dialog);
-    s.pairA = dialog->banner_image.id;
-    s.pairB = dialog->banner_image.second;
-    const String* text = &dialog->banner_image.name;
-    s.textLen = text->len;
-    s.textBuffer = text->ptr != nullptr;
-    if (text->ptr != nullptr) {
-        s.text.assign(text->ptr, text->ptr + text->len);
-    }
-    return s;
-}
-
-int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
-    test::ScopedJump j1(fn::kMakeBmpFromFile, reinterpret_cast<const void*>(&FakeMakeBmp));
-    test::ScopedJump j2(fn::kGetSurface, reinterpret_cast<const void*>(&FakeGetSurface));
-    test::ScopedJump j3(fn::kSurfaceLock, reinterpret_cast<const void*>(&FakeLock));
-    test::ScopedJump j4(fn::kCheckResult, reinterpret_cast<const void*>(&FakeCheckResult));
-    scene::ComSlot(0x80, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        const scene::FakeCom com;
-        std::memcpy(initial + kDdSurfaceObject, &com, sizeof(com));
-        const Dword comAddress = scene::Address(scene::Current().scene + kDdSurfaceObject);
-        std::memcpy(initial + kSurface + offsetof(framework::CSimpleSurface, surface), &comAddress, 4);
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        // The pair's string: empty, or a heap-less text in the dialog buffer.
-        auto* const text = &reinterpret_cast<CLobbyDialog*>(g_dialogInitial)->banner_image.name;
-        text->ptr = nullptr;
-        text->len = 0;
-        text->res = 0;
-        g_throwCheck = fill.Chance(1, 4) ? 1 : 0;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        DialogState states[2];
-        const auto run = [&](LoadBannerFn f, DialogState* out) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result result = scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr);
-                return 0u;
-            });
-            *out = Snapshot();
-            return result;
-        };
-        const scene::Result a = run(Original_CLobbyDialog_LoadBanner, &states[0]);
-        const scene::Result b = run(ours, &states[1]);
-        bool same = scene::Same(ctx, a, b, 0, "LoadBanner", i);
-        same &= S3RE_EXPECT_EQ(states[0].pairA, states[1].pairA);
-        same &= S3RE_EXPECT_EQ(states[0].pairB, states[1].pairB);
-        same &= S3RE_EXPECT_EQ(states[0].textLen, states[1].textLen);
-        same &= S3RE_EXPECT(states[0].textBuffer == states[1].textBuffer && states[0].text == states[1].text);
-        if (!same) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: the pair's first dword is not reset.
-void __fastcall WrongLoadBanner(std::uintptr_t self, void* edx) {
-    auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
-    const Dword a = dialog->banner_image.id;
-    CLobbyDialog_LoadBanner(dialog, edx);
-    dialog->banner_image.id = a;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyLoadBanner_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_LoadBanner, 1500), 0); }
-
-S3RE_TEST(LobbyLoadBanner_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<LoadBannerFn>(&WrongLoadBanner), 400) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

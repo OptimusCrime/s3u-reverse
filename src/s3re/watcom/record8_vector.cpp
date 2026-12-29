@@ -18,8 +18,6 @@
 
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -90,76 +88,5 @@ std::uint32_t __fastcall Record8Vector_FixIndex(VectorBase* self, void*, std::ui
     self->length = 1;
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-
-constexpr std::size_t kVector = 0x100;
-constexpr std::size_t kBlock = 0x400;
-
-int Compare(test::Context& ctx, Record8FixIndexFn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x04, 1);
-    state.thisResult = [](int, std::uint32_t, std::uint32_t*) { return test::scene::Current().rng.Next32(); };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        Put32(kVector, test::scene::ThisVtableAddress());
-        const std::uint32_t capacity = rng.Chance(1, 2) ? 0 : rng.Below(4);
-        Put32(kVector + 8, capacity == 0 && rng.Chance(1, 2) ? 0 : SceneAt(kBlock));
-        Put32(kVector + 0xc, capacity);
-        Put32(kVector + 0x10, static_cast<std::uint32_t>(rng.Range(-1, 3)));
-        const std::uint32_t length = rng.Chance(1, 2) ? 0 : (rng.Chance(1, 4) ? rng.Next32() : rng.Below(6));
-        Put32(kVector + 0x14, length);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        const std::uint32_t index = rng.Chance(1, 4) ? rng.Next32() : static_cast<std::uint32_t>(rng.Range(-3, 7));
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        if (rng.Chance(1, 5)) {
-            options.failAllocation = 0;
-        }
-        const auto run = [&](Record8FixIndexFn fn) {
-            return test::scene::Run(initial.data(), options, [&] {
-                return fn(reinterpret_cast<VectorBase*>(SceneAt(kVector)), nullptr, index);
-            });
-        };
-        const test::scene::Result a = run(Original_Record8Vector_FixIndex);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "Record8FixIndex", i)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: the new block keeps no element.
-std::uint32_t __fastcall WrongFixIndex(VectorBase* self, void* edx, std::uint32_t index) {
-    if (self->length == 0 && self->capacity == 0 && self->filled > 0) {
-        self->filled = 0;
-    }
-    return Record8Vector_FixIndex(self, edx, index);
-}
-
-}  // namespace
-
-S3RE_TEST(Record8Vector_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &Record8Vector_FixIndex, 4000), 0);
-}
-
-S3RE_TEST(Record8Vector_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongFixIndex, 4000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

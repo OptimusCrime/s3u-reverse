@@ -65,7 +65,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -75,7 +74,6 @@
 #include "msvc6/format.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <array>
@@ -268,59 +266,5 @@ s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, 
 }
 
 S3RE_HOOK(0x00474010, CMainMenu_Construct, decltype(&CMainMenu_Construct), Original_CMainMenu_Construct, CMainMenu_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CMainMenu_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00414030, 0>()   // GetMemberByte189
-        .This<0x004120a0, 0>()    // GameConfig::Dword28
-        .This<0x00413bc0, 0>()    // GameConfig::HasMissionCD
-        .This<0x00413bd0, 0>()    // GameConfig::HasAmazons
-        .This<0x00413be0, 0>()    // GameConfig::GfxGroup61
-        .This<0x00414020, 0>()    // GameConfig::Byte15A
-        .This<0x00417090, 2>();   // CScreenGroup::ShowChild
-    const auto with = [](decltype(&CMainMenu_Construct) fn) {
-        return [fn](CMainMenu* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            g_versionNumber = static_cast<std::int32_t>(r.Chance(1, 4) ? r.Next32() : 100 + r.Below(1000));
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    const std::int32_t savedVersion = g_versionNumber;
-    kit::CompareDialogConstructors<CMainMenu>(ctx, "CMainMenu", cases, 90, vbtables::kCMainMenu,
-                                              vbtables::kCMainMenu_group, with(Original_CMainMenu_Construct),
-                                              with(ours),
-                                              [](CMainMenu* dialog) { dialog->version_text.text.allocator = 0; });
-    g_versionNumber = savedVersion;
-}
-
-// Wrong: the quit button's result 2.
-CMainMenu* __fastcall WrongConstruct(CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                     menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    CMainMenu* const result = CMainMenu_Construct(self, edx, graphicsData, drawThread, mostDerived);
-    self->quit_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CMainMenu_Construct, 600);
-    S3RE_EXPECT(kit::g_dialogsThrown > 60);
-}
-
-S3RE_TEST(MainMenuConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

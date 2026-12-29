@@ -20,7 +20,6 @@
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "game/call.h"
 #include "game/globals.h"
 
@@ -126,97 +125,5 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
 using IsValidSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const msvc6::String* serial);
 S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, decltype(&GameConfig_IsValidSerial), Original_GameConfig_IsValidSerial,
           GameConfig_IsValidSerial);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// A random serial: digits (sometimes another character) with the dashes
-// mostly in place and, in most cases, the right check digits; sometimes a
-// blacklisted serial, another length or no buffer.
-std::string RandomSerial(test::Context& ctx) {
-    auto& rng = ctx.rng();
-    if (rng.Below(16) == 0) {
-        const char* entry = g_serialBlacklist.get()[rng.Below(kBlacklistEntries)];
-        return entry != nullptr ? std::string(entry) : std::string();
-    }
-    std::string text(rng.Below(8) == 0 ? rng.Below(30) : kSerialLength, '0');
-    for (char& c : text) {
-        c = static_cast<char>(rng.Below(20) == 0 ? 'A' + rng.Below(26) : '0' + rng.Below(10));
-    }
-    if (text.size() == kSerialLength) {
-        for (const std::uint32_t dash : kDashPositions) {
-            if (rng.Below(20) != 0) {
-                text[dash] = '-';
-            }
-        }
-        char first[std::size(kFirstPart) + 1] = {};
-        char second[std::size(kSecondPart) + 1] = {};
-        for (std::size_t i = 0; i < std::size(kFirstPart); ++i) {
-            first[i] = text[kFirstPart[i]];
-        }
-        for (std::size_t i = 0; i < std::size(kSecondPart); ++i) {
-            second[i] = text[kSecondPart[i]];
-        }
-        const auto checkDigit = reinterpret_cast<CheckDigitFn>(kCheckDigit);
-        if (rng.Below(4) != 0) {
-            text[kFirstCheckPosition] = static_cast<char>(checkDigit(nullptr, nullptr, first));
-        }
-        if (rng.Below(4) != 0) {
-            text[kSecondCheckPosition] = static_cast<char>(checkDigit(nullptr, nullptr, second));
-        }
-    }
-    return text;
-}
-
-std::uint32_t __fastcall WrongIsValidSerial(GameConfig* self, void* edx, const msvc6::String* serial) {
-    // Wrong: skips the second check digit.
-    if (serial->len == kSerialLength && serial->ptr != nullptr) {
-        const char saved = serial->ptr[kSecondCheckPosition];
-        char* text = serial->ptr;
-        char first[std::size(kSecondPart) + 1];
-        CopyPart(serial, kSecondPart, first);
-        text[kSecondCheckPosition] = static_cast<char>(self->SerialCheckDigit(first));
-        const std::uint32_t result = GameConfig_IsValidSerial(self, edx, serial);
-        text[kSecondCheckPosition] = saved;
-        return result;
-    }
-    return GameConfig_IsValidSerial(self, edx, serial);
-}
-
-int CountDifferences(test::Context& ctx, IsValidSerialFn candidate, int cases, int* accepted) {
-    int differences = 0;
-    for (int i = 0; i < cases; ++i) {
-        const std::string text = RandomSerial(ctx);
-        msvc6::String serial;
-        if (text.empty() && ctx.rng().Below(2) == 0) {
-            msvc6::detail::Clear(&serial);
-        } else {
-            msvc6::String_FromChars(&serial, nullptr, text.c_str(), static_cast<std::uint32_t>(text.size()));
-        }
-        const std::uint32_t expected = Original_GameConfig_IsValidSerial(nullptr, nullptr, &serial) & 0xff;
-        const std::uint32_t actual = candidate(nullptr, nullptr, &serial) & 0xff;
-        if (expected != actual) {
-            ++differences;
-        }
-        if (expected != 0 && accepted != nullptr) {
-            ++*accepted;
-        }
-        msvc6::String_Destroy(&serial, nullptr);
-    }
-    return differences;
-}
-
-}  // namespace
-
-S3RE_TEST(GameConfigSerial_MatchesOriginal) {
-    int accepted = 0;
-    S3RE_EXPECT_EQ(0, CountDifferences(ctx, &GameConfig_IsValidSerial, 4000, &accepted));
-    S3RE_EXPECT(accepted > 100);  // the valid path is reached
-}
-
-S3RE_TEST(GameConfigSerial_ComparisonDetectsWrongImplementation) {
-    S3RE_EXPECT(CountDifferences(ctx, &WrongIsValidSerial, 4000, nullptr) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

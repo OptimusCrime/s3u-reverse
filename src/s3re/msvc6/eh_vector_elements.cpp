@@ -24,7 +24,6 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -89,90 +88,5 @@ std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void* /*edx*/) 
     self->capacity = nullptr;
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareElementConstructors(test::Context& ctx, PlayerInfoConstructFn score, AiPairVectorConstructFn pair,
-                                int cases) {
-    for (int i = 0; i < cases; ++i) {
-        // Static buffers: a stack address's top byte is 0, the DLL's isn't.
-        alignas(4) static std::uint8_t a[0x60], b[0x60];
-        ctx.rng().Fill(a, sizeof(a));
-        // Both on the same address (the byte written depends on it): run the
-        // original on `a`, keep the result, then ours on the same bytes.
-        std::memcpy(b, a, sizeof(a));
-        const std::uint32_t offset = 4 * ctx.rng().Below(4);
-        std::uint8_t expected[0x60];
-        std::uint32_t eaxA, eaxB;
-        if (ctx.rng().Chance(1, 2)) {
-            eaxA = reinterpret_cast<std::uint32_t>(Original_PlayerInfo_Construct(reinterpret_cast<game::PlayerInfo*>(a + offset), nullptr));
-            std::memcpy(expected, a, sizeof(a));
-            std::memcpy(a, b, sizeof(a));
-            eaxB = reinterpret_cast<std::uint32_t>(score(reinterpret_cast<game::PlayerInfo*>(a + offset), nullptr));
-        } else {
-            eaxA = Original_AiPairVector_Construct(reinterpret_cast<EmptyVector*>(a + offset), nullptr);
-            std::memcpy(expected, a, sizeof(a));
-            std::memcpy(a, b, sizeof(a));
-            eaxB = pair(reinterpret_cast<EmptyVector*>(a + offset), nullptr);
-        }
-        if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(expected, a, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-std::uint32_t __fastcall WrongPair(EmptyVector* self, void* edx) {
-    AiPairVector_Construct(self, edx);
-    self->allocator = 0;  // wrong: the original copies a stack byte
-    return 0;
-}
-
-// The destructor: a random 16-byte vector whose begin is a fresh block of
-// the game's heap or null (freed by the run). Compared: EAX and the bytes;
-// a block that was not freed shows as a later failure of the heap's own
-// checks (S3RE_TEST_HEAPCHECK) and in the emulator spec (delete calls).
-bool CompareElementDestructor(test::Context& ctx, AiPairVectorConstructFn destroy, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        EmptyVector initial;
-        ctx.rng().Fill(&initial, sizeof(initial));
-        const bool withBlock = ctx.rng().Chance(3, 4);
-        EmptyVector a = initial;
-        EmptyVector b = initial;
-        a.begin = withBlock ? GameOperatorNew(8 + ctx.rng().Below(64)) : nullptr;
-        b.begin = withBlock ? GameOperatorNew(8 + ctx.rng().Below(64)) : nullptr;
-        const std::uint32_t eaxA = Original_AiPairVector_Destroy(&a, nullptr);
-        const std::uint32_t eaxB = destroy(&b, nullptr);
-        if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  destructor case %d", i);
-            return false;
-        }
-    }
-    return true;
-}
-
-std::uint32_t __fastcall WrongDestroy(EmptyVector* self, void* edx) {
-    AiPairVector_Destroy(self, edx);
-    self->allocator = 0;  // wrong: the allocator byte stays
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(EhVectorElements_MatchOriginal) {
-    CompareElementDestructor(ctx, &AiPairVector_Destroy, 500);
-    CompareElementConstructors(ctx, &PlayerInfo_Construct, &AiPairVector_Construct, 2000);
-}
-
-S3RE_TEST(EhVectorElements_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareElementConstructors(probe, &PlayerInfo_Construct, &WrongPair, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    CompareElementDestructor(probe2, &WrongDestroy, 200);
-    S3RE_EXPECT(probe2.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

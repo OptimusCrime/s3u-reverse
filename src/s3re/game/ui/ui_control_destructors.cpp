@@ -35,13 +35,9 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
-#include "game/ui/built_control_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "watcom/slist_test_stubs.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -164,135 +160,5 @@ void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* /*edx*/) {
 void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*edx*/) {
     CTextView_DestroyPart(self);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// (~CGroupControl and ~CScreen are tested with ~CScreenGroup:
-// ui_group_members.cpp.)
-
-namespace {
-
-// The destructors of real C++ classes: the control built for real
-// (built_control_test_kit.h), its bases and members destroyed for real.
-struct BuiltMembers {
-    decltype(&CVScrollBar_Destroy) scrollBar = &CVScrollBar_Destroy;
-    decltype(&CProgressBar_Destroy) progressBar = &CProgressBar_Destroy;
-    decltype(&CUpDown_Destroy) upDown = &CUpDown_Destroy;
-    decltype(&CTextView_Destroy) textView = &CTextView_Destroy;
-    decltype(&CDialog_Destroy) dialog = &CDialog_Destroy;
-};
-
-template <typename Control, typename Build>
-void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* original)(ui::ElementThis<Control>*, void*),
-                  void(__fastcall* ours)(ui::ElementThis<Control>*, void*), int cases, Build build) {
-    auto destroy = [](void(__fastcall* fn)(ui::ElementThis<Control>*, void*)) {
-        return [fn](std::uintptr_t base, test::Rng&) {
-            fn(ui::ElementPlace(reinterpret_cast<Control*>(base + kit::kThis)), nullptr);
-        };
-    };
-    kit::Compare(
-        ctx, name, cases,
-        [&](test::Rng& r, std::uint8_t* b) {
-            const PixelRect* const place = kit::StartBuilding(r, b);
-            build(r, b, reinterpret_cast<Control*>(b + kit::kThis), place);
-        },
-        destroy(original), destroy(ours));
-}
-
-void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
-    const kit::BuiltControls built;
-    CompareBuilt<CVScrollBar>(ctx, "~CVScrollBar", Original_CVScrollBar_Destroy, ours.scrollBar, cases,
-                              [](test::Rng& r, std::uint8_t* b, CVScrollBar* bar, const PixelRect* place) {
-                                  kit::MakeScrollBar(r, b, *bar, place, 0);
-                              });
-    CompareBuilt<CProgressBar>(ctx, "~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, cases,
-                               [](test::Rng& r, std::uint8_t* b, CProgressBar* bar, const PixelRect* place) {
-                                   bar->Construct(place, 1);
-                                   bar->text.text.allocator = 0;  // the low byte of a stack address
-                                   kit::MakeTooltip(r, b, *bar, 0);
-                                   kit::MakeString(r, b, bar->text.text, 1);
-                               });
-    CompareBuilt<CUpDown>(ctx, "~CUpDown", Original_CUpDown_Destroy, ours.upDown, cases,
-                          [](test::Rng& r, std::uint8_t* b, CUpDown* spinner, const PixelRect* place) {
-                              spinner->Construct(place, 0, r.Below(100), 1);
-                              spinner->text.text.allocator = 0;
-                              kit::MakeTooltip(r, b, *spinner, 0);
-                              kit::MakeTooltip(r, b, spinner->up, 1);
-                              kit::MakeTooltip(r, b, spinner->down, 2);
-                              kit::MakeString(r, b, spinner->text.text, 3);
-                          });
-    CompareBuilt<CTextView>(ctx, "~CTextView", Original_CTextView_Destroy, ours.textView, cases,
-                            [](test::Rng& r, std::uint8_t* b, CTextView* view, const PixelRect* place) {
-                                kit::BuildBases(view, place, vbtables::kCTextView, vbtables::kCTextView_group);
-                                kit::MakeTooltip(r, b, *view, 0);
-                                kit::MakeScrollBar(r, b, view->scroll_bar, place, 1);
-                                kit::MakeString(r, b, view->text, 6);
-                            });
-    CompareBuilt<CDialog>(ctx, "~CDialog", Original_CDialog_Destroy, ours.dialog, cases,
-                          [](test::Rng& r, std::uint8_t* b, CDialog* dialog, const PixelRect* place) {
-                              dialog->Construct(*place, gfx::GfxDword{test::AnyPointer(std::uintptr_t{r.Next32()})}, 1);
-                              kit::MakeTooltip(r, b, *dialog, 0);
-                          });
-}
-
-// Wrong: the first button's tooltip forgotten.
-void __fastcall WrongScrollBarDestroy(ui::ElementThis<CVScrollBar>* self, void* edx) {
-    ObjectFromElement<CVScrollBar>(self)->buttons[0].button.tooltip = nullptr;
-    CVScrollBar_Destroy(self, edx);
-}
-
-// Wrong: the label's text not released.
-void __fastcall WrongProgressBarDestroy(ui::ElementThis<CProgressBar>* self, void* edx) {
-    msvc6::detail::Clear(&ObjectFromElement<CProgressBar>(self)->text.text);
-    CProgressBar_Destroy(self, edx);
-}
-
-// Wrong: the label's text released too early.
-void __fastcall WrongUpDownDestroy(ui::ElementThis<CUpDown>* self, void* edx) {
-    ObjectFromElement<CUpDown>(self)->text.text.Destroy();
-    CUpDown_Destroy(self, edx);
-}
-
-// Wrong: the text view's text forgotten.
-void __fastcall WrongTextViewDestroy(ui::ElementThis<CTextView>* self, void* edx) {
-    msvc6::detail::Clear(&ObjectFromElement<CTextView>(self)->text);
-    CTextView_Destroy(self, edx);
-}
-
-// Wrong: a dialog's control part forgotten.
-void __fastcall WrongDialogDestroy(ui::ElementThis<CDialog>* self, void*) {
-    auto* const group = static_cast<CScreenGroup*>(ObjectFromElement<CDialog>(self));
-    S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(ui::ElementPlace(group), nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(UiControlDestructors_MatchOriginal) {
-    CompareAllBuilt(ctx, BuiltMembers{}, 500);
-}
-
-S3RE_TEST(UiControlDestructors_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 5; ++k) {
-        BuiltMembers wrongBuilt;
-        if (k == 0) {
-            wrongBuilt.scrollBar = &WrongScrollBarDestroy;
-        } else if (k == 1) {
-            wrongBuilt.progressBar = &WrongProgressBarDestroy;
-        } else if (k == 2) {
-            wrongBuilt.upDown = &WrongUpDownDestroy;
-        } else if (k == 3) {
-            wrongBuilt.textView = &WrongTextViewDestroy;
-        } else {
-            wrongBuilt.dialog = &WrongDialogDestroy;
-        }
-        test::Context builtProbe(ctx.name(), 2, /*quiet=*/true);
-        CompareAllBuilt(builtProbe, wrongBuilt, 200);
-        S3RE_EXPECT(builtProbe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

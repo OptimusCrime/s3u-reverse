@@ -34,8 +34,6 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +67,6 @@ constexpr std::uint32_t kSockAddrSize = 16;       // sizeof(sockaddr_in)
 constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
 
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
-
 
 int CatchSocketError(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
@@ -166,160 +163,5 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
 using CheckWinsockFn = decltype(&GameConfig_CheckWinsock);
 S3RE_HOOK(0x004116c0, GameConfig_CheckWinsock, CheckWinsockFn, Original_GameConfig_CheckWinsock,
           GameConfig_CheckWinsock);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the WinSock entry points (g_winsockEntryPoints) are replaced by
-// fakes that log their arguments and answer from the case's choices; the
-// fake bind can throw a Lobby::CSocketError (through the game's thrower
-// 0x5edd80), the fake socket a Win32 exception of another type is not
-// needed (no other catch). Heap through the scene kit.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // Lobby_ThrowSocketError (fastcall text, file; line, code)
-
-enum WinsockSlot : int { kSlotSocket = 0, kSlotBind = 1, kSlotGetSockName = 2, kSlotWSAStartup = 10, kSlotWSACleanup = 11 };
-
-struct Answers {
-    std::uint32_t startup = 0;
-    std::uint32_t socket = 0;
-    std::uint32_t bind = 0;
-    bool bindThrows = false;
-    std::uint32_t getsockname = 0;
-    std::uint32_t length = 16;
-    std::uint8_t name[16] = {};
-};
-Answers g_answers;
-
-std::uint32_t __stdcall FakeStartup(std::uint32_t version, std::uint32_t data) {
-    test::scene::Log({0x57a0u, version, test::scene::Norm(data)});
-    std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), 0x5a, kWsaDataBytes);
-    return g_answers.startup;
-}
-std::uint32_t __stdcall FakeCleanup() {
-    test::scene::Log({0xc1ea});
-    return 0;
-}
-std::uint32_t __stdcall FakeSocket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol) {
-    test::scene::Log({0x50c0u, family, type, protocol});
-    return g_answers.socket;
-}
-std::uint32_t __stdcall FakeBind(std::uint32_t s, std::uint32_t name, std::uint32_t length) {
-    std::uint8_t bytes[16];
-    std::memcpy(bytes, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(name)), 16);
-    std::uint32_t words[4];
-    std::memcpy(words, bytes, 16);
-    // words[2..3]: sin_zero, uninitialized stack bytes in the original
-    // (see AssignFromTemporary's caller); not compared.
-    test::scene::Log({0xb1edu, s, words[0], words[1], length});
-    if (g_answers.bindThrows) {
-        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)("bind", "file", 77, 10048);
-    }
-    return g_answers.bind;
-}
-std::uint32_t __stdcall FakeGetSockName(std::uint32_t s, std::uint32_t name, std::uint32_t length) {
-    auto* len = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(length));
-    test::scene::Log({0x6e5eu, s, *len});
-    std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(name)), g_answers.name, 16);
-    *len = g_answers.length;
-    return g_answers.getsockname;
-}
-
-struct SavedLoader {
-    std::uint8_t tried;
-    std::uint8_t failed;
-    void* entries[17];
-};
-
-SavedLoader SaveLoader() {
-    SavedLoader saved{g_winsockLoadTried.get(), g_winsockLoadFailed.get(), {}};
-    std::memcpy(saved.entries, g_winsockEntryPoints.get(), sizeof(saved.entries));
-    return saved;
-}
-
-void RestoreLoader(const SavedLoader& saved) {
-    g_winsockLoadTried.get() = saved.tried;
-    g_winsockLoadFailed.get() = saved.failed;
-    std::memcpy(g_winsockEntryPoints.get(), saved.entries, sizeof(saved.entries));
-}
-
-void InstallFakes(test::Rng& r) {
-    g_winsockLoadTried.get() = 1;
-    g_winsockLoadFailed.get() = 0;
-    void** entries = g_winsockEntryPoints.get();
-    // A missing entry point: the wrappers answer WSAEFAULT.
-    entries[kSlotWSAStartup] = r.Chance(1, 12) ? nullptr : reinterpret_cast<void*>(&FakeStartup);
-    entries[kSlotSocket] = r.Chance(1, 12) ? nullptr : reinterpret_cast<void*>(&FakeSocket);
-    entries[kSlotBind] = r.Chance(1, 12) ? nullptr : reinterpret_cast<void*>(&FakeBind);
-    entries[kSlotGetSockName] = r.Chance(1, 12) ? nullptr : reinterpret_cast<void*>(&FakeGetSockName);
-    entries[kSlotWSACleanup] = reinterpret_cast<void*>(&FakeCleanup);
-}
-
-void ChooseAnswers(test::Rng& r) {
-    Answers a;
-    a.startup = r.Chance(1, 6) ? 10091u : 0u;
-    a.socket = r.Chance(1, 6) ? kInvalidSocket : r.Next32() & 0xffff;
-    a.bind = r.Chance(1, 6) ? 0xffffffffu : 0u;
-    a.bindThrows = r.Chance(1, 6);
-    a.getsockname = r.Chance(1, 6) ? 0xffffffffu : 0u;
-    a.length = r.Chance(1, 6) ? r.Below(20) : 16u;
-    r.Fill(a.name, sizeof(a.name));
-    g_answers = a;
-}
-
-using test::scene::Result;
-
-void Compare(test::Context& ctx, CheckWinsockFn ours, int cases) {
-    const SavedLoader saved = SaveLoader();
-    static std::uint8_t initial[test::scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = test::scene::Current().scene;
-        fill.Fill(s, test::scene::kSceneBytes);
-        std::memcpy(initial, s, sizeof(initial));
-        InstallFakes(fill);
-        ChooseAnswers(fill);
-        void* const self = test::scene::ScenePtr(kThis);
-        test::scene::RunOptions options;
-        options.seed = fill.Next64();
-        const Result a = test::scene::Run(initial, options, [&] {
-            Original_GameConfig_CheckWinsock(static_cast<GameConfig*>(self), nullptr);
-            return 0u;
-        });
-        const Result b = test::scene::Run(initial, options, [&] {
-            ours(static_cast<GameConfig*>(self), nullptr);
-            return 0u;
-        });
-        if (!test::scene::Same(ctx, a, b, 0, "GameConfig_CheckWinsock", i)) {
-            break;
-        }
-    }
-    RestoreLoader(saved);
-}
-
-// Wrong: a failed getsockname is ignored when only the length is wrong.
-void __fastcall WrongCheck(GameConfig* self, void* edx) {
-    GameConfig_CheckWinsock(self, edx);
-    if (g_answers.getsockname == 0 && g_answers.length != 16 && g_answers.startup == 0 &&
-        g_answers.socket != kInvalidSocket && g_answers.bind == 0 && !g_answers.bindThrows) {
-        self->winsock_works = 1;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleCheckWinsock_MatchOriginal) {
-    Compare(ctx, &GameConfig_CheckWinsock, 2000);
-}
-
-S3RE_TEST(ConsoleCheckWinsock_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongCheck, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -22,7 +22,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -77,121 +76,5 @@ void __fastcall CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) 
 using NextSearchGenerationFn = decltype(&CGameData_NextSearchGeneration);
 S3RE_HOOK(0x004ff3f0, CGameData_NextSearchGeneration, NextSearchGenerationFn,
           Original_CGameData_NextSearchGeneration, CGameData_NextSearchGeneration);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Mostly small map coordinates (the real use), sometimes anything.
-std::uint32_t RandomCoordinate(test::Rng& rng) {
-    switch (rng.Below(4)) {
-    case 0:
-        return rng.Next32();
-    case 1:
-        return 0xFFFFFFFFu - rng.Below(4);
-    default:
-        return rng.Below(800);
-    }
-}
-
-void CompareTileDistance(test::Context& ctx, TileDistanceFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t x0 = RandomCoordinate(ctx.rng());
-        const std::uint32_t y0 = ctx.rng().Chance(1, 8) ? x0 : RandomCoordinate(ctx.rng());
-        const std::uint32_t x1 = ctx.rng().Chance(1, 8) ? x0 : RandomCoordinate(ctx.rng());
-        const std::uint32_t y1 = ctx.rng().Chance(1, 8) ? y0 : RandomCoordinate(ctx.rng());
-        const std::uint32_t expected = Original_TileDistance(x0, y0, x1, y1);
-        const std::uint32_t actual = candidate(x0, y0, x1, y1);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u) -> (%u, %u)", i, x0, y0, x1, y1);
-            return;
-        }
-    }
-}
-
-// Wrong: treats every direction like the "max" case.
-std::uint32_t __stdcall WrongTileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
-                                          std::uint32_t y1) {
-    const std::uint32_t dx = x0 < x1 ? x1 - x0 : x0 - x1;
-    const std::uint32_t dy = y0 < y1 ? y1 - y0 : y0 - y1;
-    return dx > dy ? dx : dy;
-}
-
-}  // namespace
-
-S3RE_TEST(TileDistance_MatchesOriginal) {
-    CompareTileDistance(ctx, &TileDistance, 1000000);
-}
-
-S3RE_TEST(TileDistance_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTileDistance(probe, &WrongTileDistance, 100000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// A world buffer reaching to the end of the tile rows of a map of `mapSize`
-// (at least past the generation bytes). Byte 0 of the buffer is world+0.
-std::size_t WorldBytesForMap(std::int32_t mapSize) {
-    const std::size_t rows = mapSize > 0 ? static_cast<std::size_t>(mapSize) : 0;
-    return offsetof(CGameData, tiles) + (rows + 1) * kTileRowBytes;
-}
-
-void CompareNextSearchGeneration(test::Context& ctx, NextSearchGenerationFn candidate,
-                                 int cases, std::int32_t maxMapSize, int bigMapCases) {
-    for (int i = 0; i < cases + bigMapCases; ++i) {
-        std::int32_t mapSize;
-        if (i >= cases) {
-            mapSize = static_cast<std::int32_t>(layout::kMapRowTiles);  // the largest map
-        } else if (ctx.rng().Chance(1, 10)) {
-            mapSize = ctx.rng().Range(-3, 0);  // empty / invalid
-        } else {
-            mapSize = ctx.rng().Range(1, maxMapSize);
-        }
-        const std::size_t size = WorldBytesForMap(mapSize);
-        std::vector<std::uint8_t> a(size);
-        ctx.rng().Fill(a.data(), size);
-        CGameData* worldA = reinterpret_cast<CGameData*>(a.data());
-        // Half the cases at the wrap-around.
-        worldA->search_generation = ctx.rng().Chance(1, 2) ? 0xFF
-                                                           : static_cast<std::uint8_t>(
-                                                                 ctx.rng().Below(256));
-        worldA->map_size = static_cast<std::uint32_t>(mapSize);
-        std::vector<std::uint8_t> b = a;
-
-        Original_CGameData_NextSearchGeneration(reinterpret_cast<CGameData*>(a.data()), nullptr);
-        candidate(reinterpret_cast<CGameData*>(b.data()), nullptr);
-        if (!S3RE_EXPECT_MEM_EQ(a.data(), b.data(), size)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: mapSize %d", i, mapSize);
-            return;
-        }
-    }
-}
-
-// Wrong: after the wrap-around the generation restarts at 0 instead of 1.
-void __fastcall WrongNextSearchGeneration(CGameData* world, void* edx) {
-    CGameData_NextSearchGeneration(world, edx);
-    auto& generation = world->search_generation;
-    if (generation == 1) {
-        generation = 0;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_NextSearchGeneration_MatchesOriginal) {
-    CompareNextSearchGeneration(ctx, &CGameData_NextSearchGeneration, 400, 48, 2);
-}
-
-S3RE_TEST(CGameData_NextSearchGeneration_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareNextSearchGeneration(probe, &WrongNextSearchGeneration, 100, 8, 0);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

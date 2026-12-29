@@ -61,7 +61,6 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 
-#if S3RE_64BIT()
 // What the original does with the functions of a vector of dwords, for
 // elements of a pointer's size (watcom/vector_insert.cpp, vector_copies.cpp).
 std::uint32_t __fastcall ResizePointers(PtrVector* self, void*, std::uint32_t n);
@@ -69,16 +68,11 @@ std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* 
 std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from);
 void CopyPointers(VectorBase* self, const VectorBase* from);
 std::uint32_t PointerIndex(VectorBase* self, std::int32_t index);
-#endif
 
 // The bare resize of a vector of pointers, for code that takes it as a
 // function.
 inline PtrVectorResizeFn PointerVectorResize() {
-#if S3RE_64BIT()
     return &ResizePointers;
-#else
-    return S3RE_CALL(0x00429a00, PtrVector_Resize);
-#endif
 }
 
 // A vector of pointers to T (WCVal...Vector<T*>, WCPtr...Vector<T>). Its
@@ -95,7 +89,6 @@ struct PointerVector : VectorBase {
     }
     void Words() const = delete;  // (Elements)
 
-#if S3RE_64BIT()
     std::uint32_t Resize(std::uint32_t n) { return ResizePointers(this, nullptr, n); }
     std::uint32_t ResizeClampLength(std::uint32_t n) {
         const std::uint32_t done = ResizePointers(this, nullptr, n);
@@ -113,24 +106,6 @@ struct PointerVector : VectorBase {
     }
     std::uint32_t Assign(const PointerVector* from) { return AssignPointers(this, from); }
     void CopyPart(const PointerVector* from) { CopyPointers(this, from); }
-#else
-    std::uint32_t Resize(std::uint32_t n) { return VectorBase::Resize(n); }
-    std::uint32_t ResizeClampLength(std::uint32_t n) { return VectorBase::ResizeClampLength(n); }
-    std::uint32_t Index(std::int32_t index) { return VectorBase::Index(index); }
-    // Index through our own function also in the injected build, where the
-    // original has the check inlined.
-    std::uint32_t OwnIndex(std::int32_t index) { return PtrVector_Index(this, nullptr, index); }
-    template <typename U>
-    std::uint32_t InsertAt(std::uint32_t index, U* const* value) {
-        static_assert(std::is_same_v<U, T> || std::is_void_v<T>);  // (a WCPtr...Vector's elements are void*)
-        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index), value);
-    }
-    std::uint32_t Assign(const PointerVector* from) {
-        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);
-    }
-    // Assign without the length and the growth step.
-    void CopyPart(const PointerVector* from) { S3RE_CALL(0x004732f0, VectorBaseCopy_4732f0)(this, nullptr, from); }
-#endif
 };
 static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));
 

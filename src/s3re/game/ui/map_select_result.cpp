@@ -28,9 +28,6 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +66,6 @@ constexpr std::uint32_t kSizeShift = 6;
 constexpr std::uint32_t kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
-
 
 std::int32_t Selection(CDropdown* combo) {
     return static_cast<std::int32_t>(S3RE_CALL(kGetSelection, CDropdown_GetSelection)(combo, nullptr));
@@ -117,124 +113,5 @@ void __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, S
 using GetSelectedMapFn = decltype(&CMapSelectDialog_GetSelectedMap);
 S3RE_HOOK(0x00481e90, CMapSelectDialog_GetSelectedMap, decltype(&CMapSelectDialog_GetSelectedMap), Original_CMapSelectDialog_GetSelectedMap,
           CMapSelectDialog_GetSelectedMap);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog at scene 0x100 (its strings random, the
-// name argument sometimes the member itself), the type 0..3, the flag
-// +0x2690 sometimes set. The selections and AddChunk recording stubs (the
-// chunk's bytes recorded), GetText building a number text (or not) on the
-// fake heap; atoi runs. Compared: EAX, the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kDirectory = 0x3800;
-constexpr std::size_t kName = 0x3840;
-constexpr std::size_t kIsType1 = 0x3880;
-constexpr std::size_t kMapOut = 0x3890;
-
-std::int32_t __fastcall SelectionStub(std::uintptr_t combo, void*) {
-    scene::Log({static_cast<std::uint32_t>(kGetSelection), scene::Norm(static_cast<std::uint32_t>(combo))});
-    return static_cast<std::int32_t>(scene::Current().rng.Below(8)) - 1;
-}
-
-String* __fastcall GetTextStub(std::uintptr_t edit, void*, String* result) {
-    scene::Log({static_cast<std::uint32_t>(kEditGetText), scene::Norm(static_cast<std::uint32_t>(edit))});
-    test::Rng& rng = scene::Current().rng;
-    result->allocator = static_cast<std::uint8_t>(rng.Next32());
-    if (rng.Chance(1, 5)) {
-        result->ptr = nullptr;
-        result->len = 0;
-        result->res = 0;
-        return result;
-    }
-    const std::uint32_t length = rng.Below(10);
-    auto* block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(33));
-    block[0] = rng.Chance(3, 4) ? 0 : static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0xff : 1 + rng.Below(3));
-    for (std::uint32_t i = 0; i < length; ++i) {
-        block[1 + i] = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 'a' + rng.Below(26) : '0' + rng.Below(10));
-    }
-    block[1 + length] = 0;
-    result->ptr = reinterpret_cast<char*>(block + 1);
-    result->len = length;
-    result->res = 31;
-    return result;
-}
-
-std::uint32_t __fastcall AddChunkStub(std::uintptr_t map, void*, std::uint32_t id, std::uint32_t index,
-                                      const std::uint8_t* data) {
-    scene::Log({static_cast<std::uint32_t>(kAddChunk), static_cast<std::uint32_t>(map), id, index,
-                scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)))});
-    for (int i = 0; i < 0x18; i += 4) {  // noqa-style: offsets
-        std::uint32_t word;
-        std::memcpy(&word, data + i, 4);
-        scene::Log({word});
-    }
-    return 0xadd0000u + id;
-}
-
-void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
-    test::ScopedJump selection(kGetSelection, reinterpret_cast<const void*>(&SelectionStub));
-    test::ScopedJump getText(kEditGetText, reinterpret_cast<const void*>(&GetTextStub));
-    test::ScopedJump addChunk(kAddChunk, reinterpret_cast<const void*>(&AddChunkStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::PutRandomString(fill, kThis + 0x261c, 0x3900);
-        scene::PutRandomString(fill, kThis + 0x262c, 0x3940);
-        scene::PutRandomString(fill, kDirectory, 0x3980);
-        scene::PutRandomString(fill, kName, 0x39c0);
-        s[kThis + 0x2690] = fill.Chance(1, 4) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
-        scene::Put32(kThis + 0x2660, fill.Chance(1, 8) ? fill.Next32() : fill.Below(4));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CMapSelectDialog*>(scene::SceneAt(kThis));
-        auto* directory = reinterpret_cast<String*>(scene::SceneAt(kDirectory));
-        auto* name = reinterpret_cast<String*>(fill.Chance(1, 8) ? scene::SceneAt(kThis + 0x262c) : scene::SceneAt(kName));
-        auto* isType1 = reinterpret_cast<std::uint8_t*>(scene::SceneAt(kIsType1));
-        auto* map = reinterpret_cast<fileformats::CMapFile**>(scene::SceneAt(kMapOut));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
-            return 0u;  // (no result)
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            ours(self, nullptr, directory, name, isType1, map);
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMapSelectDialog_GetSelectedMap", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the limit of +0x2664 at 19.
-void __fastcall WrongGetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
-                                    std::uint8_t* isType1, fileformats::CMapFile** map) {
-    CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
-    auto* dialog = self;
-    if (dialog->map_info.slot_count == kMaxSlots) {
-        dialog->map_info.slot_count = kMaxSlots - 1;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(MapSelectResult_MatchOriginal) {
-    Compare(ctx, &CMapSelectDialog_GetSelectedMap, 1500);
-}
-
-S3RE_TEST(MapSelectResult_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGetSelectedMap, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

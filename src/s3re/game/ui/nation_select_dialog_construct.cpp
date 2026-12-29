@@ -31,7 +31,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -41,7 +40,6 @@
 #include "msvc6/format.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -216,59 +214,5 @@ s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(CNatio
 
 S3RE_HOOK(0x00476f10, CNationSelectDialog_Construct, decltype(&CNationSelectDialog_Construct),
           Original_CNationSelectDialog_Construct, CNationSelectDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CNationSelectDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x004120a0, 0>();  // GameConfig::Dword28
-    const auto with = [](decltype(&CNationSelectDialog_Construct) fn) {
-        return [fn](CNationSelectDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics), nullptr,
-                      r.Below(4), mostDerived);
-        };
-    };
-    const auto normalize = [](CNationSelectDialog* dialog) {
-        for (CStaticText* const label :
-             {&dialog->race_label0, &dialog->race_label1, &dialog->race_label2, &dialog->mission_cd_text0,
-              &dialog->mission_cd_text1, &dialog->mission_cd_text2, &dialog->amazon_text0, &dialog->amazon_text1,
-              &dialog->caption0, &dialog->caption1, &dialog->caption2}) {
-            label->text.allocator = 0;
-        }
-    };
-    kit::CompareDialogConstructors<CNationSelectDialog>(
-        ctx, "CNationSelectDialog", cases, 90, vbtables::kCNationSelectDialog, vbtables::kCNationSelectDialog_group,
-        with(Original_CNationSelectDialog_Construct), with(ours), normalize);
-}
-
-// Wrong: the close button's result not 1.
-CNationSelectDialog* __fastcall WrongConstruct(CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                               menus::CDrawThread* unused, std::uint32_t mode,
-                                               std::uint32_t mostDerived) {
-    CNationSelectDialog* const result =
-        CNationSelectDialog_Construct(self, edx, graphicsData, unused, mode, mostDerived);
-    self->close_button.command_id = 3;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NationSelectDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CNationSelectDialog_Construct, 800);
-    S3RE_EXPECT(kit::g_dialogsThrown > 80);
-}
-
-S3RE_TEST(NationSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

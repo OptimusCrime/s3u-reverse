@@ -46,9 +46,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -81,9 +78,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-#if S3RE_WITH_TESTS
-constexpr std::uintptr_t kLoaderConstruct = 0x006182c0;     // CWininetLoader's constructor (the internet handles')
-#endif
 constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(i, s*)
 
@@ -94,11 +88,6 @@ constexpr std::uint32_t kVectorGrow = 5;
 
 using menus::CFTPThread;
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 // The slash after "ftp://host": find("/", from, 1).
@@ -270,165 +259,5 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
     return self;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit. The object at kThis (its vbptr preset when not the
-// most derived), the URL a string in the scene ("ftp://host/dir.../file"),
-// the file list a WCValOrderedVector<String> in the scene; the internet
-// handles' library loader is a stub, the string and vector code runs on the scene heap.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kThis = 0x400;     // 0x100 bytes with the virtual bases
-constexpr std::size_t kUrl = 0x100;      // String
-constexpr std::size_t kUrlText = 0x800;  // refcount byte, then the text
-constexpr std::size_t kFiles = 0x120;    // VectorBase
-constexpr std::size_t kFileStrings = 0x140;  // up to 6 Strings
-constexpr std::size_t kFileTexts = 0xa00;    // 6 x 0x40
-constexpr std::size_t kSizes = 0x1c0;        // VectorBase of dwords
-constexpr std::size_t kSizesBlock = 0x1e0;
-
-void InstallBaseStubs(test::CalleeStubs& stubs) {
-    stubs.Install<0, kLoaderConstruct>();
-}
-
-void PutText(std::size_t at, const char* text, std::uint8_t refcount) {
-    auto* const p = reinterpret_cast<char*>(ScenePtr(at));
-    p[0] = static_cast<char>(refcount);
-    std::strcpy(p + 1, text);
-}
-
-void PutString(std::size_t at, std::size_t textAt, const char* text, std::uint8_t refcount, test::Rng& rng) {
-    PutText(textAt, text, refcount);
-    auto* const s = reinterpret_cast<String*>(ScenePtr(at));
-    s->allocator = static_cast<std::uint8_t>(rng.Next32());
-    s->ptr = reinterpret_cast<char*>(ScenePtr(textAt + 1));
-    s->len = static_cast<std::uint32_t>(std::strlen(text));
-    s->res = s->len + rng.Below(4);
-}
-
-void RandomName(test::Rng& rng, char* out, std::uint32_t maxLength) {
-    const std::uint32_t n = 1 + rng.Below(maxLength);
-    for (std::uint32_t k = 0; k < n; ++k) {
-        out[k] = static_cast<char>('a' + rng.Below(26));
-    }
-    out[n] = 0;
-}
-
-void SetupFtp(test::Rng& rng, bool withFiles) {
-    char url[200] = "ftp://";
-    RandomName(rng, url + 6, 12);
-    const std::uint32_t depth = rng.Below(4);
-    for (std::uint32_t k = 0; k < depth + 1; ++k) {
-        std::strcat(url, "/");
-        if (k < depth || !rng.Chance(1, 6)) {
-            RandomName(rng, url + std::strlen(url), 10);
-        }
-    }
-    PutString(kUrl, kUrlText, url, static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : 0), rng);
-    Put32(kThis, vbtables::kCFTPThread);  // the vbptr
-    if (!withFiles) {
-        return;
-    }
-    auto* const files = reinterpret_cast<VectorBase*>(ScenePtr(kFiles));
-    files->data = ScenePtr(kFileStrings);
-    files->length = rng.Below(7);
-    files->capacity = 6;
-    files->filled = static_cast<std::int32_t>(files->length);
-    for (std::uint32_t k = 0; k < 6; ++k) {
-        char name[16];
-        RandomName(rng, name, 12);
-        PutString(kFileStrings + 16 * k, kFileTexts + 0x40 * k, name, static_cast<std::uint8_t>(rng.Below(3)), rng);
-    }
-    auto* const sizes = reinterpret_cast<VectorBase*>(ScenePtr(kSizes));
-    sizes->data = ScenePtr(kSizesBlock);
-    sizes->length = rng.Below(7);
-    sizes->capacity = 8;
-    sizes->filled = static_cast<std::int32_t>(sizes->length);
-}
-
-template <typename Fn, typename Call>
-int CompareFtp(test::Context& ctx, const char* name, bool withFiles, Fn original, Fn ours, Call call, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        SetupFtp(rng, withFiles);
-        const std::uint32_t value = rng.Next32();
-        const std::uint32_t owner = rng.Next32();
-        const std::uint32_t mostDerived = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](Fn fn) {
-            test::CalleeStubs stubs;
-            InstallBaseStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] { return call(fn, value, owner, mostDerived); },
-                                    &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, name, i)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-int CompareFiles(test::Context& ctx, FtpThreadFilesFn ours, int cases) {
-    return CompareFtp(ctx, "CFTPThread(files)", true, Original_CFTPThread_ConstructFiles, ours,
-                      [](FtpThreadFilesFn fn, std::uint32_t, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
-                                         reinterpret_cast<const String*>(ScenePtr(kUrl)),
-                                         reinterpret_cast<const VectorBase*>(ScenePtr(kFiles)),
-                                         reinterpret_cast<const VectorBase*>(ScenePtr(kSizes)), owner, mostDerived));
-                      },
-                      cases);
-}
-
-int CompareFile(test::Context& ctx, FtpThreadFileFn ours, int cases) {
-    return CompareFtp(ctx, "CFTPThread(file)", false, Original_CFTPThread_ConstructFile, ours,
-                      [](FtpThreadFileFn fn, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
-                                         reinterpret_cast<const String*>(ScenePtr(kUrl)), value, owner, mostDerived));
-                      },
-                      cases);
-}
-
-// Wrong: the progress not cleared / the owner not stored.
-CFTPThread* __fastcall WrongFiles(CFTPThread* self, void* edx, const String* url, const VectorBase* files,
-                                  const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const eax = CFTPThread_ConstructFiles(self, edx, url, files, sizes, owner, mostDerived);
-    self->progress = 1;
-    return eax;
-}
-CFTPThread* __fastcall WrongFile(CFTPThread* self, void* edx, const String* url, std::uint32_t value,
-                                   std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const eax = CFTPThread_ConstructFile(self, edx, url, value, owner, mostDerived);
-    self->owner = ~owner;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(FtpThreadConstruct_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareFiles(ctx, &CFTPThread_ConstructFiles, 2000), 0);
-    S3RE_EXPECT_EQ(CompareFile(ctx, &CFTPThread_ConstructFile, 2000), 0);
-}
-
-S3RE_TEST(FtpThreadConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareFiles(probe, &WrongFiles, 200) > 0);
-    S3RE_EXPECT(CompareFile(probe, &WrongFile, 200) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

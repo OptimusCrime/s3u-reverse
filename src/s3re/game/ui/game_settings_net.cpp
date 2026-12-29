@@ -15,9 +15,7 @@
 
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -81,90 +79,5 @@ S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed,decltype(&GameSettings_Saved
 using Member1 = decltype(&TeamVector_ResizeClampLength);
 S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
           TeamVector_ResizeClampLength);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kOther = 0x2800;
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-template <typename Fn, typename Call>
-void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), test::SameType<Fn> original,
-          Fn ours, Call call, std::uint32_t mask = 0xffffffffu, kit::Effect effect = nullptr) {
-    kit::Compare(
-        ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, mask, effect);
-}
-
-struct Functions {
-    Member2 savedTick = test::AnyFunction(&GameSettings_SavedTickAndSeed);
-    Member1 resize = &TeamVector_ResizeClampLength;
-};
-
-void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(test::AnyPointer(base + kThis), nullptr); };
-    Pair(ctx, "ClearSlotInfosRequested", cases, NoSetup, test::AnyFunction(Original_GameSettings_ClearSlotInfosRequested),
-         Member0{test::AnyFunction(&GameSettings_ClearSlotInfosRequested)}, m0, 0);
-    Pair(ctx, "LocalNetId", cases, NoSetup, Original_GameSettings_LocalNetId, Member0{&GameSettings_LocalNetId}, m0);
-    Pair(ctx, "SavedTickAndSeed", cases, NoSetup, test::AnyFunction(Original_GameSettings_SavedTickAndSeed), f.savedTick,
-         [](Member2 fn, std::uintptr_t base, test::Rng& r) {
-             const std::uint32_t at = static_cast<std::uint32_t>(base + kOther + r.Below(8));
-             return fn(test::AnyPointer(base + kThis), nullptr, at, at + 5 + r.Below(3));
-         });
-    kit::Stubs stubs;
-    stubs.This<kTeamVectorBaseResize, 1>();
-    const kit::Effect sometimesFails = [](const kit::Call& call, const std::uint32_t*) -> std::uint32_t {
-        return (call.args[0] & 3) == 0 ? 0 : call.args[0] * 7 + 1;
-    };
-    Pair(ctx, "TeamVector_ResizeClampLength", cases,
-         [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + 0x14, static_cast<std::uint32_t>(r.Range(-2, 40))); },
-         Original_TeamVector_ResizeClampLength, f.resize,
-         [](Member1 fn, std::uintptr_t base, test::Rng& r) {
-             return fn(reinterpret_cast<TeamVector*>(base + kThis), nullptr, static_cast<std::uint32_t>(r.Range(-2, 40)));
-         },
-         0xffffffffu, sometimesFails);
-}
-
-std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uint32_t tick, std::uint32_t seed) {
-    GameSettings_SavedTickAndSeed(test::AnyPointer(self), edx, test::AnyPointer(tick), test::AnyPointer(seed));
-    return Settings(reinterpret_cast<GameSettings*>(self))->saved_tick;
-}
-std::uint32_t __fastcall WrongResize(GameSettings* self, void*, std::uint32_t n) {
-    const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<TeamVector*>(self), nullptr, n);
-    TeamVector* const vector = reinterpret_cast<TeamVector*>(self);
-    if (resized != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
-        vector->length = n;
-    }
-    return resized;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsNet_MatchOriginal) {
-    CompareAll(ctx, Functions{}, 300);
-}
-
-S3RE_TEST(GameSettingsNet_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        Functions wrong;
-        if (k == 0) {
-            wrong.savedTick = test::AnyFunction(&WrongSavedTick);
-        } else {
-            wrong.resize = test::AnyFunction(&WrongResize);
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 200);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -50,9 +50,7 @@ struct VectorVirtuals;
 struct PtrVector {
     std::uintptr_t vtable;
     std::uint32_t unk04;
-#if S3RE_64BIT()
     std::uint32_t pad0c;
-#endif
     void* data;  // the element block (null: none)
     std::uint32_t capacity;
     std::int32_t filled;

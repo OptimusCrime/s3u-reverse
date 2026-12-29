@@ -13,8 +13,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstdint>
 
@@ -69,100 +67,5 @@ S3RE_HOOK(0x00519610, CGameData_TileScreenX, decltype(&CGameData_TileScreenX), O
           CGameData_TileScreenX);
 S3RE_HOOK(0x00519640, CGameData_TileScreenY, decltype(&CGameData_TileScreenY), Original_CGameData_TileScreenY,
           CGameData_TileScreenY);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestMapSize = 384;
-constexpr std::size_t kMapWorld = offsetof(CGameData, tiles) + kTestMapSize * kTileRowBytes;
-
-// `onMap`: coordinates must be valid tiles (for functions that read the
-// tile); otherwise anything, mostly around the map edges.
-void CompareMapXY(test::Context& ctx, MapXYFn original, MapXYFn candidate, bool onMap,
-                  int cases) {
-    test::WorldPair worlds(ctx, kMapWorld);
-    for (int i = 0; i < cases; ++i) {
-        std::uint32_t mapSize = onMap ? kTestMapSize : ctx.rng().Below(kTestMapSize + 1);
-        if (!onMap && ctx.rng().Chance(1, 20)) {
-            mapSize = ctx.rng().Next32();
-        }
-        worlds.Both([&](CGameData* w) { w->map_size = mapSize; });
-        auto coordinate = [&]() -> std::uint32_t {
-            if (onMap) {
-                return ctx.rng().Below(kTestMapSize);
-            }
-            switch (ctx.rng().Below(4)) {
-            case 0:
-                return ctx.rng().Next32();
-            case 1:  // around the edges
-                return mapSize + static_cast<std::uint32_t>(ctx.rng().Range(-2, 2));
-            case 2:
-                return ctx.rng().Below(3);
-            default:
-                return ctx.rng().Below(kTestMapSize + 8);
-            }
-        };
-        const std::uint32_t x = coordinate();
-        const std::uint32_t y = coordinate();
-        const std::uint32_t expected = original(worlds.original(), nullptr, x, y);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y);
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            (i % 4096 == 4095 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u), mapSize %u", i, x, y, mapSize);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: <= instead of < at the far border.
-std::uint32_t __fastcall WrongIsInsideMapBorder(CGameData* world, void* /*edx*/, std::uint32_t x,
-                                                std::uint32_t y) {
-    const std::uint32_t last = MapSize(world) - 1;
-    return (x >= 1 && x <= last && y >= 1 && y <= last) ? 1 : 0;
-}
-
-// Wrong: ignores the height.
-std::uint32_t __fastcall WrongTileScreenY(CGameData* /*world*/, void* /*edx*/,
-                                          std::uint32_t /*x*/, std::uint32_t y) {
-    return 9u * y + 0xb6u;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_IsOnMap_MatchesOriginal) {
-    CompareMapXY(ctx, Original_CGameData_IsOnMap, &CGameData_IsOnMap, false, 200000);
-}
-
-S3RE_TEST(CGameData_IsInsideMapBorder_MatchesOriginal) {
-    CompareMapXY(ctx, Original_CGameData_IsInsideMapBorder, &CGameData_IsInsideMapBorder, false,
-                 200000);
-}
-
-S3RE_TEST(CGameData_IsInsideMapBorder_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMapXY(probe, Original_CGameData_IsInsideMapBorder, &WrongIsInsideMapBorder, false,
-                 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_TileScreenX_MatchesOriginal) {
-    CompareMapXY(ctx, Original_CGameData_TileScreenX, &CGameData_TileScreenX, false, 200000);
-}
-
-S3RE_TEST(CGameData_TileScreenY_MatchesOriginal) {
-    CompareMapXY(ctx, Original_CGameData_TileScreenY, &CGameData_TileScreenY, true, 200000);
-}
-
-S3RE_TEST(CGameData_TileScreenY_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMapXY(probe, Original_CGameData_TileScreenY, &WrongTileScreenY, true, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

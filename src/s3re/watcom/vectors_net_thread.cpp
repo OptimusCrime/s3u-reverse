@@ -24,10 +24,8 @@
 
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 
@@ -133,52 +131,5 @@ S3RE_HOOK(0x004728a0, VectorConstructor_4728a0, decltype(&VectorConstructor_4728
           VectorConstructor_4728a0);
 S3RE_HOOK(0x00472920, VectorConstructor_472920, decltype(&VectorConstructor_472920), Original_VectorConstructor_472920,
           VectorConstructor_472920);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// 0x473290 on the destructor test's vectors: the pair around them.
-std::uint32_t __fastcall Original473290OnVector(VectorBase* vector, void*) {
-    return Original_VectorDestructor_473290(
-        reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4), nullptr);
-}
-std::uint32_t __fastcall Ours473290OnVector(VectorBase* vector, void*) {
-    return VectorDestructor_473290(
-        reinterpret_cast<KeyValue<VectorBase>*>(reinterpret_cast<std::uintptr_t>(vector) - 4), nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomVectorsNetThread_MatchOriginal) {
-    for (const DestructorPair& pair : std::initializer_list<DestructorPair>{
-             {Original_VectorDestructor_4721c0, &VectorDestructor_4721c0, 0x4721c0},
-             {Original_VectorDestructor_472240, &VectorDestructor_472240, 0x472240},
-             {Original_VectorDestructor_4722e0, &VectorDestructor_4722e0, 0x4722e0},
-             {Original_VectorDestructor_472360, &VectorDestructor_472360, 0x472360},
-             {Original_VectorDestructor_472440, &VectorDestructor_472440, 0x472440},
-             {Original_VectorDestructor_472660, &VectorDestructor_472660, 0x472660},
-             {Original_VectorDestructor_472bb0, &VectorDestructor_472bb0, 0x472bb0},
-             {Original_VectorDestructor_472c10, &VectorDestructor_472c10, 0x472c10},
-             {Original_VectorDestructor_472e00, &VectorDestructor_472e00, 0x472e00},
-             {Original_VectorDestructor_473000, &VectorDestructor_473000, 0x473000},
-             {Original_VectorDestructor_473060, &VectorDestructor_473060, 0x473060},
-             {&Original473290OnVector, &Ours473290OnVector, 0x473290},
-         }) {
-        if (!CompareDestructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ConstructorPair& pair : std::initializer_list<ConstructorPair>{
-             {Original_VectorConstructor_472700, &VectorConstructor_472700, 0x472700},
-             {Original_VectorConstructor_4727a0, &VectorConstructor_4727a0, 0x4727a0},
-             {Original_VectorConstructor_4728a0, &VectorConstructor_4728a0, 0x4728a0},
-             {Original_VectorConstructor_472920, &VectorConstructor_472920, 0x472920},
-         }) {
-        if (!CompareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

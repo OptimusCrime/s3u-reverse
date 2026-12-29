@@ -18,7 +18,6 @@ set(S3RE_SOURCES
     host/game_imports.cpp
     host/registry_view.cpp
     host/direct_play.cpp
-    host/direct_play_tests.cpp
     host/network_bytes.h
     host/play_session.cpp
     host/play_session.h
@@ -43,7 +42,6 @@ set(S3RE_SOURCES
     host/films/indeo5_tables.h
     host/sound_mixer.cpp
     host/sound_mixer.h
-    host/sound_mixer_tests.cpp
     host/sound_output.cpp
     host/game_texts.cpp
     host/game_variables.cpp
@@ -52,14 +50,6 @@ set(S3RE_SOURCES
     host/data_pointers.cpp
 
     # test/: the differential test harness
-    test/difftest.cpp
-    test/fake_ddraw.cpp
-    test/fake_dsound.cpp
-    test/fake_gdi.cpp
-    test/fake_win32.cpp
-    test/harness_selftest.cpp
-    test/scene.cpp
-    test/raw_call.cpp
 
     # system/: the game's own declarations of what it takes from the system
     # (docs/windows_free_plan.md)
@@ -99,7 +89,6 @@ set(S3RE_SOURCES
     msvc6/class_data.cpp
     msvc6/virtual_base.cpp
     msvc6/vtable_tables.cpp
-    msvc6/vtable_tables_tests.cpp
     msvc6/thunks_vtordisp.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
@@ -130,13 +119,9 @@ set(S3RE_SOURCES
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
-    msvc6/host_crt_iostream_tests.cpp
-    msvc6/host_crt_iostream_parts_tests.cpp
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
     msvc6/host_crt_eh_safeseh.asm
-    msvc6/host_crt_eh_tests.cpp
-    msvc6/host_crt_eh_tests_safeseh.asm
     msvc6/host_crt_float.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
@@ -194,7 +179,6 @@ set(S3RE_SOURCES
     thirdparty/png_rutil_chunks.cpp
     thirdparty/png_rutil_chunks2.cpp
     thirdparty/png_read.cpp
-    thirdparty/png_read_tests.cpp
     thirdparty/exception_handler.cpp
     thirdparty/exception_report.cpp
     thirdparty/paintlib2.cpp
@@ -209,7 +193,6 @@ set(S3RE_SOURCES
     thirdparty/zlib_checksums.cpp
     thirdparty/zlib_inflate.cpp
     thirdparty/zlib_inflate_setup.cpp
-    thirdparty/zlib_inflate_tests.cpp
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/exit_timer.cpp
@@ -276,7 +259,6 @@ set(S3RE_SOURCES
     game/world/player_presence.cpp
     game/world/player_queries.cpp
     game/world/player_info.cpp
-    game/world/player_info_tests.cpp
     game/world/players.cpp
     game/world/random.cpp
     game/world/statistics.cpp
@@ -291,7 +273,6 @@ set(S3RE_SOURCES
     game/map/flood_fills.cpp
     game/map/fog_of_war.cpp
     game/map/load_map.cpp
-    game/map/load_map_tests.cpp
     game/map/map.cpp
     game/map/map_areas.cpp
     game/map/map_directions.cpp
@@ -301,7 +282,6 @@ set(S3RE_SOURCES
     game/map/map_terrain.cpp
     game/map/minimap.cpp
     game/map/player_towns.cpp
-    game/map/player_towns_tests.cpp
     game/map/terrain_updates.cpp
     game/map/territory.cpp
 
@@ -369,9 +349,7 @@ set(S3RE_SOURCES
     game/logic/game_end.cpp
     game/logic/game_end_check.cpp
     game/logic/load_save_game.cpp
-    game/logic/load_save_game_tests.cpp
     game/logic/save_game.cpp
-    game/logic/save_game_tests.cpp
     game/logic/save_game_to_slot.cpp
     game/logic/draw_data.cpp
     game/logic/draw_data_publish.cpp
@@ -395,10 +373,8 @@ set(S3RE_SOURCES
     game/logic/logic_thread_ctor.cpp
     game/logic/save_slot_info.cpp
     game/logic/logic_on_start.cpp
-    game/logic/logic_on_start_tests.cpp
     game/logic/sync_dump.cpp
     game/logic/prepare_draw_data.cpp
-    game/logic/prepare_draw_data_tests.cpp
 
     # game/logic/commands/: ExecuteCommands and its parts
     game/logic/commands/command_helpers.cpp
@@ -421,7 +397,6 @@ set(S3RE_SOURCES
     game/logic/events/events_soldiers.cpp
     game/logic/events/events_statistics.cpp
     game/logic/events/process_events.cpp
-    game/logic/events/process_events_tests.cpp
 
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp
@@ -485,17 +460,13 @@ set(S3RE_SOURCES
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
     game/fileformats/map_file.cpp
     game/fileformats/map_file_io.cpp
-    game/fileformats/map_file_io_tests.cpp
     game/fileformats/map_file_stream.cpp
-    game/fileformats/map_file_stream_tests.cpp
-    game/fileformats/map_file_tests.cpp
     game/fileformats/map_party_setup.cpp
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
     game/ui/animated_button.cpp
     game/ui/button.cpp
     game/ui/control.cpp
-    game/ui/controls_tests.cpp
     game/ui/group_control.cpp
     game/ui/image_button.cpp
     game/ui/screen.cpp
@@ -504,16 +475,11 @@ set(S3RE_SOURCES
     game/ui/ui_constant_slots.cpp
     game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp
-    game/ui/credits_fonts_tests.cpp
     game/ui/credits_layout.cpp
-    game/ui/credits_layout_tests.cpp
     game/ui/credits_view.cpp
-    game/ui/credits_view_tests.cpp
     game/ui/game_settings.cpp
     game/ui/game_settings_players.cpp
-    game/ui/game_settings_players_tests.cpp
     game/ui/game_settings_load.cpp
-    game/ui/game_settings_load_tests.cpp
     game/ui/game_settings_net.cpp
     game/ui/menu_dialog_destructors.cpp
     game/ui/menu_dialog_destructors_large.cpp
@@ -599,9 +565,7 @@ set(S3RE_SOURCES
     game/ui/ui_dialog_fonts.cpp
     game/ui/ui_text_reflow.cpp
     game/ui/ui_edit_text.cpp
-    game/ui/ui_text_draws_tests.cpp
     game/ui/ui_text_control_constructors.cpp
-    game/ui/ui_text_control_constructors_tests.cpp
     game/ui/ui_surface_draws.cpp
     game/ui/ui_dialog_init.cpp
     game/ui/ui_scroll_callbacks.cpp
@@ -719,37 +683,29 @@ set(S3RE_SOURCES
     game/graphics/gfx_files.cpp
     game/graphics/gfx_images.cpp
     game/graphics/gfx_loader.cpp
-    game/graphics/gfx_loader_tests.cpp
     game/graphics/gfx_rle.cpp
     game/graphics/gfx_spans.cpp
     game/graphics/graphics_helpers.cpp
     game/graphics/panel_build_menu.cpp
     game/graphics/panel_building_info.cpp
     game/graphics/panel_drawer.cpp
-    game/graphics/panel_drawer_tests.cpp
     game/graphics/panel_settlers.cpp
     game/graphics/panel_soldiers.cpp
     game/graphics/panel_statistics.cpp
     game/graphics/text_panels.cpp
-    game/graphics/text_panels_tests.cpp
     game/graphics/text_surface.cpp
-    game/graphics/text_surface_tests.cpp
     game/graphics/value_bar.cpp
     game/graphics/landscape_blit.cpp
-    game/graphics/landscape_blit_tests.cpp
     game/graphics/landscape_colours.cpp
     game/graphics/mouse_surface.cpp
     game/graphics/screen_layout.cpp
     game/graphics/landscape_surface.cpp
     game/graphics/landscape_render.cpp
-    game/graphics/landscape_tests.cpp
     game/graphics/drawer_flip.cpp
     game/graphics/drawer_init_surfaces.cpp
     game/graphics/drawer_peer_messages.cpp
     game/graphics/drawer_surface_setup.cpp
-    game/graphics/drawer_surface_setup_tests.cpp
     game/graphics/frame_drawer.cpp
-    game/graphics/frame_drawer_tests.cpp
 
     # game/net/: CNetThread, lobby protocol buffer and messages, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase, the lobby client
     game/net/lobby_client.cpp
@@ -880,38 +836,26 @@ set(S3RE_SOURCES
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
-    game/sound/sound_data_tests.cpp
     game/sound/sound_effects.cpp
-    game/sound/sound_effects_tests.cpp
     # game/framework/: WinMain, Win32/DirectX framework classes, exceptions, strings
     game/framework/win32_locks.cpp
     game/framework/directx_draw.cpp
-    game/framework/directx_draw_tests.cpp
     game/framework/directx_draw_thread.cpp
     game/framework/directx_drawer.cpp
     game/framework/directx_drawer_lifetime.cpp
     game/framework/directx_drawer_destroy.cpp
-    game/framework/directx_drawer_tests.cpp
     game/framework/directx_devices.cpp
-    game/framework/directx_devices_tests.cpp
     game/framework/directx_gamebase.cpp
-    game/framework/directx_gamebase_tests.cpp
     game/framework/directx_com_start.cpp
     game/framework/directx_surface_copy.cpp
-    game/framework/directx_surface_copy_tests.cpp
     game/framework/directx_input.cpp
-    game/framework/directx_input_tests.cpp
     game/framework/directx_play.cpp
     game/framework/directx_play_players.cpp
-    game/framework/directx_play_tests.cpp
     game/framework/directx_netsession.cpp
     game/framework/directx_netsession_game.cpp
     game/framework/directx_sound.cpp
-    game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp
-    game/framework/directx_sound_effect_tests.cpp
     game/framework/directx_sound_files.cpp
-    game/framework/directx_sound_files_tests.cpp
     game/framework/folded_getters.cpp
     game/framework/forwarding_thunks.cpp
     game/framework/framework_constant_slots.cpp
@@ -922,7 +866,6 @@ set(S3RE_SOURCES
     game/framework/game_config_lobby.cpp
     game/framework/game_config_serial.cpp
     game/framework/game_config_registry.cpp
-    game/framework/game_config_registry_tests.cpp
     game/framework/game_config_members.cpp
     game/framework/console_thread_construct.cpp
     game/framework/console_thread_small.cpp
@@ -931,7 +874,6 @@ set(S3RE_SOURCES
     game/framework/win32_timer_queue.cpp
     game/framework/win32_timer_proc.cpp
     game/framework/win32_waitable_bag.cpp
-    game/framework/win32_waitable_bag_tests.cpp
     game/framework/win32_waitable_wait.cpp
     game/framework/win32_internet.cpp
     game/framework/win32_wininet_loader.cpp
@@ -948,22 +890,14 @@ set(S3RE_SOURCES
     game/framework/win32_errors.cpp
     game/framework/win32_exceptions.cpp
     game/framework/win32_mapping.cpp
-    game/framework/win32_mapping_tests.cpp
     game/framework/win32_synchronize.cpp
-    game/framework/win32_synchronize_tests.cpp
     game/framework/win32_registry.cpp
-    game/framework/win32_registry_tests.cpp
     game/framework/win32_throwers.cpp
-    game/framework/win32_throwers_tests.cpp
-    game/framework/win32_exception_catch_tests.cpp
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
-    game/framework/win32_unhandled_tests.cpp
     game/framework/win32_thread_execute.cpp
     game/framework/win32_thread_execute_safeseh.asm
-    game/framework/win32_thread_execute_tests.cpp
     game/framework/win32_thread_members.cpp
-    game/framework/win32_thread_members_tests.cpp
     game/framework/winmain.cpp
     game/framework/protect_cd.cpp
     game/framework/win32_timer.cpp

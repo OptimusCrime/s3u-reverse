@@ -18,7 +18,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,111 +64,5 @@ std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_
     S3RE_CALL(kFindNode, AI_FindNode)(&node, player, area);
     return node->value.force_production;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Three players' lists of 0..6 nodes with areas 0..9 (duplicates possible:
-// the first counts), player and area arguments with random upper halves.
-// IsForceProduction is only asked for areas that have a node.
-
-namespace {
-
-constexpr std::uint32_t kTestPlayers = 3;
-constexpr std::uint32_t kMaxNodes = 6;
-
-struct NodeLookups {
-    FindNodeFn findNode;
-    ForceProductionFn forceProduction;
-};
-
-void CompareNodeLookups(test::Context& ctx, const NodeLookups& candidate, int cases) {
-    const NodeLookups original{Original_AI_FindNode, Original_AI_IsForceProduction};
-    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
-    AiLandEvaluation land{};
-    std::vector<AiAreaNode> nodes(kTestPlayers * kMaxNodes);
-    AiAreaNode heads[kTestPlayers] = {};
-    g_aiLandEvaluation = &land;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::uint16_t areas[kTestPlayers][kMaxNodes] = {};
-        std::uint32_t counts[kTestPlayers] = {};
-        for (std::uint32_t p = 0; p < kTestPlayers; ++p) {
-            land.lists[p].head = &heads[p];
-            counts[p] = rng.Below(kMaxNodes + 1);
-            AiAreaNode* previous = &heads[p];
-            for (std::uint32_t k = 0; k < counts[p]; ++k) {
-                AiAreaNode& node = nodes[p * kMaxNodes + k];
-                node.value.area = areas[p][k] = static_cast<std::uint16_t>(rng.Below(10));
-                node.value.force_production = rng.Next32();
-                node.next = &heads[p];
-                previous->next = &node;
-                previous = &node;
-            }
-            if (counts[p] == 0) {
-                heads[p].next = &heads[p];
-            }
-        }
-        const std::uint32_t player = rng.Below(kTestPlayers);
-        const std::uint32_t noise = rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0;
-        bool same = true;
-        if (rng.Chance(1, 2) || counts[player] == 0) {
-            const std::uint32_t area = rng.Below(10) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
-            AiAreaNode* outA = reinterpret_cast<AiAreaNode*>(rng.Next32());
-            AiAreaNode* outB = outA;
-            AiAreaNode** ra = original.findNode(&outA, player | noise, area);
-            AiAreaNode** rb = candidate.findNode(&outB, player | noise, area);
-            same &= S3RE_EXPECT(ra == &outA);
-            same &= S3RE_EXPECT(rb == &outB);
-            same &= S3RE_EXPECT_EQ(reinterpret_cast<std::uintptr_t>(outA), reinterpret_cast<std::uintptr_t>(outB));
-        } else {
-            const std::uint32_t area = areas[player][rng.Below(counts[player])];
-            same &= S3RE_EXPECT_EQ(original.forceProduction(player | noise, area),
-                                   candidate.forceProduction(player | noise, area));
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, player %u", i, player);
-        }
-    }
-    g_aiLandEvaluation = savedLand;
-}
-
-AiAreaNode** __fastcall WrongFindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area) {
-    // Wrong: the last matching node.
-    const auto* land = g_aiLandEvaluation.get();
-    const AiAreaNode* head = land->lists[player & 0xffff].head;
-    *out = nullptr;
-    for (AiAreaNode* node = head->next; node != head; node = node->next) {
-        if (node->value.area == static_cast<std::uint16_t>(area)) {
-            *out = node;
-        }
-    }
-    return out;
-}
-
-std::uint32_t __fastcall WrongForceProduction(std::uint32_t player, std::uint32_t area) {
-    // Wrong: reads the dword after the flag.
-    AiAreaNode* node = nullptr;
-    AI_FindNode(&node, player, area);
-    return (&node->value.force_production)[1];
-}
-
-}  // namespace
-
-S3RE_TEST(AiPlayerNodes_MatchOriginal) {
-    CompareNodeLookups(ctx, {&AI_FindNode, &AI_IsForceProduction}, 4000);
-}
-
-S3RE_TEST(AiPlayerNodes_ComparisonDetectsWrongImplementation) {
-    for (const NodeLookups& wrong : {NodeLookups{&WrongFindNode, &AI_IsForceProduction},
-                                     NodeLookups{&AI_FindNode, &WrongForceProduction}}) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareNodeLookups(quiet, wrong, 2000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

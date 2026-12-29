@@ -18,8 +18,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
 
@@ -88,64 +86,5 @@ String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, vo
 
 using ValueFn = decltype(&StringDictIter_Value);
 S3RE_HOOK(0x00499e40, StringDictIter_Value, ValueFn, Original_StringDictIter_Value, StringDictIter_Value);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the iterator and the result in the scene, the
-// current link 0 or pointing past a random String (empty, shared, frozen
-// buffers). Compared: EAX, the scene, the heap log and arena.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kIter = 0x40;
-constexpr std::size_t kResult = 0x80;
-constexpr std::size_t kValue = 0x100;
-constexpr std::size_t kValueBuffer = 0x200;
-
-void Compare(test::Context& ctx, ValueFn ours, int cases) {
-    static std::uint8_t initial[test::scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* scene = test::scene::Current().scene;
-        fill.Fill(scene, test::scene::kSceneBytes);
-        test::scene::PutRandomString(fill, kValue, kValueBuffer);
-        test::scene::Put32(kIter + 0xc, fill.Chance(1, 3) ? 0 : test::scene::SceneAt(kValue + kValueBeforeLink));
-        std::memcpy(initial, scene, sizeof(initial));
-        const auto* self = reinterpret_cast<const watcom::SkipListIterBase*>(test::scene::SceneAt(kIter));
-        auto* result = reinterpret_cast<String*>(test::scene::SceneAt(kResult));
-        test::scene::RunOptions options;
-        const test::scene::Result a = test::scene::Run(initial, options, [&] {
-            return test::scene::Norm(
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_StringDictIter_Value(self, nullptr, result))));
-        });
-        const test::scene::Result b = test::scene::Run(initial, options, [&] {
-            return test::scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(self, nullptr, result))));
-        });
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "StringDictIter_Value", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: another allocator byte.
-String* __fastcall WrongValue(const watcom::SkipListIterBase* self, void*, String* result) {
-    StringDictIter_Value(self, nullptr, result);
-    result->allocator ^= 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(StringDictIterValue_MatchOriginal) {
-    Compare(ctx, &StringDictIter_Value, 500);
-}
-
-S3RE_TEST(StringDictIterValue_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongValue, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

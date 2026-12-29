@@ -45,7 +45,6 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -53,10 +52,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
@@ -246,14 +241,9 @@ struct SessionConstructArgs {};
 
 LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
-#if S3RE_64BIT()
 LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
     return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
 }
-#else
-__declspec(naked) LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* /*self*/, void* /*edx*/)
-    S3RE_FRAME_THUNK(SessionConstructBody, 0x34, 0)
-#endif  // S3RE_64BIT()
 
 using SessionConstructFn = decltype(&LobbyClient_CLobbySession_Construct);
 
@@ -345,143 +335,5 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
     };
     msvc6::DestroyingBaseOnFault([&] { Guarded(c, buildMembers); }, [this] { this->CUDPSession::~CUDPSession(); });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the constructor on a random 0x24c-byte block in the scene kit's
-// scene. The UDP socket base is built and unwound for real (WSAStartup and
-// WSACleanup are stubs). Stubs: every member's destructor (the unwinding), the ofstream, the critical section, protocol
-// and helper constructors (their block, or 0 one time in sixteen: the
-// out-of-memory throws), Open (throws a Lobby::CSocketError* one time in
-// three, address in use or another code), the thread start, the thrower.
-// The error object is a fake in the scene with a logging deleting
-// destructor. Real: the members' constructors, operator new / delete (the scene heap), the string's
-// _Tidy, the error code, DebugLog. Any stub may throw a CHResult* (one
-// throw per run). Compared: EAX, the exception, the stub calls, the heap
-// log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-template <class T>
-T& Field(std::uint32_t self, std::uint32_t offset) {
-    return *static_cast<T*>(Pointer(self + offset));  // raw-ok
-}
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uintptr_t kWSAStartup = 0x005ec8e0;  // the base's WinSock wrappers
-constexpr std::uintptr_t kWSACleanup = 0x005ec900;
-
-constexpr std::uint32_t kErrorAt = 0x2f00;      // the fake CSocketError in the scene
-constexpr std::uint32_t kErrorVtableAt = 0x2f40;
-
-void* __fastcall LoggingDelete(void* self, void*, std::uint32_t flags) {
-    test::scene::Log({0xde1e7e00u, test::scene::Norm(Address(self)), flags});
-    return self;
-}
-
-void ThrowSocketError() {
-    test::Rng& rng = test::scene::Current().rng;
-    const std::uint32_t error = test::scene::SceneAt(kErrorAt);
-    Field<std::uint32_t>(error, 0) = test::scene::SceneAt(kErrorVtableAt);
-    Field<std::uint32_t>(test::scene::SceneAt(kErrorVtableAt), 0) = Address(reinterpret_cast<void*>(&LoggingDelete));
-    Field<std::uint32_t>(error, 0x18) = rng.Chance(2, 3) ? kAddressInUse : rng.Next32();
-    void* thrown = Pointer(error);
-    msvc6::ThrowObject(&thrown, throw_info::kCSocketErrorPointer);
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto blockOrNull = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Chance(1, 16) ? 0u : Address(w) + s;
-    };
-    const auto succeeds = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return 0u;
-    };
-    stubs.Install<0, kWSAStartup>(succeeds);
-    stubs.Install<0, kWSACleanup>(succeeds);
-    stubs.Install<0, 0x005dd8a0>(plain);
-    stubs.Install<0, 0x0044c980>(plain);
-    stubs.Install<0, 0x00409d50>(plain);
-    stubs.Install<0, 0x0044caa0>(plain);
-    stubs.Install<0, 0x005dd9c0>(plain);
-    stubs.Install<0, 0x0044c580>(plain);
-    stubs.Install<0, 0x0044cb20>(plain);
-    stubs.Install<0, 0x0044cbe0>(plain);
-    stubs.Install<0, 0x00457a10>(plain);
-    stubs.Install<0, 0x005ddaf0>(plain);
-    stubs.Install<1, kOfstreamConstruct>(plain);
-    stubs.Install<0, kOfstreamDestroy>(plain);
-    stubs.Install<0, kGuardConstruct>(blockOrNull);
-    stubs.Install<3, kProtocolConstruct>(blockOrNull);
-    stubs.Install<4, kHelperConstruct>(blockOrNull);
-    stubs.Install<1, kThreadStart>(plain);
-    stubs.Install<1, kThrowOutOfMemory>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
-        ++g_calls;
-        ThrowGameException();
-        return 0;
-    });
-    stubs.Install<1, kSocketOpen>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        if (test::scene::Current().rng.Chance(1, 3)) {
-            ThrowSocketError();
-        }
-        return test::scene::Current().rng.Next32();
-    });
-}
-
-void Compare(test::Context& ctx, SessionConstructFn original, SessionConstructFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(16) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](SessionConstructFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                return Address(
-                    test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr));
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "session constructor", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: +0x80 one higher.
-LobbySession* __fastcall WrongConstruct(LobbySession* self, void* edx) {
-    LobbySession* const result = LobbyClient_CLobbySession_Construct(self, edx);
-    self->answerCode = kValue80Initial + 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySessionConstruct_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_Construct,
-            &LobbyClient_CLobbySession_Construct, 3000);
-}
-
-S3RE_TEST(LobbySessionConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_Construct, &WrongConstruct, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

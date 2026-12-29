@@ -46,8 +46,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -89,7 +87,6 @@ constexpr std::uint32_t kRedMask555 = 0x7c00;
 constexpr std::uint32_t kGreenMask565 = 0x7e0;
 constexpr std::uint32_t kGreenMask555 = 0x3e0;
 constexpr std::uint32_t kBlueMask = 0x1f;
-
 
 // The 20 default player colours (red, green, blue).
 constexpr ColourChannels kDefaultPlayerColours[20] = {

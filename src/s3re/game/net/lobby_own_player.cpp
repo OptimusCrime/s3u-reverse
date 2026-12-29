@@ -37,17 +37,12 @@
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -249,115 +244,5 @@ void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMess
                                                                s3re::game::framework::CLMGeneric* message) {
     HandleOwnPlayer(self, sender, message, kClanLogon);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the handler on a random session in the scene kit's scene (self =
-// scene +0x48; the own player 0 seven times in eight); stubs for the
-// message readers (the text as a random string over a scene buffer), the
-// address copy (random words), the three throwers (always throw);
-// CPlayer_full through a jump to a recording fake (returns its block, or
-// 0 one time in eight, which reaches ThrowOutOfMemory). Operator new and
-// delete are the scene heap's; the string members and DebugLog run for
-// real. Any stub may throw (one throw per run). Compared: EAX, the
-// exception, the stub calls, the heap log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-bool g_returnNull = false;
-
-std::uint32_t __fastcall FakePlayerFullOrNull(void* self, void* edx, std::uint32_t dword8, std::uint32_t count,
-                                              std::uint32_t textA, std::uint32_t textB, AddressByValue address,
-                                              std::uint32_t last) {
-    const std::uint32_t made = FakePlayerFull(self, edx, dword8, count, textA, textB, address, last);
-    return g_returnNull ? 0 : made;
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto thrower = [](CGameData*, std::uint32_t, A) -> std::uint32_t {
-        ++g_calls;
-        ThrowGameException();
-        return 0;
-    };
-    stubs.Install<1, kThrowDataErrorAddress>(thrower);
-    stubs.Install<1, kThrowOutOfMemory>(thrower);
-    stubs.Install<0, kMessage14Id>(plain);
-    stubs.Install<0, kReadDword4>(plain);
-    stubs.Install<0, kReadDword>(plain);
-    stubs.Install<1, kMessage36Text>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        PutRandomString(static_cast<msvc6::String*>(Pointer(a[0])), 0x3200);
-        return a[0];
-    });
-    stubs.Install<1, kAddressCopy>([](CGameData* w, std::uint32_t s, A a) {
-        MaybeThrow();
-        auto* const words = static_cast<std::uint32_t*>(Pointer(Address(w) + s));
-        const auto* const from = static_cast<const std::uint32_t*>(Pointer(a[0]));
-        for (int k = 0; k < 9; ++k) {
-            words[k] = from[k] ^ test::scene::Current().rng.Next32();
-        }
-        return Address(words);
-    });
-    stubs.Install<0, kAddressDestroy>(plain);
-}
-
-void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        if (rng.Chance(7, 8)) {
-            session->ownPlayer = 0;
-        }
-        s3re::game::lobby::SocketAddress* const sender =
-            rng.Chance(7, 8) ? session->server : test::AnyPointer(rng.Next32());
-        const bool returnNull = rng.Chance(1, 8);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(12) : 0;
-        auto run = [&](HandlerFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            g_returnNull = returnNull;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            test::ScopedJump fake(kPlayerFull, reinterpret_cast<const void*>(&FakePlayerFullOrNull));
-            return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return f(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)), nullptr, sender,
-                         reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "own player handler", i)) {
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyOwnPlayer_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage14), test::AnyFunction(&LobbyClient_CLobbySession_OnMessage14), 3000);
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_OnClanLogon), test::AnyFunction(&LobbyClient_CLobbySession_OnClanLogon), 3000);
-}
-
-S3RE_TEST(LobbyOwnPlayer_ComparisonDetectsWrongImplementation) {
-    // The two handlers read different messages: each must be caught as the other.
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_OnMessage14), test::AnyFunction(&LobbyClient_CLobbySession_OnClanLogon), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

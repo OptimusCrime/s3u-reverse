@@ -21,12 +21,9 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -52,22 +49,6 @@ using net::NetMessageHead;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-#if S3RE_WITH_TESTS
-framework::CPlayer* Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<framework::CPlayer*>(reinterpret_cast<Member0>(fn)(self, nullptr));
-}
-#endif  // S3RE_WITH_TESTS
-#if S3RE_WITH_TESTS
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -114,137 +95,5 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
         thread->local_player->Send(netPlayer, 0, &packet, size + 4);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;  // the sender object (+0x98)
-
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;           // Dirk::CPlayer::NetPlayer
-
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
-
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread::Crc32(data, dwords)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kMessage = 0x3000;   // the message (up to 255 bytes)
-constexpr std::size_t kIdSource = 0x3200;  // count byte, then up to 12 id bytes for the stub
-constexpr std::size_t kSenderVt = 0x3300;  // the sender's vtable (8 slots)
-constexpr std::size_t kSender = 0x3340;    // the sender object
-
-// GameSettings::SortedPlayerIdsOfType1: a sorted WCValSortedVector<int> of
-// the ids listed at kIdSource, in a heap block.
-std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t resultAddress) {
-    const std::uint32_t args[2] = {resultAddress, 0};
-    kit::Record(static_cast<std::uint32_t>(kSortedIds), self, args, 1, false);
-    const auto* const source = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kIdSource);
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(resultAddress));
-    const std::uint32_t count = source[0] % 13;
-    int values[12] = {};
-    for (std::uint32_t i = 0; i < count; ++i) {
-        values[i] = source[1 + i] % 24;
-    }
-    std::sort(values, values + count);
-    v.vtable = vtables::kWCValSortedVector_int;
-    v.unk04 = 0;
-    v.capacity = 12;
-    v.filled = static_cast<std::int32_t>(count);
-    v.length = count;
-    v.grow = 5;
-    v.data = source[13] % 8 == 0 && count == 0 ? 0 : msvc6::GameOperatorNew(12 * 4);
-    if (v.data != 0) {
-        std::memcpy(v.data, values, sizeof(values));
-    }
-    return resultAddress;
-}
-
-// CNetThread::Crc32: records a hash of the dwords it would read (the frame
-// bytes behind a short message are uninitialized).
-std::uint32_t __fastcall CrcStub(std::uint32_t self, void*, std::uint32_t data, std::uint32_t dwords) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < dwords * 4; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(data))[i]) * 16777619u;
-    }
-    const std::uint32_t args[3] = {data, dwords, hash};
-    return kit::Record(static_cast<std::uint32_t>(kCrc32), self, args, 3, false);
-}
-
-// The sender's slot 4: records its arguments and a hash of the packet.
-std::uint32_t __fastcall SendStub(std::uint32_t self, void*, std::uint32_t player, std::uint32_t zero,
-                                  std::uint32_t packet, std::uint32_t size) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < size; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet))[i]) * 16777619u;
-    }
-    const std::uint32_t args[5] = {player, zero, size, hash, 0};
-    return kit::Record(0xf0000000u + 4 * kSendSlot, self, args, 4, false);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    b[kMessage + 2] = static_cast<std::uint8_t>(r.Below(256));
-    if (r.Chance(1, 3)) {
-        kit::Put(b, kMessage + 8, r.Next32() & 0xfffff);
-    }
-    for (std::uint32_t slot = 0; slot < 8; ++slot) {
-        kit::Put(b, kSenderVt + 4 * slot, slot == kSendSlot ? Word(reinterpret_cast<const void*>(&SendStub)) : 0);
-    }
-    kit::Link(b, kSender, kSenderVt);
-    kit::Link(b, kThis + 0x98, kSender);
-}
-
-int CompareAll(test::Context& ctx, SendToPlayerMaskFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kPlayerSetupById, 1>().This<kNetPlayer, 0>();
-    test::ScopedJump crc(kCrc32, reinterpret_cast<const void*>(&CrcStub));
-    test::ScopedJump ids(kSortedIds, reinterpret_cast<const void*>(&SortedIdsStub));
-    kit::Compare(
-        ctx, "SendToPlayerMask", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_SendToPlayerMask(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
-                                                        reinterpret_cast<const NetMessageHead*>(base + kMessage));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
-                        reinterpret_cast<const NetMessageHead*>(base + kMessage));
-        },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: an extra send to player 0 when its bit is set.
-std::uint32_t __fastcall WrongSize(net::NetThread* self, void* edx, const NetMessageHead* message) {
-    NetMessageHead copy;
-    std::memcpy(&copy, message, sizeof(copy));
-    (void)edx;
-    const net::NetThread* const thread = self;
-    if ((message->players & 1) != 0) {
-        framework::CPlayer* const netPlayer = Call0(kNetPlayer, Call1(kPlayerSetupById, g_gameSettings.address(), 0));
-        thread->local_player->Send(netPlayer, 0,
-                                   nullptr, 0);
-    }
-    CNetThread_SendToPlayerMask(self, nullptr, message);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSendToPlayerMask_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_SendToPlayerMask), 1500), 0);
-}
-
-S3RE_TEST(NetSendToPlayerMask_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongSize, 1500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

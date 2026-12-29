@@ -20,9 +20,7 @@
 #include "game/graphics/direct_draw.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 
@@ -80,36 +78,5 @@ S3RE_HOOK(0x005b7ec0, VectorConstructor_5b7ec0, decltype(&VectorConstructor_5b7e
           VectorConstructor_5b7ec0);
 S3RE_HOOK(0x005b7f40, VectorConstructor_5b7f40, decltype(&VectorConstructor_5b7f40), Original_VectorConstructor_5b7f40,
           VectorConstructor_5b7f40);
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(WatcomVectorsFramework_MatchOriginal) {
-    for (const DestructorPair& pair : std::initializer_list<DestructorPair>{
-             {Original_VectorDestructor_427de0, &VectorDestructor_427de0, 0x427de0},
-             {Original_VectorDestructor_5b7c10, &VectorDestructor_5b7c10, 0x5b7c10},
-             {Original_VectorDestructor_61aab0, &VectorDestructor_61aab0, 0x61aab0},
-         }) {
-        if (!CompareDestructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ConstructorPair& pair : std::initializer_list<ConstructorPair>{
-             {Original_VectorConstructor_427d60, &VectorConstructor_427d60, 0x427d60},
-             {Original_VectorConstructor_5b7ec0, &VectorConstructor_5b7ec0, 0x5b7ec0},
-             {Original_VectorConstructor_5b7f40, &VectorConstructor_5b7f40, 0x5b7f40},
-         }) {
-        if (!CompareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const StringElementPair& pair : std::initializer_list<StringElementPair>{
-             {Original_ElementVectorDestructor_5b7ac0, &ElementVectorDestructor_5b7ac0, 0x5b7ac0,
-              sizeof(DirectDrawDevice), {0x20, 0x10}, 2},
-         }) {
-        if (!CompareStringElements(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

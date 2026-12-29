@@ -32,11 +32,9 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstddef>
@@ -178,127 +176,5 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDial
     self->UpdateGameTypeOptions();
     return self->UpdateControls();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's fields in
-// the scene, the two senders' vbptrs leading to scene elements (the sender
-// one of them or random), the vectors A and B with blocks in the scene
-// (lengths and capacities random, sometimes empty or without capacity;
-// their vtable the scene's fake one, slot 4 recorded); the values +0x31d0,
-// +0x31d4 and B's entries small (negative now and then), the flag random.
-// Recording stubs: ReadControls, UpdateGameTypeOptions, UpdateControls,
-// GetLineCount (a count fixed per case, 0..5), NoOp. The vector functions
-// run for real on the fake heap, some allocations failing. Compared: EAX
-// (its low byte while updating), the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-constexpr std::size_t kVbTables = 0x3800;
-constexpr std::size_t kElements = 0x3900;
-
-std::uint32_t g_lines = 0;
-
-std::uint32_t SmallValue(test::Rng& fill) {
-    return fill.Chance(1, 8) ? fill.Next32() : fill.Below(6) - 1;
-}
-
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Chance(1, 6) ? 0 : fill.Below(6);
-    scene::Put32(at + 8, scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, fill.Chance(1, 6) ? 0 : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Below(4));
-    for (std::size_t k = 0; k < 8; ++k) {
-        scene::Put32(block + 4 * k, SmallValue(fill));
-    }
-}
-
-void Compare(test::Context& ctx, OnPlayersPerTeamChangedFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadControls, 0>().This<kUpdateGameTypeOptions, 0>().This<kUpdateControls, 0>();
-    stubs.This<kGetLineCount, 0>().This<kVectorError, 0>();
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t*, int, std::uint32_t* eax) {
-        if (id == kGetLineCount) {
-            *eax = g_lines;
-        }
-        return true;
-    };
-    scene::ThisSlot(4, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        s[kThis + kUpdating] = fill.Chance(1, 8) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
-        s[kThis + kTeamFlag] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + fill.Below(255));
-        scene::Put32(kThis + kDefaultA, SmallValue(fill));
-        scene::Put32(kThis + kDefaultB, SmallValue(fill));
-        PutVector(fill, kThis + kVectorA, kBlockA);
-        PutVector(fill, kThis + kVectorB, kBlockB);
-        const std::size_t controls[] = {kPlayersPerTeam, kSecondUpDown};
-        std::uint32_t elements[2];
-        for (int k = 0; k < 2; ++k) {
-            const std::size_t table = kVbTables + 8 * k;
-            const std::size_t vbptr = kThis + controls[k] + 4;
-            scene::Put32(vbptr, scene::SceneAt(table));
-            scene::Put32(table + 4, static_cast<std::uint32_t>(kElements + 0x40 * k - vbptr));
-            elements[k] = scene::SceneAt(kElements + 0x40 * k);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t pick = fill.Below(5);
-        auto* const sender = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(pick < 2 ? elements[0] : pick < 4 ? elements[1] : fill.Next32()));
-        const std::uint32_t lines = fill.Below(6);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(3)) : -1;
-        g_lines = lines;
-        const scene::Result r1 = dt::RunCase(initial, options, -1, [&] {
-            return Original_CGameSetupDialog_OnPlayersPerTeamChanged(self, nullptr, sender);
-        });
-        const scene::Result r2 = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr, sender); });
-        const std::uint32_t mask = s[kThis + kUpdating] != 0 ? 0xffu : 0xffffffffu;
-        if (!scene::Same(ctx, r1, r2, mask, "OnPlayersPerTeamChanged", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-}
-
-// Wrong: with the flag clear, row 0's B keeps max instead of min.
-std::uint32_t __fastcall WrongOnPlayersPerTeamChanged(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    const std::uint32_t result = CGameSetupDialog_OnPlayersPerTeamChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)));
-    PtrVector* b = reinterpret_cast<game::CGameSetupDialog*>(self)->computers_per_team.Plain();
-    if (Byte(self, kUpdating) == 0 && Byte(self, kTeamFlag) == 0 &&
-        sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam)) && b->length != 0 &&
-        b->data != 0) {
-        b->Words()[0] += 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupPlayersPerTeam_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnPlayersPerTeamChanged, 4000);
-}
-
-S3RE_TEST(GameSetupPlayersPerTeam_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnPlayersPerTeamChangedFn>(&WrongOnPlayersPerTeamChanged), 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -208,11 +208,9 @@ bool DumpHeadersEnabled() {
 // vtable of CGameData itself is translated (by its type, so a world with a
 // wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
         return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(game::vtables::kCGameData));
     }
-#endif
     std::uintptr_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));
     return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(vtable));

@@ -68,7 +68,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/lobby_dialog_test_kit.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -76,7 +75,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -429,103 +427,5 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
 
 S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, decltype(&CLobbyDialog_Construct), Original_CLobbyDialog_Construct,
           CLobbyDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr int kRecordedCalls = 480;  // about as many as a construction makes
-
-std::uint32_t __fastcall CellTextStub(std::uint32_t self, void*, std::uint32_t row, std::uint32_t column,
-                                      const msvc6::String* text) {
-    const std::uint32_t cell[] = {row, column};
-    kit::Record(0x004245c0, self, cell, 2, false);
-    return kit::RecordText(0x004245c0, self, *text);
-}
-// The banner's description: its name is destroyed when the dialog's constructor throws.
-std::uint32_t __fastcall BannerStub(game::lobby::ImageDescription* self, void*) {
-    msvc6::detail::Clear(&self->name);
-    return kit::Record(0x005ebfb0, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr, 0);
-}
-// The cells' labels: not built, only passed on to CStaticText::SetFormat.
-std::uint32_t __fastcall CellStub(std::uint32_t self, void*, std::uint32_t row, std::uint32_t column) {
-    const std::uint32_t cell[] = {row, column};
-    kit::Record(0x00424f10, self, cell, 2, false);
-    return static_cast<std::uint32_t>(kit::Current().base + kit::kLobbyLabel);
-}
-
-void Compare(test::Context& ctx, decltype(&CLobbyDialog_Construct) ours, int cases) {
-    const kit::LobbyStubs lobbyStubs;
-    kit::Stubs stubs;
-    stubs.This<0x00423ab0, 4>()    // CListView::AddColumn
-        .This<0x00423d30, 5>()     // CListView::AddColumnWithTextId
-        .This<0x00423fe0, 2>()     // CListView::SetColumnTooltip
-        .This<0x004240f0, 2>()     // CListView::AddLine
-        .This<0x00413b60, 0>()     // GameConfig::LobbyValue68
-        .This<0x00413b80, 2>()     // GameConfig::GetLobbyPair148
-        .This<0x00457030, 1>()     // CLobbyManager::SetOptionMask
-        .This<0x004489d0, 0>();    // CLobbyDialog::LoadBanner
-    const test::ScopedJump cellText(0x004245c0, reinterpret_cast<const void*>(&CellTextStub));
-    const test::ScopedJump banner(0x005ebfb0, reinterpret_cast<const void*>(&BannerStub));
-    const test::ScopedJump cell(0x00424f10, reinterpret_cast<const void*>(&CellStub));
-    const auto with = [](decltype(&CLobbyDialog_Construct) fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            auto* const dialog = reinterpret_cast<CLobbyDialog*>(base + kit::kLobbyThis);
-            kit::g_dialogRun.salt = r.Next32();
-            const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            if (r.Chance(1, 4)) {
-                static constexpr std::uint32_t kSizes[] = {
-                    10 * sizeof(game::lobby::Group), 10 * sizeof(game::lobby::Player),
-                    10 * sizeof(game::lobby::PrivateChat), 120};
-                kit::g_dialogRun.failingSize = kSizes[r.Below(4)];
-            } else if (r.Chance(1, 2)) {  // (one exception per run)
-                kit::g_dialogRun.throwAt = static_cast<int>(r.Below(kRecordedCalls));
-            }
-            std::uint32_t result = 0;
-            const std::uint32_t threw = kit::CatchingDialog([&] {
-                result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kit::kLobbyShared - 0x20),
-                       reinterpret_cast<menus::CDrawThread*>(base + kit::kLobbyShared - 0x10),
-                       reinterpret_cast<MenuSharedData*>(base + kit::kLobbyShared), mostDerived)));
-            });
-            for (CStaticText* const label : {&dialog->zones_caption, &dialog->channels_caption,
-                                             &dialog->channel_caption2, &dialog->title, &dialog->info_caption}) {
-                label->text.allocator = 0;  // a stack byte, see above
-            }
-            return threw != 0 ? threw : result;
-        };
-    };
-    kit::CompareLobbyDialog(
-        ctx, "CLobbyDialog", cases,
-        [](test::Rng&, std::uint8_t* b) {  // (when not most derived: the caller's vbtables)
-            kit::Put(b, kit::kLobbyThis + kVbptrOffset, vbtables::kCLobbyDialog);
-            kit::Put(b, kit::kLobbyThis + kit::kGroupVbptr, vbtables::kCLobbyDialog_group);
-        },
-        with(Original_CLobbyDialog_Construct), with(ours), &kit::DialogEffect);
-}
-
-// Wrong: the second filter reads bit 1 (the "obvious" order).
-CLobbyDialog* __fastcall WrongConstruct(CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                        menus::CDrawThread* owner, MenuSharedData* shared, std::uint32_t mostDerived) {
-    CLobbyDialog_Construct(self, edx, graphics, owner, shared, mostDerived);
-    self->filter_buttons[1].checked = static_cast<std::uint8_t>((self->option_mask >> 1) & 1);
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CLobbyDialog_Construct, 600);
-    S3RE_EXPECT(kit::g_dialogsThrown > 150);
-}
-
-S3RE_TEST(LobbyDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 60);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

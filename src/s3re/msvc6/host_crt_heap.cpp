@@ -32,11 +32,6 @@
 #include "host/host_mode.h"
 #include "host/guard_heap.h"
 #include "msvc6/host_crt.h"
-#include "test/difftest.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstdlib>
@@ -101,25 +96,11 @@ void __cdecl HostCrt_FreeBlock(void* block) {
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that
 // EAX to its callers), so this is a naked thunk.
-#if S3RE_64BIT()
 void __cdecl HostCrt_Free(void* block) {
     if (block != nullptr) {
         HostCrt_FreeBlock(block);
     }
 }
-#else
-__declspec(naked) void __cdecl HostCrt_Free(void* /*block*/) {
-    __asm {
-        cmp dword ptr [esp + 4], 0
-        je done
-        push dword ptr [esp + 4]
-        call HostCrt_FreeBlock
-        add esp, 4
-    done:
-        ret
-    }
-}
-#endif
 
 // Purpose: The C runtime's calloc: a zero-filled block of count * size
 // bytes (the product wraps at 32 bits as in the original); used by libpng,
@@ -163,151 +144,5 @@ void Release(void* block) {
 }
 
 }  // namespace host_crt
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (in the injected build, where the original heap runs at its
-// address): the same requests to the original and to the host version.
-// The block addresses are each heap's own, so the observable behaviour is
-// compared: null or not, a block writable over its whole size, calloc's
-// zeros, the wrapped count * size, and free's EAX for a null block. Each
-// block goes back to the heap it came from.
-
-namespace {
-
-using NhMallocFn = void*(__cdecl*)(std::uint32_t size, std::int32_t newMode);
-using CallocFn = void*(__cdecl*)(std::uint32_t count, std::uint32_t size);
-using FreeFn = void(__cdecl*)(void* block);
-
-const auto OriginalNhMalloc = reinterpret_cast<NhMallocFn>(0x00621796);
-const auto OriginalCalloc = reinterpret_cast<CallocFn>(0x00622199);
-const auto OriginalFree = reinterpret_cast<FreeFn>(0x00621b7e);
-
-struct HeapFunctions {
-    NhMallocFn nhMalloc;
-    CallocFn calloc;
-    FreeFn free;
-};
-
-std::uint32_t RandomSize(test::Rng& rng) {
-    switch (rng.Below(6)) {
-    case 0: return 0;
-    case 1: return rng.Below(64);
-    case 2: return 1016 + rng.Below(16);
-    case 3: return rng.Below(200000);
-    case 4: return kLargestRequest - 16 + rng.Below(48);
-    default: return rng.Below(4096);
-    }
-}
-
-// Calls free(block) with EAX = marker before the call; EAX after it.
-std::uint32_t FreeWithEax(FreeFn freeFn, void* block, std::uint32_t marker) {
-    std::uint32_t result;
-    __asm {
-        mov ecx, freeFn
-        mov edx, block
-        mov eax, marker
-        push edx
-        call ecx
-        add esp, 4
-        mov result, eax
-    }
-    return result;
-}
-
-// What a request did: null or not, and for calloc whether the block is all zeros.
-struct Outcome {
-    bool allocated;
-    bool zeroed;
-};
-
-Outcome Use(void* block, std::uint32_t size, bool checkZeros) {
-    Outcome outcome{block != nullptr, true};
-    if (block == nullptr) {
-        return outcome;
-    }
-    auto* bytes = static_cast<std::uint8_t*>(block);
-    if (checkZeros) {
-        for (std::uint32_t k = 0; k < size; ++k) {
-            if (bytes[k] != 0) {
-                outcome.zeroed = false;
-                break;
-            }
-        }
-    }
-    std::memset(bytes, 0xA5, size == 0 ? 1 : size);  // writable over the whole size
-    return outcome;
-}
-
-void CompareHeap(test::Context& ctx, const HeapFunctions& host) {
-    test::Rng& rng = ctx.rng();
-    for (int i = 0; i < 300; ++i) {
-        const std::uint32_t size = RandomSize(rng);
-        const std::int32_t mode = static_cast<std::int32_t>(rng.Below(2));
-        void* a = OriginalNhMalloc(size, mode);
-        void* b = host.nhMalloc(size, mode);
-        const Outcome oa = Use(a, size, false);
-        const Outcome ob = Use(b, size, false);
-        if (!S3RE_EXPECT_EQ(oa.allocated, ob.allocated)) {
-            ctx.Fail(__FILE__, __LINE__, "  __nh_malloc(0x%x, %d)", size, mode);
-        }
-        OriginalFree(a);
-        host.free(b);
-
-        // calloc: small products, products that wrap, and too large ones.
-        std::uint32_t count = rng.Below(300);
-        std::uint32_t each = rng.Below(300);
-        switch (rng.Below(4)) {
-        case 0: count = 0x10000; each = 0x10000 + rng.Below(4); break;  // wraps to 0..0x30000
-        case 1: count = 0x7fffffff; each = 2; break;                     // 0xfffffffe: too large
-        case 2: count = 0; break;
-        default: break;
-        }
-        const std::uint32_t total = count * each;
-        void* c = OriginalCalloc(count, each);
-        void* d = host.calloc(count, each);
-        const Outcome oc = Use(c, total, true);
-        const Outcome od = Use(d, total, true);
-        if (!S3RE_EXPECT_EQ(oc.allocated, od.allocated) || !S3RE_EXPECT_EQ(oc.zeroed, od.zeroed)) {
-            ctx.Fail(__FILE__, __LINE__, "  calloc(0x%x, 0x%x)", count, each);
-        }
-        OriginalFree(c);
-        host.free(d);
-
-        const std::uint32_t marker = rng.Next32();
-        if (!S3RE_EXPECT_EQ(FreeWithEax(OriginalFree, nullptr, marker), FreeWithEax(host.free, nullptr, marker))) {
-            return;
-        }
-    }
-}
-
-// Deliberately wrong: calloc that refuses wrapped products, free that sets EAX.
-void* __cdecl WrongCalloc(std::uint32_t count, std::uint32_t size) {
-    if (size != 0 && count > 0xffffffffu / size) {
-        return nullptr;
-    }
-    return HostCrt_Calloc(count, size);
-}
-
-void __cdecl WrongFree(void* block) {
-    HostCrt_FreeBlock(block);
-    __asm xor eax, eax
-}
-
-}  // namespace
-
-S3RE_TEST(HostCrtHeap_MatchOriginal) {
-    CompareHeap(ctx, {&HostCrt_NhMalloc, &HostCrt_Calloc, &HostCrt_Free});
-}
-
-S3RE_TEST(HostCrtHeap_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 0x4C0A1001, true);
-    CompareHeap(probe, {&HostCrt_NhMalloc, &WrongCalloc, &HostCrt_Free});
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context probe2(ctx.name(), 0x4C0A1002, true);
-    CompareHeap(probe2, {&HostCrt_NhMalloc, &HostCrt_Calloc, &WrongFree});
-    S3RE_EXPECT(probe2.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -41,9 +41,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -159,94 +157,5 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     }
     return self;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
-// object at kThis in a random buffer; every callee but the vectors'
-// constructors (which only write the object) a recording stub
-// (operator new returns a buffer block or, now and then, 0; CEvent's
-// constructor returns its `this`; ThrowOutOfMemory only records (a real
-// throw would unwind the original's frame through stubbed members), so
-// both go on to Create on null; IsConnected's AL random). Compared: EAX, the calls in order,
-// the whole buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kBlocks = 0x3000;
-constexpr std::uint32_t kNewCalls = 8;  // the six vectors' blocks and the two events
-
-std::uint32_t g_newCalls = 0;
-std::uint32_t g_failNew = 0;  // bit i: the i-th new fails
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    hash ^= call.self;
-    if (call.callee == kOperatorNew) {
-        const std::uint32_t n = g_newCalls++;
-        return (g_failNew >> n) & 1 ? 0u : static_cast<std::uint32_t>(kit::Current().base + kBlocks + 0x20 * n);
-    }
-    if (call.callee == kEventConstruct) {
-        return call.self;
-    }
-    return hash ^ (hash >> 11);
-}
-
-void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kShortcutConstruct, 0>()
-        .This<kStringTidy, 1>()
-        .This<kSessionDescConstruct, 0>()
-        .This<kGroupConstruct, 0>()
-        .Cdecl<kOperatorNew, 1>()
-        .This<kEventConstruct, 0>()
-        .This<kEventCreate, 4>()
-        .Fast<kThrowOutOfMemory, 1>()
-        .This<kLobbyIsConnected, 0>()
-        .This<kConfigPlayerId, 0>()
-        .This<kLobbyManagerLogon, 3>()
-        .This<kGroupReset, 0>();
-    auto run = [](MenuSharedConstructFn fn, std::uintptr_t base, test::Rng& r) -> std::uint32_t {
-        auto* const client = reinterpret_cast<lobby::LobbyClient*>(r.Chance(1, 3) ? 0 : r.Next32());
-        CLobbyManager* const manager = reinterpret_cast<CLobbyManager*>(r.Next32());
-        g_newCalls = 0;
-        g_failNew = r.Chance(1, 3) ? (1u << r.Below(kNewCalls)) : 0;
-        return static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, manager)));
-    };
-    kit::Compare(
-        ctx, "MenuSharedConstruct", cases, [](test::Rng&, std::uint8_t*) {},
-        [&](std::uintptr_t base, test::Rng& r) { return run(Original_CMenuSharedData_Construct, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return run(ours, base, r); }, 0xffffffffu, &Effect);
-}
-
-// Wrong: the status text left alone.
-MenuSharedData* __fastcall WrongConstruct(MenuSharedData* self, void* edx, lobby::LobbyClient* client,
-                                          s3re::game::CLobbyManager* manager) {
-    const std::uint32_t saved = self->status_text;
-    CMenuSharedData_Construct(self, edx, client, manager);
-    self->status_text = saved;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuSharedConstruct_MatchOriginal) {
-    Compare(ctx, &CMenuSharedData_Construct, 2000);
-}
-
-S3RE_TEST(MenuSharedConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

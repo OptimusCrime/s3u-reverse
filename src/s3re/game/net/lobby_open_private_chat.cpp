@@ -39,17 +39,12 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 
@@ -138,11 +133,7 @@ struct OpenPrivateChatInfo {
     std::uint8_t unk000[0x19c];
     lobby::GroupRecord info;                            // +0x19c
 };
-#if S3RE_64BIT()
 struct OpenPrivateChatFrame {  // (the parts are larger than the original's gaps: each its own place)
-#else
-union OpenPrivateChatFrame {
-#endif
     OpenPrivateChatLocals locals;
     OpenPrivateChatInfo place;
 };
@@ -225,19 +216,11 @@ static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
-#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, void*, const lobby::Group* group,
                                                                    const Player* partner, std::uint32_t a3) {
     RunInFrame(&OpenPrivateChatBody, self, OpenPrivateChatArgs{group, partner, a3});
     return 0;  // (left over in the original, no caller reads it)
 }
-#else
-__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* /*self*/, void* /*edx*/,
-                                                                                   const lobby::Group* /*group*/,
-                                                                                   const Player* /*partner*/,
-                                                                                   std::uint32_t /*a3*/)
-    S3RE_FRAME_THUNK(OpenPrivateChatBody, 0x2f8, 0xc)
-#endif  // S3RE_64BIT()
 
 using OpenPrivateChatFn = decltype(&LobbyClient_CLobbySession_OpenPrivateChat);
 S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatFn,
@@ -278,136 +261,5 @@ void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* fr
         local->Destroy();
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene; its groups (+0x11c) and
-// every group's players (+0x9c of the four group records over the scene)
-// with the kit's logging vtable (slot 3 finds one time in two, an index
-// below 4); the players over the scene. Stubs: the lock members, the
-// CPlayer members, IsConnectionLost (lost one time in eight), the index
-// check, AddSender, OpenPlayer, the info (a random host string), the
-// message's constructor and destructors, SendMessage, the CPrivateChat
-// members and InsertAt. Real: GetVector9c, GetAddress, the ids, the string
-// members. Any stub may throw (one throw per run). Compared: EAX, the
-// exception, the stub calls, the heap log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kGroupsAt = 0x1000;
-constexpr std::uint32_t kPlayersAt = 0x1800;
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto self = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s;
-    };
-    stubs.Install<0, kIsConnectionLost>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        return (rng.Next32() & ~0xFFu) | (rng.Chance(1, 8) ? 1u + rng.Below(255) : 0u);
-    });
-    stubs.Install<0, kEnter>(plain);
-    stubs.Install<0, kLeave>(plain);
-    stubs.Install<0, kPlayerDefault>(self);
-    stubs.Install<0, kPlayerDestroy>(plain);
-    stubs.Install<1, kPlayerAssign>(self);
-    stubs.Install<1, kGroupIndexCheck>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Below(4);
-    });
-    stubs.Install<1, kAddSender>(plain);
-    stubs.Install<1, kOpenPlayer>(plain);
-    stubs.Install<0, kInfoConstruct>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        const std::uint32_t info = Address(w) + s;
-        PutRandomString(static_cast<String*>(Pointer(info + kInfoHostOffset)), 0x3200);
-        return info;
-    });
-    stubs.Install<0, kInfoDestroy>(plain);
-    stubs.Install<8, kAddGroupConstruct>(plain);
-    stubs.Install<0, kMessageUnwind>(plain);
-    stubs.Install<0, kMessageDestroy>(plain);
-    stubs.Install<3, kSendMessage>(plain);
-    stubs.Install<4, kChatConstruct>(self);
-    stubs.Install<0, kChatDestroy>(plain);
-    stubs.Install<2, kChatsInsertAt>(plain);
-}
-
-void Compare(test::Context& ctx, OpenPrivateChatFn original, OpenPrivateChatFn ours, int cases) {
-    test::scene::ThisSlot(0x0c, 3);
-    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        *static_cast<std::uint32_t*>(Pointer(args[2])) = rng.Below(4);
-        return rng.Chance(1, 2) ? (rng.Next32() | 1) : 0u;
-    };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = &session->groups;
-        groups->vtable = test::scene::ThisVtableAddress();
-        groups->data = test::scene::ScenePtr(kGroupsAt);
-        groups->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        for (std::uint32_t k = 0; k < 4; ++k) {
-            auto* const players = reinterpret_cast<VectorBase*>(initial.data() + kGroupsAt + k * kGroupBytes + 0x9c);
-            players->vtable = test::scene::ThisVtableAddress();
-            players->data = test::scene::ScenePtr(kPlayersAt);
-            players->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        }
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
-        const std::uint32_t a3 = rng.Next32();
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](OpenPrivateChatFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(0x2800)),
-                         reinterpret_cast<const Player*>(test::scene::ScenePtr(0x2900)), a3);
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "open private chat", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: group and partner swapped.
-std::uint32_t __fastcall WrongOpenPrivateChat(LobbySession* self, void* edx, const lobby::Group* group,
-                                              const Player* partner, std::uint32_t a3) {
-    return LobbyClient_CLobbySession_OpenPrivateChat(self, edx, reinterpret_cast<const lobby::Group*>(partner),
-                                                     reinterpret_cast<const Player*>(group), a3);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySessionOpenPrivateChat_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_OpenPrivateChat,
-            &LobbyClient_CLobbySession_OpenPrivateChat, 3000);
-}
-
-S3RE_TEST(LobbySessionOpenPrivateChat_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_OpenPrivateChat, &WrongOpenPrivateChat, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

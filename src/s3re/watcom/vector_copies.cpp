@@ -40,8 +40,6 @@
 
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -107,14 +105,12 @@ std::uint32_t AssignAll(VectorBase* self, const VectorBase* from, std::uint32_t 
 
 }  // namespace
 
-#if S3RE_64BIT()
 std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from) {
     return AssignAll(self, from, sizeof(void*));
 }
 void CopyPointers(VectorBase* self, const VectorBase* from) {
     CopyPart(self, from, sizeof(void*), CopyRaw);
 }
-#endif
 
 // Purpose: Copies a vector of 16-bit values (the player setup's id list).
 std::uint32_t __fastcall UShortVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
@@ -182,228 +178,5 @@ S3RE_HOOK(0x00463ab0, DwordVector_Assign, decltype(&DwordVector_Assign), Origina
 using ResizeFn = decltype(&ConnectionShortcutVector_BareResize);
 S3RE_HOOK(0x00463c10, ConnectionShortcutVector_BareResize, ResizeFn, Original_ConnectionShortcutVector_BareResize,
           ConnectionShortcutVector_BareResize);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the same random source and target twice (blocks from the game's
-// heap with the same contents; capacity -2..6, filled -1..capacity, sometimes
-// no block). The shortcut copy constructor is a stub that copies the 0x40
-// bytes and logs (to offset, from offset); the elements' vtables point at a
-// table whose slot 0 logs the element's offset. Compared: EAX, the fields
-// (data as null or not), the copied elements and the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct Log {
-    std::vector<std::uint32_t> entries;
-    const std::uint8_t* base = nullptr;  // the current old block (offsets are relative to a block)
-};
-Log g_log;
-
-// An element's offset from the current old block.
-std::uint32_t OffsetOf(const void* element) {
-    return static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(element) - g_log.base);
-}
-void* __fastcall StubShortcutCopy(void* to, void*, const void* from) {
-    std::memcpy(to, from, kShortcutSize);
-    g_log.entries.push_back(0xc0000000u | (OffsetOf(from) & 0xffff));
-    return to;
-}
-void* __fastcall StubElementDestroy(void* element, void*, std::uint32_t flags) {
-    g_log.entries.push_back(0xd0000000u | (OffsetOf(element) & 0xffff) | flags << 20);
-    return element;
-}
-std::uint32_t g_elementVtable[1];
-
-struct Side {
-    VectorBase self;
-    VectorBase from;
-};
-
-Side Make(test::Rng& r, std::uint32_t size, bool shortcuts) {
-    Side s{};
-    r.Fill(&s.self, sizeof(s.self));
-    r.Fill(&s.from, sizeof(s.from));
-    for (VectorBase* v : {&s.self, &s.from}) {
-        v->capacity = static_cast<std::uint32_t>(r.Range(-2, 6));
-        const std::int32_t capacity = static_cast<std::int32_t>(v->capacity) > 0 ? static_cast<std::int32_t>(v->capacity) : 0;
-        v->filled = r.Range(-1, capacity);
-        v->length = r.Below(8);
-        const std::uint32_t bytes = static_cast<std::uint32_t>(capacity + 1) * size;
-        v->data = r.Chance(1, 6) && capacity == 0 ? nullptr : msvc6::GameOperatorNew(bytes);
-        if (v->data != nullptr) {
-            r.Fill(v->data, bytes);
-            for (std::uint32_t k = 0; shortcuts && k < bytes / size; ++k) {
-                *reinterpret_cast<std::uint32_t*>(v->Bytes() + k * size) =
-                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_elementVtable));
-            }
-        }
-    }
-    return s;
-}
-
-Side Clone(const Side& s, std::uint32_t size) {
-    Side c = s;
-    for (VectorBase* v : {&c.self, &c.from}) {
-        const VectorBase& original = v == &c.self ? s.self : s.from;
-        if (original.data != 0) {
-            const std::int32_t capacity =
-                static_cast<std::int32_t>(original.capacity) > 0 ? static_cast<std::int32_t>(original.capacity) : 0;
-            const std::uint32_t bytes = static_cast<std::uint32_t>(capacity + 1) * size;
-            v->data = msvc6::GameOperatorNew(bytes);
-            std::memcpy(v->data, original.data, bytes);
-        }
-    }
-    return c;
-}
-
-// The defined part of a vector after the call: `filled` elements.
-bool SameResult(test::Context& ctx, const VectorBase& a, const VectorBase& b, std::uint32_t size) {
-    VectorBase x = a;
-    VectorBase y = b;
-    bool same = S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
-    for (std::int32_t k = 0; same && a.data != 0 && k < a.filled && k < static_cast<std::int32_t>(a.capacity); ++k) {
-        same = S3RE_EXPECT_MEM_EQ(a.BytesAt(k, size), b.BytesAt(k, size), size);
-    }
-    x.data = y.data = nullptr;
-    return same && S3RE_EXPECT_MEM_EQ(&x, &y, sizeof(x));
-}
-
-template <typename Call>
-bool CompareOne(test::Context& ctx, const char* name, std::uint32_t size, bool shortcuts, bool freesOld, int cases,
-                Call call) {
-    for (int i = 0; i < cases; ++i) {
-        Side a = Make(ctx.rng(), size, shortcuts);
-        Side b = Clone(a, size);
-        const std::uint32_t argument = ctx.rng().Below(8);
-        void* const oldA = a.self.data;
-        void* const oldB = b.self.data;
-        void* const fromA = a.from.data;
-        void* const fromB = b.from.data;
-        g_log = Log{};
-        g_log.base = shortcuts && a.from.data != nullptr ? a.from.Bytes() : a.self.Bytes();
-        const std::uint32_t ra = call(true, &a, argument);
-        const std::vector<std::uint32_t> logA = g_log.entries;
-        g_log = Log{};
-        g_log.base = shortcuts && b.from.data != nullptr ? b.from.Bytes() : b.self.Bytes();
-        const std::uint32_t rb = call(false, &b, argument);
-        const bool ok = S3RE_EXPECT_EQ(ra, rb) && S3RE_EXPECT(logA == g_log.entries) &&
-                        SameResult(ctx, a.self, b.self, size);
-        // Free what each side still owns (the copies leave the old block; the
-        // resize freed it unless it failed).
-        for (void* const block : {a.self.data, b.self.data, fromA, fromB}) {
-            msvc6::GameOperatorDelete(block);
-        }
-        if (!freesOld && a.self.data != oldA) {
-            msvc6::GameOperatorDelete(oldA);
-        }
-        if (!freesOld && b.self.data != oldB) {
-            msvc6::GameOperatorDelete(oldB);
-        }
-        if (!ok) {
-            ctx.Fail(__FILE__, __LINE__, "  %s case %d", name, i);
-            return false;
-        }
-    }
-    return true;
-}
-
-struct Functions {
-    CopyFn ushortCopy = &UShortVector_CopyPart;
-    CopyFn shortcutCopy = &ConnectionShortcutVector_CopyPart;
-    CopyFn ushortAssign = &UShortVector_Assign;
-    CopyFn dwordAssign = &DwordVector_Assign;
-    ResizeFn shortcutResize = &ConnectionShortcutVector_BareResize;
-    decltype(&ServerDataVector_Assign) serverAssign = &ServerDataVector_Assign;
-};
-
-// The server records' base copy, as raw bytes (its strings are not looked at).
-std::uint32_t __fastcall StubServerDataBaseCopy(VectorBase* self, void*, const VectorBase* from) {
-    return CopyPart(self, from, kServerDataSize, CopyRaw);
-}
-
-void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    g_elementVtable[0] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&StubElementDestroy));
-    test::PatchJump(kShortcutCopy, reinterpret_cast<const void*>(&StubShortcutCopy));
-    const auto copy = [](CopyFn original, CopyFn ours) {
-        return [=](bool first, Side* s, std::uint32_t) { return (first ? original : ours)(&s->self, nullptr, &s->from); };
-    };
-    // A resize fails (operator new null) only for huge sizes; n stays small here.
-    CompareOne(ctx, "UShortVector_CopyPart", 2, false, false, cases, copy(Original_UShortVector_CopyPart, f.ushortCopy)) &&
-        CompareOne(ctx, "ConnectionShortcutVector_CopyPart", kShortcutSize, true, false, cases,
-                   copy(Original_ConnectionShortcutVector_CopyPart, f.shortcutCopy)) &&
-        CompareOne(ctx, "UShortVector_Assign", 2, false, false, cases, copy(Original_UShortVector_Assign, f.ushortAssign)) &&
-        CompareOne(ctx, "DwordVector_Assign", 4, false, false, cases, copy(Original_DwordVector_Assign, f.dwordAssign)) &&
-        CompareOne(ctx, "ConnectionShortcutVector_BareResize", kShortcutSize, true, true, cases,
-                   [&](bool first, Side* s, std::uint32_t n) {
-                       g_log.base = s->self.Bytes();
-                       return (first ? Original_ConnectionShortcutVector_BareResize : f.shortcutResize)(&s->self, nullptr,
-                                                                                                        n);
-                   });
-    test::PatchJump(kServerDataBaseCopy, reinterpret_cast<const void*>(&StubServerDataBaseCopy));
-    // (EAX is the new block's address: compared as "the data pointer" or not.)
-    CompareOne(ctx, "ServerDataVector_Assign", kServerDataSize, false, false, cases,
-               [&](bool first, Side* s, std::uint32_t) {
-                   void* const eax =
-                       (first ? Original_ServerDataVector_Assign : f.serverAssign)(&s->self, nullptr, &s->from);
-                   return eax == s->self.data ? 0xDA7Au : 0xBADu;
-               });
-    test::UnpatchJump(kServerDataBaseCopy);
-    test::UnpatchJump(kShortcutCopy);
-}
-
-// Wrong: the length kept without a block.
-std::uint32_t __fastcall WrongAssign(VectorBase* self, void* edx, const VectorBase* from) {
-    UShortVector_Assign(self, edx, from);
-    self->length = from->length;
-    return self->length;
-}
-// Wrong: the old elements not destroyed.
-std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
-    const std::int32_t filled = self->filled;
-    self->filled = 0;
-    const std::uint32_t result = ConnectionShortcutVector_BareResize(self, edx, n);
-    if (result == 0) {
-        self->filled = filled;
-    } else {
-        self->filled = filled < static_cast<std::int32_t>(n) ? filled : static_cast<std::int32_t>(n);
-    }
-    return result;
-}
-// Wrong: the capacity test unsigned.
-std::uint32_t __fastcall WrongCopyPart(VectorBase* self, void* edx, const VectorBase* from) {
-    if (from->capacity == 0xffffffffu || from->capacity == 0xfffffffeu) {
-        self->unk04 = from->unk04;
-        self->filled = from->filled;
-        self->capacity = 0;
-        self->data = nullptr;
-        return 0;
-    }
-    return UShortVector_CopyPart(self, edx, from);
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomNetVectorCopies_MatchOriginal) {
-    CompareAll(ctx, Functions{}, 1500);
-}
-
-S3RE_TEST(WatcomNetVectorCopies_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 3; ++k) {
-        Functions wrong;
-        if (k == 0) {
-            wrong.ushortAssign = &WrongAssign;
-        } else if (k == 1) {
-            wrong.shortcutResize = &WrongResize;
-        } else {
-            wrong.ushortCopy = &WrongCopyPart;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 300);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

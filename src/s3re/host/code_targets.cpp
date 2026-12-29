@@ -5,8 +5,6 @@
 
 #include "common/word_size.h"
 
-#if S3RE_64BIT()
-
 #include "host/host_mode.h"
 
 #include <cstddef>
@@ -7476,5 +7474,3 @@ const CodeAddress* CodeTargets(std::size_t* count) {
 }
 
 }  // namespace s3re::host
-
-#endif  // S3RE_64BIT()

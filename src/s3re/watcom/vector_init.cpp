@@ -50,8 +50,6 @@
 
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/value_vector.h"
 
 #include <cstdint>
@@ -82,14 +80,6 @@ static_assert(sizeof(void*) != 4 || (sizeof(game::framework::CLobbyServer) == 0x
 static_assert(sizeof(void*) != 4 || (sizeof(game::ddraw::SurfaceDesc) == 0x6c && sizeof(game::framework::DirectDrawDevice) == 0x30));
 static_assert(sizeof(void*) != 4 || (sizeof(game::lobby_protocol::PlayerIndex) == 0xc && sizeof(game::lobby::ServerData) == 0x20));
 static_assert(sizeof(void*) != 4 || sizeof(msvc6::String) == 0x10);
-
-#if S3RE_WITH_TESTS
-constexpr std::uintptr_t kColumnConstructor = 0x004274a0;          // CListView::CColumn::CColumn_default
-constexpr std::uintptr_t kLineConstructor = 0x004276b0;            // CListView::CLine::CLine_default
-constexpr std::uintptr_t kPlayerConstructor = 0x0049e8f0;          // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kTeamConstructor = 0x004a0200;            // Dirk::CTeam::CTeam (ours)
-constexpr std::uintptr_t kRunningSessionConstructor = 0x005bb040;  // DirectX::CRunningSession
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -206,165 +196,5 @@ S3RE_HOOK(0x005b82f0, InitUpTo_5b82f0, decltype(&InitUpTo_5b82f0), Original_Init
 S3RE_HOOK(0x005b8040, InitUpTo_5b8040, decltype(&InitUpTo_5b8040), Original_InitUpTo_5b8040, InitUpTo_5b8040);
 S3RE_HOOK(0x0060a7e0, InitUpTo_60a7e0, decltype(&InitUpTo_60a7e0), Original_InitUpTo_60a7e0, InitUpTo_60a7e0);
 S3RE_HOOK(0x005df410, InitUpTo_5df410, decltype(&InitUpTo_5df410), Original_InitUpTo_5df410, InitUpTo_5df410);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random vectors (filled -2..8, n -2..8, a block of 10 elements with
-// random bytes, sometimes none) with the element constructors replaced by
-// recording stubs; compared: the vector, the block and the constructor
-// calls (as offsets into the block).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct Case {
-    InitUpToFn original;
-    InitUpToFn ours;
-    std::uint32_t elementSize;
-};
-
-// A function-local table (built on the first call, when the test runs): at
-// namespace scope it would copy the Original_ pointers at DLL start-up,
-// before the hooks are installed, i.e. the hooked addresses (ours).
-const std::vector<Case>& Cases() {
-    static const std::vector<Case> table = {
-        {Original_InitUpTo_428e50, &InitUpTo_428e50, 4},     {Original_InitUpTo_40a1d0, &InitUpTo_40a1d0, 16},
-        {Original_InitUpTo_429040, &InitUpTo_429040, 0x20},  {Original_InitUpTo_4293d0, &InitUpTo_4293d0, 0x14},
-        {Original_InitUpTo_414650, &InitUpTo_414650, 0xcc},  {Original_InitUpTo_414b10, &InitUpTo_414b10, 0x40},
-        {Original_InitUpTo_463350, &InitUpTo_463350, 0x60},
-        {Original_InitUpTo_462d70, &InitUpTo_462d70, 0x40},
-        {Original_InitUpTo_44dee0, &InitUpTo_44dee0, 0xc},
-        {Original_InitUpTo_44dc90, &InitUpTo_44dc90, 0x20},
-        {Original_InitUpTo_44d960, &InitUpTo_44d960, 0x17c},
-        {Original_InitUpTo_44d460, &InitUpTo_44d460, 0x11c},
-        {Original_InitUpTo_44d050, &InitUpTo_44d050, 0x54},
-        {Original_InitUpTo_5deae0, &InitUpTo_5deae0, 0x24},
-        {Original_InitUpTo_5de4f0, &InitUpTo_5de4f0, 0x18},
-        {Original_InitUpTo_60ad90, &InitUpTo_60ad90, 0x24},
-        {Original_InitUpTo_541710, &InitUpTo_541710, 0x18},
-        {Original_InitUpTo_60a0f0, &InitUpTo_60a0f0, 0x14},
-        {Original_InitUpTo_5dff30, &InitUpTo_5dff30, 0x20},
-        {Original_InitUpTo_5bdc70, &InitUpTo_5bdc70, 0x8},
-        {Original_InitUpTo_5b82f0, &InitUpTo_5b82f0, 0x6c},
-        {Original_InitUpTo_5b8040, &InitUpTo_5b8040, 0x30},
-        {Original_InitUpTo_60a7e0, &InitUpTo_60a7e0, 0xc},
-        {Original_InitUpTo_5df410, &InitUpTo_5df410, 0x20},
-    };
-    return table;
-}
-
-constexpr std::uint32_t kElements = 10;
-
-struct Run {
-    VectorBase vector;
-    std::vector<std::uint8_t> block;
-    std::vector<test::StubCall> calls;
-};
-
-bool Compare(test::Context& ctx, const Case& c, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        VectorBase initial;
-        ctx.rng().Fill(&initial, sizeof(initial));
-        initial.filled = ctx.rng().Range(-2, 8);
-        std::int32_t n = ctx.rng().Range(-2, 8);
-        // Elements below 0 lie before the block: keep them inside it.
-        std::vector<std::uint8_t> block((kElements + 2) * c.elementSize);
-        ctx.rng().Fill(block.data(), block.size());
-        const bool withBlock = ctx.rng().Chance(7, 8);
-        if (!withBlock) {
-            // Only element 0 of a null block is skipped; others would be
-            // wild addresses (in both versions).
-            initial.filled = 0;
-            n = n < 0 ? n : 0;
-        }
-        // The block pointer passed is 2 elements into the buffer.
-        auto shifted = [&](InitUpToFn fn) {
-            Run run{initial, block, {}};
-            const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(run.block.data()) + 2 * c.elementSize;
-            run.vector.data = reinterpret_cast<void*>(withBlock ? base : 0);
-            test::CalleeStubs stubs;
-            stubs.Install<0, kColumnConstructor>();
-            stubs.Install<0, kLineConstructor>();
-            stubs.Install<0, kPlayerConstructor>();
-            stubs.Install<0, kTeamConstructor>();
-            stubs.Install<0, kRunningSessionConstructor>();
-            stubs.Install<0, 0x005ba300>();
-            stubs.Install<0, 0x005dc810>();
-            stubs.Install<0, 0x005dc1e0>();
-            stubs.Install<0, 0x005dc4e0>();
-            stubs.Install<0, 0x005da750>();
-            stubs.Install<0, 0x005d9e20>();
-            stubs.Install<2, 0x005ec9f0>();
-            stubs.Install<0, 0x005ebfb0>();
-            stubs.Install<2, 0x00601370>();
-            stubs.Install<0, 0x005ec1e0>();
-            stubs.Install<0, 0x00601e40>();
-            stubs.Install<0, 0x005c46b0>();
-            stubs.Install<2, 0x005bd200>();
-            stubs.Install<1, 0x005b6c30>();
-            stubs.Install<0, 0x005b6740>();
-            stubs.Install<1, 0x006065f0>();
-            stubs.SetWorld(reinterpret_cast<game::CGameData*>(base));
-            fn(&run.vector, nullptr, n);
-            run.calls = stubs.Take();
-            run.vector.data = 0;
-            return run;
-        };
-        const Run a = shifted(c.original);
-        const Run b = shifted(c.ours);
-        if (!S3RE_EXPECT_MEM_EQ(&a.vector, &b.vector, sizeof(a.vector)) ||
-            !S3RE_EXPECT(a.block == b.block) || !S3RE_EXPECT(a.calls == b.calls)) {
-            ctx.Fail(__FILE__, __LINE__, "  size 0x%x case %d: filled %d, n %d, block %d", c.elementSize, i,
-                     initial.filled, n, withBlock);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the String version leaves the allocator byte alone.
-void __fastcall WrongStringInit(VectorBase* self, void*, std::int32_t n) {
-    std::vector<std::uint8_t> allocators;
-    const std::int32_t first = self->filled;
-    auto* const strings = static_cast<msvc6::String*>(self->data);
-    for (std::int32_t i = first; strings != nullptr && i <= n; ++i) {
-        allocators.push_back(strings[i].allocator);
-    }
-    InitUpTo<msvc6::String>(self, n);
-    for (std::size_t k = 0; k < allocators.size(); ++k) {
-        strings[first + static_cast<std::int32_t>(k)].allocator = allocators[k];
-    }
-}
-// Wrong: one element fewer.
-void __fastcall WrongPlayerInit(VectorBase* self, void* edx, std::int32_t n) {
-    InitUpTo_414650(self, edx, n - 1);
-    if (self->filled == n) {
-        self->filled = n + 1;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomVectorInitUpTo_MatchOriginal) {
-    for (const Case& c : Cases()) {
-        if (!Compare(ctx, c, 300)) {
-            return;
-        }
-    }
-}
-
-S3RE_TEST(WatcomVectorInitUpTo_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, {Original_InitUpTo_40a1d0, &WrongStringInit, 16}, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, {Original_InitUpTo_414650, &WrongPlayerInit, 0xcc}, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

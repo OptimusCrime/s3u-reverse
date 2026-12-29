@@ -69,7 +69,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -78,8 +77,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -251,77 +248,5 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
 
 S3RE_HOOK(0x0048b8d0, CGameLaunchDialog_Construct, decltype(&CGameLaunchDialog_Construct),
           Original_CGameLaunchDialog_Construct, CGameLaunchDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases and members are built
-// for real; the list's columns, the game settings and UpdatePlayerList are
-// recording stubs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-constexpr std::size_t kShared = 0x0200;
-
-void Compare(test::Context& ctx, decltype(&CGameLaunchDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00423ab0, 4>()   // CListView::AddColumn
-        .This<0x00423d30, 5>()    // CListView::AddColumnWithTextId
-        .This<0x00423fe0, 2>()    // CListView::SetColumnTooltip
-        .This<0x004318a0, 0>()    // GameSettings::IsHost
-        .This<0x004373c0, 0>()    // GameSettings::IsSavegame
-        .This<0x00437450, 0>()    // GameSettings::RandomRaceAmazons
-        .This<0x00417090, 2>()    // CScreenGroup::ShowChild
-        .This<0x0048fb30, 0>();   // CGameLaunchDialog::UpdatePlayerList
-    const auto with = [](decltype(&CGameLaunchDialog_Construct) fn) {
-        return [fn](CGameLaunchDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kShared);
-            if (r.Chance(1, 2)) {
-                shared->online = 0;
-            }
-            kit::g_dialogRun.extraLineHeight = r.Below(16);  // (the minimum is 16)
-            const std::uint32_t inLobby = (r.Next32() & 0xffffff00u) | (r.Chance(1, 2) ? 0 : 1 + r.Below(255));
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, inLobby, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CGameLaunchDialog>(
-        ctx, "CGameLaunchDialog", cases, 90, vbtables::kCGameLaunchDialog, vbtables::kCGameLaunchDialog_group,
-        with(Original_CGameLaunchDialog_Construct), with(ours), [](CGameLaunchDialog* dialog) {
-            for (ui::CStaticText* const label :
-                 {&dialog->status_text, &dialog->map_text, &dialog->goods_text, &dialog->objective_text}) {
-                label->text.allocator = 0;  // the low byte of a stack address
-            }
-        });
-}
-
-// Wrong: the hover-off functor of the start button missing.
-CGameLaunchDialog* __fastcall WrongConstruct(CGameLaunchDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                             menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                             std::uint32_t inLobby, std::uint32_t mostDerived) {
-    CGameLaunchDialog* const result =
-        CGameLaunchDialog_Construct(self, edx, graphicsData, drawThread, sharedData, inLobby, mostDerived);
-    self->start_button.state_functor = nullptr;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameLaunchDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CGameLaunchDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(GameLaunchDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

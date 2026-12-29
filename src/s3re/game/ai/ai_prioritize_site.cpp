@@ -37,9 +37,6 @@
 #include "game/layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -108,145 +105,14 @@ void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std:
 // bytes are 0, what the original's messages held in the games observed
 // (docs/known_differences.md). So the command names player 0 and does
 // nothing for another player's site.
-#if S3RE_64BIT()
 void __fastcall AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
     const std::uint8_t leftovers[kMessageBytes] = {};
     SendPrioritizeSiteBody(building, player, leftovers);
 }
-#else
-__declspec(naked) void __fastcall AI_SendPrioritizeSite(const std::uint32_t* /*building*/,
-                                                                 const std::uint8_t* /*player*/) {
-    __asm {
-        push dword ptr [esp - 0xf8]  // message bytes 4..7 as the original finds them (entry ESP - 0xf8)
-        push dword ptr [esp - 0xf8]  // bytes 0..3 (entry ESP - 0xfc; ESP is 4 lower now)
-        push esp                     // the eight bytes; ECX, EDX are still the arguments
-        call SendPrioritizeSiteBody
-        add esp, 8
-        ret
-    }
-}
-#endif
 
 using PrioritizeFn = void(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
 
 S3RE_HOOK_NAKED(0x0058e510, AI_SendPrioritizeSite, PrioritizeFn, Original_AI_SendPrioritizeSite,
                 AI_SendPrioritizeSite);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: both versions are entered with the same 256 random bytes below
-// their entry ESP (CallWithStackBytes), IsHost and Push are recording stubs;
-// Push records all eight message bytes, the leftovers included.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kStackBytes = 0x100;
-constexpr std::uint32_t kQueue = 0x5153a000;  // a fake queue (never dereferenced: Push is a stub)
-
-// Calls fn(building, player) with the kStackBytes bytes below its entry ESP
-// (the return address) set to `bytes`.
-__declspec(naked) void __cdecl CallWithStackBytes(PrioritizeFn /*fn*/, const std::uint32_t* /*building*/,
-                                                           const std::uint8_t* /*player*/,
-                                                           const std::uint8_t* /*bytes*/) {
-    __asm {
-        push esi
-        push edi
-        mov esi, dword ptr [esp + 24]   // bytes
-        lea edi, [esp - 0x104]          // fn's entry ESP will be ESP - 4
-        mov ecx, 0x40
-        cld
-        rep movsd
-        mov eax, dword ptr [esp + 12]   // fn
-        mov ecx, dword ptr [esp + 16]   // building
-        mov edx, dword ptr [esp + 20]   // player
-        call eax
-        pop edi
-        pop esi
-        ret
-    }
-}
-
-struct PushRecord {
-    std::uint32_t queue, count, signal;
-    std::uint8_t bytes[kMessageBytes];
-    bool operator==(const PushRecord& other) const { return std::memcmp(this, &other, sizeof(*this)) == 0; }
-};
-
-void ComparePrioritize(test::Context& ctx, PrioritizeFn candidate, int cases) {
-    CGameData* const savedWorld = g_aiWorld;
-    ComputerPlayer* const savedPlayer = g_aiPlayer;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    g_aiWorld = world;
-    std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
-    auto* computer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    computer->message_queue = test::AnyPointer(kQueue);
-    g_aiPlayer = computer;
-
-    std::vector<PushRecord>* log = nullptr;
-    std::uint32_t host = 0;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<0, kIsHost>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return host; });
-    stubs.Install<3, kPush>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
-        PushRecord record{self, args[1], args[2], {}};
-        std::memcpy(record.bytes, reinterpret_cast<const void*>(args[0]), kMessageBytes);
-        log->push_back(record);
-        return 0x7100 + static_cast<std::uint32_t>(log->size());
-    });
-    int sent = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t number = rng.Below(4000);
-        const auto player = static_cast<std::uint8_t>(rng.Chance(1, 10) ? rng.Below(256) : rng.Below(20));
-        layout::Building& site = world->buildings[number];
-        site.buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : 1 + rng.Below(255));
-        site.request_flags = static_cast<std::uint8_t>(rng.Next32() | (rng.Chance(3, 4) ? kSiteRequested : 0));
-        const std::uint16_t counters[] = {0, 9, 10, 11, 0xffff};
-        world->players[player].settler_lists[kOpenRequests] =
-            rng.Chance(1, 2) ? counters[rng.Below(5)] : static_cast<std::uint16_t>(rng.Below(12));
-        host = rng.Next32() & (rng.Chance(1, 3) ? 0xffffff00u : 0xffffffffu);
-        host |= (host & 0xff) == 0 && rng.Chance(1, 2) ? 1 : 0;
-        std::uint8_t stack[kStackBytes];
-        rng.Fill(stack, sizeof(stack));
-
-        std::vector<PushRecord> logA, logB;
-        log = &logA;
-        CallWithStackBytes(Original_AI_SendPrioritizeSite, &number, &player, stack);
-        log = &logB;
-        CallWithStackBytes(candidate, &number, &player, stack);
-        stubs.Take();
-        sent += logA.empty() ? 0 : 1;
-        const bool same = S3RE_EXPECT(logA == logB);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: building %u, player %u, %u vs %u pushes", i, number, player,
-                     static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
-        }
-    }
-    if (cases >= 1000) {
-        S3RE_EXPECT(sent > cases / 8);
-    }
-    g_aiWorld = savedWorld;
-    g_aiPlayer = savedPlayer;
-}
-
-}  // namespace
-
-// Deliberately wrong (also the emulator's self-test pairing): starts the
-// message from zeros, as if the unwritten bytes were initialized.
-void __fastcall WrongSendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
-    const std::uint8_t zeros[kMessageBytes] = {};
-    SendPrioritizeSiteBody(building, player, zeros);
-}
-
-S3RE_TEST(AiPrioritizeSite_MatchOriginal) { ComparePrioritize(ctx, &AI_SendPrioritizeSite, 4000); }
-
-S3RE_TEST(AiPrioritizeSite_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    ComparePrioritize(quiet, &WrongSendPrioritizeSite, 2000);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

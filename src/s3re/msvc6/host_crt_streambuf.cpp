@@ -46,19 +46,11 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace s3re::msvc6::old_ios {
 
-#if S3RE_WITH_TESTS
-std::vector<HostEntry>& HostEntries() {
-    static std::vector<HostEntry> entries;
-    return entries;
-}
-#endif  // S3RE_WITH_TESTS
-
 namespace {
 
 static_assert(kCriticalSectionSize >= sizeof(void*));  // (StreamLock)
 
 constexpr std::int32_t kDefaultBufferSize = 0x200;  // streambuf::doallocate's and filebuf::open's buffer (x64-ok)
-
 
 // filebuf::open's share modes in prot (the values of filebuf::sh_none /
 // sh_read / sh_write, 0x65da50..0x65da58), compared as constants.

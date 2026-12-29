@@ -28,8 +28,6 @@
 
 namespace s3re::host {
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace {
 
 constexpr std::uintptr_t kCodeBegin = 0x00401000;
@@ -92,7 +90,6 @@ std::uintptr_t RelocatedPointer(std::uint32_t value) {
 
 bool RelocateOurData() {
     bool ok = true;
-#if S3RE_64BIT()
     // Every table with pointers is converted; a pointer in what was copied as it
     // is sits in a 32-bit field of ours.
     ok = WidenOurData();
@@ -104,38 +101,10 @@ bool RelocateOurData() {
             ok = false;
         }
     }
-#else
-    std::size_t count = 0;
-    const std::uint32_t* const words = DataPointers(&count);
-    const auto relocate = [](std::uintptr_t original) {
-        const std::uintptr_t place = game::VariableAddress(original);
-        if (place == original) {
-            return;  // not in anything of ours
-        }
-        auto* const word = reinterpret_cast<std::uint32_t*>(place);
-        *word = static_cast<std::uint32_t>(RelocatedPointer(*word));  // (32-bit build)
-    };
-    for (std::size_t k = 0; k < count; ++k) {
-        relocate(words[k]);
-    }
-    // The mouse data format in .text: its object formats' GUID pointers (its
-    // other words are sizes and flags).
-    for (std::uintptr_t word = kMouseFormatBegin; word < kMouseFormatEnd; word += sizeof(std::uint32_t)) {
-        relocate(word);
-    }
-#endif
     S3RE_LOG("host: pointers in our data relocated: %u to data, %u to our functions (%u to functions we do not "
              "provide kept), %u strings added",
              g_counts.toData, g_counts.toCode, g_counts.kept, g_counts.toStrings);
     return ok;
 }
-
-#else
-
-bool RelocateOurData() {
-    return true;
-}
-
-#endif
 
 }  // namespace s3re::host

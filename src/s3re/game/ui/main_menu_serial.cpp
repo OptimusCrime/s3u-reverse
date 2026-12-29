@@ -40,9 +40,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -81,7 +78,6 @@ constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // substr length (a literal)
 constexpr std::uint32_t kSerialLength = 15;      // the input box's maximum length
 constexpr std::uint32_t kBoxOk = 1;
 constexpr std::uint32_t kMessageBoxOk = 1;
-
 
 game::GameConfig* Config() { return &g_config.get(); }
 
@@ -191,130 +187,5 @@ std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*ed
 using CheckSerialNumberFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx);
 S3RE_HOOK(0x00476920, CMainMenu_CheckSerialNumber, decltype(&CMainMenu_CheckSerialNumber), Original_CMainMenu_CheckSerialNumber,
           CMainMenu_CheckSerialNumber);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene. Recording stubs: the
-// configured serial number (a random text, empty in a quarter of the runs,
-// built with our string code), the validity check (random), the input box
-// (logs the prompt and the current serial number, replaces the latter with
-// a random text, returns OK in two runs of three), TextAddress (a scene
-// text or null), ShowMessageBox and the store (log the string). The string
-// functions are the real ones over the scene's heap. Compared: EAX, the
-// scene, the heap and all calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kTexts = 0x100;
-
-void LogString(const String* s) {
-    scene::Log({0x5751u, s->len, scene::Norm(scene::Address(s->ptr))});
-    for (std::uint32_t i = 0; s->ptr != nullptr && i <= s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-}
-
-void RandomText(String* target, std::uint32_t emptyOneIn) {
-    test::Rng& rng = scene::Current().rng;
-    char text[24] = {};
-    const std::uint32_t length = rng.Chance(1, emptyOneIn) ? 0 : 1 + rng.Below(20);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        text[i] = static_cast<char>('0' + rng.Below(43));
-    }
-    msvc6::String_AssignChars(target, nullptr, text, length);
-}
-
-void Compare(test::Context& ctx, CheckSerialNumberFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        const std::uint32_t length = fill.Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kTexts + k] = static_cast<std::uint8_t>(0x20 + fill.Below(0x5f));
-        }
-        s[kTexts + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        auto run = [&](CheckSerialNumberFn f) {
-            test::CalleeStubs stubs;
-            auto get = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                auto* result = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-                result->allocator = 0;
-                msvc6::String_Tidy(result, nullptr, 0);
-                RandomText(result, 4);
-                return args[0];
-            };
-            auto valid = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                LogString(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0])));
-                return scene::Current().rng.Chance(1, 3) ? 0x301u : 0x300u;
-            };
-            auto input = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                LogString(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0])));
-                auto* value = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[1]));
-                LogString(value);
-                RandomText(value, 5);
-                test::Rng& rng = scene::Current().rng;
-                return rng.Chance(2, 3) ? kBoxOk : rng.Below(3) * 2;
-            };
-            auto text = [](game::CGameData* world, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 5) ? 0u
-                                                         : scene::Address(world) + static_cast<std::uint32_t>(kTexts);
-            };
-            auto log = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                LogString(reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0])));
-                return scene::Current().rng.Next32();
-            };
-            stubs.Install<1, kGetSerial>(get);
-            stubs.Install<1, kSerialValid>(valid);
-            stubs.Install<3, kInputBox>(input);
-            stubs.Install<2, kTextAddress>(text);
-            stubs.Install<2, kShowMessageBox>(log);
-            stubs.Install<1, kStoreSerial>(log);
-            return scene::Run(
-                initial, options, [&] { return f(reinterpret_cast<CMainMenu*>(self), nullptr) & 0xff; }, &stubs);
-        };
-        const scene::Result a = run(Original_CMainMenu_CheckSerialNumber);
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffu, "CMainMenu_CheckSerialNumber", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: a valid configured serial number still asks.
-std::uint32_t __fastcall WrongCheckSerialNumber(CMainMenu* self, void*) {
-    const CMainMenu* menu = self;
-    String serial;
-    serial.allocator = 0;
-    serial.Tidy(0);
-    String configured;
-    (reinterpret_cast<const game::GameConfig*>(Config()))->SerialNumber(&configured);
-    serial.AssignSubstr(&configured, 0, g_stringNpos.get());
-    Free(&configured);
-    const bool result = AskForSerial(menu, &serial);
-    Free(&serial);
-    return result ? 1 : 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuSerial_MatchOriginal) {
-    Compare(ctx, &CMainMenu_CheckSerialNumber, 1500);
-}
-
-S3RE_TEST(MainMenuSerial_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongCheckSerialNumber, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

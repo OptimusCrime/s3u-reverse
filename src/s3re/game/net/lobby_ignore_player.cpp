@@ -40,16 +40,11 @@
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "game/net/lobby_group_access.h"
@@ -288,18 +283,10 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
-#if S3RE_64BIT()
 void __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
                                                        const lobby::Group* group, std::uint32_t ignore) {
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
 }
-#else
-__declspec(naked) void __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
-                                                                         const String* /*name*/,
-                                                                         const lobby::Group* /*group*/,
-                                                                         std::uint32_t /*ignore*/)
-    S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
-#endif  // S3RE_64BIT()
 
 using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
 S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,
@@ -356,189 +343,5 @@ void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, c
         S3RE_CALL(kStringTidy, msvc6::String_Tidy)(copy, nullptr, 1);
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene with up to 3 groups of up
-// to 3 players, named from a small set of names (so that some match the
-// argument in upper case); the argument a name from the same set with
-// spaces around it; the ignore list (scene data, capacity 8) with the kit's
-// logging vtable (slot 3 finds one time in two, a random index up to the
-// length). Stubs: compare (by the texts; may throw), the CChatMessage
-// constructor (records the text's characters), its destructor,
-// AddChatMessage. Real: the string members, ToUpperCopy, GetName,
-// GetVector9c, the index checks, the ids, insertAt. Any stub may throw (one
-// throw per run). Compared (EAX is no result): the exception, the stub calls, DebugLog,
-// the heap log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kNameAt = 0x2f00;
-constexpr std::uint32_t kNameBufferAt = 0x3000;
-constexpr std::uint32_t kGroupArgAt = 0x2800;
-constexpr std::uint32_t kOwnPlayerAt = 0x2a00;
-constexpr std::uint32_t kGroupsAt = 0x400;
-constexpr std::uint32_t kPlayersAt = 0x800;
-constexpr std::uint32_t kIdsAt = 0xc00;
-constexpr std::uint32_t kPlayerNamesAt = 0x3100;
-
-const char* const kNames[] = {"ab", "AB", "Ab", "b", "ba", "x y", "", "aB"};
-
-// A string at `at` in the image holding `text` (buffer at `bufferAt`, count
-// byte 0); null when empty and `nullWhenEmpty`.
-void PutText(std::uint8_t* image, std::uint32_t at, std::uint32_t bufferAt, const char* text, bool nullWhenEmpty,
-             test::Rng& rng) {
-    auto* const s = reinterpret_cast<String*>(image + at);
-    const auto length = static_cast<std::uint32_t>(std::strlen(text));
-    s->allocator = static_cast<std::uint8_t>(rng.Next32());
-    if (length == 0 && nullWhenEmpty) {
-        s->ptr = nullptr;
-        s->len = 0;
-        s->res = 0;
-        return;
-    }
-    image[bufferAt] = 0;
-    std::memcpy(image + bufferAt + 1, text, length + 1);
-    s->ptr = reinterpret_cast<char*>(test::scene::ScenePtr(bufferAt + 1));
-    s->len = length;
-    s->res = length + rng.Below(4);
-}
-
-void BuildScene(std::uint8_t* image, test::Rng& rng) {
-    auto* const session = reinterpret_cast<LobbySession*>(image);
-    session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
-    auto* const groups = &session->groups;
-    groups->data = test::scene::ScenePtr(kGroupsAt);
-    groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
-    for (std::uint32_t g = 0; g < 3; ++g) {
-        auto* const group = reinterpret_cast<lobby::Group*>(image + kGroupsAt + g * kGroupBytes);
-        auto* const players = &group->players;
-        players->data = test::scene::ScenePtr(kPlayersAt + g * 0x100);
-        players->length = rng.Below(4);
-        for (std::uint32_t p = 0; p < 3; ++p) {
-            const std::uint32_t player = kPlayersAt + g * 0x100 + p * kPlayerBytes;
-            const std::uint32_t buffer = kPlayerNamesAt + (g * 3 + p) * 0x20;
-            PutText(image, player + 0x0c, buffer, kNames[rng.Below(8)], true, rng);
-        }
-    }
-    auto* const ignored = &session->ignoredPlayers;
-    ignored->vtable = test::scene::ThisVtableAddress();
-    ignored->data = test::scene::ScenePtr(kIdsAt);
-    ignored->capacity = 8;
-    ignored->length = rng.Below(9);
-    ignored->filled = static_cast<std::int32_t>(ignored->length);
-    ignored->grow = rng.Below(3);
-    // The argument: a name with up to two spaces on either side.
-    char text[16] = {};
-    const std::uint32_t before = rng.Below(3);
-    const std::uint32_t after = rng.Below(3);
-    std::uint32_t n = 0;
-    for (std::uint32_t k = 0; k < before; ++k) {
-        text[n++] = ' ';
-    }
-    for (const char* name = kNames[rng.Below(8)]; *name != 0; ++name) {
-        text[n++] = *name;
-    }
-    for (std::uint32_t k = 0; k < after; ++k) {
-        text[n++] = ' ';
-    }
-    PutText(image, kNameAt, kNameBufferAt, text, rng.Chance(1, 2), rng);
-}
-
-const String* StringAt(std::uint32_t address) { return static_cast<const String*>(Pointer(address)); }
-
-void LogText(const String* s) {
-    test::scene::Log({0x7e470000u, s->len});
-    for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
-        test::scene::Log({static_cast<std::uint8_t>(s->ptr[k])});
-    }
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<1, kCompareString>([](CGameData* w, std::uint32_t s, A a) {
-        MaybeThrow();
-        const String* const left = StringAt(Address(w) + s);
-        const String* const right = StringAt(a[0]);
-        const bool same = left->len == right->len &&
-                          (left->len == 0 || std::memcmp(left->ptr, right->ptr, left->len) == 0);
-        return same ? 0u : 1u + test::scene::Current().rng.Below(5);
-    });
-    stubs.Install<4, kChatConstruct>([](CGameData* w, std::uint32_t s, A a) {
-        LogText(StringAt(a[2]));
-        MaybeThrow();
-        return Address(w) + s;
-    });
-    stubs.Install<0, kChatDestroy>(plain);
-    stubs.Install<1, kAddChatMessage>(plain);
-}
-
-void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, int cases) {
-    test::scene::ThisSlot(0x0c, 3);
-    test::scene::Current().thisResult = [](int, std::uint32_t self, std::uint32_t* args) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        const auto* const list = static_cast<const VectorBase*>(Pointer(self));
-        *static_cast<std::uint32_t*>(Pointer(args[2])) = rng.Below(list->length + 1);
-        return rng.Chance(1, 2) ? (rng.Next32() | 1) : 0u;
-    };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        BuildScene(initial.data(), rng);
-        const std::uint32_t ignore = rng.Chance(1, 2) ? 1 + rng.Below(255) : 0;
-        const std::uint32_t flagWord = (rng.Next32() & ~0xFFu) | ignore;
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(20) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](IgnorePlayerFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                                        reinterpret_cast<const String*>(test::scene::ScenePtr(kNameAt)),
-                                        reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)), flagWord);
-                return 0u;
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "ignore player", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the flag's upper bytes count (an ignore with AL == 0 but a set
-// upper byte).
-void __fastcall WrongIgnorePlayer(LobbySession* self, void* edx, const String* name, const lobby::Group* group,
-                                  std::uint32_t ignore) {
-    const std::uint32_t flag = ignore != 0 ? 1u : 0u;
-    LobbyClient_CLobbySession_IgnorePlayer(self, edx, name, group, flag);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyIgnorePlayer_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_IgnorePlayer,
-            &LobbyClient_CLobbySession_IgnorePlayer, 3000);
-}
-
-S3RE_TEST(LobbyIgnorePlayer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_IgnorePlayer, &WrongIgnorePlayer, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

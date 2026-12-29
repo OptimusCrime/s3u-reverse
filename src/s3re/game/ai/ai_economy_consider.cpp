@@ -22,8 +22,6 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -226,112 +224,5 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
     default: break;
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Every condition is replaced by a recorder (ScopedJump; NoOp runs: a bare
-// `ret`, too short to patch); g_aiPlayerData is a buffer with random
-// countdowns (mostly 0) and blocked flags; the race 0..3, sometimes
-// another value. A condition sometimes changes a later type's countdown
-// (as a real one restarts its own), and sometimes g_aiPlayerData itself,
-// so the re-reads matter. Compared: the calls in order, the data.
-
-namespace {
-
-std::vector<std::uintptr_t>* g_considered = nullptr;
-AiAreaNode* g_otherData = nullptr;
-std::uint32_t g_effect = 0;
-
-template <std::uintptr_t Address>
-void __fastcall RecordCondition(EconomyAgent*, void*) {
-    g_considered->push_back(Address);
-    g_effect = g_effect * 1103515245u + 12345u;
-    if ((g_effect >> 16) % 9 == 0) {
-        g_aiPlayerData.get()->value.candidate_values[(g_effect >> 8) % kBuildingTypeCount] = 1;
-    } else if ((g_effect >> 16) % 23 == 0) {
-        g_aiPlayerData = g_otherData;
-    }
-}
-
-struct Stubs {
-    template <std::uintptr_t... A>
-    struct List {
-        test::ScopedJump jumps[sizeof...(A)] = {test::ScopedJump(A, reinterpret_cast<void*>(&RecordCondition<A>))...};
-    };
-    List<kWoodcutter, kStonecutter, kSawmill, kForester, kResidences, kCoalMine, kIronMine, kIronSmelter, kToolsmith,
-         kWeaponsmith, kFishery, kFarm, kMill, kBakery, kWaterworks, kPigFarm, kSlaughterhouse, kBarracks, kGoldMine,
-         kGoldSmelter, kStorehouse, kHospital, kCharcoalBurner, kDrinkBuilding, kSmallTemple, kLargeTemple, kGemMine,
-         kSulfurMine, kPowderMaker, kRiceFarm, kApiary>
-        list;
-};
-
-void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
-    AiAreaNode* const savedData = g_aiPlayerData;
-    Stubs stubs;
-    std::vector<std::uint8_t> start(sizeof(AiAreaNode)), other(sizeof(AiAreaNode));
-    std::vector<std::uint8_t> data[2], others[2];
-    msvc6::ObjectBytes<EconomyAgent> agent{};
-    int calls = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(start.data(), start.size());
-        rng.Fill(other.data(), other.size());
-        for (std::vector<std::uint8_t>* bytes : {&start, &other}) {
-            auto* d = reinterpret_cast<AiAreaNode*>(bytes->data());
-            const std::uint32_t busy = rng.Below(4);
-            for (std::uint32_t t = 0; t < kBuildingTypeCount; ++t) {
-                d->value.candidate_values[t] = static_cast<std::uint16_t>(rng.Below(8) < busy ? rng.Next32() : 0);
-                d->value.type_blocked[t] = static_cast<std::uint8_t>(rng.Below(8) < busy ? rng.Next32() : 0);
-            }
-        }
-        agent->race = static_cast<Race>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
-        const std::uint32_t effect = rng.Next32();
-        std::vector<std::uintptr_t> considered[2];
-        const ConsiderBuildingsFn fns[2] = {Original_T_ECONOMY_AGENT_ConsiderBuildings, ours};
-        for (int side = 0; side < 2; ++side) {
-            data[side] = start;
-            others[side] = other;
-            g_aiPlayerData = reinterpret_cast<AiAreaNode*>(data[side].data());
-            g_otherData = reinterpret_cast<AiAreaNode*>(others[side].data());
-            g_considered = &considered[side];
-            g_effect = effect;
-            fns[side](agent.get(), nullptr);
-        }
-        calls += static_cast<int>(considered[0].size());
-        bool same = S3RE_EXPECT(considered[0] == considered[1]);
-        same &= S3RE_EXPECT(data[0] == data[1]);
-        same &= S3RE_EXPECT(others[0] == others[1]);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, race %d: %u / %u calls", i, agent->race,
-                     static_cast<unsigned>(considered[0].size()), static_cast<unsigned>(considered[1].size()));
-        }
-    }
-    g_aiPlayerData = savedData;
-    S3RE_EXPECT(calls > cases * 5);
-}
-
-void __fastcall WrongConsider(EconomyAgent* self, void* edx) {
-    // Wrong: the Asians' second temple slot is the small pagoda's.
-    if (self->race == Race::Asian && TypeFree(B::SmallPagoda) && !TypeFree(B::Pyramid)) {
-        S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple)(self, nullptr);
-    }
-    T_ECONOMY_AGENT_ConsiderBuildings(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(AiConsiderBuildings_MatchOriginal) {
-    CompareConsider(ctx, &T_ECONOMY_AGENT_ConsiderBuildings, 3000);
-}
-
-S3RE_TEST(AiConsiderBuildings_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareConsider(quiet, &WrongConsider, 1000);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

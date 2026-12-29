@@ -46,8 +46,6 @@
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/thunks.h"
-#include "test/difftest.h"
-#include "test/raw_call.h"
 
 #include <cstdint>
 
@@ -145,79 +143,5 @@ S3RE_HOOK_NAKED(0x0046f6a0, CNetBounceThread_OnStart, msvc6::ThunkFn, Original_C
                 CNetBounceThread_OnStart);
 S3RE_HOOK_NAKED(0x0054cbc0, CLandscapeSurface_RestoreIfLost, msvc6::ThunkFn,
                 Original_CLandscapeSurface_RestoreIfLost, CLandscapeSurface_RestoreIfLost);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: each target is a recording stub (test/raw_call.h CompareForwarder);
-// compared are the stub's ECX and arguments, EAX and the bytes popped.
-// (The thunks are naked: the registers besides ECX and the flags reach the
-// target untouched by construction.)
-// ---------------------------------------------------------------------------
-
-// Wrong: reads the vtordisp 4 bytes before the pointer.
-S3RE_THUNK_VTORDISP(ForwardingThunks_WrongVtordisp, 4, kConsoleThreadDeletingDestructor)
-
-// Wrong: the part at +8.
-S3RE_THUNK_ADJUST(ForwardingThunks_WrongAdjustor, add, 8, kWin32HandleDestructor)
-
-S3RE_TEST(ForwardingThunks_MatchOriginal) {
-    using test::CompareForwarder;
-    CompareForwarder<kConsoleThreadDeletingDestructor, 1>(ctx, "CConsoleThread", Original_CConsoleThread_DeletingDestructorThunk,
-                                                          &CConsoleThread_DeletingDestructorThunk);
-    CompareForwarder<kFtpThreadDeletingDestructor, 1>(ctx, "CFTPThread", Original_CFTPThread_DeletingDestructorThunk,
-                                                      &CFTPThread_DeletingDestructorThunk);
-    CompareForwarder<kGameAppDeletingDestructor, 1>(ctx, "CGameApp", Original_CGameApp_DeletingDestructorThunk,
-                                                    &CGameApp_DeletingDestructorThunk);
-    CompareForwarder<kGameAppDrawDeletingDestructor, 1>(ctx, "CGameAppDraw",
-                                                        Original_CGameAppDraw_DeletingDestructorThunk,
-                                                        &CGameAppDraw_DeletingDestructorThunk);
-    CompareForwarder<kDirectXApplicationDeletingDestructor, 1>(ctx, "DirectX::CApplication",
-                                                               Original_DirectXApplication_DeletingDestructorThunk,
-                                                               &DirectXApplication_DeletingDestructorThunk);
-    CompareForwarder<kHelperThreadDeletingDestructor, 1>(ctx, "CHelperThread",
-                                                         Original_CHelperThread_DeletingDestructorThunk,
-                                                         &CHelperThread_DeletingDestructorThunk);
-    CompareForwarder<kWin32ApplicationDeletingDestructor, 1>(ctx, "Win32::CApplication",
-                                                             Original_Win32Application_DeletingDestructorThunk,
-                                                             &Win32Application_DeletingDestructorThunk);
-    CompareForwarder<kMessagedThreadDeletingDestructor, 1>(ctx, "CMessagedThread",
-                                                           Original_CMessagedThread_DeletingDestructorThunk,
-                                                           &CMessagedThread_DeletingDestructorThunk);
-    CompareForwarder<kWindowedAppDeletingDestructor, 1>(ctx, "CWindowedApp",
-                                                        Original_CWindowedApp_DeletingDestructorThunk,
-                                                        &CWindowedApp_DeletingDestructorThunk);
-    CompareForwarder<kWin32HandleDestructor, 0>(ctx, "Win32Handle_DestroyMemberAt4",
-                                                Original_Win32Handle_DestroyMemberAt4, &Win32Handle_DestroyMemberAt4);
-    CompareForwarder<kSoundBufferDestructor, 0>(ctx, "SoundEffectList_DestroyBufferAt4",
-                                                Original_SoundEffectList_DestroyBufferAt4,
-                                                &SoundEffectList_DestroyBufferAt4);
-    CompareForwarder<kFoldedGetMember4, 0>(ctx, "Lobby_GetMemberOfPartAt4", Original_Lobby_GetMemberOfPartAt4,
-                                           &Lobby_GetMemberOfPartAt4);
-    CompareForwarder<kMessageBlockDestructor, 0>(ctx, "Lobby_DestroyMessageBlockAt4",
-                                                 Original_Lobby_DestroyMessageBlockAt4, &Lobby_DestroyMessageBlockAt4);
-    CompareForwarder<kNetThreadBaseOnStart, 0>(ctx, "CNetBounceThread_OnStart", Original_CNetBounceThread_OnStart,
-                                               &CNetBounceThread_OnStart);
-    CompareForwarder<kOffscreenRestoreIfLost, 0>(ctx, "CLandscapeSurface_RestoreIfLost",
-                                                 Original_CLandscapeSurface_RestoreIfLost,
-                                                 &CLandscapeSurface_RestoreIfLost);
-}
-
-S3RE_TEST(ForwardingThunks_ComparisonDetectsWrongImplementation) {
-    test::Context vtordisp(ctx.name(), 1, /*quiet=*/true);
-    test::CompareForwarder<kConsoleThreadDeletingDestructor, 1>(
-        vtordisp, "wrong vtordisp", Original_CConsoleThread_DeletingDestructorThunk, &ForwardingThunks_WrongVtordisp);
-    S3RE_EXPECT(vtordisp.failures() > 0);
-    test::Context adjustor(ctx.name(), 2, /*quiet=*/true);
-    test::CompareForwarder<kWin32HandleDestructor, 0>(adjustor, "wrong adjustor", Original_Win32Handle_DestroyMemberAt4,
-                                                      &ForwardingThunks_WrongAdjustor);
-    S3RE_EXPECT(adjustor.failures() > 0);
-    // A wrong target: the original reaches 0x60beb0, this one 0x618250 (a
-    // getter, harmless on the test buffer).
-    test::Context target(ctx.name(), 3, /*quiet=*/true);
-    test::CompareForwarder<kWin32HandleDestructor, 0>(target, "wrong target", Original_Win32Handle_DestroyMemberAt4,
-                                                      &Lobby_GetMemberOfPartAt4);
-    S3RE_EXPECT(target.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

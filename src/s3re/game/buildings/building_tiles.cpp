@@ -32,8 +32,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -135,112 +133,5 @@ S3RE_HOOK(0x0050de90, CGameData_MoveSettlerToBuildingTileA, decltype(&CGameData_
           Original_CGameData_MoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA);
 S3RE_HOOK(0x0050df40, CGameData_MoveSettlerToBuildingTileB, decltype(&CGameData_MoveSettlerToBuildingTileB),
           Original_CGameData_MoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestBuildings = 2000;
-constexpr std::uint32_t kTestSettlers = 4000;
-constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + (kTestBuildings + 1) * sizeof(Building);
-
-// Puts the settler's position, its building and that building's tiles on the
-// map (x < 392 even with the slot offset), so every access stays inside the
-// test world. The rest stays random.
-void PrepareCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t settler,
-                 std::uint32_t building) {
-    auto coordinate = [&] { return static_cast<std::uint16_t>(ctx.rng().Below(384)); };
-    const std::uint16_t sx = coordinate();
-    const std::uint16_t sy = coordinate();
-    worlds.Both([&](CGameData* w) {
-        w->settlers[settler].x = sx;
-        w->settlers[settler].y = sy;
-        w->settlers[settler].building = static_cast<std::uint16_t>(building);
-    });
-    for (const BuildingTile tile : {kTileA, kTileB}) {
-        const std::uint16_t bx = coordinate();
-        const std::uint16_t by = coordinate();
-        worlds.Both([&](CGameData* w) {
-            w->buildings[building].*tile.x = bx;
-            w->buildings[building].*tile.y = by;
-        });
-    }
-    if (ctx.rng().Chance(1, 8)) {  // same tile for A and B
-        worlds.Both([&](CGameData* w) {
-            w->buildings[building].door_x = w->buildings[building].x;
-            w->buildings[building].door_y = w->buildings[building].y;
-        });
-    }
-}
-
-std::uint32_t Relative(std::uint32_t value, CGameData* world, bool isAddress) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    return isAddress ? value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world))
-                     : value;
-}
-
-enum class Arg { Building, Settler };
-
-void Compare(test::Context& ctx, IndexFn original, IndexFn candidate, Arg arg, bool eaxIsAddress,
-             bool compareEax, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t building = ctx.rng().Below(kTestBuildings + 1);
-        const std::uint32_t settler = ctx.rng().Below(kTestSettlers);
-        PrepareCase(ctx, worlds, settler, building);
-        const std::uint32_t value = arg == Arg::Building ? building : settler;
-        const std::uint32_t expected =
-            Relative(original(worlds.original(), nullptr, value), worlds.original(), eaxIsAddress);
-        const std::uint32_t actual =
-            Relative(candidate(worlds.ours(), nullptr, value), worlds.ours(), eaxIsAddress);
-        if ((compareEax && !S3RE_EXPECT_EQ(expected, actual)) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: building %u, settler %u", i, building,
-                     settler);
-            return;
-        }
-    }
-}
-
-// Wrong: leaves flag 0x20 of the tile set.
-std::uint32_t __fastcall WrongRemoveBuildingFromTiles(CGameData* world, void*,
-                                                      std::uint32_t building) {
-    const Building& b = world->buildings[building];
-    std::uint8_t& flags = TileAt(world, b.x, b.y).flags;
-    const std::uint8_t keep = flags;
-    CGameData_RemoveBuildingFromTiles(world, nullptr, building);
-    flags = keep;
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_RemoveBuildingFromTiles_MatchesOriginal) {
-    Compare(ctx, test::AnyFunction(Original_CGameData_RemoveBuildingFromTiles), test::AnyFunction(&CGameData_RemoveBuildingFromTiles),
-            Arg::Building, false, false, 120);
-}
-S3RE_TEST(CGameData_RemoveBuildingFromTiles_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_CGameData_RemoveBuildingFromTiles), &WrongRemoveBuildingFromTiles,
-            Arg::Building, false, false, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_LeaveBuildingSlot_MatchesOriginal) {
-    Compare(ctx, test::AnyFunction(Original_CGameData_LeaveBuildingSlot), test::AnyFunction(&CGameData_LeaveBuildingSlot), Arg::Settler,
-            true, true, 120);
-}
-S3RE_TEST(CGameData_MoveSettlerToBuildingTileA_MatchesOriginal) {
-    Compare(ctx, test::AnyFunction(Original_CGameData_MoveSettlerToBuildingTileA),
-            test::AnyFunction(&CGameData_MoveSettlerToBuildingTileA), Arg::Settler, false, true, 120);
-}
-S3RE_TEST(CGameData_MoveSettlerToBuildingTileB_MatchesOriginal) {
-    Compare(ctx, test::AnyFunction(Original_CGameData_MoveSettlerToBuildingTileB),
-            test::AnyFunction(&CGameData_MoveSettlerToBuildingTileB), Arg::Settler, false, true, 120);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

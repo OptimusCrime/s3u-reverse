@@ -32,9 +32,7 @@
 
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 #include <cstring>
@@ -185,114 +183,5 @@ S3RE_HOOK(0x005de130, BareVectorConstructor_5de130, decltype(&BareVectorConstruc
           BareVectorConstructor_5de130);
 S3RE_HOOK(0x005f3cc0, VectorCopy_5f3cc0, decltype(&VectorCopy_5f3cc0), Original_VectorCopy_5f3cc0, VectorCopy_5f3cc0);
 S3RE_HOOK(0x005f3e40, VectorCopy_5f3e40, decltype(&VectorCopy_5f3e40), Original_VectorCopy_5f3e40, VectorCopy_5f3e40);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Wrong: another EAX. (The first vtable store is overwritten by the last one,
-// so it is not observable.)
-std::uint32_t __fastcall WrongDestructor(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<int>>(self) | 1;
-}
-
-// The copy constructors: a source with 0..6 random words in a block (or
-// a capacity <= 0); compared: EAX, the copy's fields (data as null or not)
-// and its words.
-bool CompareCopies(test::Context& ctx, CopyConstructorFn original, CopyConstructorFn ours, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        VectorBase from;
-        ctx.rng().Fill(&from, sizeof(from));
-        std::uint32_t words[6];
-        ctx.rng().Fill(words, sizeof(words));
-        from.capacity = ctx.rng().Chance(1, 8) ? 0x80000000u + ctx.rng().Below(3) : ctx.rng().Below(7);
-        from.filled = static_cast<std::int32_t>(from.capacity <= 6 ? ctx.rng().Below(from.capacity + 1) : 0);
-        from.data = words;
-        VectorBase a, b;
-        ctx.rng().Fill(&a, sizeof(a));
-        std::memcpy(&b, &a, sizeof(a));
-        VectorBase* ra = original(&a, nullptr, &from);
-        VectorBase* rb = ours(&b, nullptr, &from);
-        bool same = S3RE_EXPECT(ra == &a && rb == &b) && S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
-        if (same && a.data != 0) {
-            same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(a.data), reinterpret_cast<void*>(b.data),
-                                      4 * static_cast<std::uint32_t>(a.filled));
-        }
-        msvc6::GameOperatorDelete(a.data);
-        msvc6::GameOperatorDelete(b.data);
-        a.data = b.data = 0;
-        same = same && S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: capacity 0x%x, filled %d", i, from.capacity, from.filled);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the length copied even without a block.
-VectorBase* __fastcall WrongCopy(VectorBase* self, void* edx, const VectorBase* from) {
-    VectorCopy_5f3cc0(self, edx, from);
-    self->length = from->length;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomVectorsValues_MatchOriginal) {
-    for (const DestructorPair& pair : std::initializer_list<DestructorPair>{
-             {Original_VectorDestructor_4143b0, &VectorDestructor_4143b0, 0x4143b0},
-             {Original_VectorDestructor_437570, &VectorDestructor_437570, 0x437570},
-             {Original_VectorDestructor_44caa0, &VectorDestructor_44caa0, 0x44caa0},
-             {Original_VectorDestructor_457a10, &VectorDestructor_457a10, 0x457a10},
-             {Original_VectorDestructor_466190, &VectorDestructor_466190, 0x466190},
-             {Original_VectorDestructor_4145f0, &VectorDestructor_4145f0, 0x4145f0},
-             {Original_VectorDestructor_42f8c0, &VectorDestructor_42f8c0, 0x42f8c0},
-             {Original_VectorDestructor_499630, &VectorDestructor_499630, 0x499630},
-             {Original_VectorDestructor_5de270, &VectorDestructor_5de270, 0x5de270},
-             {Original_VectorDestructor_5de2d0, &VectorDestructor_5de2d0, 0x5de2d0},
-         }) {
-        if (!CompareDestructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ConstructorPair& pair : std::initializer_list<ConstructorPair>{
-             {Original_VectorConstructor_437630, &VectorConstructor_437630, 0x437630},
-             {Original_VectorConstructor_44ce10, &VectorConstructor_44ce10, 0x44ce10},
-             {Original_VectorConstructor_466110, &VectorConstructor_466110, 0x466110},
-             {Original_VectorConstructor_457ea0, &VectorConstructor_457ea0, 0x457ea0},
-             {Original_VectorConstructor_414410, &VectorConstructor_414410, 0x414410},
-             {Original_VectorConstructor_609f50, &VectorConstructor_609f50, 0x609f50},
-             {Original_VectorConstructor_414510, &VectorConstructor_414510, 0x414510},
-             {Original_VectorConstructor_4993f0, &VectorConstructor_4993f0, 0x4993f0},
-             {Original_VectorConstructor_5fda00, &VectorConstructor_5fda00, 0x5fda00},
-         }) {
-        if (!CompareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const BareConstructorPair& pair : std::initializer_list<BareConstructorPair>{
-             {Original_BareVectorConstructor_428c10, &BareVectorConstructor_428c10, 0x428c10},
-             {Original_BareVectorConstructor_5de130, &BareVectorConstructor_5de130, 0x5de130},
-         }) {
-        if (!CompareBareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    CompareCopies(ctx, Original_VectorCopy_5f3cc0, &VectorCopy_5f3cc0, 300) &&
-        CompareCopies(ctx, Original_VectorCopy_5f3e40, &VectorCopy_5f3e40, 300);
-}
-S3RE_TEST(WatcomVectorsValues_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareDestructors(probe, {Original_VectorDestructor_4143b0, &WrongDestructor, 0x4143b0}, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareCopies(probe, Original_VectorCopy_5f3cc0, &WrongCopy, 100);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

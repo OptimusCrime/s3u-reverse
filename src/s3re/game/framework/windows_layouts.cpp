@@ -153,7 +153,6 @@ S3RE_SAME_PLACE(ProcessorState, fs, CONTEXT, SegFs);
 S3RE_SAME_PLACE(ProcessorState, gs, CONTEXT, SegGs);
 S3RE_SAME_PLACE(ProcessorState, ss, CONTEXT, SegSs);
 S3RE_SAME_PLACE(ProcessorState, flags, CONTEXT, EFlags);
-#if S3RE_64BIT()
 S3RE_SAME_PLACE(ProcessorState, rip, CONTEXT, Rip);
 S3RE_SAME_PLACE(ProcessorState, rsp, CONTEXT, Rsp);
 S3RE_SAME_PLACE(ProcessorState, rax, CONTEXT, Rax);
@@ -163,17 +162,6 @@ S3RE_SAME_PLACE(ProcessorState, rdx, CONTEXT, Rdx);
 S3RE_SAME_PLACE(ProcessorState, rsi, CONTEXT, Rsi);
 S3RE_SAME_PLACE(ProcessorState, rdi, CONTEXT, Rdi);
 S3RE_SAME_PLACE(ProcessorState, rbp, CONTEXT, Rbp);
-#else
-S3RE_SAME_PLACE(ProcessorState, eip, CONTEXT, Eip);
-S3RE_SAME_PLACE(ProcessorState, esp, CONTEXT, Esp);
-S3RE_SAME_PLACE(ProcessorState, eax, CONTEXT, Eax);
-S3RE_SAME_PLACE(ProcessorState, ebx, CONTEXT, Ebx);
-S3RE_SAME_PLACE(ProcessorState, ecx, CONTEXT, Ecx);
-S3RE_SAME_PLACE(ProcessorState, edx, CONTEXT, Edx);
-S3RE_SAME_PLACE(ProcessorState, esi, CONTEXT, Esi);
-S3RE_SAME_PLACE(ProcessorState, edi, CONTEXT, Edi);
-S3RE_SAME_PLACE(ProcessorState, ebp, CONTEXT, Ebp);
-#endif
 
 static_assert(sizeof(ExceptionPointers) == sizeof(EXCEPTION_POINTERS));
 S3RE_SAME_PLACE(ExceptionPointers, record, EXCEPTION_POINTERS, ExceptionRecord);

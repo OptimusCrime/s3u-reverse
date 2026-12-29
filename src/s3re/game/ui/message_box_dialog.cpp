@@ -35,7 +35,6 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -43,7 +42,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -156,68 +154,5 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
 
 S3RE_HOOK(0x004927e0, CMessageBox_Construct, decltype(&CMessageBox_Construct), Original_CMessageBox_Construct,
           CMessageBox_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-constexpr std::size_t kTitle = 0x0110;     // the two strings; their texts in kit::MakeString's slots 0 and 1
-constexpr std::size_t kCallersText = 0x0120;
-
-void Compare(test::Context& ctx, decltype(&CMessageBox_Construct) ours, int cases) {
-    const auto with = [](decltype(&CMessageBox_Construct) fn) {
-        return [fn](CMessageBox* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            auto* const title = reinterpret_cast<msvc6::String*>(base + kTitle);
-            auto* const text = reinterpret_cast<msvc6::String*>(base + kCallersText);
-            kit::MakeString(r, buffer, *title, 0);
-            kit::MakeString(r, buffer, *text, 1);
-            const std::uint32_t flags = r.Chance(1, 8) ? r.Next32() : r.Below(64);
-            if (r.Chance(1, 6)) {  // the two controls whose memory is checked
-                kit::g_dialogRun.failingSize = r.Chance(1, 2) ? sizeof(ui::CEditControl) : sizeof(ui::CStaticText);
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics), title, text, flags,
-                      mostDerived);
-        };
-    };
-    // The label is the last block made: its text's allocator byte.
-    const auto normalize = [](CMessageBox* dialog) {
-        if (kit::InBuffer(dialog->text_control)) {
-            dialog->text_control->text.allocator = 0;
-        }
-    };
-    kit::CompareDialogConstructors<CMessageBox>(
-        ctx, "CMessageBox", cases, 40, vbtables::kCMessageBox, vbtables::kCMessageBox_group,
-        with(Original_CMessageBox_Construct), with(ours), normalize);
-}
-
-// Wrong: the cancel button's result not 2.
-CMessageBox* __fastcall WrongConstruct(CMessageBox* self, void* edx, gfx::CGraphicsData* graphics,
-                                       const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
-                                       std::uint32_t mostDerived) {
-    CMessageBox* const result = CMessageBox_Construct(self, edx, graphics, title, text, flags, mostDerived);
-    if (self->cancel_button != nullptr) {
-        self->cancel_button->command_id = 3;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MessageBoxDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CMessageBox_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(MessageBoxDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

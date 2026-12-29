@@ -15,10 +15,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 
@@ -62,56 +59,5 @@ S3RE_HOOK(0x00437c90, BareVectorConstructor_437c90, decltype(&BareVectorConstruc
 S3RE_HOOK(0x004377a0, BareVectorConstructor_4377a0, decltype(&BareVectorConstructor_4377a0),
           Original_BareVectorConstructor_4377a0,
           BareVectorConstructor_4377a0);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-std::uint32_t __fastcall WrongPlayerDestructor(VectorBase* self, void*) {
-    --self->filled;  // one element fewer
-    const std::uint32_t result = VectorDestructor_4141a0(self, nullptr);
-    ++self->filled;
-    return result;
-}
-VectorBase* __fastcall WrongBareConstructor(VectorBase* self, void* edx, std::uint32_t capacity) {
-    BareVectorConstructor_437c90(self, edx, capacity);
-    self->unk04 = 1;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomVectorsSettings_MatchOriginal) {
-    for (const DestructorPair& pair : std::initializer_list<DestructorPair>{
-             {Original_VectorDestructor_4141a0, &VectorDestructor_4141a0, 0x4141a0},
-             {Original_VectorDestructor_4a11a0, &VectorDestructor_4a11a0, 0x4a11a0},
-             {Original_VectorDestructor_4146d0, &VectorDestructor_4146d0, 0x4146d0},
-             {Original_VectorDestructor_414240, &VectorDestructor_414240, 0x414240},
-         }) {
-        if (!CompareDestructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const BareConstructorPair& pair : std::initializer_list<BareConstructorPair>{
-             {Original_BareVectorConstructor_437c90, &BareVectorConstructor_437c90, 0x437c90},
-             {Original_BareVectorConstructor_4377a0, &BareVectorConstructor_4377a0, 0x4377a0},
-         }) {
-        if (!CompareBareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-S3RE_TEST(WatcomVectorsSettings_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareDestructors(probe, {Original_VectorDestructor_4141a0, &WrongPlayerDestructor, 0x4141a0}, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareBareConstructors(probe, {Original_BareVectorConstructor_437c90, &WrongBareConstructor, 0x437c90}, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

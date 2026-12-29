@@ -26,9 +26,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -61,7 +58,6 @@ constexpr std::int32_t kLineContains = 2477;
 
 constexpr std::uintptr_t kRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
 constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError(text, file; line)
-
 
 std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::int32_t* at) {
     return v->Find(value, mode, at);
@@ -117,85 +113,5 @@ void __fastcall Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, l
 
 using HideGroupFn = decltype(&Lobby_HideGroup);
 S3RE_HOOK(0x005dbb60, Lobby_HideGroup, HideGroupFn, Original_Lobby_HideGroup, Lobby_HideGroup);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the client at scene 0x100, its vector's vtable the
-// fake thiscall one (slot 3 records its arguments and returns 0 or 1 by the
-// run's Rng, writing a random index), its length 0 or not; RemoveAt is a
-// recording stub; ThrowSyncError is the real one. Compared: the scene, the
-// heap, the heap and call logs and the exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kClient = 0x100;
-constexpr std::size_t kGroup = 0x400;
-
-void Compare(test::Context& ctx, HideGroupFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    test::scene::ThisSlot(kSlotFind * 4, 3);
-    state.thisResult = [](int, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        test::scene::State& s = test::scene::Current();
-        const std::int32_t at = static_cast<std::int32_t>(s.rng.Below(8));
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[2])), &at, 4);
-        return s.rng.Chance(1, 4) ? 0 : 1;
-    };
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(initial.data(), 0x500);
-        const std::uint32_t length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(5);
-        std::memcpy(initial.data() + kClient + kVisibleGroups + offsetof(VectorBase, length), &length, 4);
-        const std::size_t groupAt = kGroup + rng.Below(256);
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        auto run = [&](HideGroupFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kRemoveAt>();
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    test::scene::Put32(kClient + kVisibleGroups, test::scene::ThisVtableAddress());
-                    f(reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(kClient)), nullptr,
-                      reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(groupAt)));
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_Lobby_HideGroup);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "HideGroup", n)) {
-            break;
-        }
-    }
-    state.thisResult = nullptr;
-}
-
-// Wrong: removes at index + 1.
-void __fastcall WrongHideGroup(lobby::Group* self, void* /*edx*/, lobby::Group* group) {
-    VectorBase* const groups = &self->groups;
-    std::int32_t at = 0;
-    if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
-        FailContains(msvc6::AllocatorByteFrom(group));
-    }
-    std::int32_t index = 0;
-    if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {
-        S3RE_CALL(kRemoveAt, watcom::GroupVector_RemoveAt)(groups, nullptr, static_cast<std::uint32_t>(index + 1));
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyHideGroup_MatchOriginal) {
-    Compare(ctx, &Lobby_HideGroup, 3000);
-}
-
-S3RE_TEST(LobbyHideGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongHideGroup, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

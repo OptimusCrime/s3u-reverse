@@ -36,10 +36,8 @@
 #include "game/framework/running_session.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/bare_vector.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 
@@ -176,64 +174,5 @@ S3RE_HOOK(0x004683b0, BareVectorConstructor_4683b0, decltype(&BareVectorConstruc
 S3RE_HOOK(0x00499690, BareVectorConstructor_499690, decltype(&BareVectorConstructor_499690),
           Original_BareVectorConstructor_499690,
           BareVectorConstructor_499690);
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(WatcomVectorsSessions_MatchOriginal) {
-    for (const DestructorPair& pair : std::initializer_list<DestructorPair>{
-             {Original_VectorDestructor_462870, &VectorDestructor_462870, 0x462870},
-             {Original_VectorDestructor_462b00, &VectorDestructor_462b00, 0x462b00},
-             {Original_VectorDestructor_462eb0, &VectorDestructor_462eb0, 0x462eb0},
-             {Original_VectorDestructor_462f10, &VectorDestructor_462f10, 0x462f10},
-             {Original_VectorDestructor_4a1140, &VectorDestructor_4a1140, 0x4a1140},
-             {Original_VectorDestructor_5bdf70, &VectorDestructor_5bdf70, 0x5bdf70},
-             {Original_VectorDestructor_5bdbd0, &VectorDestructor_5bdbd0, 0x5bdbd0},
-         }) {
-        if (!CompareDestructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ConstructorPair& pair : std::initializer_list<ConstructorPair>{
-             {Original_VectorConstructor_462c70, &VectorConstructor_462c70, 0x462c70},
-             {Original_VectorConstructor_472820, &VectorConstructor_472820, 0x472820},
-             {Original_VectorConstructor_462cf0, &VectorConstructor_462cf0, 0x462cf0},
-             {Original_VectorConstructor_468330, &VectorConstructor_468330, 0x468330},
-         }) {
-        if (!CompareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const BareConstructorPair& pair : std::initializer_list<BareConstructorPair>{
-             {Original_BareVectorConstructor_4683b0, &BareVectorConstructor_4683b0, 0x4683b0},
-             {Original_BareVectorConstructor_499690, &BareVectorConstructor_499690, 0x499690},
-         }) {
-        if (!CompareBareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ElementPair& pair : std::initializer_list<ElementPair>{
-             {Original_ElementVectorDestructor_4627b0, &ElementVectorDestructor_4627b0, 0x4627b0, sizeof(CConnectionShortcut)},
-             {Original_ElementVectorDestructor_468420, &ElementVectorDestructor_468420, 0x468420, sizeof(CConnectionShortcut)},
-             {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10, sizeof(CConnectionShortcut)},
-         }) {
-        if (!CompareElementDestructor(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const StringElementPair& pair : std::initializer_list<StringElementPair>{
-             {Original_ElementVectorDestructor_4629a0, &ElementVectorDestructor_4629a0, 0x4629a0,
-              sizeof(CRunningSession), {0x50}, 1},
-             {Original_ElementVectorDestructor_463730, &ElementVectorDestructor_463730, 0x463730,
-              sizeof(CRunningSession), {0x50}, 1},
-             {Original_ElementVectorDestructor_5bde60, &ElementVectorDestructor_5bde60, 0x5bde60,
-              sizeof(CRunningSession), {0x50}, 1},
-             {Original_ElementVectorDestructor_4633d0, &ElementVectorDestructor_4633d0, 0x4633d0,
-              sizeof(CRunningSession), {0x50}, 1},
-         }) {
-        if (!CompareStringElements(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

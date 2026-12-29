@@ -24,13 +24,11 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -78,44 +76,5 @@ s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(
 
 S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, decltype(&CCampaignEndDialog_Construct),
           Original_CCampaignEndDialog_Construct, CCampaignEndDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-void Compare(test::Context& ctx, decltype(&CCampaignEndDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CCampaignEndDialog_Construct) fn) {
-        return [fn](CCampaignEndDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, nullptr, nullptr, r.Range(-7, 63), mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCampaignEndDialog>(
-        ctx, "CCampaignEndDialog", cases, 8, vbtables::kCCampaignEndDialog, vbtables::kCCampaignEndDialog_group,
-        with(Original_CCampaignEndDialog_Construct), with(ours), [](CCampaignEndDialog*) {});
-}
-
-// Wrong: the button's result not 2.
-CCampaignEndDialog* __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a,
-                                              menus::CDrawThread* b, std::int32_t picture, std::uint32_t mostDerived) {
-    CCampaignEndDialog* const result = CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived);
-    self->close_button.command_id = 3;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CCampaignEndDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCampaignEndDialog_Construct, 400);
-    S3RE_EXPECT(kit::g_dialogsThrown > 40);
-}
-
-S3RE_TEST(CCampaignEndDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

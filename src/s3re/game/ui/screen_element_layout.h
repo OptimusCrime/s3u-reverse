@@ -399,12 +399,6 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
-#if S3RE_WITH_TESTS
-inline CScreenElement* AsElement(void* self) {
-    return static_cast<CScreenElement*>(self);
-}
-#endif
-
 // The "this" of a class's destructor and of its functions that override one
 // of CScreenElement's: MSVC passes them not the object but the place where
 // its virtual base lies in a complete object of exactly that class, at its
@@ -452,18 +446,6 @@ const std::int32_t* Vbtable(const Object* object) {
 // The displacement the compiler stores in front of the element (a virtual
 // base) while its object is being constructed: the vtordisp.
 inline std::int32_t* VtordispOf(CScreenElement* element) { return reinterpret_cast<std::int32_t*>(element) - 1; }
-
-#if S3RE_WITH_TESTS
-// The objects the tests build by hand: the vbtable pointer stored.
-template <typename Object>
-void StoreVbptr(Object* object, std::uint32_t vbtable) {
-    msvc6::StoreVtableWord(reinterpret_cast<std::uint8_t*>(object) + kVbptrOffset, vbtable);
-}
-template <typename Object>
-void StoreVbptr(Object* object, const std::int32_t* vbtable) {
-    StoreVbptr(object, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vbtable)));
-}
-#endif
 
 }  // namespace s3re::game::ui
 

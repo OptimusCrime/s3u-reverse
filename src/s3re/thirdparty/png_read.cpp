@@ -25,8 +25,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 

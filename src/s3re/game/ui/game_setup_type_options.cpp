@@ -23,9 +23,6 @@
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -44,7 +41,6 @@ namespace s3re::game {
 // ui/game_setup_apply_teams.cpp
 
 namespace {
-
 
 constexpr std::uint32_t kProbeKind = 2;
 constexpr std::uint32_t kProbeIndex = 4;
@@ -133,143 +129,5 @@ void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, v
         self->goods_objective = 1;
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in the scene; ApplyTeamSetup a stub that
-// randomizes the flags, the team count (mostly 2) and the two vectors
-// (length 0..3, capacity 0 or more, small entries, sometimes equal);
-// resize and the index check ours, on the fake heap; the vectors' slot 1
-// the scene's recording vtable. Compared: the scene, heap and logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kComputersPerTeam = 0x3204;
-
-constexpr std::size_t kPlayersPerTeam = 0x31e8;
-
-constexpr std::size_t kFlagCoop = 0x31e2;
-
-constexpr std::size_t kTeamCount = 0x31c8;
-
-constexpr std::size_t kFlagLadderTeams = 0x31c5;
-
-constexpr std::size_t kFlagLadder = 0x31c4;      // probably the ladder / team game flags
-
-constexpr std::size_t kSetupIndex = 0x31bc;
-
-constexpr std::size_t kSetupKind = 0x31b8;
-
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup (original)
-
-std::uint8_t& Byte(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint8_t*>(self + offset);  // raw-ok: the dialog's flags
-}
-std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
-}
-
-
-watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
-    return reinterpret_cast<watcom::VectorBase*>(self + offset);
-}
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kBlocks = 0x3800;  // the vectors' blocks (0x40 each)
-
-void PutVector(test::Rng& rng, std::size_t offset, std::size_t block) {
-    scene::Put32(offset, scene::ThisVtableAddress());
-    const std::uint32_t capacity = rng.Chance(1, 3) ? 0 : 1 + rng.Below(4);
-    const bool noBlock = capacity == 0 && rng.Chance(1, 2);
-    const std::uint32_t length = noBlock || rng.Chance(1, 4) ? 0 : rng.Below(capacity + 2);
-    scene::Put32(offset + 8, noBlock ? 0 : scene::SceneAt(block));
-    scene::Put32(offset + 0xc, capacity);
-    scene::Put32(offset + 0x10, rng.Below(capacity + 1));
-    scene::Put32(offset + 0x14, length);
-    for (std::size_t i = 0; i < 16; ++i) {
-        scene::Put32(block + 4 * i, rng.Chance(1, 2) ? rng.Below(4) : static_cast<std::uint32_t>(rng.Range(-2, 3)));
-    }
-}
-
-std::uint32_t __fastcall ApplyTeamSetupStub(std::uintptr_t self, void*) {
-    scene::Log({static_cast<std::uint32_t>(kApplyTeamSetup), scene::Norm(static_cast<std::uint32_t>(self)),
-                Dword(self, kSetupKind), Dword(self, kSetupIndex)});
-    test::Rng& rng = scene::Current().rng;
-    if (rng.Chance(1, 3)) {
-        Byte(self, kFlagLadder) = rng.Chance(1, 2) ? 0 : 1;
-        Byte(self, kFlagLadderTeams) = rng.Chance(1, 2) ? 0 : 1;
-        Byte(self, kFlagCoop) = rng.Chance(1, 2) ? 0 : 1;
-    }
-    Dword(self, kTeamCount) = rng.Chance(4, 5) ? 2 : rng.Below(5);
-    return 0x11;
-}
-
-void Compare(test::Context& ctx, UpdateGameTypeOptionsFn ours, int cases) {
-    test::ScopedJump apply(kApplyTeamSetup, reinterpret_cast<const void*>(&ApplyTeamSetupStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        s[kThis + kFlagLadder] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        s[kThis + kFlagLadderTeams] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        s[kThis + kFlagCoop] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        PutVector(fill, kThis + kPlayersPerTeam, kBlocks);
-        PutVector(fill, kThis + kComputersPerTeam, kBlocks + 0x40);
-        if (fill.Chance(1, 2)) {  // equal players per team, no computers
-            const std::uint32_t players = 1 + fill.Below(3);
-            scene::Put32(kBlocks, players);
-            scene::Put32(kBlocks + 4, players);
-            scene::Put32(kBlocks + 0x40, 0);
-            scene::Put32(kBlocks + 0x44, 0);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const auto setup = [] { scene::ThisSlot(4, 1); };
-        const scene::Result a = scene::Run(initial, options, [&] {
-            setup();
-            Original_CGameSetupDialog_UpdateGameTypeOptions(self, nullptr);
-            return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            setup();
-            ours(self, nullptr);
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "UpdateGameTypeOptions", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: option B also needs P[1] < 3.
-std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
-    CGameSetupDialog_UpdateGameTypeOptions(reinterpret_cast<CGameSetupDialog*>(self), edx);
-    const std::uint32_t result = 0;
-    auto* players = Vector(self, kPlayersPerTeam);
-    if (Byte(self, kFlagLadderTeams) != 0 && players->length > 1 &&
-        *reinterpret_cast<const std::int32_t*>(players->Bytes() + 4) >= 3) {
-        Byte(self, kFlagLadderTeams) = 0;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(UpdateGameTypeOptions_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CGameSetupDialog_UpdateGameTypeOptions), 3000);
-}
-
-S3RE_TEST(UpdateGameTypeOptions_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<UpdateGameTypeOptionsFn>(&WrongUpdate), 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -48,7 +48,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -58,8 +57,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -213,73 +210,5 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
 
 S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
           CCampaignDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-
-// A path made by a callee: now and then empty.
-msvc6::String* MakePath(msvc6::String* out, std::uint32_t value) {
-    static const char* const kPaths[] = {"", "D:", "D:/A folder with a longer name/", ""};
-    *out = msvc6::String{};
-    out->AssignText(kPaths[value % 4]);
-    return out;
-}
-msvc6::String* __fastcall PromptStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t cd, std::uint32_t c) {
-    const std::uint32_t values[2] = {cd, c};
-    return MakePath(out, kit::Record(0x00497040, self, values, 2, false));
-}
-msvc6::String* __fastcall PathStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t index) {
-    return MakePath(out, kit::Record(0x00412b00, self, &index, 1, false));
-}
-void __stdcall PlayStub(const msvc6::String* file) { kit::RecordText(0x004977c0, 0, *file); }
-
-void Compare(test::Context& ctx, decltype(&CCampaignDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x004120a0, 0>()   // GameConfig::Dword28
-        .This<0x00413bf0, 1>()    // GameConfig::CampaignMissionCD
-        .This<0x00414050, 1>()    // GameConfig::PathIndexForFileKind
-        .This<0x00413f20, 2>();   // GameConfig::SetCampaignId
-    const test::ScopedJump prompt(0x00497040, reinterpret_cast<const void*>(&PromptStub));
-    const test::ScopedJump path(0x00412b00, reinterpret_cast<const void*>(&PathStub));
-    const test::ScopedJump play(0x004977c0, reinterpret_cast<const void*>(&PlayStub));
-    const auto with = [](decltype(&CCampaignDialog_Construct) fn) {
-        return [fn](CCampaignDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), r.Range(0, 71),
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCampaignDialog>(
-        ctx, "CCampaignDialog", cases, 50, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group,
-        with(Original_CCampaignDialog_Construct), with(ours), [](CCampaignDialog*) {});
-}
-
-// Wrong: the back button's result not 1.
-CCampaignDialog* __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                           menus::CDrawThread* drawThread, std::int32_t mission,
-                                           std::uint32_t mostDerived) {
-    CCampaignDialog* const result = CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived);
-    self->back_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CampaignDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCampaignDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(CampaignDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

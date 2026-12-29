@@ -7,8 +7,6 @@
 
 #include "host/sound_mixer.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include <windows.h>
 
 #include <mmsystem.h>
@@ -137,5 +135,3 @@ std::int32_t __stdcall OwnDirectSoundCreate(const void*, void** sound, void*) {
 bool UseOwnDirectSound() { return SettingOf("S3RE_OWN_SOUND") == "1"; }
 
 }  // namespace s3re::host
-
-#endif

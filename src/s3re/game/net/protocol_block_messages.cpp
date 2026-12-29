@@ -51,8 +51,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/except.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -112,18 +110,6 @@ constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
-#if S3RE_WITH_TESTS
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 using lobby_protocol::MessageVector;
 
@@ -233,94 +219,6 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
 S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, decltype(&Lobby_CLMMessageBlock_GetMessages), Original_Lobby_CLMMessageBlock_GetMessages,
           Lobby_CLMMessageBlock_GetMessages);
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLMMessageBlock at scene 0x100 whose bytes
-// (+4: CMemoryBlock {vtable, data, reserved, used}) are a buffer at 0x400
-// holding 0..6 messages (header: id, 0, size word; random payload), the id
-// often 2 (skipped); sometimes a message's size word is broken (0..3: the
-// GetId / GetSize checks throw; larger than the rest: the constructor's
-// check throws, and the catch block's dump runs). Compared: EAX (relative),
-// the scene and heap (the result at 0x200), the heap and DebugLog logs and a
-// thrown exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kBlock = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, GetMessagesFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes;
-        const std::uint32_t count = rng.Below(7);
-        for (std::uint32_t m = 0; m < count; ++m) {
-            const std::uint32_t payload = rng.Below(12);
-            std::uint32_t size = kHeaderBytes + payload;
-            const std::uint8_t id = rng.Chance(1, 3) ? kMessageIdMessage : static_cast<std::uint8_t>(rng.Next32());
-            std::uint32_t written = size;
-            if (rng.Chance(1, 20)) {
-                written = rng.Chance(1, 2) ? rng.Below(4) : size + 1 + rng.Below(40);
-            }
-            bytes.push_back(id);
-            bytes.push_back(0);
-            bytes.push_back(static_cast<std::uint8_t>(written));
-            bytes.push_back(static_cast<std::uint8_t>(written >> 8));
-            for (std::uint32_t i = 0; i < payload; ++i) {
-                bytes.push_back(static_cast<std::uint8_t>(rng.Next32()));
-            }
-            if (written > size && m + 1 < count) {
-                break;  // (a message past the block's end must be the last)
-            }
-        }
-        const std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (!bytes.empty()) {
-            std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        }
-        auto run = [&](GetMessagesFn f) {
-            test::scene::RunOptions options;
-            return test::scene::Run(initial.data(), options, [&] {
-                test::scene::Put32(kBlock + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kBlock + 0xc, used);
-                test::scene::Put32(kBlock + 0x10, used);
-                return Word(f(reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMMessageBlock_GetMessages);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetMessages", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongGetMessages(framework::CLMMessageBlock* self, void* edx, VectorBase* result) {
-    Lobby_CLMMessageBlock_GetMessages(self, edx, result);
-    result->unk04 ^= 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyBlockMessages_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMMessageBlock_GetMessages, 2000);
-}
-
-S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGetMessages, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
 // ===========================================================================
 // Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
 // Lobby_sub_605600; r19-part7): (const CLMMessageBlock* block, index) ret 8.
@@ -419,111 +317,5 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
 
 S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),
           Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CPlayerProtocol at scene 0x1000 (random
-// bytes), a CLMMessageBlock at 0x100 whose bytes are a buffer at 0x400:
-// often a CLMMessageId first, then 0..6 messages (some of them CLMMessageIds,
-// dropped by GetMessages), index random up to past the end. The dictionary
-// insert 0x60bbe0 is a recording stub whose effect logs the pair (id, the
-// block's fields and bytes). Compared: the scene, the heap, the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kHoldBlock = 0x100;
-constexpr std::size_t kHoldBuffer = 0x400;
-constexpr std::size_t kHoldPlayer = 0x1000;
-
-void PushMessage(std::vector<std::uint8_t>& bytes, std::uint8_t id, const std::vector<std::uint8_t>& payload) {
-    const std::uint32_t size = kHeaderBytes + static_cast<std::uint32_t>(payload.size());
-    bytes.push_back(id);
-    bytes.push_back(0);
-    bytes.push_back(static_cast<std::uint8_t>(size));
-    bytes.push_back(static_cast<std::uint8_t>(size >> 8));
-    bytes.insert(bytes.end(), payload.begin(), payload.end());
-}
-
-std::uint32_t LogPair(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    const auto* pair = static_cast<const MessageBlockPair*>(Ptr(args[0]));
-    test::scene::Log({0xb10cu, pair->key, msvc6::VtableWord(pair->value.get()),
-                      msvc6::VtableWord(pair->value->block.get()), test::scene::Norm(Word(pair->value->block->data)),
-                      pair->value->block->reserved, pair->value->block->used, Word(pair->value->key),
-                      pair->value->firstSent, pair->value->resendAt, static_cast<std::uint32_t>(pair->value->resends)});
-    for (std::uint32_t i = 0; i < pair->value->block->used; ++i) {
-        test::scene::Log({pair->value->block->data[i]});
-    }
-    return 0;
-}
-
-void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kHoldPlayer, 0x2ac);
-        rng.Fill(initial.data() + kHoldBlock, 0x24);
-        std::vector<std::uint8_t> bytes;
-        auto randomPayload = [&](std::uint32_t count) {
-            std::vector<std::uint8_t> payload(count);
-            for (auto& b : payload) {
-                b = static_cast<std::uint8_t>(rng.Next32());
-            }
-            return payload;
-        };
-        if (rng.Chance(3, 4)) {
-            PushMessage(bytes, kMessageIdMessage, randomPayload(4));
-        }
-        const std::uint32_t count = (bytes.empty() ? 1 : 0) + rng.Below(7);
-        for (std::uint32_t m = 0; m < count; ++m) {
-            const bool idMessage = rng.Chance(1, 5);
-            PushMessage(bytes, idMessage ? kMessageIdMessage : static_cast<std::uint8_t>(rng.Next32()),
-                        randomPayload(idMessage ? 4 : rng.Below(12)));
-        }
-        const std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        std::memcpy(initial.data() + kHoldBuffer, bytes.data(), bytes.size());
-        const std::uint32_t index = rng.Chance(1, 10) ? rng.Next32() : rng.Below(count + 2);
-        auto run = [&](HoldBackFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kDictInsert>(&LogPair);
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    test::scene::Put32(kHoldBlock + 8, test::scene::SceneAt(kHoldBuffer));
-                    test::scene::Put32(kHoldBlock + 0xc, used);
-                    test::scene::Put32(kHoldBlock + 0x10, used);
-                    f(reinterpret_cast<lobby_protocol::PlayerProtocol*>(test::scene::ScenePtr(kHoldPlayer)), nullptr, test::scene::ScenePtr(kHoldBlock), index);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "HoldBackMessagesFrom", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: +0x244 off by one.
-void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t index) {
-    Lobby_CPlayerProtocol_HoldBackMessagesFrom(self, edx, block, index);
-    self->pendingBlocks += 1;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyHoldBackMessages_MatchOriginal) {
-    CompareHoldBack(ctx, test::AnyFunction(&Lobby_CPlayerProtocol_HoldBackMessagesFrom), 1000);
-}
-
-S3RE_TEST(LobbyHoldBackMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHoldBack(probe, reinterpret_cast<HoldBackFn>(&WrongHoldBack), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

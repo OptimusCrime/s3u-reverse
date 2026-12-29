@@ -21,9 +21,6 @@
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -53,8 +50,6 @@ constexpr std::uintptr_t kRecordAssign = 0x005ed590;  // LobbyRecord_Assign
 constexpr std::uintptr_t kFreeBlock = 0x00601250;     // Lobby::FreeBlock_601250
 constexpr std::uintptr_t kAppendBytes = 0x006011c0;   // CMemoryBlock::AppendBytes(p, n)
 
-
-
 // std::string::assign(x, 0, npos) as inlined here.
 void AssignString(String* self, const String* x) {
     const std::uint32_t npos = msvc6::detail::Npos();
@@ -83,7 +78,6 @@ void AssignString(String* self, const String* x) {
 }
 
 }  // namespace
-
 
 // Purpose: Updates the chosen fields of a lobby session/game description
 // record (names, two values, the embedded record and a data block),
@@ -121,82 +115,5 @@ void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*e
 using SetSessionFieldsFn = decltype(&Lobby_SetSessionFields);
 S3RE_HOOK(0x005dbf80, Lobby_SetSessionFields, SetSessionFieldsFn, Original_Lobby_SetSessionFields,
           Lobby_SetSessionFields);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the record at scene 0x100 (random, its two strings
-// random: null, unshared, shared or frozen buffers), the argument strings at
-// 0x300 / 0x310 (or the record's own strings: self-assignment), the source
-// record at 0x400; LobbyRecord_Assign, FreeBlock and AppendBytes are
-// recording stubs. Compared: the scene, the heap, the heap log and the stub
-// calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSelf = 0x100;
-constexpr std::size_t kArgA = 0x300;
-constexpr std::size_t kArgB = 0x310;
-constexpr std::size_t kRecord = 0x400;
-
-void Compare(test::Context& ctx, SetSessionFieldsFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(state.scene, 0x500);
-        test::scene::PutRandomString(rng, kSelf + 8, 0x800);
-        test::scene::PutRandomString(rng, kSelf + 0x18, 0x880);
-        test::scene::PutRandomString(rng, kArgA, 0x900);
-        test::scene::PutRandomString(rng, kArgB, 0x980);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        const std::uint32_t flags = rng.Next32() & 0x7f;
-        const std::size_t a = rng.Chance(1, 6) ? kSelf + 8 : kArgA;
-        const std::size_t b = rng.Chance(1, 6) ? kSelf + 0x18 : (rng.Chance(1, 8) ? kArgA : kArgB);
-        const std::uint32_t args[] = {rng.Next32(), rng.Next32(), rng.Next32(), rng.Next32(), rng.Next32()};
-        auto run = [&](SetSessionFieldsFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kRecordAssign>();
-            stubs.Install<0, kFreeBlock>();
-            stubs.Install<2, kAppendBytes>();
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    f(reinterpret_cast<lobby::Group*>(test::scene::ScenePtr(kSelf)), nullptr, flags,
-                      reinterpret_cast<const String*>(test::scene::ScenePtr(a)),
-                      reinterpret_cast<const String*>(test::scene::ScenePtr(b)), test::AnyPointer(args[0]), args[1], args[2],
-                      reinterpret_cast<const lobby::GroupRecord*>(test::scene::ScenePtr(kRecord)), test::scene::ScenePtr(args[3] & 0xfff), args[4]);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result ra = run(Original_Lobby_SetSessionFields);
-        const test::scene::Result rb = run(ours);
-        if (!test::scene::Same(ctx, ra, rb, 0, "SetSessionFields", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: flag 0x10 is ignored.
-void __fastcall WrongSet(lobby::Group* self, void* edx, std::uint32_t flags, const String* a, const String* b,
-                         const String* unused, std::uint32_t d, std::uint32_t e, const lobby::GroupRecord* record,
-                         const void* bytes, std::uint32_t count) {
-    Lobby_SetSessionFields(self, edx, flags & ~kFlagE, a, b, unused, d, e, record, bytes, count);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySetSessionFields_MatchOriginal) {
-    Compare(ctx, &Lobby_SetSessionFields, 3000);
-}
-
-S3RE_TEST(LobbySetSessionFields_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSet, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

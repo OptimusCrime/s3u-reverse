@@ -15,8 +15,6 @@
 #include "host/our_data.h"
 #include "host/widen.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace s3re::game {
 
 constinit const GameVariable<std::int32_t> g_iosBasefield{0x65da24};  // raw-ok
@@ -1150,5 +1148,3 @@ const GameVariableRow* GameVariables(std::size_t* count) {
 }
 
 }  // namespace s3re::game
-
-#endif

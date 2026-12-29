@@ -55,11 +55,7 @@ static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcep
 // watcom/value_slist_vtables.h). An instance without one doesn't compile.
 // (In a 64-bit build the objects hold the compiler's vtables: nothing to store.)
 template <typename Container>
-#if S3RE_64BIT()
 void StoreOriginalVtable(Container*) {}
-#else
-void StoreOriginalVtable(Container* self) = delete;
-#endif
 
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,

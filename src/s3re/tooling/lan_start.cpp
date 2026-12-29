@@ -121,7 +121,6 @@
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
@@ -151,9 +150,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kAppIsActive = S3RE_CODE(0x005b8c40, DirectX_C
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
-
-
-
 
 // The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
 // RunModalDialog 0x496cd0, which PushModal 0x417920s the dialog's element
@@ -1087,49 +1083,5 @@ StartBlocker FirstStartBlocker(const LanPlayerState* players, std::size_t count)
     }
     return StartBlocker::None;
 }
-
-#if S3RE_WITH_TESTS
-// The start check's order is CanStartGame's: per player synchronized, ready,
-// filled; the first failing check of the first failing player wins.
-S3RE_TEST(LanTooling_StartBlockerFollowsCanStartGame) {
-    const LanPlayerState ok{0, 1, 1};
-    const LanPlayerState unsynced{3, 0, 0};
-    const LanPlayerState unready{0, 0, 0};
-    const LanPlayerState open{0, 1, 0};
-    const LanPlayerState one[] = {ok};
-    S3RE_EXPECT(FirstStartBlocker(one, 1) == StartBlocker::TooFewPlayers);
-    S3RE_EXPECT(FirstStartBlocker(nullptr, 0) == StartBlocker::TooFewPlayers);
-    const LanPlayerState two[] = {ok, ok};
-    S3RE_EXPECT(FirstStartBlocker(two, 2) == StartBlocker::None);
-    const LanPlayerState a[] = {ok, unsynced};
-    S3RE_EXPECT(FirstStartBlocker(a, 2) == StartBlocker::NotSynchronized);
-    const LanPlayerState b[] = {unready, unsynced};
-    S3RE_EXPECT(FirstStartBlocker(b, 2) == StartBlocker::NotReady);
-    const LanPlayerState c[] = {ok, open, unready};
-    S3RE_EXPECT(FirstStartBlocker(c, 3) == StartBlocker::SlotOpen);
-    const LanPlayerState d[] = {ok, ok, ok, ok};
-    S3RE_EXPECT(FirstStartBlocker(d, 4) == StartBlocker::None);
-    S3RE_EXPECT(std::string(StartBlockerText(StartBlocker::SlotOpen)).find("slot") != std::string::npos);
-}
-
-// The facts --stay-active relies on, read from S3.EXE itself: only the two
-// draw threads' constructors set CGameThread's "wait while inactive" byte
-// (mov byte ptr [esi+29h], 1 at 0x42c2ff and 0x49309c), and the logic and
-// net threads keep the base OnActivate 0x5b6520 in slot 10 (no override
-// that could pause them). A static check, no game window needed.
-S3RE_TEST(LanTooling_OnlyDrawThreadsPauseWhileInactive) {
-    const std::uint8_t setWait[] = {0xc6, 0x46, 0x29, 0x01};
-    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0042c2ffu), setWait, sizeof(setWait)) == 0);
-    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0049309cu), setWait, sizeof(setWait)) == 0);
-    constexpr std::uintptr_t kBaseOnActivate = 0x005b6520;
-    const std::uintptr_t kThreadVtables[] = {
-        game::vtables::kCLogicThread,  game::vtables::kCNetThreadBase, game::vtables::kCNetBounceThread,
-        game::vtables::kCNetThread,    game::vtables::kMenuCNetThread,
-    };
-    for (const std::uintptr_t vtable : kThreadVtables) {
-        S3RE_EXPECT_EQ(reinterpret_cast<const std::uint32_t*>(vtable)[10], static_cast<std::uint32_t>(kBaseOnActivate));
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

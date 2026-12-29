@@ -16,8 +16,6 @@
 #include "host/our_data.h"
 #include "host/widen.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace s3re::game {
 
 S3RE_TABLE_ALIGNMENT std::uint8_t g_mouseObjectFormats_storage[kConstantMargin + sizeof(decltype(g_mouseObjectFormats.get())) + 256];
@@ -620,5 +618,3 @@ const GameConstantRow* GameConstants(std::size_t* count) {
 }
 
 }  // namespace s3re::game
-
-#endif

@@ -29,15 +29,12 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "game/framework/thread_test_parts.h"
 #include "system/compiler.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -66,12 +63,6 @@ constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application
 constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle part (the virtual base)
 
 using net::NetThreadBase;
-
-#if S3RE_WITH_TESTS
-std::uintptr_t Address(net::NetThreadBase* p) {
-    return reinterpret_cast<std::uintptr_t>(p);
-}
-#endif  // S3RE_WITH_TESTS
 
 // CNetThreadBase as its hooked constructor builds it: with the class's own
 // vtable (Step is pure), so this class's isn't stored.
@@ -150,136 +141,5 @@ using SetConnectionsFn = decltype(&CNetThreadBase_SetConnections);
 S3RE_HOOK(0x0046a070, CNetThreadBase_SetConnections, SetConnectionsFn, Original_CNetThreadBase_SetConnections,
           CNetThreadBase_SetConnections);
 S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, decltype(&CNetThreadBase_OnStart), Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random buffer;
-// the CGameThread members, SetPriority, PostThreadMessage, operator delete,
-// DebugLog and the destructor (in the deleting destructor) are recording
-// stubs; g_app points into the buffer for OnStart. Compared: EAX, the calls,
-// the whole buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uint32_t kDebugLog = 0x00428720;
-constexpr std::size_t kFakeApp = 0x3000;
-
-NetThreadBase* Thread(std::uintptr_t base) {
-    return reinterpret_cast<NetThreadBase*>(base + kThis);
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-struct Members {
-    ConstructFn construct = &CNetThreadBase_Construct;
-    DestroyFn destroy = test::AnyFunction(&CNetThreadBase_Destroy);
-    DeletingFn deleting = &CNetThreadBase_ScalarDeletingDestructor;
-    SetConnectionsFn setConnections = &CNetThreadBase_SetConnections;
-    OnStartFn onStart = test::AnyFunction(&CNetThreadBase_OnStart);
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    const Members original{Original_CNetThreadBase_Construct, test::AnyFunction(Original_CNetThreadBase_Destroy),
-                           Original_CNetThreadBase_ScalarDeletingDestructor, Original_CNetThreadBase_SetConnections,
-                           test::AnyFunction(Original_CNetThreadBase_OnStart)};
-    framework::CApplication* const savedApp = g_app.get();
-    {
-        kit::Stubs stubs;
-        stubs.This<framework::thread_parts::kEventConstruct, 0>()
-            .This<framework::thread_parts::kEventCreate, 4>()
-            .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<framework::thread_parts::kHandleClose, 0>()
-            .Cdecl<msvc6::kOperatorNew, 1>()
-            .This<kGameThreadOnStart, 0>()
-            .This<kSetPriority, 1>()
-            .This<kPostThreadMessage, 3>()
-            .Cdecl<msvc6::kOperatorDelete, 1>()
-            .Cdecl<kDebugLog, 1>();
-        kit::Compare(
-            ctx, "Construct", cases, NoSetup,
-            [&](std::uintptr_t base, test::Rng&) {
-                return static_cast<std::uint32_t>(Address(original.construct(Thread(base), nullptr)));
-            },
-            [&](std::uintptr_t base, test::Rng&) {
-                return static_cast<std::uint32_t>(Address(ours.construct(Thread(base), nullptr)));
-            });
-        kit::Compare(
-            ctx, "Destroy", cases,
-            [](test::Rng&, std::uint8_t* b) { framework::thread_parts::MakeEmpty(reinterpret_cast<NetThreadBase*>(b + kThis)); },
-            [&](std::uintptr_t base, test::Rng&) { return original.destroy(base + kThis + kHandlePart, nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return ours.destroy(base + kThis + kHandlePart, nullptr); },
-            0);  // (a destructor has no result)
-        kit::Compare(
-            ctx, "SetConnections", cases, NoSetup,
-            [&](std::uintptr_t base, test::Rng& r) {
-                original.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), r.Next32());
-                return 0u;
-            },
-            [&](std::uintptr_t base, test::Rng& r) {
-                ours.setConnections(Thread(base), nullptr, test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), test::AnyPointer(r.Next32()), r.Next32());
-                return 0u;
-            });
-        kit::Compare(
-            ctx, "OnStart", cases, NoSetup,
-            [&](std::uintptr_t base, test::Rng&) {
-                g_app.get() = test::AnyPointer(base + kFakeApp);
-                return original.onStart(Thread(base), nullptr);
-            },
-            [&](std::uintptr_t base, test::Rng&) {
-                g_app.get() = test::AnyPointer(base + kFakeApp);
-                return ours.onStart(Thread(base), nullptr);
-            },
-            0);  // EAX: the DebugLog stub's in the original (the game's DebugLog keeps EAX; the emulator compares it)
-        g_app.get() = savedApp;
-    }
-    kit::Stubs stubs;
-    stubs.This<kDestroyThunk, 0>().Cdecl<msvc6::kOperatorDelete, 1>();
-    kit::Compare(
-        ctx, "ScalarDeletingDestructor", cases, NoSetup,
-        [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Address(original.deleting(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Next32())));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Address(ours.deleting(test::AnyPointer(base + kThis + kHandlePart), nullptr, r.Next32())));
-        });
-}
-
-// Wrong: the handle part's vtable not stored.
-NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
-    const std::uint32_t handle = msvc6::VtableWord(static_cast<framework::CWin32Handle*>(self));
-    CNetThreadBase_Construct(self, edx);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), handle);
-    return self;
-}
-// Wrong: the queues swapped.
-void __fastcall WrongSetConnections(NetThreadBase* self, void* edx, net::NetSession* session, MessageQueue* toNetQueue,
-                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter) {
-    CNetThreadBase_SetConnections(self, edx, session, fromNetQueue, toNetQueue, gameCounter);
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadBase_MatchOriginal) {
-    CompareAll(ctx, Members{}, 300);
-}
-
-S3RE_TEST(NetThreadBase_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.construct = &WrongConstruct;
-        } else {
-            wrong.setConnections = &WrongSetConnections;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 100);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

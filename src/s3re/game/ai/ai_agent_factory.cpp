@@ -14,7 +14,6 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -66,55 +65,5 @@ ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind) {
     }
     return nullptr;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Every kind (and kinds with high bits or above 10) made by the original
-// and by ours; compared: null or not, the vtable and the kind word (+4,
-// stored by the constructors). The other fields of a new heap block may be
-// left uninitialized by a constructor, so they are compared by the
-// emulator (whose heap is the same for both).
-
-namespace {
-
-void CompareCreateAgent(test::Context& ctx, CreateAgentFn create, int cases) {
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t kind = rng.Below(14) | (rng.Chance(1, 4) ? rng.Next32() << 16 : 0);
-        BlackBoardAgent* const a = Original_AI_CreateAgent(kind);
-        BlackBoardAgent* const b = create(kind);
-        bool same = S3RE_EXPECT_EQ(a == nullptr, b == nullptr);
-        if (a != nullptr && b != nullptr) {
-            same &= S3RE_EXPECT_MEM_EQ(a, b, 6);
-            msvc6::GameOperatorDelete(a);
-            msvc6::GameOperatorDelete(b);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, kind 0x%x", i, kind);
-        }
-    }
-}
-
-BlackBoardAgent* __fastcall WrongCreateAgent(std::uint32_t kind) {
-    // Wrong: the safety and economy kinds swapped.
-    const std::uint32_t index = kind & 0xffff;
-    return AI_CreateAgent(index == 8 ? 9 : index == 9 ? 8 : kind);
-}
-
-}  // namespace
-
-S3RE_TEST(AiCreateAgent_MatchOriginal) {
-    CompareCreateAgent(ctx, &AI_CreateAgent, 500);
-}
-
-S3RE_TEST(AiCreateAgent_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareCreateAgent(quiet, &WrongCreateAgent, 500);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -108,9 +108,6 @@ namespace {
 
 constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
-#if !S3RE_64BIT()
-constexpr std::uintptr_t kUnwindCaughtStatic = 0x006527a0;  // unwind action: ~CObject(0x7e8e30) (code; raw-ok)
-#endif
 
 // CThread::state (+0x18) values.
 constexpr std::uint32_t kStateStarting = 5;
@@ -128,46 +125,7 @@ enum ExceptionKind : std::uint32_t {
     kKindUnknown = 3,     // an STL exception or anything else
 };
 
-#if !S3RE_64BIT()
-// EH states of the frame.
-constexpr std::int32_t kEhStateTry = 0;
-constexpr std::int32_t kEhStateCopyingMessage = 2;
-#endif
-
 constexpr std::uint8_t kGuardConstructed = 1;
-
-#if !S3RE_64BIT()
-// MSVC 6.0's exception-handling tables (the compiler's layout; magic
-// 0x19930520).
-#pragma pack(push, 4)
-struct UnwindMapEntry {
-    std::int32_t toState;
-    std::uint32_t action;  // code address, 0 = nothing to do
-};
-struct HandlerType {
-    std::uint32_t adjectives;      // 8: the clause takes a reference
-    const msvc6::rtti::TypeDescriptor* type;  // null: catch (...)
-    std::int32_t catchObject;      // EBP-relative slot of the caught object, 0: none
-    void (*handler)();             // the catch block
-};
-struct TryBlockMapEntry {
-    std::int32_t tryLow, tryHigh, catchHigh, catchCount;
-    const HandlerType* handlers;
-};
-struct FuncInfo {
-    std::uint32_t magic;
-    std::int32_t maxState;
-    const UnwindMapEntry* unwindMap;
-    std::uint32_t tryBlockCount;
-    const TryBlockMapEntry* tryBlockMap;
-    std::uint32_t ipMapCount;  // unused on x86
-    const void* ipToStateMap;
-};
-#pragma pack(pop)
-
-constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
-constexpr std::uint32_t kByReference = 8;
-#endif  // S3RE_64BIT()
 
 void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
     self->HandleUnhandledException(kind, exception);
@@ -237,40 +195,6 @@ std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
 // --- the parts the runtime calls ----------------------------------------------
 
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
-#if !S3RE_64BIT()
-extern "C" void Win32_CThread_Execute_FrameHandler();
-void ThreadExecute_Continuation();
-void ThreadExecute_CatchExceptionBlock();
-void ThreadExecute_CatchStructuredBlock();
-void ThreadExecute_CatchStdExceptionBlock();
-void ThreadExecute_CatchUnsignedIntBlock();
-void ThreadExecute_CatchAllBlock();
-
-namespace {
-
-// The funcinfo (0x68e340's contents with our catch blocks).
-constinit const UnwindMapEntry kUnwindMap[] = {
-    {-1, 0},                    // 0: the try block
-    {-1, 0},                    // 1: a catch block
-    {1, kUnwindCaughtStatic},   // 2: the static's message being assigned
-};
-// Not constinit: the type descriptors are addresses in our data copy in the
-// direct build (game/vtables.h, S3RE_DATA_CONSTANT).
-const HandlerType kHandlers[] = {
-    {0, type_descriptor::kCWin32ExceptionPointer, -0x1c, &ThreadExecute_CatchExceptionBlock},
-    {kByReference, type_descriptor::kCStructuredException, -0x20, &ThreadExecute_CatchStructuredBlock},
-    {kByReference, type_descriptor::kStdException, -0x24, &ThreadExecute_CatchStdExceptionBlock},
-    {0, type_descriptor::kUnsignedInt, 0, &ThreadExecute_CatchUnsignedIntBlock},
-    {0, nullptr, 0, &ThreadExecute_CatchAllBlock},
-};
-constinit const TryBlockMapEntry kTryBlocks[] = {
-    {kEhStateTry, kEhStateTry, kEhStateCopyingMessage, 5, kHandlers},
-};
-
-}  // namespace
-
-constinit const FuncInfo g_threadExecuteFuncInfo = {kFuncInfoMagic, 3, kUnwindMap, 1, kTryBlocks, 0, nullptr};
-#endif  // S3RE_64BIT()
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
@@ -282,7 +206,6 @@ S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CTh
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-#if S3RE_64BIT()
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
     ThreadExecuteFrame frame{};
     frame.self = self;
@@ -304,86 +227,5 @@ std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* /
     }
     return ThreadExecute_AfterCatch(self);
 }
-#else
-__declspec(naked) std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* /*self*/, void* /*edx*/) {
-    __asm {
-        push ebp
-        mov ebp, esp
-        push -1                                  // EH state: none yet
-        push offset Win32_CThread_Execute_FrameHandler
-        mov eax, dword ptr fs:[0]
-        push eax
-        mov dword ptr fs:[0], esp                // the EH registration at [ebp-0x10]
-        sub esp, 0x18                            // the locals (ThreadExecuteFrame)
-        push ebx
-        push esi
-        push edi
-        mov [ebp-0x10], esp                      // ESP for the continuation
-        mov [ebp-0x18], ecx                      // self
-        mov dword ptr [ebp-4], 0                 // the try block
-        push ecx
-        call ThreadExecute_Body
-        add esp, 4
-        mov ecx, [ebp-0x0c]
-        mov dword ptr fs:[0], ecx
-        pop edi
-        pop esi
-        pop ebx
-        mov esp, ebp
-        pop ebp
-        ret
-    }
-}
-
-// __CxxFrameHandler (MSVC 6.0 runtime; EAX = the function's tables).
-static S3RE_CODE_CONSTANT std::uintptr_t kCxxFrameHandler = S3RE_CODE(0x0061ec26, HostCxxFrameHandler);
-
-// Purpose: The frame's exception handler: the game's C++ runtime with the
-// frame's tables (the compiler's stub, as 0x6527aa).
-extern "C" __declspec(naked) void Win32_CThread_Execute_FrameHandler() {
-    __asm {
-        mov eax, offset g_threadExecuteFuncInfo
-        jmp dword ptr [kCxxFrameHandler]
-    }
-}
-
-// The catch blocks: called by the runtime with EBP = the frame; they
-// return the continuation's address.
-#define S3RE_THREAD_EXECUTE_CATCH_BLOCK(block, work) \
-    __declspec(naked) void block() {                 \
-        __asm lea eax, [ebp-0x24]                    \
-        __asm push eax                               \
-        __asm call work                              \
-        __asm add esp, 4                             \
-        __asm mov eax, offset ThreadExecute_Continuation \
-        __asm ret                                    \
-    }
-
-S3RE_THREAD_EXECUTE_CATCH_BLOCK(ThreadExecute_CatchExceptionBlock, ThreadExecute_CatchException)
-S3RE_THREAD_EXECUTE_CATCH_BLOCK(ThreadExecute_CatchStructuredBlock, ThreadExecute_CatchStructured)
-S3RE_THREAD_EXECUTE_CATCH_BLOCK(ThreadExecute_CatchStdExceptionBlock, ThreadExecute_CatchStdException)
-S3RE_THREAD_EXECUTE_CATCH_BLOCK(ThreadExecute_CatchUnsignedIntBlock, ThreadExecute_CatchUnsignedInt)
-S3RE_THREAD_EXECUTE_CATCH_BLOCK(ThreadExecute_CatchAllBlock, ThreadExecute_CatchAll)
-
-#undef S3RE_THREAD_EXECUTE_CATCH_BLOCK
-
-// The continuation after a catch block: the runtime jumps here with EBP
-// and ESP of the frame (ESP = [ebp-0x10]).
-__declspec(naked) void ThreadExecute_Continuation() {
-    __asm {
-        push dword ptr [ebp-0x18]
-        call ThreadExecute_AfterCatch
-        add esp, 4
-        mov ecx, [ebp-0x0c]
-        mov dword ptr fs:[0], ecx
-        pop edi
-        pop esi
-        pop ebx
-        mov esp, ebp
-        pop ebp
-        ret
-    }
-}
-#endif  // S3RE_64BIT()
 
 }  // namespace s3re::game

@@ -27,12 +27,10 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
@@ -175,119 +173,5 @@ void __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene (the vector's data a scene address or null). Recording stubs: the
-// list view calls (the cell's string by contents), the configuration's
-// three questions, the vector insert (its value read), TextAddress (a
-// scene text), operator delete; any stub may throw a game exception. The
-// string code and sprintf run. Compared: the scene, the heap and the
-// calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kVectorData = 0x108;
-
-S3RE_CODE_CONSTANT std::uintptr_t kVectorInsert = S3RE_CODE(0x00428d10, WordVectorInsertAt);    // watcom::PtrVector::insertAt (ours)
-
-constexpr std::uintptr_t kMissionUnlocked = 0x00413ee0; // GameConfig::HasCampaignId (ours): mission i unlocked
-
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;      // GameConfig::HasAmazons (ours)
-
-constexpr std::uintptr_t kHasMissionCd = 0x00413bc0;    // GameConfig::HasMissionCD (ours)
-
-S3RE_CODE_CONSTANT std::uintptr_t kListSetCell = S3RE_CODE(0x004245c0, CListView_SetCellText);     // CListView::SetCellText (ours)
-
-constexpr std::uintptr_t kListAddRow = 0x004240f0;      // CListView::AddLine (ours)
-
-constexpr std::uintptr_t kListAddColumn = 0x00423d30;   // CListView::AddColumnWithTextId (ours)
-
-constexpr std::uintptr_t kListClear = 0x00423a20;       // CListView::Clear (ours)
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::uint32_t kAccessViolation = 0xc0000005;
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kText = 0x3c00;
-
-void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn original, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kListClear, 0>().This<kListAddColumn, 5>().This<kListAddRow, 2>().This<kListSetCell, 3>();
-    stubs.This<kHasMissionCd, 0>().This<kHasAmazons, 0>().This<kMissionUnlocked, 1>().This<kVectorInsert, 2>();
-    stubs.This<ui::message::kTextAddress, 2>();  // operator delete: the scene's
-    dt::Ctl().stringArgs[kListSetCell] = 4;
-    // The vector insert's value pointer: the stub logs the long it points
-    // to (the effect below), not the 16 bytes behind it. Those are the
-    // callers' frame neighbours of the loop counter (in the original an
-    // uninitialized dword holding the label's allocator byte, the mission
-    // count and the row), not data the callee reads.
-    dt::Ctl().outputArgs[kVectorInsert] = 2;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kHasMissionCd || id == kHasAmazons || id == kMissionUnlocked) {
-            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 1u : 0u);
-        } else if (id == kVectorInsert) {
-            scene::Log({*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[1]))});
-        } else if (id == ui::message::kTextAddress) {
-            *eax = scene::SceneAt(kText);
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + kVectorData, fill.Chance(1, 3) ? 0 : scene::SceneAt(0x2000));
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
-        }
-        s[kText + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(60)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { original(self, nullptr); return 0u; });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr); return 0u; });
-        if (options.failAllocation >= 0 &&
-            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
-            continue;  // a failed fake allocation inside the MSVC 6 string code (see connection_search_new_game.cpp)
-        }
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "FillCampaignList", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
-}
-
-// Wrong: an extra logged step after the original work.
-void __fastcall WrongFillCampaignList(CLoadGameDialog* self, void* edx) {
-    CLoadGameDialog_FillCampaignList(self, edx);
-    scene::Log({0xbadu});
-}
-
-}  // namespace
-
-S3RE_TEST(LoadGameCampaignList_MatchOriginal) {
-    Compare(ctx, &CLoadGameDialog_FillCampaignList, Original_CLoadGameDialog_FillCampaignList, 800);
-}
-
-S3RE_TEST(LoadGameCampaignList_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFillCampaignList, Original_CLoadGameDialog_FillCampaignList, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

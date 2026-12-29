@@ -59,17 +59,12 @@
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
@@ -160,9 +155,6 @@ constexpr std::uintptr_t kApplyManipulator = 0x004063f0; // ostream_ApplyManipul
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kChatBytes = 0x20;
-#if S3RE_WITH_TESTS
-constexpr std::uint32_t kFileNoneAt = offsetof(msvc6::old_ios::Filebuf, fd);
-#endif  // S3RE_WITH_TESTS
 constexpr std::int32_t kNoFile = -1;
 constexpr std::uint32_t kOpenAppend = 0x0a;  // ios::out | ios::app
 constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
@@ -483,17 +475,9 @@ struct ToggleChatLogArgs {
 
 void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
-#if S3RE_64BIT()
 void __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
     RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
 }
-#else
-// (No result: EAX is what the frame's end leaves, and after the one call,
-// 0x5c6b4f, RunChatCommand goes on to its destructors at 0x5c85cc.)
-__declspec(naked) void __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* /*self*/, void* /*edx*/,
-                                                                        const lobby::Group* /*group*/)
-    S3RE_FRAME_THUNK(ToggleChatLogBody, 0xbbc, 4)
-#endif  // S3RE_64BIT()
 
 using ToggleChatLogFn = decltype(&LobbyClient_CLobbySession_ToggleChatLog);
 S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogFn,
@@ -552,313 +536,5 @@ void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const
         S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&groupName, nullptr, 1);
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene: up to 3 groups (names at
-// +8) of up to 3 players (names at +0xc), both vectors with the kit's
-// logging vtable (slot 3 finds three times in four, a random index below
-// the length); the chat log on or off, its filebuf with or without a file;
-// a backlog of 0..3 or 99..101 lines (ToggleChatLog: 0..4 random lines);
-// the message random (group id, sender 0 one time in four, text, whispered
-// bit). Stubs: the CGroupEntry (a random host string) and CGroup
-// constructors and destructors, CPlayer_id and ~CPlayer, the vectors'
-// insertAt / removeAt / bare_resize (lengths kept), the stream calls
-// (texts recorded by contents), the clock (asctime null one time in six),
-// the CChatMessage constructor (text by contents) and destructor,
-// AddChatMessage (in ToggleChatLog's test). Real: the strings, GetName,
-// the index checks, the ids, sprintf. Any stub may throw (one throw per
-// run). Compared: EAX, the exception, the stub calls, the logs, heap and
-// scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kGroupsAt = 0x400;
-constexpr std::uint32_t kPlayersAt = 0x800;
-constexpr std::uint32_t kBacklogAt = 0xc00;  // up to 4 lines
-constexpr std::uint32_t kVbtableAt = 0x2c00;
-constexpr std::uint32_t kFilebufAt = 0x2c40;
-constexpr std::uint32_t kMessageAt = 0x2d00;
-constexpr std::uint32_t kGroupArgAt = 0x2800;
-constexpr std::uint32_t kOwnPlayerAt = 0x2a00;
-constexpr std::uint32_t kTextsAt = 0x3000;  // string buffers, 0x20 bytes each
-
-std::uint32_t g_nextText = 0;
-std::uint32_t g_now = 0;
-bool g_asctimeNull = false;
-std::uint32_t g_calendar[9];
-char g_asctime[32];
-
-void PutName(std::uint8_t* image, std::uint32_t at, test::Rng& rng) {
-    static const char* const kNames[] = {"ab", "Xy z", "", "player one"};
-    auto* const s = reinterpret_cast<String*>(image + at);
-    const char* const text = kNames[rng.Below(4)];
-    const auto length = static_cast<std::uint32_t>(std::strlen(text));
-    s->allocator = static_cast<std::uint8_t>(rng.Next32());
-    if (length == 0 && rng.Chance(1, 2)) {
-        s->ptr = nullptr;
-        s->len = 0;
-        s->res = 0;
-        return;
-    }
-    const std::uint32_t buffer = kTextsAt + g_nextText;
-    g_nextText += 0x20;
-    image[buffer] = static_cast<std::uint8_t>(rng.Below(2));
-    std::memcpy(image + buffer + 1, text, length + 1);
-    s->ptr = reinterpret_cast<char*>(test::scene::ScenePtr(buffer + 1));
-    s->len = length;
-    s->res = length + rng.Below(4);
-}
-
-void PutMessage(std::uint8_t* image, std::uint32_t at, test::Rng& rng) {
-    auto* const message = reinterpret_cast<lobby::ChatMessage*>(image + at);
-    message->unk04 = rng.Next32();
-    message->unk08 = rng.Chance(1, 4) ? 0 : rng.Next32();
-    PutName(image, at + 0x0c, rng);
-    message->unk1c = rng.Next32();
-}
-
-void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
-    g_nextText = 0;
-    auto* const session = reinterpret_cast<LobbySession*>(image);
-    session->ownPlayer = reinterpret_cast<game::lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
-    auto* const groups = &session->groups;
-    groups->vtable = test::scene::ThisVtableAddress();
-    groups->data = test::scene::ScenePtr(kGroupsAt);
-    groups->length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(3);
-    for (std::uint32_t g = 0; g < 3; ++g) {
-        const std::uint32_t groupAt = kGroupsAt + g * kGroupBytes;
-        PutName(image, groupAt + 0x08, rng);
-        auto* const players = reinterpret_cast<VectorBase*>(image + groupAt + 0x9c);
-        players->vtable = test::scene::ThisVtableAddress();
-        players->data = test::scene::ScenePtr(kPlayersAt + g * 0x100);
-        players->length = rng.Below(4);
-        for (std::uint32_t p = 0; p < 3; ++p) {
-            PutName(image, kPlayersAt + g * 0x100 + p * kPlayerBytes + 0x0c, rng);
-        }
-    }
-    session->chatLogEnabled = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
-    // The ofstream: its vbtable puts the ios at +8, whose bp (+4) is the filebuf.
-    const std::uint32_t vbtableAddress = test::scene::SceneAt(kVbtableAt);
-    std::memcpy(session->chatLog.bytes, &vbtableAddress, 4);
-    const std::uint32_t vbtable[2] = {0, 8};
-    std::memcpy(image + kVbtableAt, vbtable, sizeof(vbtable));
-    const std::uint32_t filebuf = test::scene::SceneAt(kFilebufAt);
-    std::memcpy(session->chatLog.bytes + 8 + 4, &filebuf, 4);
-    const std::int32_t fd = rng.Chance(1, 2) ? -1 : static_cast<std::int32_t>(rng.Below(8));
-    std::memcpy(image + kFilebufAt + kFileNoneAt, &fd, 4);
-    auto* const lines = &session->chatMessages;
-    lines->length = rng.Below(5);
-    auto* const backlog = &session->chatBacklog;
-    backlog->data = test::scene::ScenePtr(kBacklogAt);
-    if (toggle) {
-        backlog->length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(4);
-        for (std::uint32_t i = 0; i < 4; ++i) {
-            PutMessage(image, kBacklogAt + i * kChatBytes, rng);
-        }
-    } else {
-        static const std::uint32_t kLengths[] = {0, 1, 3, 99, 100, 101};
-        backlog->length = kLengths[rng.Below(6)];
-        PutMessage(image, kMessageAt, rng);
-    }
-}
-
-std::uint32_t __cdecl TimeStub(std::uint32_t* now) {
-    test::scene::Log({0x71e00000u, test::scene::Norm(test::scene::Address(now))});
-    MaybeThrow();
-    *now = g_now;
-    return g_now;
-}
-std::uint32_t __cdecl LocaltimeStub(const std::uint32_t* now) {
-    test::scene::Log({0x71e10000u, *now});
-    MaybeThrow();
-    return test::scene::Address(g_calendar);
-}
-std::uint32_t __cdecl AsctimeStub(const std::uint32_t* calendar) {
-    test::scene::Log({0x71e20000u, calendar == g_calendar ? 1u : 0u});
-    MaybeThrow();
-    if (g_asctimeNull) {
-        return 0;
-    }
-    std::memcpy(g_asctime, "Thu Dec  5 21:00:00 2026\n", 26);
-    g_asctime[11] = static_cast<char>('0' + g_now % 10);
-    return test::scene::Address(g_asctime);
-}
-
-void LogText(const char* text) {
-    test::scene::Log({0x7e470000u});
-    for (const char* p = text; p != nullptr && *p != 0; ++p) {
-        test::scene::Log({static_cast<std::uint8_t>(*p)});
-    }
-}
-
-const String* StringAt(std::uint32_t address) { return static_cast<const String*>(Pointer(address)); }
-
-void InstallStubs(test::CalleeStubs& stubs, bool toggle) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto self = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s;
-    };
-    stubs.Install<0, kEntryConstruct>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        const std::uint32_t entry = Address(w) + s;
-        PutRandomString(static_cast<String*>(Pointer(entry + kEntryHostOffset)), 0x3f00);
-        return entry;
-    });
-    stubs.Install<0, kEntryDestroy>(plain);
-    stubs.Install<8, kGroupConstruct>(plain);
-    stubs.Install<0, kGroupDestroy>(plain);
-    stubs.Install<1, kPlayerWithId>(self);
-    stubs.Install<0, kPlayerDestroy>(plain);
-    stubs.Install<2, kChatInsertAt>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        auto* const vector = static_cast<VectorBase*>(Pointer(Address(w) + s));
-        vector->length = vector->length + 1;
-        return 1u;
-    });
-    stubs.Install<1, kChatRemoveAt>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        auto* const vector = static_cast<VectorBase*>(Pointer(Address(w) + s));
-        vector->length = vector->length - 1;
-        return 1u;
-    });
-    stubs.Install<1, kChatBareResize>(plain);
-    stubs.Install<3, kStreamOpen>([](CGameData* w, std::uint32_t s, A a) {
-        LogText(static_cast<const char*>(Pointer(a[0])));
-        MaybeThrow();
-        return Address(w) + s;
-    });
-    stubs.Install<1, kStreamPutText>([](CGameData* w, std::uint32_t s, A a) {
-        LogText(static_cast<const char*>(Pointer(a[0])));
-        MaybeThrow();
-        return Address(w) + s + test::scene::Current().rng.Below(2) * 4;
-    });
-    stubs.Install<1, kStreamPut>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s + test::scene::Current().rng.Below(2) * 4;
-    });
-    stubs.Install<1, kApplyManipulator>(plain);
-    stubs.Install<4, kChatConstruct>([](CGameData* w, std::uint32_t s, A a) {
-        const String* const text = StringAt(a[2]);
-        test::scene::Log({0x7e480000u, text->allocator, text->len});
-        LogText(text->ptr);
-        MaybeThrow();
-        return Address(w) + s;
-    });
-    stubs.Install<0, kChatDestroy>(plain);
-    if (toggle) {
-        stubs.Install<1, kAddChatMessage>(plain);
-    }
-}
-
-void ThisSlotResult() {
-    test::scene::ThisSlot(0x0c, 3);
-    test::scene::Current().thisResult = [](int, std::uint32_t self, std::uint32_t* args) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        const auto* const list = static_cast<const VectorBase*>(Pointer(self));
-        *static_cast<std::uint32_t*>(Pointer(args[2])) = rng.Below(list->length == 0 ? 1 : list->length);
-        return rng.Chance(3, 4) ? (rng.Next32() | 1) : 0u;
-    };
-}
-
-template <class Fn, class Invoke>
-void Compare(test::Context& ctx, Fn original, Fn ours, int cases, bool toggle, const char* name, Invoke invoke) {
-    ThisSlotResult();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        BuildScene(initial.data(), rng, toggle);
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(toggle ? 60 : 30) : 0;
-        const std::uint32_t now = rng.Next32();
-        const bool asctimeNull = rng.Chance(1, 6);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](Fn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            g_now = now;
-            g_asctimeNull = asctimeNull;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs, toggle);
-            test::ScopedJump time(kTime, reinterpret_cast<const void*>(&TimeStub));
-            test::ScopedJump localtime(kLocaltime, reinterpret_cast<const void*>(&LocaltimeStub));
-            test::ScopedJump asctime(kAsctime, reinterpret_cast<const void*>(&AsctimeStub));
-            return test::scene::Run(initial.data(), options, [&] {
-                return invoke(f);
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, name, i)) {
-            return;
-        }
-    }
-}
-
-std::uint32_t InvokeAdd(AddChatMessageFn f) {
-    return test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<s3re::game::lobby::ChatMessage*>(test::scene::SceneAt(kMessageAt)));
-}
-
-std::uint32_t InvokeToggle(ToggleChatLogFn f) {
-    test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                            reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)));
-    return 0;  // (no result)
-}
-
-// Wrong: the whispered bit ignored (the message's +0x1c cleared first).
-std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message) {
-    static_cast<lobby::ChatMessage*>(Pointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))))
-        ->unk1c &= ~1u;
-    LobbyClient_CLobbySession_AddChatMessage(self, edx, message);
-    return 0;
-}
-
-// Wrong: the backlog's first line skipped.
-void __fastcall WrongToggleChatLog(LobbySession* self, void* edx, const lobby::Group* group) {
-    auto* const backlog = BacklogOf(self);
-    if (backlog->length > 1) {
-        backlog->data = backlog->Bytes() + kChatBytes;
-        backlog->length = backlog->length - 1;
-    }
-    LobbyClient_CLobbySession_ToggleChatLog(self, edx, group);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyAddChatMessage_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_AddChatMessage), test::AnyFunction(&LobbyClient_CLobbySession_AddChatMessage), 3000,
-            false, "add chat message", &InvokeAdd);
-}
-
-S3RE_TEST(LobbyAddChatMessage_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_AddChatMessage), test::AnyFunction(&WrongAddChatMessage), 300, false,
-            "add chat message", &InvokeAdd);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(LobbyToggleChatLog_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_ToggleChatLog,
-            &LobbyClient_CLobbySession_ToggleChatLog, 3000, true,
-            "toggle chat log", &InvokeToggle);
-}
-
-S3RE_TEST(LobbyToggleChatLog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_ToggleChatLog, &WrongToggleChatLog, 300, true,
-            "toggle chat log", &InvokeToggle);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -27,12 +27,10 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -136,138 +134,5 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     self->player_list.SelectLine(kNoLine, 1u);
     return self->chat_edit.Element()->SetFocus(nullptr);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
-// of its own (compared too), its player vector's block in the scene (1..5
-// entries; the real index check runs, an empty vector or one past them now
-// and then), the edit control's vbptr to a fake virtual base. Recording
-// stubs: GetName (builds a random name on the fake heap), SetText (the
-// string by contents), SelectLine; any of them may throw a game exception.
-// Compared: EAX, the dialog, the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr int kFocusSlot = 0xc;  // a byte offset into the vtable
-constexpr std::uint32_t kPlayerBytes = 0x54;    // sizeof(LobbyClient::CPlayer)
-constexpr std::size_t kPlayerList = 0x2b70;     // CListView
-constexpr std::size_t kChatEditVbPtr = 0x2a60;  // its vbptr
-constexpr std::size_t kPlayers = 0x5dfc;       // WCValOrderedVector<CPlayer> (data +8)
-constexpr std::uintptr_t kSelectLine = 0x00425090;     // CListView::SelectLine
-S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
-S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);        // LobbyClient::CPlayer::GetName
-constexpr std::uintptr_t kIndexCheck = 0x0044d200;     // WCValOrderedVector<CPlayer>::base_index_check
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kDialogBytes = 0x5e20;
-constexpr std::size_t kEntries = 0x200;
-constexpr std::size_t kVbTable = 0x100;
-constexpr std::size_t kBase = 0x40;  // the edit control's virtual base: scene 0x40
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-
-int Compare(test::Context& ctx, OnChatPlayerSelectedFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetName, 1>().This<kSetText, 1>().This<kSelectLine, 2>();
-    dt::Ctl().stringArgs[kSetText] = 1;
-    dt::Ctl().outputArgs[kGetName] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        if (id != kGetName) {
-            return false;
-        }
-        static char text[24];
-        const std::uint32_t length = scene::Current().rng.Below(20);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            text[k] = static_cast<char>('a' + scene::Current().rng.Below(26));
-        }
-        text[length] = 0;
-        auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-        const std::uint8_t allocator = 0;
-        msvc6::String_FromText(s, nullptr, text, &allocator);
-        *eax = args[0];
-        return true;
-    };
-    scene::ThisSlot(4, 1);
-    scene::ThisSlot(kFocusSlot, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, std::uint32_t value) {
-            std::memcpy(g_dialogInitial + offset, &value, 4);
-        };
-        const std::uint32_t count = fill.Chance(1, 10) ? 0 : 1 + fill.Below(5);
-        put(kPlayers, scene::ThisVtableAddress());
-        put(kPlayers + 8, scene::SceneAt(kEntries));
-        put(kPlayers + 0xc, count + fill.Below(2));
-        put(kPlayers + 0x10, count);
-        put(kPlayers + 0x14, count);
-        put(kChatEditVbPtr, scene::SceneAt(kVbTable));
-        std::uint32_t word = 0xfffffffcu;
-        std::memcpy(initial + kVbTable, &word, 4);
-        word = static_cast<std::uint32_t>(scene::SceneAt(kBase) - (reinterpret_cast<std::uintptr_t>(g_dialog) + kChatEditVbPtr));
-        std::memcpy(initial + kVbTable + 4, &word, 4);
-        word = scene::ThisVtableAddress();
-        std::memcpy(initial + kBase, &word, 4);
-        const std::uint32_t index = fill.Chance(1, 6) ? kNone : fill.Chance(1, 6) ? fill.Next32() : fill.Below(count + 2);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
-        const auto run = [&](OnChatPlayerSelectedFn f, std::vector<std::uint8_t>* dialog) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt,
-                                          [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 9, index); });
-            dialog->assign(g_dialog, g_dialog + kDialogBytes);
-            return r;
-        };
-        std::vector<std::uint8_t> da;
-        std::vector<std::uint8_t> db;
-        const scene::Result a = run(Original_CLobbyDialog_OnChatPlayerSelected, &da);
-        const scene::Result b = run(ours, &db);
-        bool same = scene::Same(ctx, a, b, 0xffffffffu, "OnChatPlayerSelected", i);
-        same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
-        if (!same) {
-            dt::ReportLogDifference(ctx, a, b);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
-    return failures;
-}
-
-// Wrong: the list keeps its selection (SelectLine gets 0 for the line).
-std::uint32_t __fastcall WrongOnChatPlayerSelected(std::uintptr_t self, void*, std::uint32_t, std::uint32_t index) {
-    if (index == kNone) {
-        return index;
-    }
-    const std::uint32_t at = CallThis(kIndexCheck, self + kPlayers, index);
-    String name;
-    CallThis(kGetName, Field(self, kPlayers + 8) + at * kPlayerBytes, &name);
-    PutWhisper(reinterpret_cast<CLobbyDialog*>(self), &name);
-    DestroyInline(&name);
-    CallThis(kSelectLine, self + kPlayerList, 0u, 1u);
-    return ElementAt(self + kChatEditVbPtr)->SetFocus(nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyChatPlayerSelected_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnChatPlayerSelected, 3000), 0);
-}
-
-S3RE_TEST(LobbyChatPlayerSelected_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatPlayerSelectedFn>(&WrongOnChatPlayerSelected), 500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

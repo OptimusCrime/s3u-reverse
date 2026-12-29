@@ -108,7 +108,6 @@
 #include "msvc6/string.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
@@ -132,7 +131,6 @@
 namespace s3re::tooling {
 
 namespace {
-
 
 constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
@@ -932,32 +930,5 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: script '%s' done", s.name.c_str());
     }
 }
-
-#if S3RE_WITH_TESTS
-// The class names in the RTTI of S3.EXE's own vtables (an object's word at
-// its element); a modal dialog found from its captured element.
-S3RE_TEST(DialogClass_NamesFromRtti) {
-    static msvc6::ObjectBytes<game::CGameSetupDialog> screen;
-    static msvc6::ObjectBytes<game::CMapSelectDialog> modal;
-    game::ui::CScreenElement* const element = &game::ui::CompleteElement(*modal);
-    S3RE_EXPECT(ClassNameOf(static_cast<const game::ui::CScreenElement*>(nullptr)).empty());
-    const std::pair<std::uint32_t, const char*> classes[] = {
-        {game::vtables::kCMainMenu_element, kCMainMenu},
-        {game::vtables::kCGameSetupDialog_element, kCGameSetupDialog},
-        {game::vtables::kCLobbyDialog_element, "CLobbyDialog"},
-        {game::vtables::kCDialog_element, "CDialog"},
-        {game::vtables::kCMapSelectDialog_element, "CMapSelectDialog"},
-    };
-    for (const auto& [vtable, name] : classes) {
-        msvc6::StoreVtableWord(element, vtable);
-        S3RE_EXPECT(ClassNameOf(element) == name);
-    }
-    screen->captured = nullptr;
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == nullptr);
-    screen->captured = element;
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == modal.get());
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMainMenu") == nullptr);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

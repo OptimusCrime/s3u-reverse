@@ -440,17 +440,6 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
     return DirkPlayer_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
 }
 
-#if S3RE_WITH_TESTS
-// For the emulator's self-test and the wrong-implementation check: also
-// writes the padding byte after the allocator byte at +0x18 (which the
-// comparisons leave out).
-DirkPlayer* __fastcall WrongDirkPlayerConstruct(DirkPlayer* self, void* edx) {
-    DirkPlayer_Construct(self, edx);
-    reinterpret_cast<std::uint8_t*>(self)[0x19] = 0x5a;  // raw-ok: deliberately wrong
-    return self;
-}
-#endif
-
 // The number of players' setups: the same code as Dirk::CPlayer::RequestedRace
 // (both read the dword at +0x6c), folded by the linker.
 std::uint32_t __fastcall GameSettings_PlayerCount(const GameSettings* self, void*) {

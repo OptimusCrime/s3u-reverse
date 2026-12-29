@@ -24,9 +24,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
@@ -64,19 +61,6 @@ constexpr std::uintptr_t kChatId = 0x005dc770;           // CPrivateChat::GetAdd
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kPlayerBytes = 0x54;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
-#if S3RE_WITH_TESTS
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
-}
-#endif  // S3RE_WITH_TESTS
 
 // The inlined operator[] for an index below the length (the only case the
 // function reaches): an index outside 0..length-1 (signed; only for a
@@ -135,124 +119,5 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
     } S3RE_END;
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// LobbyChatPartner: the member on a random session in the scene kit's scene
-// (the private chats' block at kElementsAt with up to 4 chats, each id equal
-// to the asked one 1 time in 3; the result at kResultAt). The CPlayer
-// members are recording stubs (any call may throw a game C++ exception);
-// GetPartner / GetAddress run for real. Compared (scene::Same): EAX,
-// the exception, the stub calls (ECX and arguments normalized), the heap
-// log, the scene.
-
-namespace {
-
-constexpr std::uint32_t kResultAt = 0x3000;
-constexpr std::uint32_t kElementsAt = 0x1000;
-constexpr std::uint32_t kElements = 4;
-
-struct TestState {
-    std::uint32_t calls = 0;
-    std::uint32_t throwAt = 0;
-};
-TestState g_test;
-
-void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
-
-// The n-th stub call throws.
-void MaybeThrow() {
-    if (++g_test.calls != g_test.throwAt) {
-        return;
-    }
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<0, kPlayerConstruct>(plain);
-    stubs.Install<1, kPlayerCopy>(plain);
-    stubs.Install<0, kPlayerDestroy>(plain);
-    stubs.Install<1, kPlayerAssign>(plain);
-    stubs.Install<0, kErrorHook>(plain);
-}
-
-void Compare(test::Context& ctx, ChatPartnerFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        const std::uint32_t id = rng.Chance(1, 8) ? 0 : rng.Next32();
-        for (std::uint32_t e = 0; e < kElements; ++e) {
-            if (rng.Chance(1, 3)) {
-                std::memcpy(initial.data() + kElementsAt + e * kPrivateChatBytes + 0x178, &id, 4);
-            }
-        }
-        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const chats = &session->privateChats;
-        chats->length = rng.Below(kElements + 1);
-        chats->data = test::scene::ScenePtr(kElementsAt);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(5) : 0;
-        auto run = [&](ChatPartnerFn fn) {
-            g_test = TestState{0, throwAt};
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(
-                initial.data(), options,
-                [&] { return fn(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, test::scene::SceneAt(kResultAt), id); }, &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChatPartner));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "private chat partner", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the last matching chat's partner instead of the first.
-std::uint32_t __fastcall WrongPartner(lobby::LobbySession* self, void* /*edx*/, std::uint32_t result, std::uint32_t id) {
-    auto* const chats = &static_cast<LobbySession*>(self)->privateChats;
-    std::uint8_t local[kPlayerBytes];
-    Call(kPlayerConstruct, Address(local));
-    std::uint32_t found = chats->length;
-    for (std::uint32_t i = 0; i < chats->length; ++i) {
-        if (*static_cast<const std::uint32_t*>(AsPointer(Call(kChatId, Address(PrivateChatAt(chats, i))))) == id) {
-            found = i;
-        }
-    }
-    if (found < chats->length) {
-        Call(kPlayerAssign, Address(local), Call(kChatPartner, Address(PrivateChatAt(chats, found))));
-    }
-    Call(kPlayerCopy, result, Address(local));
-    Call(kPlayerDestroy, Address(local));
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyChatPartner_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&LobbyClient_CLobbySession_GetPrivateChatPartner), 3000);
-}
-
-S3RE_TEST(LobbyChatPartner_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongPartner, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

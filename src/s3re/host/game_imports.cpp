@@ -8,8 +8,6 @@
 #include "game/tables.h"
 #include "host/our_data.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include "host/cd_audio.h"
 
 #include "host/import_check.h"
@@ -359,5 +357,3 @@ void FillGameImports() {
 }
 
 }  // namespace s3re::host
-
-#endif

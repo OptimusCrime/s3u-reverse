@@ -62,13 +62,7 @@ struct CrtRegistrar {
 
 }  // namespace s3re::host
 
-#if S3RE_64BIT()
 #define S3RE_HOST_CRT(address, name, function) S3RE_EXPORT_CODE(address, &function)
-#else
-#define S3RE_HOST_CRT(address, name, function) \
-    S3RE_EXPORT_CODE(address, &function); \
-    static ::s3re::host::CrtRegistrar s3re_host_crt_##name{#name, address, reinterpret_cast<void*>(&function)}
-#endif
 
 // The C runtime's startup (WinMainCRTStartup 0x621bc6) for the host:
 // initializers, WinMain, exit. Called by s3re_host.exe; does not return.

@@ -61,8 +61,6 @@
 #include "game/settlers/settler_groups.h"
 #include "game/thread_order.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -204,14 +202,12 @@ std::uint32_t __fastcall CGameData_CenterCameraOnTile(CGameData* world, void*, s
     return CGameData_ClampCamera(world, nullptr);
 }
 
-
 // Purpose: The same as CGameData::PushUiFeedback, called from the user interface code through the logic
 // thread.
 std::uint32_t __fastcall CLogicThread_PushUiFeedback(CLogicThread* self, void*, std::uint32_t value) {
     CGameData* world = self->world;
     return CGameData_PushUiFeedback(world, nullptr, value);
 }
-
 
 // Purpose: Moves the camera to the local player's home position (probably their castle), e.g. at the start
 // of a game.
@@ -271,7 +267,6 @@ S3RE_HOOK(0x004febe0, CGameData_PushUiFeedback, decltype(&CGameData_PushUiFeedba
           CGameData_PushUiFeedback);
 
 namespace {
-
 
 }  // namespace
 
@@ -345,334 +340,7 @@ constexpr std::size_t kFeedbackWorld = offsetof(CGameData, ui_feedback_count) + 
 constexpr std::size_t kFeedbackBytes = sizeof(CGameData::ui_feedback) + sizeof(CGameData::ui_feedback_count);
 static_assert(offsetof(CGameData, ui_feedback_count) == offsetof(CGameData, ui_feedback) + sizeof(CGameData::ui_feedback));
 
-#if S3RE_WITH_TESTS
-// Two fake logic threads, each pointing at one of the worlds.
-struct ThreadPair {
-    explicit ThreadPair(test::WorldPair& worlds) {
-        LogicThreadOf(a)->world = worlds.original();
-        LogicThreadOf(b)->world = worlds.ours();
-    }
-    CLogicThread* original() { return reinterpret_cast<CLogicThread*>(a); }
-    CLogicThread* ours() { return reinterpret_cast<CLogicThread*>(b); }
-    std::uint8_t a[sizeof(CLogicThread)] = {};
-    std::uint8_t b[sizeof(CLogicThread)] = {};
-};
-
-// Sets a game global for the duration of a test and restores it after.
-template <typename T>
-class GlobalOverride {
-public:
-    explicit GlobalOverride(T& global) : global_(global), saved_(global) {}
-    ~GlobalOverride() { global_ = saved_; }
-    void Set(std::uint32_t value) { global_ = static_cast<T>(value); }
-
-private:
-    T& global_;
-    T saved_;
-};
-
-std::uint32_t InterestingValue(test::Context& ctx) {
-    switch (ctx.rng().Below(4)) {
-    case 0:
-        return ctx.rng().Next32();
-    case 1:
-        return static_cast<std::uint32_t>(ctx.rng().Range(-3, 3));
-    default:
-        return ctx.rng().Below(8);
-    }
-}
-
-// The UI fields, the camera and the globals get values around the
-// interesting ones; the whole (small) world is compared after every case.
-void CompareUiQuery(test::Context& ctx, WorldValueFn original, WorldValueFn candidate,
-                    int cases) {
-    test::WorldPair worlds(ctx, kUiWorld);
-    GlobalOverride width(g_screenWidth.get());
-    GlobalOverride height(g_screenHeight.get());
-    GlobalOverride outcome(g_gameOutcome.get());
-    for (int i = 0; i < cases; ++i) {
-        for (const std::size_t field :
-             {offsetof(CGameData, ui_selection_mode), offsetof(CGameData, ui_selection_param1),
-              offsetof(CGameData, ui_selection_param2), offsetof(CGameData, ui_special_menu),
-              offsetof(CGameData, camera_x), offsetof(CGameData, camera_y), offsetof(CGameData, map_size)}) {
-            worlds.Set<std::uint32_t>(field, InterestingValue(ctx));
-        }
-        width.Set(ctx.rng().Chance(1, 2) ? 640 + ctx.rng().Below(1024) : ctx.rng().Next32());
-        height.Set(ctx.rng().Chance(1, 2) ? 480 + ctx.rng().Below(768) : ctx.rng().Next32());
-        outcome.Set(InterestingValue(ctx));
-        const std::uint32_t value = InterestingValue(ctx);
-        const std::uint32_t expected = original(worlds.original(), nullptr, value);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, value);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: argument %#x", i, value);
-            return;
-        }
-    }
-}
-
-// Adapts a function without arguments to CompareUiQuery.
-template <WorldQueryFn* Original, WorldQueryFn Ours>
-struct IgnoreArgument {
-    static std::uint32_t __fastcall CallOriginal(CGameData* world, void* edx, std::uint32_t) {
-        return (*Original)(world, edx);
-    }
-    static std::uint32_t __fastcall CallOurs(CGameData* world, void* edx, std::uint32_t) {
-        return Ours(world, edx);
-    }
-};
-
-void ComparePushUiFeedback(test::Context& ctx, WorldValueFn original, WorldValueFn candidate,
-                           int cases) {
-    test::WorldPair worlds(ctx, kFeedbackWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t count = ctx.rng().Below(kUiFeedbackCapacity + 1);
-        worlds.Both([&](CGameData* w) { w->ui_feedback_count = count; });
-        const std::uint32_t value = ctx.rng().Next32();
-        const std::uint32_t expected = original(worlds.original(), nullptr, value);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, value);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Same(ctx, offsetof(CGameData, ui_feedback), kFeedbackBytes) ||
-            (i % 256 == 255 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: rounds the column down instead of toward zero.
-std::uint32_t __fastcall WrongScreenCenterTileX(CGameData* world, void* edx) {
-    const auto column = static_cast<std::int32_t>(U32(world->camera_x) - 0xd0u);
-    return CGameData_ScreenCenterTileX(world, edx) - DivideTruncating(column, 16) +
-           static_cast<std::uint32_t>(column >> 4);
-}
-
-// Wrong: uses the view height for the y limit.
-std::uint32_t __fastcall WrongClampCamera(CGameData* world, void* edx) {
-    const std::uint32_t width = g_screenWidth;
-    g_screenWidth = g_screenHeight.get();
-    std::int32_t x = world->camera_x;
-    const std::uint32_t result = CGameData_ClampCamera(world, edx);
-    g_screenWidth = width;
-    world->camera_x = x;
-    const std::uint32_t size = world->map_size;
-    if (x < 0) {
-        x = 0;
-    }
-    const std::uint32_t maxX = size * 24u - width + 0x167u;
-    if (x >= static_cast<std::int32_t>(maxX + 1u)) {
-        x = static_cast<std::int32_t>(maxX);
-    }
-    world->camera_x = x;
-    return result;
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(CGameData_CenterCameraOnTile_MatchesOriginal) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, tiles) + 400 * kTileRowBytes);
-    GlobalOverride width(g_screenWidth.get());
-    GlobalOverride height(g_screenHeight.get());
-    for (int i = 0; i < 5000; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : InterestingValue(ctx);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        width.Set(ctx.rng().Chance(3, 4) ? 640 + ctx.rng().Below(1024) : InterestingValue(ctx));
-        height.Set(ctx.rng().Chance(3, 4) ? 480 + ctx.rng().Below(768) : InterestingValue(ctx));
-        const std::uint32_t x = ctx.rng().Below(400);
-        const std::uint32_t y = ctx.rng().Below(400);
-        const std::uint32_t expected = Original_CGameData_CenterCameraOnTile(worlds.original(), nullptr, x, y);
-        const std::uint32_t actual = CGameData_CenterCameraOnTile(worlds.ours(), nullptr, x, y);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Same(ctx, offsetof(CGameData, camera_x), 8) ||
-            (i % 512 == 511 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u)", i, x, y);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-S3RE_TEST(CGameData_CenterCameraOnLocalPlayer_MatchesOriginal) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, players) + 21 * sizeof(layout::Player));
-    GlobalOverride width(g_screenWidth.get());
-    GlobalOverride height(g_screenHeight.get());
-    for (int i = 0; i < 3000; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : InterestingValue(ctx);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        width.Set(640 + ctx.rng().Below(1024));
-        height.Set(480 + ctx.rng().Below(768));
-        const std::uint32_t player = ctx.rng().Below(20);
-        const auto startX = static_cast<std::int32_t>(ctx.rng().Below(384));
-        const auto startY = static_cast<std::int32_t>(ctx.rng().Below(384));
-        worlds.Both([&](CGameData* w) {
-            w->local_player = static_cast<std::int32_t>(player);
-            w->players[player].start_x = startX;
-            w->players[player].start_y = startY;
-        });
-        const std::uint32_t expected = Original_CGameData_CenterCameraOnLocalPlayer(worlds.original(), nullptr);
-        const std::uint32_t actual = CGameData_CenterCameraOnLocalPlayer(worlds.ours(), nullptr);
-        // camera_x, camera_y and redraw
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Same(ctx, offsetof(CGameData, camera_x), 12) ||
-            (i % 512 == 511 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-S3RE_TEST(CLogicThread_PushUiFeedback_MatchesOriginal) {
-    test::WorldPair worlds(ctx, kFeedbackWorld);
-    ThreadPair threads(worlds);
-    for (int i = 0; i < 2000; ++i) {
-        const std::uint32_t count = ctx.rng().Below(kUiFeedbackCapacity + 1);
-        worlds.Both([&](CGameData* w) { w->ui_feedback_count = count; });
-        const std::uint32_t value = ctx.rng().Next32();
-        const std::uint32_t expected = Original_CLogicThread_PushUiFeedback(threads.original(), nullptr, value);
-        const std::uint32_t actual = CLogicThread_PushUiFeedback(threads.ours(), nullptr, value);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Same(ctx, offsetof(CGameData, ui_feedback), kFeedbackBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-S3RE_TEST(CGameData_IsUiSelectionMode_MatchesOriginal) {
-    CompareUiQuery(ctx, Original_CGameData_IsUiSelectionMode, &CGameData_IsUiSelectionMode, 5000);
-}
-S3RE_TEST(CGameData_IsUiField298_MatchesOriginal) {
-    CompareUiQuery(ctx, Original_CGameData_IsUiField298, &CGameData_IsUiField298, 5000);
-}
-S3RE_TEST(CGameData_IsUiSelectionParam1_MatchesOriginal) {
-    CompareUiQuery(ctx, Original_CGameData_IsUiSelectionParam1, &CGameData_IsUiSelectionParam1,
-                   5000);
-}
-S3RE_TEST(CGameData_IsUiSelectionParam2_MatchesOriginal) {
-    CompareUiQuery(ctx, Original_CGameData_IsUiSelectionParam2, &CGameData_IsUiSelectionParam2,
-                   5000);
-}
-S3RE_TEST(CGameData_IsUiSelectionMode4Field298Is2_MatchesOriginal) {
-    using Adapter = IgnoreArgument<&Original_CGameData_IsUiSelectionMode4Field298Is2,
-                                   &CGameData_IsUiSelectionMode4Field298Is2>;
-    CompareUiQuery(ctx, &Adapter::CallOriginal, &Adapter::CallOurs, 5000);
-}
-S3RE_TEST(CGameData_IsGameOutcome1_MatchesOriginal) {
-    CompareUiQuery(ctx, Original_CGameData_IsGameOutcome1, &CGameData_IsGameOutcome1, 5000);
-}
-S3RE_TEST(CGameData_ScreenCenterTileX_MatchesOriginal) {
-    using Adapter =
-        IgnoreArgument<&Original_CGameData_ScreenCenterTileX, &CGameData_ScreenCenterTileX>;
-    CompareUiQuery(ctx, &Adapter::CallOriginal, &Adapter::CallOurs, 5000);
-}
-S3RE_TEST(CGameData_ScreenCenterTileX_ComparisonDetectsWrongImplementation) {
-    using Adapter =
-        IgnoreArgument<&Original_CGameData_ScreenCenterTileX, &WrongScreenCenterTileX>;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareUiQuery(probe, &Adapter::CallOriginal, &Adapter::CallOurs, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_ScreenCenterTileY_MatchesOriginal) {
-    using Adapter =
-        IgnoreArgument<&Original_CGameData_ScreenCenterTileY, &CGameData_ScreenCenterTileY>;
-    CompareUiQuery(ctx, &Adapter::CallOriginal, &Adapter::CallOurs, 5000);
-}
-S3RE_TEST(CGameData_ClampCamera_MatchesOriginal) {
-    using Adapter = IgnoreArgument<&Original_CGameData_ClampCamera, &CGameData_ClampCamera>;
-    CompareUiQuery(ctx, &Adapter::CallOriginal, &Adapter::CallOurs, 5000);
-}
-S3RE_TEST(CGameData_ClampCamera_ComparisonDetectsWrongImplementation) {
-    using Adapter = IgnoreArgument<&Original_CGameData_ClampCamera, &WrongClampCamera>;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareUiQuery(probe, &Adapter::CallOriginal, &Adapter::CallOurs, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_PushUiFeedback_MatchesOriginal) {
-    ComparePushUiFeedback(ctx, Original_CGameData_PushUiFeedback, &CGameData_PushUiFeedback, 5000);
-}
-
-namespace {
-
-constexpr std::size_t kGroupBytes = sizeof(SettlerGroups);  // 0x7ad620..0x7ade04
-
-// Saves the ten groups in S3.EXE's data and restores them afterwards.
-class SavedGroups {
-public:
-    SavedGroups() { std::memcpy(saved_, Base(), kGroupBytes); }
-    ~SavedGroups() { std::memcpy(Base(), saved_, kGroupBytes); }
-    static SettlerGroups* Base() { return &GlobalSettlerGroups(); }
-
-private:
-    std::uint8_t saved_[kGroupBytes];
-};
-
-void CompareGroupMenu(test::Context& ctx, GroupMenuFn candidate, int cases) {
-    const SavedGroups saved;
-    test::WorldPair worlds(ctx, offsetof(CGameData, settlers) + 0x10000 * sizeof(layout::Settler));
-    ThreadPair threads(worlds);
-    static constexpr std::uint8_t kTypes[] = {0x24, 0x2c, 0x2b, 0x29, 0x28, 0x16, 0x17, 0x01, 0x23};
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t group = ctx.rng().Below(10);
-        const std::uint32_t count = ctx.rng().Chance(1, 3) ? ctx.rng().Below(2) : ctx.rng().Below(101);
-        GlobalSettlerGroups().counts[group] = static_cast<std::uint16_t>(count);
-        const std::uint8_t type = kTypes[ctx.rng().Below(sizeof(kTypes))];
-        const bool allSame = ctx.rng().Chance(2, 3);
-        const std::uint32_t localPlayer = ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(4);
-        worlds.Both([&](CGameData* w) { w->local_player = static_cast<std::int32_t>(localPlayer); });
-        for (std::uint32_t k = 0; k < count; ++k) {
-            const std::uint32_t settler = ctx.rng().Below(0x10000);
-            GlobalSettlerGroups().lists[group][k] = static_cast<std::uint16_t>(settler);
-            const std::uint8_t settlerType = allSame || ctx.rng().Chance(1, 2) ? type : kTypes[ctx.rng().Below(sizeof(kTypes))];
-            const auto settlerOwner =
-                static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? localPlayer : ctx.rng().Below(4));
-            worlds.Both([&](CGameData* w) {
-                w->settlers[settler].art = static_cast<SettlerType>(settlerType);
-                w->settlers[settler].owner = settlerOwner;
-            });
-        }
-        const std::uint32_t menu = ctx.rng().Chance(1, 2) ? ctx.rng().Below(8) : ctx.rng().Next32();
-        const std::uint32_t refresh = ctx.rng().Next32();
-        const std::uint32_t field29c = ctx.rng().Next32();
-        worlds.Both([&](CGameData* w) {
-            w->ui_special_menu = static_cast<std::int32_t>(menu);
-            w->refresh_ui = static_cast<std::int32_t>(refresh);
-            w->ui_2d29c = static_cast<std::int32_t>(field29c);
-        });
-        CGameData* const expected = Original_CLogicThread_UpdateGroupMenu(threads.original(), nullptr, group);
-        CGameData* const actual = candidate(threads.ours(), nullptr, group);
-        // refresh_ui (+0x2d27c) .. ui_2d29c (+0x2d29c)
-        const std::size_t first = offsetof(CGameData, refresh_ui);
-        const std::size_t end = offsetof(CGameData, ui_2d29c) + 4;
-        if (!S3RE_EXPECT(expected == worlds.original() && actual == worlds.ours()) ||
-            !worlds.Same(ctx, first, end - first)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: group %u, count %u, type %#x", i, group, count, type);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: type 0x17 gets menu 6 like 0x16.
-CGameData* __fastcall WrongGroupMenu(CLogicThread* self, void* edx, std::uint32_t group) {
-    CGameData* const result = CLogicThread_UpdateGroupMenu(self, edx, group);
-    CGameData* world = self->world;
-    if (world->ui_special_menu == 7) {
-        world->ui_special_menu = 6;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_UpdateGroupMenu_MatchesOriginal) {
-    CompareGroupMenu(ctx, &CLogicThread_UpdateGroupMenu, 20000);
-}
-S3RE_TEST(CLogicThread_UpdateGroupMenu_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGroupMenu(probe, &WrongGroupMenu, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 // Batch 26.
 //
@@ -702,55 +370,6 @@ CGameData* __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, voi
     return world;
 }
 
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareClearPendingUiRefresh(test::Context& ctx, LogicThreadFn candidate, int cases) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, refresh_ui) + 4);
-    std::uint8_t threadA[sizeof(CLogicThread)], threadB[sizeof(CLogicThread)];
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(threadA, sizeof(threadA));
-        if (ctx.rng().Chance(1, 2)) {
-            LogicThreadOf(threadA)->pending_ui_refresh = 0;
-        }
-        std::memcpy(threadB, threadA, sizeof(threadB));
-        LogicThreadOf(threadA)->world = worlds.original();
-        LogicThreadOf(threadB)->world = worlds.ours();
-        const std::uint32_t refresh = ctx.rng().Next32();
-        worlds.Both([&](CGameData* w) { w->refresh_ui = static_cast<std::int32_t>(refresh); });
-        CGameData* const ra = Original_CLogicThread_ClearPendingUiRefresh(reinterpret_cast<CLogicThread*>(threadA), nullptr);
-        CGameData* const rb = candidate(reinterpret_cast<CLogicThread*>(threadB), nullptr);
-        bool same = S3RE_EXPECT(ra == nullptr ? rb == nullptr : ra == worlds.original() && rb == worlds.ours());
-        same &= S3RE_EXPECT_MEM_EQ(threadA, threadB, offsetof(CLogicThread, world));
-        same &= worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->refresh_ui; });
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-CGameData* __fastcall WrongClearPendingUiRefresh(CLogicThread* self, void* edx) {
-    CGameData* const r = CLogicThread_ClearPendingUiRefresh(self, edx);
-    self->idle_steps = 1;  // wrong: +0x74 not cleared
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_ClearPendingUiRefresh_MatchesOriginal) {
-    CompareClearPendingUiRefresh(ctx, &CLogicThread_ClearPendingUiRefresh, 5000);
-}
-
-S3RE_TEST(CLogicThread_ClearPendingUiRefresh_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareClearPendingUiRefresh(probe, &WrongClearPendingUiRefresh, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-
 // Session 54 (logic-misc).
 //
 // CGameData::TutorialWaitDone (0x00515b00): () thiscall: while the tutorial
@@ -773,7 +392,6 @@ constexpr std::int32_t kPickRadiusSquared = 2000;
 constexpr std::int32_t kNoneYet = 0x7fffffff;
 
 }  // namespace
-
 
 // Purpose: Whether the tutorial's wait before the next lesson is over
 // (counting it down on each call).
@@ -822,94 +440,6 @@ S3RE_HOOK(0x00515b00, CGameData_TutorialWaitDone, decltype(&CGameData_TutorialWa
           CGameData_TutorialWaitDone);
 using PickFn = decltype(&CGameData_PickHitArea);
 S3RE_HOOK(0x004ff0a0, CGameData_PickHitArea, PickFn, Original_CGameData_PickHitArea, CGameData_PickHitArea);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareTutorialWait(test::Context& ctx, WorldQueryFn original, WorldQueryFn candidate, int cases) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, tutorial_step));
-    for (int i = 0; i < cases; ++i) {
-        const auto wait = static_cast<std::int32_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(3) : ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) { w->tutorial_wait = wait; });
-        const std::uint32_t expected = original(worlds.original(), nullptr);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: wait %d", i, wait);
-            return;
-        }
-    }
-}
-
-void ComparePickHitArea(test::Context& ctx, PickFn candidate, int cases) {
-    static HitArea saved[20000];
-    std::memcpy(saved, &g_hitAreas.get(), sizeof(saved));
-    const std::int32_t savedCount = g_hitAreaReadCount, savedHalf = g_hitAreaReadHalf;
-    test::WorldPair worlds(ctx, offsetof(CGameData, unused2d2ec));
-    for (int i = 0; i < cases; ++i) {
-        const std::int32_t x = ctx.rng().Range(-50, 1100), y = ctx.rng().Range(-50, 800);
-        const std::uint32_t kind = ctx.rng().Below(8);
-        g_hitAreaReadCount = kind == 0 ? 0 : kind == 1 ? -static_cast<std::int32_t>(ctx.rng().Below(5)) - 1
-                                                       : static_cast<std::int32_t>(ctx.rng().Below(kind == 2 ? 10000 : 200));
-        g_hitAreaReadHalf = static_cast<std::int32_t>(ctx.rng().Below(2));
-        // Entries near (x, y) or anywhere (x/y as int16, sometimes far off).
-        const std::uint32_t used = static_cast<std::uint32_t>(g_hitAreaReadCount > 0 ? g_hitAreaReadCount : 0);
-        for (std::uint32_t k = 0; k < used; ++k) {
-            HitArea& a = g_hitAreas[2 * k + static_cast<std::uint32_t>(g_hitAreaReadHalf.get())];
-            const bool close = ctx.rng().Chance(1, 4);
-            a.x = static_cast<std::int16_t>(close ? x + ctx.rng().Range(-50, 50) : static_cast<std::int32_t>(ctx.rng().Next32()));
-            a.y = static_cast<std::int16_t>(close ? y + ctx.rng().Range(-50, 50) : static_cast<std::int32_t>(ctx.rng().Next32()));
-            a.value1 = static_cast<std::uint16_t>(ctx.rng().Next32());
-            a.value2 = static_cast<std::uint16_t>(ctx.rng().Next32());
-        }
-        Original_CGameData_PickHitArea(worlds.original(), nullptr, x, y);
-        candidate(worlds.ours(), nullptr, x, y);
-        if (!worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d, half %d", i, g_hitAreaReadCount.get(), g_hitAreaReadHalf.get());
-            break;
-        }
-    }
-    std::memcpy(&g_hitAreas.get(), saved, sizeof(saved));
-    g_hitAreaReadCount = savedCount;
-    g_hitAreaReadHalf = savedHalf;
-}
-
-// Wrong: the last of equally near hit areas wins.
-std::uint32_t __fastcall WrongPickHitArea(CGameData* world, void* edx, std::int32_t x, std::int32_t y) {
-    const std::int32_t count = g_hitAreaReadCount;
-    if (count <= 0) {
-        return CGameData_PickHitArea(world, edx, x, y);
-    }
-    std::int32_t best = kNoneYet;
-    for (std::int32_t k = 0; k < count; ++k) {
-        const HitArea& a = g_hitAreas[2 * static_cast<std::uint32_t>(k) + static_cast<std::uint32_t>(g_hitAreaReadHalf.get())];
-        const std::int32_t d = (x - a.x) * (x - a.x) + (y - a.y) * (y - a.y);
-        if (d < kPickRadiusSquared && d <= best) {
-            world->last_search_x = a.value1;
-            world->last_search_y = a.value2;
-            best = d;
-        }
-    }
-    if (best == kNoneYet) {
-        world->last_search_x = 0;
-        world->last_search_y = 0;
-    }
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_TutorialWaitDone_MatchesOriginal) {
-    CompareTutorialWait(ctx, Original_CGameData_TutorialWaitDone, &CGameData_TutorialWaitDone, 3000);
-}
-S3RE_TEST(CGameData_PickHitArea_MatchesOriginal) {
-    ComparePickHitArea(ctx, &CGameData_PickHitArea, 3000);
-}
-S3RE_TEST(CGameData_PickHitArea_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePickHitArea(probe, &WrongPickHitArea, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // Session 55 (settings).
@@ -971,7 +501,6 @@ std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32
 }
 
 }  // namespace
-
 
 // Purpose: Finds the map tile under a screen position (a click or the mouse
 // cursor) and remembers it for the UI.
@@ -1042,77 +571,6 @@ using TileAtScreenPointFn = decltype(&CGameData_TileAtScreenPoint);
 S3RE_HOOK(0x004ff170, CGameData_TileAtScreenPoint, TileAtScreenPointFn, Original_CGameData_TileAtScreenPoint,
           CGameData_TileAtScreenPoint);
 
-#if S3RE_WITH_TESTS
-namespace {
-
-constexpr std::uint32_t kTestMapTiles = 64;
-
-void CompareTileAtScreenPoint(test::Context& ctx, TileAtScreenPointFn candidate, int cases) {
-    const std::int32_t savedMode = g_displayMode, savedSidebar = g_sidebarWidth;
-    test::WorldPair worlds(ctx, offsetof(CGameData, tiles) + kTestMapTiles * sizeof(CGameData::tiles[0]));
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t size = rng.Chance(1, 20) ? rng.Below(3) : 4 + rng.Below(kTestMapTiles - 3);
-        // Far-off positions stay within a million pixels: past about 2^31 / 0x300
-        // tiles the walk's row offset wraps and both functions read far outside
-        // the map (the original faults).
-        const std::int32_t cameraX = rng.Chance(1, 10) ? rng.Range(-1000000, 1000000)
-                                                       : rng.Range(-200, static_cast<std::int32_t>(size) * 16 + 600);
-        const std::int32_t cameraY = rng.Chance(1, 10) ? rng.Range(-1000000, 1000000)
-                                                       : rng.Range(-200, static_cast<std::int32_t>(size) * 9 + 300);
-        const std::int32_t screenX = rng.Chance(1, 20) ? rng.Range(-1000000, 1000000) : rng.Range(-50, 1100);
-        const std::int32_t screenY = rng.Chance(1, 20) ? rng.Range(-1000000, 1000000) : rng.Range(-50, 800);
-        g_displayMode = static_cast<std::int32_t>(rng.Below(5));
-        static constexpr std::int32_t kSidebars[] = {136, 176, 216, 0, -5};
-        g_sidebarWidth = kSidebars[rng.Below(5)];
-        const bool flat = rng.Chance(1, 4);
-        worlds.Both([&](CGameData* w) {
-            w->map_size = size;
-            w->camera_drawn_x = cameraX;
-            w->camera_drawn_y = cameraY;
-        });
-        for (std::uint32_t tx = 0; tx < size; ++tx) {
-            for (std::uint32_t ty = 0; ty < size; ++ty) {
-                const auto h = static_cast<std::uint8_t>(flat ? rng.Below(8) : rng.Next32());
-                worlds.Both([&](CGameData* w) { w->tiles[tx][ty].height = h; });
-            }
-        }
-        Original_CGameData_TileAtScreenPoint(worlds.original(), nullptr, screenX, screenY);
-        candidate(worlds.ours(), nullptr, screenX, screenY);
-        if (!worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->last_search_x; }) ||
-            !worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->last_search_y; })) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: size %u camera %d,%d screen %d,%d mode %d", i, size, cameraX,
-                     cameraY, screenX, screenY, g_displayMode.get());
-            break;
-        }
-    }
-    S3RE_EXPECT(worlds.Same(ctx, 0, worlds.size()));
-    g_displayMode = savedMode;
-    g_sidebarWidth = savedSidebar;
-}
-
-// Wrong: always takes the tile where the walk stopped.
-void __fastcall WrongTileAtScreenPoint(CGameData* world, void* edx, std::int32_t x, std::int32_t y) {
-    CGameData_TileAtScreenPoint(world, edx, x, y);
-    if (x >= g_sidebarWidth && world->last_search_x > 0 && world->last_search_y > 1 &&
-        ((x ^ y) & 3) == 0) {
-        world->last_search_x -= 1;
-        world->last_search_y -= 2;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_TileAtScreenPoint_MatchesOriginal) {
-    CompareTileAtScreenPoint(ctx, &CGameData_TileAtScreenPoint, 5000);
-}
-S3RE_TEST(CGameData_TileAtScreenPoint_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTileAtScreenPoint(probe, &WrongTileAtScreenPoint, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace s3re::game
 
 // logic-r9.
@@ -1130,7 +588,6 @@ constexpr std::int32_t kTutorialWaitTicks = 100000;
 
 }  // namespace
 
-
 // Purpose: Starts the pause before the tutorial's next lesson.
 void __fastcall CGameData_StartTutorialWait(CGameData* world, void*) {
     world->tutorial_wait = kTutorialWaitTicks;
@@ -1139,21 +596,5 @@ void __fastcall CGameData_StartTutorialWait(CGameData* world, void*) {
 using StartTutorialWaitFn = decltype(&CGameData_StartTutorialWait);
 S3RE_HOOK(0x00515af0, CGameData_StartTutorialWait, StartTutorialWaitFn, Original_CGameData_StartTutorialWait,
           CGameData_StartTutorialWait);
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(CGameData_StartTutorialWait_MatchesOriginal) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, tutorial_step));
-    for (int i = 0; i < 100; ++i) {
-        const auto wait = static_cast<std::int32_t>(ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) { w->tutorial_wait = wait; });
-        Original_CGameData_StartTutorialWait(worlds.original(), nullptr);
-        CGameData_StartTutorialWait(worlds.ours(), nullptr);
-        if (!worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: wait %d", i, wait);
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

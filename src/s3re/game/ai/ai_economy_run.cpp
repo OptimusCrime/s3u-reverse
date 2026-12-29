@@ -32,9 +32,6 @@
 #include "game/tables.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,10 +72,6 @@ using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
 // Player::race of a player of g_aiWorld (the number is not range-checked).
 Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
-
-#if S3RE_WITH_TESTS
-void CallStep(std::uintptr_t address, EconomyAgent* self) { reinterpret_cast<AgentStepFn>(address)(self, nullptr); }
-#endif  // S3RE_WITH_TESTS
 
 bool HasBasicEconomy() {
     return S3RE_CALL(kHasBasicEconomy, AI_HasBasicEconomy)() != 0;
@@ -147,170 +140,5 @@ void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),
                    &AiArea::short_of_stone, S3RE_CALL(kEmergencyStone, COMP_EmergencyPowersActStone));
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the callees are recording stubs (the agent steps and HasBasicEconomy
-// through CalleeStubs; the two emergencies through ScopedJump, recording
-// the player word, whether the area pointer is the agent's, and the flag).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct RunCall {
-    std::uint32_t callee;
-    std::uint32_t values[3];
-    bool operator==(const RunCall& other) const { return std::memcmp(this, &other, sizeof(*this)) == 0; }
-};
-
-std::vector<RunCall>* g_runLog = nullptr;
-const EconomyAgent* g_runAgent = nullptr;
-std::uint32_t g_basicEconomy = 0;
-
-template <std::uintptr_t Address>
-void __fastcall RecordEmergency(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
-    g_runLog->push_back({Address, {*player, area == &g_runAgent->area ? 1u : 0u, *on}});
-}
-
-struct SavedRunGlobals {
-    CGameData* world = g_aiWorld;
-    ComputerPlayer* player = g_aiPlayer;
-    AiAreaNode* data = g_aiPlayerData;
-    std::uint8_t number = g_aiPlayerNumber;
-    ~SavedRunGlobals() {
-        g_aiWorld = world;
-        g_aiPlayer = player;
-        g_aiPlayerData = data;
-        g_aiPlayerNumber = number;
-    }
-};
-
-void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int cases) {
-    SavedRunGlobals saved;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    g_aiWorld = world;
-    std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
-    g_aiPlayer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
-
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    const auto step = [&](std::uintptr_t callee) {
-        return [callee](CGameData*, std::uint32_t self, const std::uint32_t*) {
-            g_runLog->push_back({static_cast<std::uint32_t>(callee),
-                                 {self == reinterpret_cast<std::uint32_t>(g_runAgent) ? 1u : 0u, 0, 0}});
-            return 0u;
-        };
-    };
-    stubs.Install<0, kTakeAreaSnapshot>(step(kTakeAreaSnapshot));
-    stubs.Install<0, kConsiderBuildings>(step(kConsiderBuildings));
-    stubs.Install<0, kDemolishSurplus>(step(kDemolishSurplus));
-    stubs.Install<0, kPromoteSoldiers>(step(kPromoteSoldiers));
-    stubs.Install<0, kAdjustSoldierShares>(step(kAdjustSoldierShares));
-    stubs.Install<0, kHasBasicEconomy>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-        g_runLog->push_back({static_cast<std::uint32_t>(kHasBasicEconomy), {g_basicEconomy, 0, 0}});
-        return g_basicEconomy;
-    });
-    test::ScopedJump wood(kEmergencyWood, reinterpret_cast<const void*>(&RecordEmergency<kEmergencyWood>));
-    test::ScopedJump stone(kEmergencyStone, reinterpret_cast<const void*>(&RecordEmergency<kEmergencyStone>));
-    // Run's call of UpdateMaterialShortages is recorded in the Run cases;
-    // the shortage cases call it directly.
-    stubs.Install<0, kUpdateShortages>(step(kUpdateShortages));
-
-    int emergencies = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const bool runCase = rng.Chance(1, 2);
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Chance(1, 10) ? rng.Below(256) : rng.Below(20));
-        g_aiPlayer.get()->area = rng.Next32();
-        (&world->players[0])[g_aiPlayerNumber].race =
-            static_cast<Race>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));  // (the tables' neighbours too)
-        g_basicEconomy = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
-        rng.Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
-        data->value.short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
-        data->value.short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
-        dataB = dataA;
-        msvc6::ObjectBytes<EconomyAgent> agentA{};
-        rng.Fill(agentA.get(), sizeof(agentA));
-        agentA->race = static_cast<Race>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
-        agentA->run_count =
-            static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4) : rng.Next32());
-        agentA->boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        agentA->stones = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
-
-        std::vector<RunCall> logA, logB;
-        g_runLog = &logA;
-        g_runAgent = agentA.get();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
-        (runCase ? Original_T_ECONOMY_AGENT_Run : Original_T_ECONOMY_AGENT_UpdateMaterialShortages)(agentA.get(), nullptr);
-        g_runLog = &logB;
-        g_runAgent = agentB.get();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
-        (runCase ? run : shortages)(agentB.get(), nullptr);
-        stubs.Take();
-        for (const RunCall& call : logA) {
-            emergencies += call.callee == kEmergencyWood || call.callee == kEmergencyStone ? 1 : 0;
-        }
-        bool same = S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
-        same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (%s), %u vs %u calls", i, runCase ? "run" : "shortages",
-                     static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
-        }
-    }
-    g_runLog = nullptr;
-    if (cases >= 1000) {
-        S3RE_EXPECT(emergencies > cases / 10);
-    }
-}
-
-void __fastcall WrongRun(EconomyAgent* self, void* /*edx*/) {
-    // Wrong: the actions run one turn earlier (>= instead of >).
-    self->area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-    self->race = PlayerRace(g_aiPlayerNumber);
-    CallStep(kTakeAreaSnapshot, self);
-    CallStep(kConsiderBuildings, self);
-    ++self->run_count;
-    if (static_cast<std::int32_t>(self->run_count) < static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
-        return;
-    }
-    self->run_count = 0;
-    CallStep(kDemolishSurplus, self);
-    CallStep(kPromoteSoldiers, self);
-    CallStep(kAdjustSoldierShares, self);
-    CallStep(kUpdateShortages, self);
-}
-
-void __fastcall WrongShortages(EconomyAgent* self, void* /*edx*/) {
-    // Wrong: the stone limits come from the wood table.
-    UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   &AiArea::short_of_wood, S3RE_CALL(kEmergencyWood, COMP_EmergencyPowersActWood));
-    UpdateShortage(self, self->stones, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   &AiArea::short_of_stone, S3RE_CALL(kEmergencyStone, COMP_EmergencyPowersActStone));
-}
-
-}  // namespace
-
-S3RE_TEST(AiEconomyRun_MatchOriginal) {
-    CompareRun(ctx, &T_ECONOMY_AGENT_Run, &T_ECONOMY_AGENT_UpdateMaterialShortages, 6000);
-}
-
-S3RE_TEST(AiEconomyRun_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareRun(quiet, &WrongRun, &T_ECONOMY_AGENT_UpdateMaterialShortages, 4000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 2, /*quiet=*/true);
-        CompareRun(quiet, &T_ECONOMY_AGENT_Run, &WrongShortages, 4000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -20,8 +20,6 @@
 
 #include "common/word_size.h"
 
-#if S3RE_64BIT()
-
 namespace s3re::msvc6 {
 
 template <typename Finally>
@@ -52,15 +50,3 @@ void TryFinally(Body body, Finally finally) {
 #define S3RE_END )
 #define S3RE_UNWINDING s3re_unwinding
 #define S3RE_LEAVE return
-
-#else
-
-#include <excpt.h>  // AbnormalTermination
-
-#define S3RE_TRY __try
-#define S3RE_FINALLY __finally
-#define S3RE_END
-#define S3RE_UNWINDING AbnormalTermination()
-#define S3RE_LEAVE __leave
-
-#endif

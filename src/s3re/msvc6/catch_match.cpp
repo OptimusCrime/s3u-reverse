@@ -10,7 +10,6 @@
 #include <iterator>
 #include <type_traits>
 
-#if S3RE_64BIT()
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
@@ -20,17 +19,7 @@
 #include "game/vtables.h"
 #include "thirdparty/paintlib_layout.h"
 
-#else
-
-#if !S3RE_64BIT()
-#include <windows.h>
-#endif
-
-#endif
-
 namespace s3re::msvc6 {
-
-#if S3RE_64BIT()
 
 namespace {
 
@@ -112,102 +101,5 @@ bool SaveForRethrow(Thrown /*thrown*/, SavedException* out) {
 void Rethrow(SavedException* saved) {
     std::rethrow_exception(saved->exception);
 }
-
-#else
-
-namespace {
-
-constexpr std::uint32_t kCxxcode = 0xe06d7363;
-constexpr std::uint32_t kCxxMagic = 0x19930520;
-
-// A game C++ exception's parameters: the thrown object and its throw info.
-void* ThrownObject(Thrown record) {
-    return ExceptionPointer<void>(record->details[1]);
-}
-const ThrowInfo* ThrowInfoOf(Thrown record) {
-    return ExceptionPointer<const ThrowInfo>(record->details[2]);
-}
-
-bool IsType(const rtti::TypeDescriptor* type, const rtti::TypeDescriptor* descriptor, const char* name) {
-    if (type == descriptor) {
-        return true;
-    }
-    return std::strcmp(type->name, name) == 0;
-}
-
-// The thrown pointer as the clause's type.
-game::framework::CException* AdjustedPointer(void* thrown, const CatchableType* type) {
-    if (thrown == nullptr) {
-        return nullptr;
-    }
-    auto* const object = static_cast<std::uint8_t*>(thrown);
-    std::uint8_t* adjusted = object + type->where.mdisp;
-    if (type->where.pdisp >= 0) {
-        adjusted += rtti::VirtualBaseOffset(object, type->where);
-    }
-    return static_cast<game::framework::CException*>(static_cast<void*>(adjusted));
-}
-
-}  // namespace
-
-CatchMatch MatchPointerCatch(Thrown record, const rtti::TypeDescriptor* descriptor, const char* decoratedName) {
-    if (record->code != kCxxcode || record->details_used < kCxxParameterCount ||
-        record->details[0] != kCxxMagic || record->details[2] == 0) {
-        return {};
-    }
-    const ThrowInfo* const info = ThrowInfoOf(record);
-    const std::uintptr_t imageBase = ThrowImageBase(record->details);
-    const CatchableTypeArray* types = info->catchable.At(imageBase);
-    for (std::int32_t i = 0; i < types->count; ++i) {
-        const CatchableType* const type = types->types[i].At(imageBase);
-        if (IsType(type->type.At(imageBase), descriptor, decoratedName)) {
-            void* const thrown = *static_cast<void**>(ThrownObject(record));
-            return {true, AdjustedPointer(thrown, type), thrown, info};
-        }
-    }
-    return {};
-}
-
-void DeleteCaughtException(game::framework::CException* object) {
-    delete object;
-}
-
-bool SaveForRethrow(Thrown record, SavedException* out) {
-    out->record = *record;
-    out->saved = false;
-    if (record->code == kCxxcode && record->details_used >= kCxxParameterCount &&
-        record->details[0] == kCxxMagic && record->details[2] != 0) {
-        const std::uintptr_t imageBase = ThrowImageBase(record->details);
-        const CatchableTypeArray* types = ThrowInfoOf(record)->catchable.At(imageBase);
-        if (types == nullptr || types->count < 1) {
-            return false;
-        }
-        const std::int32_t size = types->types[0].At(imageBase)->size;
-        if (size < 0 || static_cast<std::size_t>(size) > kRethrowObjectBytes) {
-            return false;
-        }
-        std::memcpy(out->object, ThrownObject(record),
-                    static_cast<std::size_t>(size));
-        out->record.details[1] = ExceptionParameterOf(out->object);
-    }
-    out->saved = true;
-    return true;
-}
-
-void Rethrow(SavedException* saved) {
-    const ExceptionRecord& record = saved->record;
-    ULONG_PTR parameters[std::extent_v<decltype(ExceptionRecord::details)>];
-    std::copy(std::begin(record.details), std::end(record.details), parameters);
-    RaiseException(record.code, record.flags & EXCEPTION_NONCONTINUABLE, record.details_used,
-                   record.details_used != 0 ? parameters : nullptr);
-    // A continuable exception whose handler continued: nothing to go back
-    // to (the original's rethrow never returns either).
-    for (;;) {
-        RaiseException(record.code, EXCEPTION_NONCONTINUABLE, record.details_used,
-                       record.details_used != 0 ? parameters : nullptr);
-    }
-}
-
-#endif
 
 }  // namespace s3re::msvc6

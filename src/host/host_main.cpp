@@ -48,36 +48,18 @@
 #include "s3re/host/our_data.h"
 #include "s3re/host/reserve_range.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 namespace s3re {
 void StartProgram();  // s3re/dllmain.cpp
 }
 extern "C" int __cdecl HostRun();  // s3re/host/game_start.cpp
-#endif
 
 namespace {
 
 constexpr std::uintptr_t kImageBase = 0x00400000;
 constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 constexpr const wchar_t* kDataFileName = s3re::host::kGameDataFileName;
 std::uint32_t ExpectedContents() { return s3re::host::ContentsStamp(); }
-#else
-constexpr const wchar_t* kDataFileName = s3re::host::kImageDataFileName;
-std::uint32_t ExpectedContents() { return 0; }
-#endif
-
-#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
-// The reserved range (see 1. above). Uninitialized, so it costs nothing in
-// the file. The linker puts it after our code and data, which start at
-// 0x101000: 7 MB cover 0x400000..0x7ed000 for any start between 0xed000
-// and 0x400000 (Release: 0x119000; Debug, with its 1.2 MB static C runtime,
-// about 0x229000).
-#pragma bss_seg(".s3img")
-unsigned char g_imageRange[0x00700000];
-#pragma bss_seg()
-#endif
 
 // Where the image goes: its own addresses, or in the direct build a block.
 std::uint8_t* g_image = reinterpret_cast<std::uint8_t*>(kImageBase);
@@ -88,7 +70,6 @@ std::uint8_t* InImage(std::uintptr_t address) {
 }
 
 bool PrepareImageRange() {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     g_image = static_cast<std::uint8_t*>(
         VirtualAlloc(nullptr, kImageEnd - kImageBase, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
     if (g_image == nullptr) {
@@ -98,11 +79,6 @@ bool PrepareImageRange() {
     std::swprintf(text, 24, L"%llx", static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(g_image)));
     SetEnvironmentVariableW(L"S3RE_HOST_BLOCK", text);
     return true;
-#else
-    DWORD old = 0;
-    return VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
-                          &old) != 0;
-#endif
 }
 
 FILE* g_log = nullptr;
@@ -234,9 +210,7 @@ int StartFromGameFolder(const std::wstring& selfPath) {
                       GetLastError());
         return 1;
     }
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     s3re::host::ReserveGuardRange(process.hProcess);  // the new process logs whether it worked
-#endif
     ResumeThread(process.hThread);
     WaitForSingleObject(process.hProcess, INFINITE);
     DWORD code = 1;
@@ -322,7 +296,6 @@ bool MapImage(const std::vector<std::uint8_t>& file) {
     return true;
 }
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 // The game calls Windows through our own program's imports
 // (s3re/host/game_imports.cpp); only the CD music needs setting up.
 bool ResolveImports(const std::wstring& gameDir) {
@@ -331,75 +304,10 @@ bool ResolveImports(const std::wstring& gameDir) {
     Log("s3re_host: CD music from MUSIC\\TrackNN.ogg (our cdaudio device)");
     return true;
 }
-#else
-// Fills S3.EXE's import address table, as the loader would.
-bool ResolveImports(const std::wstring& gameDir) {
-    const bool gogInmm = Environment(L"S3RE_GOG_INMM") == L"1";
-    s3re::host_exe::CdAudioSetup(gameDir, &Log);
-    Log("s3re_host: CD music from %s", gogInmm ? "GOG's _INMM.dll" : "MUSIC\\TrackNN.ogg (our cdaudio device)");
-    const std::uint8_t* const base = g_image;
-    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(
-        base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
-    const IMAGE_DATA_DIRECTORY& directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
-    for (auto* entry = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + directory.VirtualAddress);
-         entry->Name != 0; ++entry) {
-        const char* dllName = reinterpret_cast<const char*>(base + entry->Name);
-        HMODULE module = nullptr;
-        const bool inmm = _stricmp(dllName, "_INMM.dll") == 0;
-        if (inmm && gogInmm) {
-            // GOG's CD-audio emulation, shipped in the game folder: only for
-            // comparisons (S3RE_GOG_INMM=1).
-            module = LoadLibraryW((gameDir + L"\\_INMM.dll").c_str());
-        } else if (inmm) {
-            // Plain winmm; mciSendCommandA is ours (cd_audio.cpp).
-            module = LoadLibraryW(L"winmm.dll");
-        } else {
-            module = LoadLibraryA(dllName);
-        }
-        if (module == nullptr) {
-            Log("s3re_host: cannot load %s", dllName);
-            return false;
-        }
-        const auto* names = reinterpret_cast<const IMAGE_THUNK_DATA32*>(
-            base + (entry->OriginalFirstThunk != 0 ? entry->OriginalFirstThunk : entry->FirstThunk));
-        auto* slots = reinterpret_cast<IMAGE_THUNK_DATA32*>(g_image + entry->FirstThunk);
-        for (; names->u1.AddressOfData != 0; ++names, ++slots) {
-            FARPROC function = nullptr;
-            if (IMAGE_SNAP_BY_ORDINAL32(names->u1.Ordinal)) {
-                function = GetProcAddress(module, MAKEINTRESOURCEA(IMAGE_ORDINAL32(names->u1.Ordinal)));
-            } else {
-                const auto* byName = reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData);
-                function = GetProcAddress(module, byName->Name);
-                if (inmm && std::strcmp(byName->Name, "mciSendCommandA") == 0) {
-                    // Every call logged ("mci: ..."), to ours or GOG's.
-                    s3re::host_exe::CdAudioSetLoggedTarget(
-                        gogInmm ? reinterpret_cast<s3re::host_exe::SendCommandFn>(function)
-                                : &s3re::host_exe::CdAudioSendCommand);
-                    function = reinterpret_cast<FARPROC>(&s3re::host_exe::CdAudioLoggedSendCommand);
-                }
-                if (function == nullptr) {
-                    Log("s3re_host: %s has no %s", dllName, byName->Name);
-                    return false;
-                }
-            }
-            slots->u1.Function = reinterpret_cast<DWORD>(function);
-        }
-    }
-    return true;
-}
-#endif
 
 }  // namespace
 
 int main() {
-#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
-    const auto rangeStart = reinterpret_cast<std::uintptr_t>(g_imageRange);
-    if (rangeStart > kImageBase || rangeStart + sizeof(g_imageRange) < kImageEnd) {
-        std::fprintf(stderr, "s3re_host: the reserved range %p..%p does not cover S3.EXE's image\n",
-                     g_imageRange, g_imageRange + sizeof(g_imageRange));
-        return 1;
-    }
-#endif
     wchar_t selfPath[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
     const std::wstring selfDir = DirectoryOf(selfPath);
@@ -450,23 +358,8 @@ int main() {
     Log("s3re_host: S3.EXE's image is in place at %p", g_image);
 
     SetEnvironmentVariableW(L"S3RE_HOST", L"1");
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     Log("s3re_host: S3.EXE's address range is %s",
         s3re::host::GuardRangeIsReserved() ? "reserved, nothing in it" : "NOT reserved: stray uses may go unnoticed");
     s3re::StartProgram();
     return HostRun();
-#else
-    HMODULE dll = LoadLibraryW((selfDir + L"\\s3re.dll").c_str());
-    if (dll == nullptr) {
-        return Fail("cannot load s3re.dll");
-    }
-    using HostRunFn = int(__cdecl*)();
-    const auto run = reinterpret_cast<HostRunFn>(GetProcAddress(dll, "HostRun"));
-    if (run == nullptr) {
-        return Fail("s3re.dll has no HostRun");
-    }
-    const int code = run();
-    Log("s3re_host: HostRun returned %d", code);
-    return code;
-#endif
 }

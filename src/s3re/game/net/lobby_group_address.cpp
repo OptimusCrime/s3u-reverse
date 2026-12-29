@@ -17,7 +17,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -66,96 +65,5 @@ String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/,
     msvc6::detail::TidyFreeReturningEax(&local);
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test: a CGroup-sized buffer of random bytes whose entry address has an
-// empty host name (no lookup) and a random family/port/IPv4 address; the
-// result a random-filled string slot inside a buffer. The address-to-text
-// call and the string calls are real. Compared: EAX (relative), the result
-// string (allocator byte, contents), all other bytes of both buffers.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kHostName = 0x14;  // the address's host name string
-
-struct Run {
-    std::uint32_t eax = 0;
-    std::vector<std::uint32_t> text;
-    std::vector<std::uint8_t> group;
-    std::vector<std::uint8_t> around;
-};
-
-Run RunOne(GroupAddressTextFn fn, const std::vector<std::uint8_t>& group, const std::vector<std::uint8_t>& around,
-           std::uint32_t resultAt) {
-    Run run;
-    static std::vector<std::uint8_t> g;
-    static std::vector<std::uint8_t> a;
-    g = group;
-    a = around;
-    auto* const self = reinterpret_cast<Group*>(g.data());
-    auto* const result = reinterpret_cast<String*>(a.data() + resultAt);
-    run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(self, nullptr, result)) -
-                                         reinterpret_cast<std::uintptr_t>(result));
-    run.text = {result->allocator, result->len, result->res, result->ptr != nullptr ? 1u : 0u};
-    if (result->ptr != nullptr) {
-        run.text.push_back(static_cast<std::uint8_t>(result->ptr[-1]));
-        for (std::uint32_t i = 0; i <= result->len && i < 64; ++i) {
-            run.text.push_back(static_cast<std::uint8_t>(result->ptr[i]));
-        }
-        msvc6::GameOperatorDelete(result->ptr - 1);
-    }
-    std::memset(result, 0, sizeof(String));
-    run.group = g;
-    run.around = a;
-    return run;
-}
-
-bool Compare(test::Context& ctx, GroupAddressTextFn fn, int cases) {
-    std::vector<std::uint8_t> group(sizeof(Group));
-    std::vector<std::uint8_t> around(0x40);
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(group.data(), group.size());
-        rng.Fill(around.data(), around.size());
-        auto* const host = reinterpret_cast<String*>(group.data() + offsetof(Group, entry) + kHostName);
-        host->ptr = nullptr;
-        host->len = 0;
-        host->res = 0;
-        const std::uint32_t resultAt = 4 + rng.Below(0x20);
-        const Run a = RunOne(Original_LobbyClient_CGroup_GetAddressText, group, around, resultAt);
-        const Run b = RunOne(fn, group, around, resultAt);
-        bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
-        same &= S3RE_EXPECT(a.text == b.text);
-        same &= S3RE_EXPECT(a.group == b.group);
-        same &= S3RE_EXPECT(a.around == b.around);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (result at %u)", n, resultAt);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the result's allocator byte from the group.
-String* __fastcall WrongAddressText(Group* self, void* edx, String* result) {
-    String* const eax = LobbyClient_CGroup_GetAddressText(self, edx, result);
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self));
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyGroupAddressText_MatchOriginal) {
-    Compare(ctx, &LobbyClient_CGroup_GetAddressText, 2000);
-}
-
-S3RE_TEST(LobbyGroupAddressText_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongAddressText, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::lobby

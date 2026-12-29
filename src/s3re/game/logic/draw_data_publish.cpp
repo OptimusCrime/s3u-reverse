@@ -11,8 +11,6 @@
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,78 +38,5 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
 using PublishFn = decltype(&CLogicThread_PublishDrawData);
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,
           CLogicThread_PublishDrawData);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random thread images whose slot pointer leads to a local slot with
-// a random value; CEvent::Set is a recording stub returning a random value.
-// Compared: EAX, the thread, the slot, the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
-
-struct Outcome {
-    std::uint32_t eax;
-    std::vector<std::uint8_t> thread;
-    std::uint32_t slot;
-    std::vector<test::StubCall> calls;
-};
-
-Outcome Run(PublishFn function, const std::vector<std::uint8_t>& thread, std::uint32_t slotValue,
-            std::uint32_t setResult) {
-    Outcome out;
-    out.thread = thread;
-    alignas(4) volatile std::uint32_t slot = slotValue;
-    CLogicThread* t = reinterpret_cast<CLogicThread*>(out.thread.data());
-    t->draw_slot = const_cast<std::uint32_t*>(&slot);
-    test::CalleeStubs stubs;
-    stubs.Install<0, kEventSet>([setResult](CGameData*, std::uint32_t, const std::uint32_t*) { return setResult; });
-    out.eax = function(t, nullptr);
-    t->draw_slot = nullptr;  // (a local's address, differs between the runs)
-    out.slot = slot;
-    out.calls = stubs.Take();
-    return out;
-}
-
-void ComparePublish(test::Context& ctx, PublishFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::vector<std::uint8_t> thread(kThreadBytes);
-        ctx.rng().Fill(thread.data(), kThreadBytes);
-        const std::uint32_t slotValue = ctx.rng().Next32();
-        const std::uint32_t setResult = ctx.rng().Next32();
-        const Outcome expected = Run(Original_CLogicThread_PublishDrawData, thread, slotValue, setResult);
-        const Outcome actual = Run(candidate, thread, slotValue, setResult);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same &= S3RE_EXPECT_MEM_EQ(expected.thread.data(), actual.thread.data(), kThreadBytes);
-        same &= S3RE_EXPECT_EQ(expected.slot, actual.slot);
-        same &= S3RE_EXPECT(expected.calls == actual.calls);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: the buffer is copied into the slot but the old one isn't kept.
-std::uint32_t __fastcall WrongPublish(CLogicThread* self, void*) {
-    *static_cast<volatile std::uint32_t*>(self->draw_slot) =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data));
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_PublishDrawData_MatchesOriginal) {
-    ComparePublish(ctx, &CLogicThread_PublishDrawData, 2000);
-}
-
-S3RE_TEST(CLogicThread_PublishDrawData_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePublish(probe, &WrongPublish, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

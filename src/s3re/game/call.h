@@ -93,7 +93,6 @@
 
 #include <cstdint>
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #include "game/code_addresses.h"
 #define S3RE_CODE_CONSTANT const
 #define S3RE_CODE_PARAM const std::uintptr_t&
@@ -110,15 +109,6 @@
         reinterpret_cast<std::uintptr_t>(pointer)
 #define S3RE_CALL(address, function) (&function)
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(&function))
-#else
-#define S3RE_CODE_CONSTANT constexpr
-#define S3RE_CODE_PARAM std::uintptr_t
-#define S3RE_CODE(address, function) (static_cast<std::uintptr_t>(address))
-#define S3RE_EXPORT_CODE(address, pointer) static_assert(true)
-#define S3RE_CALL(address, function) \
-    (reinterpret_cast<decltype(&function)>(static_cast<std::uintptr_t>(address)))
-#define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(static_cast<std::uintptr_t>(address)))
-#endif
 #define S3RE_CALL_TOOLED(address, wrapper, ...) (reinterpret_cast<__VA_ARGS__>(S3RE_CODE(address, wrapper)))
 
 namespace s3re {

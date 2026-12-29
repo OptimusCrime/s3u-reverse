@@ -45,13 +45,10 @@
 #include "game/ui/dialog_destruction.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
-#include "game/ui/built_control_test_kit.h"
 #include "game/ui/control_building.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
 
@@ -130,135 +127,5 @@ void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
 S3RE_HOOK(0x00421fc0, CListBox_Destroy, decltype(&CListBox_Destroy), Original_CListBox_Destroy, CListBox_Destroy);
 S3RE_HOOK(0x0042b380, CDropdown_Destroy, decltype(&CDropdown_Destroy), Original_CDropdown_Destroy, CDropdown_Destroy);
 S3RE_HOOK(0x00423870, CListView_Destroy, decltype(&CListView_Destroy), Original_CListView_Destroy, CListView_Destroy);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_control_test_kit.h): `this` at kThis; the list box's
-// and the list view's vectors with a small (sometimes negative) filled count,
-// the edit field's wide text with every kind of count byte. Compared: the
-// buffer and the calls (operator delete, the tooltips' destructors, the list
-// view's Clear and its dictionary's, cells' and columns' destructors).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-// The destructors of real C++ classes: the control built for real
-// (built_control_test_kit.h), its bases and members destroyed for real.
-struct BuiltMembers {
-    decltype(&CListBox_Destroy) listBox = &CListBox_Destroy;
-    decltype(&CDropdown_Destroy) dropdown = &CDropdown_Destroy;
-    decltype(&CListView_Destroy) listView = &CListView_Destroy;
-};
-
-// A list box and up to four items (the string slots from `slot` on).
-void MakeListBox(test::Rng& r, std::uint8_t* b, CListBox& box, const PixelRect* place, std::size_t slot) {
-    kit::BuildBases(&box, place, vbtables::kCListBox, vbtables::kCListBox_group);
-    kit::MakeTooltip(r, b, box, slot);
-    kit::MakeScrollBar(r, b, box.scroll_bar, place, slot + 1);
-    auto* const items = ::new (&box.items) CListBox::ItemVector();
-    const std::int32_t count = r.Range(0, 4);
-    for (std::int32_t k = 0; k < count; ++k) {
-        items->data[k].allocator = 0;
-        kit::MakeString(r, b, items->data[k], slot + 6 + static_cast<std::size_t>(k));
-    }
-    items->filled = r.Chance(1, 8) ? -1 : count;  // a negative count: no items
-    items->length = static_cast<std::uint32_t>(count);
-}
-
-template <typename Control, typename Build>
-void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* original)(ui::ElementThis<Control>*, void*),
-                  void(__fastcall* ours)(ui::ElementThis<Control>*, void*), int cases, Build build) {
-    auto destroy = [](void(__fastcall* fn)(ui::ElementThis<Control>*, void*)) {
-        return [fn](std::uintptr_t base, test::Rng&) {
-            fn(ui::ElementPlace(reinterpret_cast<Control*>(base + kThis)), nullptr);
-        };
-    };
-    kit::Compare(
-        ctx, name, cases,
-        [&](test::Rng& r, std::uint8_t* b) {
-            const PixelRect* const place = kit::StartBuilding(r, b);
-            build(r, b, reinterpret_cast<Control*>(b + kThis), place);
-        },
-        destroy(original), destroy(ours));
-}
-
-void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
-    const kit::BuiltControls built;
-    CompareBuilt<CListBox>(ctx, "~CListBox", Original_CListBox_Destroy, ours.listBox, cases,
-                           [](test::Rng& r, std::uint8_t* b, CListBox* box, const PixelRect* place) {
-                               MakeListBox(r, b, *box, place, 0);
-                           });
-    CompareBuilt<CDropdown>(ctx, "~CDropdown", Original_CDropdown_Destroy, ours.dropdown, cases,
-                            [](test::Rng& r, std::uint8_t* b, CDropdown* dropdown, const PixelRect* place) {
-                                kit::BuildBases(dropdown, place, vbtables::kCDropdown, vbtables::kCDropdown_group);
-                                kit::MakeTooltip(r, b, *dropdown, 10);
-                                dropdown->arrow.Construct(place, 0, 1, 2, 3, 4, 1);
-                                kit::MakeTooltip(r, b, dropdown->arrow, 11);
-                                ::new (&dropdown->edit) CEditControl(*place, &kNoCaption);
-                                kit::MakeTooltip(r, b, dropdown->edit, 12);
-                                kit::MakeWideString(r, b, dropdown->edit.text, 13);
-                                MakeListBox(r, b, dropdown->list, place, 0);
-                            });
-    kit::Stubs stubs;
-    stubs.This<0x00423a20, 0>()  // CListView::Clear
-        .This<0x0060bd80, 0>()   // WCSkipNonTempBase::clear
-        .This<0x004277d0, 0>()   // ~CLine
-        .This<0x004275e0, 0>();  // ~CColumn
-    CompareBuilt<CListView>(ctx, "~CListView", Original_CListView_Destroy, ours.listView, cases,
-                            [](test::Rng& r, std::uint8_t* b, CListView* view, const PixelRect* place) {
-                                kit::BuildBases(view, place, vbtables::kCListView, vbtables::kCListView_group);
-                                kit::MakeTooltip(r, b, *view, 0);
-                                const auto filled = [&] { return r.Chance(1, 8) ? -1 : r.Range(0, 4); };
-                                (::new (&view->columns) ColumnVector())->filled = filled();
-                                (::new (&view->lines) LineVector())->filled = filled();
-                                (::new (&view->cells) CellDict(3, 8))->count = r.Chance(1, 2) ? 0 : r.Next32();
-                                kit::MakeScrollBar(r, b, view->scroll_bar, place, 1);
-                                view->header_group.Construct(place, 1);
-                            });
-}
-
-// Wrong: a list box's last item left; a dropdown's wide text not released;
-// a list view's lines left.
-void __fastcall WrongListBox(ui::ElementThis<CListBox>* self, void* edx) {
-    ObjectFromElement<CListBox>(self)->items.filled -= 1;
-    CListBox_Destroy(self, edx);
-    ObjectFromElement<CListBox>(self)->items.filled += 1;
-}
-void __fastcall WrongDropdown(ui::ElementThis<CDropdown>* self, void* edx) {
-    ObjectFromElement<CDropdown>(self)->edit.text.ptr = nullptr;
-    CDropdown_Destroy(self, edx);
-}
-void __fastcall WrongListView(ui::ElementThis<CListView>* self, void* edx) {
-    ObjectFromElement<CListView>(self)->lines.filled = 0;
-    CListView_Destroy(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(UiListDestructors_MatchOriginal) {
-    CompareAllBuilt(ctx, BuiltMembers{}, 700);
-}
-
-S3RE_TEST(UiListDestructors_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 3; ++k) {
-        BuiltMembers wrongBuilt;
-        if (k == 0) {
-            wrongBuilt.listBox = &WrongListBox;
-        } else if (k == 1) {
-            wrongBuilt.dropdown = &WrongDropdown;
-        } else {
-            wrongBuilt.listView = &WrongListView;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAllBuilt(probe, wrongBuilt, 300);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong destructor %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

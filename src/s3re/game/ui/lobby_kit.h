@@ -13,7 +13,6 @@
 #include "game/texts.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/string.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,22 +68,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kNetPlayer = S3RE_CODE(0x0049fbb0, DirkPlayer_
 S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);      // CLobbyManager::ChangeState
 S3RE_CODE_CONSTANT std::uintptr_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);       // CLobbyClient::LeaveGroup
 }  // namespace fn
-
-#if S3RE_WITH_TESTS
-inline Dword Addr(const void* p) { return static_cast<Dword>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename T>
-T& Field(std::uintptr_t self, std::uint32_t offset) {
-    return *reinterpret_cast<T*>(self + offset);  // raw-ok: lobby object fields (offsets above)
-}
-
-// A thiscall callee of S3.EXE (every argument as a dword).
-template <typename... Args>
-Dword CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = Dword(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<Dword>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<Dword>(args)...);
-}
-#endif
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)
 // on the uninitialized object, or string(const allocator&) 0x407880. The
@@ -191,72 +174,5 @@ inline const Group* BuildGroup(Group* group, GroupRecord* entry, Dword id, const
 // ---------------------------------------------------------------------------
 // Test helpers
 // ---------------------------------------------------------------------------
-
-#if S3RE_WITH_TESTS
-namespace testing {
-
-inline std::vector<Dword>& Recorded() {
-    static std::vector<Dword> log;
-    return log;
-}
-
-inline Dword N(Dword v) { return test::scene::Norm(v); }
-
-inline void Record(std::initializer_list<Dword> words) {
-    Recorded().insert(Recorded().end(), words);
-}
-
-// A string by contents (length, has a buffer, the characters).
-inline void RecordString(Dword address) {
-    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
-    Recorded().push_back(s->len);
-    Recorded().push_back(s->ptr == nullptr ? 0 : 1);
-    if (s->ptr != nullptr) {
-        for (std::uint32_t i = 0; i < s->len; ++i) {
-            Recorded().push_back(static_cast<std::uint8_t>(s->ptr[i]));
-        }
-    }
-}
-
-// A group's dwords, without the words that hold frame leftovers in a group
-// built on the stack (as in lobby_manager_create_game.cpp): the strings'
-// allocator words (+0x08, +0x18, the entry's host string +0x44), the
-// padding after the byte +0x28 and the entry fields CGroupEntry 0x5e3aa0
-// never sets (+0x3c, +0x40, +0x68, +0x6c), and the three dwords +0x78..+0x80
-// that CGroup() 0x5da750 leaves unset.
-inline void RecordGroup(Dword address) {
-    const auto* words = reinterpret_cast<const Dword*>(static_cast<std::uintptr_t>(address));
-    for (std::uint32_t i = 0; i < kGroupBytes / 4; ++i) {
-        const std::uint32_t offset = i * 4;
-        if (offset == 0x08 || offset == 0x18 || offset == 0x3c || offset == 0x40 || offset == 0x44 || offset == 0x68 ||  // noqa-style: offsets
-            offset == 0x6c || offset == 0x78 || offset == 0x7c || offset == 0x80) {  // noqa-style: offsets
-            Recorded().push_back(0);
-        } else if (offset == 0x28) {  // noqa-style: offsets
-            Recorded().push_back(words[i] & 0xff);
-        } else {
-            Recorded().push_back(N(words[i]));
-        }
-    }
-}
-
-// Reports the first differing word of two recordings.
-inline bool SameRecorded(test::Context& ctx, const std::vector<Dword>& a, const std::vector<Dword>& b) {
-    if (a == b) {
-        return true;
-    }
-    int shown = 0;
-    for (std::size_t k = 0; k < a.size() && k < b.size() && shown < 8; ++k) {
-        if (a[k] != b[k]) {
-            ctx.Fail(__FILE__, __LINE__, "  recorded word %u: %08x / %08x", static_cast<unsigned>(k), a[k], b[k]);
-            ++shown;
-        }
-    }
-    ctx.Fail(__FILE__, __LINE__, "  recorded sizes %u / %u", static_cast<unsigned>(a.size()),
-             static_cast<unsigned>(b.size()));
-    return false;
-}
-
-}  // namespace testing
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui::lobby

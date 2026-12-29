@@ -13,8 +13,6 @@
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/wstring.h"
-#include "test/difftest.h"
-#include "test/callee_stub.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -83,119 +81,5 @@ WString* __fastcall WString_AssignChars(WString* self, void*, const char16_t* s,
 
 using WStringAssignCharsFn = decltype(&WString_AssignChars);
 S3RE_HOOK(0x004a0f50, WString_AssignChars, WStringAssignCharsFn, Original_WString_AssignChars, WString_AssignChars);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the string and the source characters in one buffer, set up alike
-// for the original and ours; _Tidy and _Copy are recording stubs (the copy
-// gives the string a block in the buffer, the tidy clears it), so the
-// heap is not involved. Compared: EAX, the calls, the buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kBytes = 0x400;
-constexpr std::size_t kString = 0x10;
-constexpr std::size_t kOld = 0x40;    // the string's old block (count byte first)
-constexpr std::size_t kNew = 0x140;   // the block _Copy gives it
-constexpr std::size_t kSource = 0x280;
-
-std::uint8_t g_buffer[kBytes];
-std::uint32_t g_calls[16];
-std::size_t g_callCount = 0;
-
-void Log(std::uint32_t value) {
-    if (g_callCount < 16) {
-        g_calls[g_callCount] = value;
-    }
-    ++g_callCount;
-}
-
-void __fastcall TidyStub(WString* self, void*, std::uint32_t built) {
-    Log(0x71d70000u | built);
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
-}
-
-void __fastcall CopyStub(WString* self, void*, std::uint32_t n) {
-    Log(0xc0b70000u | n);
-    self->ptr = reinterpret_cast<char16_t*>(g_buffer + kNew + 2);
-    self->res = n | 31;
-}
-
-struct Outcome {
-    std::uint32_t eax;
-    std::size_t calls;
-    std::uint32_t log[16];
-    std::uint8_t bytes[kBytes];
-};
-
-Outcome Run(WStringAssignCharsFn fn, std::uint64_t seed) {
-    test::Rng r(seed);
-    r.Fill(g_buffer, kBytes);
-    auto* self = reinterpret_cast<WString*>(g_buffer + kString);
-    if (r.Chance(1, 4)) {
-        self->ptr = nullptr;
-    } else {
-        self->ptr = reinterpret_cast<char16_t*>(g_buffer + kOld + 2);
-        static const std::uint8_t kCounts[] = {0, 0, 1, 2, 0xfe, 0xff};
-        g_buffer[kOld + 1] = kCounts[r.Below(6)];
-    }
-    self->len = r.Below(40);
-    self->res = r.Chance(1, 3) ? r.Below(64) : self->len + r.Below(8);
-    if (self->ptr == nullptr) {  // no block, no capacity (else the original writes through null)
-        self->len = 0;
-        self->res = 0;
-    }
-    const std::uint32_t n = r.Chance(1, 5) ? 0 : r.Below(60);
-    g_callCount = 0;
-    Outcome out{};
-    out.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        fn(self, nullptr, reinterpret_cast<const char16_t*>(g_buffer + kSource), n)));
-    out.calls = g_callCount;
-    std::memcpy(out.log, g_calls, sizeof(out.log));
-    std::memcpy(out.bytes, g_buffer, kBytes);
-    return out;
-}
-
-void Compare(test::Context& ctx, WStringAssignCharsFn ours, int cases) {
-    test::ScopedJump tidy(kTidy, reinterpret_cast<const void*>(&TidyStub));
-    test::ScopedJump copy(kCopy, reinterpret_cast<const void*>(&CopyStub));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        static Outcome a, b;
-        a = Run(Original_WString_AssignChars, seed);
-        b = Run(ours, seed);
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT_EQ(a.calls, b.calls) ||
-            !S3RE_EXPECT_MEM_EQ(a.log, b.log, sizeof(a.log)) || !S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, kBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Keeps a large capacity instead of trimming it.
-WString* __fastcall WrongAssign(WString* self, void* edx, const char16_t* s, std::uint32_t n) {
-    if (self->res > kMinSize && self->res >= n && n != 0) {
-        self->res = kMinSize;
-    }
-    return WString_AssignChars(self, edx, s, n);
-}
-
-}  // namespace
-
-S3RE_TEST(WStringAssignChars_MatchOriginal) {
-    Compare(ctx, &WString_AssignChars, 3000);
-}
-
-S3RE_TEST(WStringAssignChars_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongAssign, 500);
-    if (probe.failures() == 0) {
-        ctx.Fail(__FILE__, __LINE__, "  wrong assign not caught");
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

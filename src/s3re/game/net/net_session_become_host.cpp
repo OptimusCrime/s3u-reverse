@@ -23,12 +23,9 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -82,113 +79,5 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, const std::
     }
     self->became_host = 1;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the session at kThis in a random
-// buffer; the ids fetched (a block of 0..10 ids in the buffer, some equal
-// to the local id), resize's result and the local id chosen per case;
-// assign a stub that copies the source's block and length; DestroyPlayer
-// and the is-host setter recording stubs; +0x100 / +0x101 random.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdBlock = 0x0100;
-constexpr std::size_t kNewBlock = 0x0200;
-
-struct Choices {
-    std::uint32_t resize;
-    std::uint32_t local;
-    VectorBase list;
-};
-Choices g_choices;
-
-std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t source) {
-    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
-    to->data = from->data;
-    to->length = from->length;
-    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
-    return kit::Record(kIntVectorAssign, self, args, 2, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kIntVectorResize:
-        return g_choices.resize;
-    case kLocalPlayerId:
-        return g_choices.local;
-    case kSortedPlayerIds:
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_choices.list, sizeof(VectorBase));
-        return raw[0];
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    static const std::uint32_t kLocals[] = {0, 3, 7, 0xffffffffu, 0x1ff, 0x105};
-    g_choices.local = kLocals[r.Below(6)];
-    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(11);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        kit::Put(b, kIdBlock + 4 * i, r.Chance(1, 4) ? g_choices.local : r.Below(9));
-    }
-    r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
-    g_choices.list.length = count;
-    g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-    b[kThis + offsetof(net::NetSession, closed)] = r.Chance(1, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
-    b[kThis + offsetof(net::NetSession, became_host)] = r.Chance(3, 4) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
-}
-
-void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.ThisOut<kSortedPlayerIds, 1>()
-        .This<kLocalPlayerId, 0>()
-        .This<kIntVectorResize, 1>()
-        .This<kSetIsHost, 1>()
-        .This<kDestroyPlayer, 2>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignStub));
-    kit::Compare(
-        ctx, "CNetSession::BecomeHost", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, test::AnyPointer(std::uintptr_t{0x1234}));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(std::uintptr_t{0x1234}));
-        },
-        0xffffffffu, Effect);
-}
-
-// Wrong: the local player's id compared by its low byte.
-std::uint32_t __fastcall WrongBecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message) {
-    const std::uint32_t local = g_choices.local;
-    g_choices.local = local & 0xff;
-    CNetSession_BecomeHost(self, edx, message);
-    const std::uint32_t result = 0;
-    g_choices.local = local;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionBecomeHost_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetSession_BecomeHost), 400);
-}
-
-S3RE_TEST(NetSessionBecomeHost_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongBecomeHost)), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

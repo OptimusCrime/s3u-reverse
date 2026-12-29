@@ -37,9 +37,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
@@ -76,10 +73,6 @@ constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindMode = watcom::FindMode::AfterLast;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
@@ -195,174 +188,5 @@ void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The thread at the scene's start (playing set 7 times in 8, debug log,
-// +0x90 0 or a step near the current one); the pending vector's block at
-// kBlockAt (capacity 2..8 with room for 16, length up to the capacity,
-// grow 0 or not) and its vtable a table of our own whose slot 3 writes a
-// random index (-1..length+1); MinActivePlayerStep, ReadEvent (packets at
-// kPacketsAt with steps around the current one; null after 0..5),
-// CAnnounceType, OnNetAnnounce, resize (sets the capacity, keeps the
-// block) and the error hook are recording stubs; any of them may throw.
-// operator new comes from the scene (fails now and then). Compared
-// (scene::Same): the exception, the stub calls, the heap log, the DebugLog
-// calls, the scene.
-
-namespace {
-
-constexpr std::size_t kBlockAt = 0x2000;
-constexpr std::size_t kPacketsAt = 0x2100;
-constexpr std::size_t kPacketBytes = 0x20;
-constexpr std::size_t kVtableAt = 0x2300;
-
-struct PlayTest {
-    std::uint32_t calls = 0;
-    std::uint32_t throwAt = 0;
-    std::uint32_t packetsLeft = 0;
-    std::uint32_t packetIndex = 0;
-    std::uint32_t current = 0;
-};
-PlayTest g_play;
-
-void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
-
-void MaybeThrow() {
-    if (++g_play.calls != g_play.throwAt) {
-        return;
-    }
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
-}
-
-std::uint32_t __fastcall FakeFind(std::uint32_t self, void*, std::uint32_t element, std::uint32_t mode,
-                                  std::uint32_t out) {
-    test::scene::Log({0xf14d0000u, test::scene::Norm(self), *reinterpret_cast<const std::uint32_t*>(
-                                                                 static_cast<std::uintptr_t>(element)),
-                      mode});
-    MaybeThrow();
-    test::Rng& rng = test::scene::Current().rng;
-    const auto* const v = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(self));
-    const std::int32_t index = static_cast<std::int32_t>(rng.Below(v->length + 3)) - 1;
-    std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), &index, 4);
-    return rng.Next32();
-}
-
-void InstallPlayStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<0, kMinActivePlayerStep>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return g_play.current + test::scene::Current().rng.Below(3);
-    });
-    stubs.Install<0, kReadEvent>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        if (g_play.packetsLeft == 0) {
-            return 0u;
-        }
-        --g_play.packetsLeft;
-        return test::scene::SceneAt(kPacketsAt + (g_play.packetIndex++ % 8) * kPacketBytes);
-    });
-    stubs.Install<3, kPendingPacket>([](CGameData*, std::uint32_t self, A) {
-        MaybeThrow();
-        return self + test::scene::SceneAt(0);
-    });
-    stubs.Install<1, kOnNetAnnounce>(plain);
-    stubs.Install<0, kErrorHook>(plain);
-    stubs.Install<1, kPtrVectorResize>([](CGameData*, std::uint32_t self, A a) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        if (rng.Chance(1, 4) || a[0] > 16) {
-            return 0u;
-        }
-        reinterpret_cast<watcom::VectorBase*>(test::scene::ScenePtr(0) + self)->capacity = a[0];
-        return 1u;
-    });
-}
-
-void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const thread = reinterpret_cast<net::NetThread*>(initial.data());
-        const std::uint32_t current = rng.Chance(1, 2) ? rng.Below(1000) : rng.Next32();
-        thread->playing = static_cast<std::uint8_t>(rng.Chance(7, 8) ? 1 + rng.Below(255) : 0);
-        thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-        thread->play_next_step = rng.Chance(1, 3) ? 0 : current + rng.Below(700) - 200;
-        for (std::uint32_t p = 0; p < 8; ++p) {
-            const std::uint32_t step = current + rng.Below(700) - 100;
-            std::memcpy(initial.data() + kPacketsAt + p * kPacketBytes + kExecuteStepAt, &step, 4);
-        }
-        watcom::VectorBase& v = *thread->pending.Plain();
-        v.capacity = 2 + rng.Below(7);
-        v.length = rng.Below(v.capacity + 1);
-        v.filled = static_cast<std::int32_t>(v.length);
-        v.grow = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        v.data = test::scene::ScenePtr(kBlockAt);
-        const std::uint32_t packets = rng.Below(6);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        options.failSize = rng.Chance(1, 8) ? kPendingPacketBytes : 0;
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
-        auto run = [&](PlayEventsFn fn) {
-            g_play = PlayTest{0, throwAt, packets, 0, current};
-            test::CalleeStubs stubs;
-            InstallPlayStubs(stubs);
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    auto* const t = reinterpret_cast<net::NetThread*>(test::scene::ScenePtr(0));
-                    auto* const table = reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kVtableAt));
-                    for (std::uint32_t s = 0; s < 8; ++s) {
-                        table[s] = 0;
-                    }
-                    table[kFindSlot] = Address(reinterpret_cast<const void*>(&FakeFind));
-                    msvc6::StoreVtableWord(&t->pending, Address(table));
-                    fn(t, nullptr);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetThread_PlayEventsFromFile);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "play events", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the look-ahead off by one.
-void __fastcall WrongPlay(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    if (thread->play_next_step != 0) {
-        ++thread->play_next_step;
-    }
-    CNetThread_PlayEventsFromFile(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(NetPlayEvents_MatchOriginal) {
-    ComparePlay(ctx, &CNetThread_PlayEventsFromFile, 4000);
-}
-
-S3RE_TEST(NetPlayEvents_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePlay(probe, &WrongPlay, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

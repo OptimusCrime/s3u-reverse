@@ -33,7 +33,6 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "game/net/socket_address.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -64,10 +63,6 @@ constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr char kSeparator = ':';
 constexpr std::uintptr_t kAtoi = 0x0061f39d;  // atoi
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -147,107 +142,5 @@ lobby::SocketAddress::SocketAddress(const String* text) {
 lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
     return ::new (self) lobby::SocketAddress(text);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test: a 0x24-byte object of random bytes and a text from a list of
-// "host:port" shapes (dotted addresses, names, no colon, empty parts,
-// several colons, no buffer), its buffer unshared, shared or frozen, at a
-// fixed address. The loader, WinSock wrappers and string calls are real.
-// Compared: EAX, the object (the host name by contents), the text (count
-// and contents).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-const char* const kTexts[] = {"1.2.3.4:80",  "10.0.0.1:2300", "myhost:12",  "abc",       ":5",  "1.2.3.4",
-                              "",            "host:",         "a:b:c",      "127.0.0.1:x", "1.2.3:65535",
-                              "lobby.example:70000", "255.255.255.255:1", " 1.2.3.4: 9"};
-
-void Contents(const String& s, std::vector<std::uint32_t>* out) {
-    out->insert(out->end(), {s.allocator, s.ptr != nullptr ? 1u : 0u, s.len, s.res});
-    if (s.ptr != nullptr) {
-        out->push_back(static_cast<std::uint8_t>(s.ptr[-1]));
-        for (std::uint32_t i = 0; i <= s.len && i < 64; ++i) {
-            out->push_back(static_cast<std::uint8_t>(s.ptr[i]));
-        }
-    }
-}
-
-struct Run {
-    std::uint32_t eax = 0;
-    std::vector<std::uint32_t> out;
-};
-
-Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(lobby::SocketAddress)], const char* sample, bool none,
-           std::uint8_t count, std::uint32_t textAt) {
-    static std::uint8_t object[sizeof(lobby::SocketAddress)];
-    static std::uint8_t holder[0x40];
-    std::memcpy(object, start, sizeof(object));
-    std::memset(holder, 0, sizeof(holder));
-    auto* const text = reinterpret_cast<String*>(holder + textAt);
-    text->allocator = 0x5a;
-    if (!none) {
-        const auto length = static_cast<std::uint32_t>(std::strlen(sample));
-        auto* const block = static_cast<char*>(msvc6::GameOperatorNew(length + 2));
-        block[0] = static_cast<char>(count);
-        std::memcpy(block + 1, sample, length + 1);
-        text->ptr = block + 1;
-        text->len = length;
-        text->res = length;
-    }
-    Run run;
-    run.eax = Word(fn(reinterpret_cast<s3re::game::lobby::SocketAddress*>(object), nullptr, text)) - Word(object);
-    auto* const a = reinterpret_cast<lobby::SocketAddress*>(object);
-    String host = a->host;
-    std::memset(&a->host, 0, sizeof(String));
-    run.out.assign(object, object + sizeof(object));
-    Contents(host, &run.out);
-    Contents(*text, &run.out);
-    return run;  // (the strings are leaked: a few bytes per case)
-}
-
-bool Compare(test::Context& ctx, AddressFromTextFn fn, int cases) {
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        std::uint8_t start[sizeof(lobby::SocketAddress)];
-        rng.Fill(start, sizeof(start));
-        const char* const sample = kTexts[rng.Below(sizeof(kTexts) / sizeof(kTexts[0]))];
-        const bool none = rng.Chance(1, 10);
-        static constexpr std::uint8_t kCounts[] = {0, 0, 0, 1, 2, 0xfd, 0xfe, 0xff};
-        const std::uint8_t count = kCounts[rng.Below(sizeof(kCounts))];
-        const std::uint32_t textAt = rng.Below(0x30);
-        const Run a = RunOne(Original_Lobby_CSocketAddress_ConstructFromText, start, sample, none, count, textAt);
-        const Run b = RunOne(fn, start, sample, none, count, textAt);
-        bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
-        same &= S3RE_EXPECT(a.out == b.out);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (\"%s\", none %d, count %u)", n, sample, none ? 1 : 0, count);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the port not converted to network order.
-lobby::SocketAddress* __fastcall WrongFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text) {
-    void* const eax = Lobby_CSocketAddress_ConstructFromText(self, edx, text);
-    auto* const a = self;
-    a->port = static_cast<std::uint16_t>((a->port >> 8) | (a->port << 8));
-    return reinterpret_cast<game::lobby::SocketAddress*>(eax);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyAddressFromText_MatchOriginal) {
-    Compare(ctx, &Lobby_CSocketAddress_ConstructFromText, 2000);
-}
-
-S3RE_TEST(LobbyAddressFromText_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFromText, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -29,10 +29,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -77,7 +74,6 @@ std::uint32_t Dword09(const SlotInfo& info) {
     std::memcpy(&value, &info.byte09, 4);
     return value;
 }
-
 
 TeamVector* Teams(GameSettings* self) { return self->teams.get(); }
 PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
@@ -133,160 +129,5 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
 using ApplySlotInfoFn = decltype(&GameSettings_ApplySlotInfo);
 S3RE_HOOK(0x00437080, GameSettings_ApplySlotInfo, ApplySlotInfoFn, Original_GameSettings_ApplySlotInfo,
           GameSettings_ApplySlotInfo);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the settings at kThis; the player
-// vector's and the team vector's blocks and vtables in the buffer (slot 1
-// the notify stub, slot 3 find writing a chosen index); every callee a
-// recording stub: IndexCheck returns a clamped index, the party -1 or
-// 0..3, insertAt grows the team vector's length by one (so the loop ends),
-// the resizes 0 or 1. Lengths 0..6 (teams 0..4), indices in and out of
-// range. Compared: EAX, the calls, the whole buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kSetupBlock = 0x2000;   // 6 setups (0xcc each)
-constexpr std::size_t kTeamBlock = 0x2600;    // 8 teams (0x40 each)
-constexpr std::size_t kSetupTable = 0x2a00;   // the player vector's vtable
-constexpr std::size_t kTeamTable = 0x2a40;    // the team vector's vtable
-constexpr std::uint32_t kNotifyId = kit::kVirtualId + 4;
-constexpr std::uint32_t kFindId = kit::kVirtual3Id + 4 * kFindSlot;
-constexpr std::uint32_t kSetTailId = kSetupSet + 1;  // Set's ninth argument, recorded apart
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-struct Choices {
-    std::uint32_t party;
-    std::int32_t findIndex;
-    std::uint32_t resize;
-};
-Choices g_choices;
-
-std::uint32_t __fastcall SetStub(std::uint32_t self, void*, std::uint32_t a0, std::uint32_t a1, std::uint32_t a2,
-                                 std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                 std::uint32_t a7, std::uint32_t a8) {
-    const std::uint32_t args[8] = {a0, a1, a2, a3, a4, a5, a6, a7};
-    kit::Record(kSetTailId, 0, &a8, 1, false);
-    return kit::Record(static_cast<std::uint32_t>(kSetupSet), self, args, 8, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
-    hash = hash * 31 + call.self;
-    for (std::uint32_t i = 0; i < call.count && i < 8; ++i) {
-        hash = hash * 31 + call.args[i];
-    }
-    hash ^= hash >> 15;
-    switch (call.callee) {
-        case kPlayerIndexCheck:
-            return raw[0] < 6 ? raw[0] : 5;
-        case kParty:
-            return g_choices.party;
-        case kFindId:
-            *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(raw[2])) = g_choices.findIndex;
-            return hash;
-        case kTeamInsertAt: {
-            auto* teams = reinterpret_cast<watcom::VectorBase*>(kit::Current().base + kThis +
-                                                                offsetof(GameSettings, teams));
-            teams->length += 1;
-            return hash;
-        }
-        case kTeamResize:
-        case kSetupResize:
-        case kSetupResizeClamp:
-            return g_choices.resize;
-        default:
-            return hash;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::size_t setups = kThis + offsetof(GameSettings, player_setups);
-    const std::size_t teams = kThis + offsetof(GameSettings, teams);
-    kit::Link(b, setups, kSetupTable);
-    kit::Link(b, teams, kTeamTable);
-    for (std::size_t table : {kSetupTable, kTeamTable}) {
-        kit::Put(b, table + 4, Word(kit::ThisStubFor<kNotifyId>(std::make_index_sequence<1>{})));
-        kit::Put(b, table + 4 * kFindSlot, Word(kit::ThisOutStubFor<kFindId>(std::make_index_sequence<3>{})));
-    }
-    kit::Link(b, setups + 8, kSetupBlock);
-    kit::Link(b, teams + 8, kTeamBlock);
-    kit::Put(b, setups + 0x14, r.Chance(1, 5) ? 0 : 1 + r.Below(6));
-    kit::Put(b, setups + 0xc, r.Chance(1, 3) ? 0 : 1 + r.Below(6));
-    kit::Put(b, setups + 0x10, r.Below(7));
-    kit::Put(b, teams + 0x14, r.Chance(1, 4) ? 0 : r.Below(5));
-    kit::Put(b, teams + 0xc, r.Chance(1, 3) ? 0 : 1 + r.Below(6));
-    kit::Put(b, teams + 0x10, r.Below(7));
-    g_choices.party = r.Chance(1, 2) ? 0xffffffffu : r.Below(4);
-    g_choices.findIndex = static_cast<std::int32_t>(r.Below(5));
-    g_choices.resize = r.Chance(1, 3) ? 0 : 1;
-}
-
-SlotInfo RandomInfo(test::Rng& r) {
-    SlotInfo info;
-    r.Fill(reinterpret_cast<std::uint8_t*>(&info), sizeof(info));
-    info.slot = static_cast<std::uint8_t>(r.Chance(1, 5) ? r.Next32() : r.Below(8));
-    info.party = static_cast<std::uint8_t>(r.Below(7));
-    return info;
-}
-
-std::uint32_t Arg(test::Rng& r) { return r.Next32(); }
-std::uint32_t LocalArg(test::Rng& r) { return r.Chance(1, 2) ? (r.Next32() & 0xffffff00u) : r.Next32(); }
-
-int Compare(test::Context& ctx, ApplySlotInfoFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kPlayerIndexCheck, 1>()
-        .This<kParty, 0>()
-        .This<kTeamConstruct, 1>()
-        .ThisOut<kTeamInsertAt, 2>()
-        .This<kTeamDestroy, 0>()
-        .This<kTeamResize, 1>()
-        .This<kAddPlayerId, 1>()
-        .This<kSetupResize, 1>()
-        .This<kSetupResizeClamp, 1>()
-        .This<kAttachNetPlayer, 4>()
-        .This<kLogSlot, 0>();
-    test::ScopedJump set(kSetupSet, reinterpret_cast<const void*>(&SetStub));
-    kit::Compare(
-        ctx, "ApplySlotInfo", cases, Setup,
-        [](std::uintptr_t base, test::Rng& r) {
-            const SlotInfo info = RandomInfo(r);
-            framework::CPlayer* const net = reinterpret_cast<framework::CPlayer*>(Arg(r));
-            return Original_GameSettings_ApplySlotInfo(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info,
-                                                       net, LocalArg(r));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const SlotInfo info = RandomInfo(r);
-            framework::CPlayer* const net = reinterpret_cast<framework::CPlayer*>(Arg(r));
-            return ours(reinterpret_cast<GameSettings*>(base + kThis), nullptr, info, net, LocalArg(r));
-        },
-        0xffffffffu, &Effect);
-    return ctx.failures() - before;
-}
-
-// Wrong: Set gets the race byte alone instead of the dword at +9.
-std::uint32_t __fastcall WrongApply(GameSettings* self, void* edx, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
-                                    std::uint32_t isLocal) {
-    info.unk0b ^= 0x40;
-    return GameSettings_ApplySlotInfo(self, edx, info, netPlayer, isLocal);
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsSlotInfo_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &GameSettings_ApplySlotInfo, 3000), 0);
-}
-
-S3RE_TEST(GameSettingsSlotInfo_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongApply, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

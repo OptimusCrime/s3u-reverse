@@ -13,9 +13,6 @@
 #include "game/tables.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,72 +71,5 @@ void __fastcall CGameData_InitAfterMapLoad(CGameData* world, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random worlds up to the end of the players; the six callees
-// replaced by recording stubs (their order compared); races 0..4 (race 4 is
-// past the table, as in the original).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, players) + sizeof(CGameData::players) + 64;
-
-std::vector<test::StubCall> RunInit(InitAfterMapLoadFn fn, CGameData* world) {
-    test::CalleeStubs stubs;
-    stubs.SetWorld(world);
-    stubs.Install<0, kInitTileShadesAndMapEdge>();
-    stubs.Install<0, kRebuildFogOfWar>();
-    stubs.Install<0, kBuildMinimap>();
-    stubs.Install<0, kClearPlayerListLengths>();
-    stubs.Install<0, kInitPlayerInfo>();
-    stubs.Install<0, kCenterCameraOnLocalPlayer>();
-    fn(world, nullptr);
-    return stubs.Take();
-}
-
-void CompareInit(test::Context& ctx, InitAfterMapLoadFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        test::WorldPair worlds(ctx, kTestWorld);
-        for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
-            const std::int32_t active = ctx.rng().Chance(1, 3) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32() | 1);
-            const std::int32_t race = static_cast<std::int32_t>(ctx.rng().Below(5));
-            worlds.Both([&](CGameData* w) {
-                w->players[p].active = active;
-                w->players[p].race = static_cast<Race>(race);
-            });
-        }
-        const auto callsA = RunInit(Original_CGameData_InitAfterMapLoad, worlds.original());
-        const auto callsB = RunInit(candidate, worlds.ours());
-        if (!S3RE_EXPECT(callsA == callsB) || !worlds.Same(ctx, 0, kTestWorld)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: an inactive player's lists are cleared too.
-void __fastcall WrongInitAfterMapLoad(CGameData* world, void* edx) {
-    CGameData_InitAfterMapLoad(world, edx);
-    for (layout::Player& player : world->players) {
-        if (player.active == 0) {
-            player.settler_lists[0] = 0;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_InitAfterMapLoad_MatchesOriginal) {
-    CompareInit(ctx, &CGameData_InitAfterMapLoad, 4);
-}
-
-S3RE_TEST(CGameData_InitAfterMapLoad_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareInit(probe, &WrongInitAfterMapLoad, 2);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

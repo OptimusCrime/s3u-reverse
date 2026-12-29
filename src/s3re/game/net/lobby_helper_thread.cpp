@@ -18,8 +18,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -33,7 +31,6 @@ std::uint32_t __fastcall Win32_CThread_SetPriority(
 }  // namespace s3re::game
 
 namespace s3re::game {
-
 
 using lobby::CHelperThread;
 
@@ -76,93 +73,5 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrid
 std::uint32_t CHelperThread::Main() {
     return LobbyClient_CHelperThread_Main(framework::ThreadOverridePlace(this), nullptr);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// LobbyHelperThread: both functions on a 0x40-byte object with random
-// bytes and a vbtable of random offsets (inside the object); the three
-// callees are recording stubs that return random values. Compared: EAX,
-// the calls (ECX relative to the object, arguments), the object.
-
-namespace {
-
-struct Run {
-    std::vector<test::StubCall> calls;
-    std::uint32_t eax = 0;
-    std::uint8_t object[0x40];
-};
-
-std::uint32_t g_results[2];
-
-Run RunOne(HelperThreadFn fn, const std::uint8_t* start, const std::int32_t* vbtable) {
-    Run run;
-    std::memcpy(run.object, start, sizeof(run.object));
-    std::memcpy(run.object, &vbtable, 4);
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(run.object));
-        stubs.Install<0, kMessagedThreadOnStart>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-            return g_results[0];
-        });
-        stubs.Install<1, kThreadSetPriority>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-            return g_results[1];
-        });
-        stubs.Install<0, kRunWithIdle>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-            return g_results[0] ^ g_results[1];
-        });
-        run.eax = fn(test::AnyPointer(run.object + framework::kThreadPlace<CHelperThread>), nullptr);
-        run.calls = stubs.Take();
-    }
-    return run;
-}
-
-void Compare(test::Context& ctx, HelperThreadFn original, HelperThreadFn ours, int cases) {
-    std::uint8_t start[0x40];
-    std::int32_t vbtable[3];
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(start, sizeof(start));
-        for (auto& offset : vbtable) {
-            offset = static_cast<std::int32_t>(rng.Below(0x10) * 4);
-        }
-        g_results[0] = rng.Next32();
-        g_results[1] = rng.Next32();
-        const Run a = RunOne(original, start, vbtable);
-        const Run b = RunOne(ours, start, vbtable);
-        bool same = S3RE_EXPECT(a.calls == b.calls);
-        same &= S3RE_EXPECT_EQ(a.eax, b.eax);
-        same &= S3RE_EXPECT_MEM_EQ(a.object + 4, b.object + 4, sizeof(a.object) - 4);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", n);
-            return;
-        }
-    }
-}
-
-// Wrong: the priority goes to the CMessageQueue base.
-std::uint32_t __fastcall WrongOnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
-    CHelperThread* const thread = framework::ObjectFromThread(self);
-    S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
-        framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
-    framework::CMessageQueue* const queue = thread;
-    return S3RE_CALL(kThreadSetPriority, Win32_CThread_SetPriority)(test::AnyPointer(queue), nullptr, kHelperPriority);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyHelperThread_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CHelperThread_OnStart), test::AnyFunction(&LobbyClient_CHelperThread_OnStart), 500);
-    Compare(ctx, Original_LobbyClient_CHelperThread_Main, &LobbyClient_CHelperThread_Main, 500);
-}
-
-S3RE_TEST(LobbyHelperThread_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CHelperThread_OnStart), &WrongOnStart, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -45,7 +45,6 @@
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
@@ -53,10 +52,6 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 
@@ -543,18 +538,11 @@ struct RunChatCommandArgs {
 
 void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
-#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
                                                                   const String* text) {
     RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
 }
-#else
-__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* /*self*/, void* /*edx*/,
-                                                                                  const lobby::Group* /*group*/,
-                                                                                  const String* /*text*/)
-    S3RE_FRAME_THUNK(RunChatCommandBody, 0x31c, 8)
-#endif  // S3RE_64BIT()
 
 using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
 S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,
@@ -588,191 +576,5 @@ void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* fram
         lock->Unlock();
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene; its groups with the
-// kit's logging vtable (slot 3 finds one time in two); the text a command
-// ("/ignore ", "/UNIGNORE ", "/chatlog", "/whisper", "/W ", "/msg ", other
-// "/" texts) followed by random characters of " :aAb", over a scene buffer.
-// Stubs: the lock, the CGroup members (operator= fills the local group's
-// id and up to 3 players), the index check (the index), GetName (a random
-// short name of "aAb " on the game heap), the messages' members,
-// SendMessage, AddChatMessage / IgnorePlayer (log their strings by
-// contents and allocator byte), ToggleChatLog. Real: the string members,
-// GetVector9c, GetAddress, the ids. Any stub may throw (one throw per run).
-// Compared: EAX, the exception, the stub calls, the logs, DebugLog calls,
-// heap and scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kTextAt = 0x2f00;
-constexpr std::uint32_t kTextBufferAt = 0x3400;
-constexpr std::uint32_t kGroupsAt = 0x400;
-constexpr std::uint32_t kPlayersAt = 0x1800;
-constexpr std::uint32_t kOwnPlayerAt = 0x2a00;
-constexpr std::uint32_t kGroupArgumentAt = 0x2800;
-
-void LogString(std::uint32_t tag, const String* s) {
-    test::scene::Log({tag, s->allocator, s->len});
-    for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
-        test::scene::Log({static_cast<std::uint8_t>(s->ptr[k])});
-    }
-}
-
-void PutCommandText(std::uint8_t* image, test::Rng& rng) {
-    static const char* const kStarts[] = {"/ignore ", "/IGNORE ab", "/unignore ", "/chatlog", "/CHATLOG x",
-                                          "/whisper ", "/Whisper", "/WHISPER:", "/w ", "/W", "/msg ", "/MSG",
-                                          "/x", "/", "/who"};
-    std::uint8_t* const buffer = image + kTextBufferAt;
-    buffer[0] = static_cast<std::uint8_t>(rng.Below(3));
-    const char* const start = kStarts[rng.Below(sizeof(kStarts) / sizeof(kStarts[0]))];
-    std::uint32_t length = static_cast<std::uint32_t>(std::strlen(start));
-    std::memcpy(buffer + 1, start, length);
-    const std::uint32_t extra = rng.Below(12);
-    static const char kAlphabet[] = "  ::aAb";
-    for (std::uint32_t i = 0; i < extra; ++i) {
-        buffer[1 + length++] = static_cast<std::uint8_t>(kAlphabet[rng.Below(7)]);
-    }
-    buffer[1 + length] = 0;
-    auto* const text = reinterpret_cast<String*>(image + kTextAt);
-    text->allocator = static_cast<std::uint8_t>(rng.Next32());
-    text->ptr = reinterpret_cast<char*>(test::scene::ScenePtr(kTextBufferAt + 1));
-    text->len = length;
-    text->res = length + rng.Below(4);
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto self = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s;
-    };
-    stubs.Install<1, kLockConstruct>(plain);
-    stubs.Install<0, kLockDestroy>(plain);
-    stubs.Install<0, kGroupDefault>(self);
-    stubs.Install<0, kGroupDestroy>(plain);
-    stubs.Install<1, kGroupAssign>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        const std::uint32_t local = Address(w) + s;
-        *static_cast<std::uint32_t*>(Pointer(local + 4)) = rng.Next32();  // the id
-        auto* const players = static_cast<VectorBase*>(Pointer(local + 0x9c));
-        players->data = test::scene::ScenePtr(kPlayersAt);
-        players->length = rng.Below(4);
-        return local;
-    });
-    stubs.Install<1, kPlayersIndexCheck>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        return a[0];
-    });
-    stubs.Install<1, kPlayerName>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        auto* const name = static_cast<String*>(Pointer(a[0]));
-        static const char* const kNames[] = {"a", "A", "b", "ab", "AB", "a a", "aA"};
-        const char* const text = kNames[rng.Below(7)];
-        const auto length = static_cast<std::uint32_t>(std::strlen(text));
-        auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(length + 2));
-        block[0] = 0;
-        std::memcpy(block + 1, text, length + 1);
-        name->allocator = static_cast<std::uint8_t>(rng.Next32());
-        name->ptr = reinterpret_cast<char*>(block + 1);
-        name->len = length;
-        name->res = length;
-        return a[0];
-    });
-    stubs.Install<4, kWhisperConstruct>(self);
-    stubs.Install<3, kCommandConstruct>(self);
-    stubs.Install<3, kSendMessage>(plain);
-    stubs.Install<0, kMessageUnwind>(plain);
-    stubs.Install<0, kMessageDestroy>(plain);
-    stubs.Install<4, kChatConstruct>([](CGameData* w, std::uint32_t s, A a) {
-        LogString(0xc4a70000u, static_cast<const String*>(Pointer(a[2])));
-        MaybeThrow();
-        return Address(w) + s;
-    });
-    stubs.Install<0, kChatDestroy>(plain);
-    stubs.Install<1, kAddChatMessage>(plain);
-    stubs.Install<3, kIgnorePlayer>([](CGameData*, std::uint32_t, A a) {
-        LogString(0x16900000u, static_cast<const String*>(Pointer(a[0])));
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    });
-    stubs.Install<1, kToggleChatLog>(plain);
-}
-
-void Compare(test::Context& ctx, RunChatCommandFn original, RunChatCommandFn ours, int cases) {
-    test::scene::ThisSlot(0x0c, 3);
-    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        *static_cast<std::uint32_t*>(Pointer(args[2])) = rng.Below(4);
-        return rng.Chance(1, 2) ? (rng.Next32() | 1) : 0u;
-    };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const groups = &session->groups;
-        groups->vtable = test::scene::ThisVtableAddress();
-        groups->length = rng.Chance(1, 6) ? 0 : 1 + rng.Below(4);
-        groups->data = test::scene::ScenePtr(kGroupsAt);
-        session->ownPlayer = reinterpret_cast<lobby::Player*>(test::scene::SceneAt(kOwnPlayerAt));
-        PutCommandText(initial.data(), rng);
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](RunChatCommandFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgumentAt)),
-                         reinterpret_cast<const String*>(test::scene::ScenePtr(kTextAt)));
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "run chat command", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: a text one character shorter.
-std::uint32_t __fastcall WrongRunChatCommand(LobbySession* self, void* edx, const lobby::Group* group, const String* text) {
-    String* const shortened = const_cast<String*>(text);
-    if (shortened->len > 0) {
-        shortened->len = shortened->len - 1;
-        shortened->ptr[shortened->len] = 0;
-    }
-    return LobbyClient_CLobbySession_RunChatCommand(self, edx, group, text);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyRunChatCommand_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_RunChatCommand,
-            &LobbyClient_CLobbySession_RunChatCommand, 4000);
-}
-
-S3RE_TEST(LobbyRunChatCommand_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_RunChatCommand, &WrongRunChatCommand, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

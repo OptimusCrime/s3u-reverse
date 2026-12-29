@@ -28,14 +28,12 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_lookup.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -92,53 +90,5 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
 
 S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, decltype(&CCreditsDialog_Construct), Original_CCreditsDialog_Construct,
           CCreditsDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CCreditsDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<0x00416870, 0>()  // Dialog::Surface
-        .This<0x005a3fc0, 1>()    // Credits::CreditsView::Init
-        .This<0x00413be0, 0>()    // GameConfig::GfxGroup61
-        .This<0x00615ea0, 2>()    // Win32::CCDAudio::Play
-        .This<0x005a19a0, 0>();   // Credits::TextStueck::~TextStueck
-    const auto with = [](decltype(&CCreditsDialog_Construct) fn) {
-        return [fn](CCreditsDialog* dialog, test::Rng&, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCreditsDialog>(
-        ctx, "CCreditsDialog", cases, 12, vbtables::kCCreditsDialog, vbtables::kCCreditsDialog_group,
-        with(Original_CCreditsDialog_Construct), with(ours), [](CCreditsDialog*) {});
-}
-
-// Wrong: the button's result not 1.
-CCreditsDialog* __fastcall WrongConstruct(CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                          std::uint32_t mostDerived) {
-    CCreditsDialog* const result = CCreditsDialog_Construct(self, edx, graphics, mostDerived);
-    self->close_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CCreditsDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCreditsDialog_Construct, 400);
-    S3RE_EXPECT(kit::g_dialogsThrown > 40);
-}
-
-S3RE_TEST(CCreditsDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

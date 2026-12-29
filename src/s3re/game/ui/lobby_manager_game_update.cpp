@@ -32,11 +32,9 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -68,7 +66,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_Get
 S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
 S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
 }  // namespace gu
-
 
 }  // namespace
 
@@ -110,86 +107,5 @@ using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* 
 
 S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup,decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
           CLobbyManager_UpdateGameGroup);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace gu {
-constexpr std::int32_t kClient = 0x4;
-}  // namespace gu
-
-using kit::kThis;
-
-// UpdateGroup: records its ten arguments plus the three texts' pointer,
-// length and capacity (not their allocator bytes, uninitialized in the
-// original).
-std::uint32_t __fastcall FakeUpdateGroup(std::uintptr_t self, void*, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                         std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
-    std::uint32_t args[19] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9};
-    std::uint32_t n = 10;
-    for (const std::uint32_t text : {a2, a3, a4}) {
-        const auto* string = reinterpret_cast<const msvc6::String*>(text);
-        args[n++] = reinterpret_cast<std::uint32_t>(string->ptr);
-        args[n++] = string->len;
-        args[n++] = string->res;
-    }
-    // Record keeps 8 arguments: fold the rest in.
-    const std::uint32_t folded[8] = {args[0], args[1], args[5], args[6], args[8], args[9],
-                                     args[10] ^ args[13] ^ args[16],
-                                     (args[11] | args[14] | args[17]) * 31 + (args[12] | args[15] | args[18])};
-    const bool stackTexts = kit::OnStack(a2) && kit::OnStack(a3) && kit::OnStack(a4) && kit::OnStack(a7);
-    kit::Record(gu::kUpdateGroup, static_cast<std::uint32_t>(self), folded, 8, /*pointees=*/false);
-    return stackTexts ? 1u : 0u;
-}
-
-void NoSetup(test::Rng& rng, std::uint8_t* b) {
-    kit::Put(b, kThis + gu::kClient, rng.Next32());
-}
-
-int CompareUpdateGameGroup(test::Context& ctx, UpdateGameGroupFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<gu::kDescriptionConstruct, 4>()
-        .This<gu::kGetData, 0>()
-        .This<gu::kBlockSize, 0>()
-        .This<gu::kGetMember4, 0>()
-        .This<gu::kGenericDestroy, 0>();
-    test::PatchJump(gu::kUpdateGroup, reinterpret_cast<const void*>(&FakeUpdateGroup));
-    auto run = [](UpdateGameGroupFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            std::uint32_t args[5];
-            for (std::uint32_t& arg : args) {
-                arg = r.Next32();
-            }
-            fn(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, args[0], args[1], args[2], args[3], args[4]);
-            return 0u;  // EAX unused by the callers
-        };
-    };
-    const bool ok =
-        kit::Compare(ctx, "UpdateGameGroup", cases, NoSetup, run(test::AnyFunction(Original_CLobbyManager_UpdateGameGroup)), run(ours));
-    test::UnpatchJump(gu::kUpdateGroup);
-    return ok ? 0 : 1;
-}
-
-// Wrong: passes the texts in source order.
-std::uint32_t __fastcall WrongUpdateGameGroup(CLobbyManager* self, void* edx, std::uint32_t name, std::uint32_t value,
-                                              std::uint32_t b, std::uint32_t a, std::uint32_t c) {
-    CLobbyManager_UpdateGameGroup(self, edx, reinterpret_cast<const msvc6::String*>(name), value, a, b, c);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyManagerUpdateGameGroup_MatchOriginal) {
-    CompareUpdateGameGroup(ctx, test::AnyFunction(&CLobbyManager_UpdateGameGroup), 500);
-}
-
-S3RE_TEST(LobbyManagerUpdateGameGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareUpdateGameGroup(probe, &WrongUpdateGameGroup, 100) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

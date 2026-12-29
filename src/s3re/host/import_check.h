@@ -13,7 +13,6 @@
 
 namespace s3re::host {
 
-#if S3RE_64BIT()
 template <typename A, typename B>
 constexpr bool SameSize() {
     // (a reference is passed as a pointer)
@@ -45,13 +44,10 @@ struct SameShape<R1 (*)(A1..., ...), R2 (*)(A2..., ...)>
     : std::bool_constant<ResultFits<R1, R2>() && (SameSize<A1, A2>() && ...)> {};
 template <typename Real>
 struct SameShape<void*, Real> : std::true_type {};  // only its address is used
-#endif
 
 template <typename Ours, typename Real>
 Ours ImportAs(Real* function) {
-#if S3RE_64BIT()
     static_assert(SameShape<Ours, Real*>::value, "a parameter or the result has another size in Windows");
-#endif
     return reinterpret_cast<Ours>(function);
 }
 

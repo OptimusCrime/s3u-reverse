@@ -4,8 +4,6 @@
 #include "game/texts.h"
 #include "host/our_data.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace s3re::game {
 
 namespace texts {
@@ -1793,5 +1791,3 @@ const GameTextRow* GameTexts(std::size_t* count) {
 }
 
 }  // namespace s3re::game
-
-#endif

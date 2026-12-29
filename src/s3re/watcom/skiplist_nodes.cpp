@@ -32,12 +32,10 @@
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
-#include "test/callee_stub.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list_pairs.h"
 #include "watcom/vector_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -95,106 +93,6 @@ s3re::watcom::SkipLinks* __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTemp
 
 S3RE_HOOK(0x00458e20, SkipNewNode_458e20, decltype(&SkipNewNode_458e20), Original_SkipNewNode_458e20, SkipNewNode_458e20);
 S3RE_HOOK(0x00499b90, SkipNewNode_499b90, decltype(&SkipNewNode_499b90), Original_SkipNewNode_499b90, SkipNewNode_499b90);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a dictionary without an allocator; the pair's string without a
-// buffer or with one shared or not (count byte 0..0xff, lengths 0..20),
-// levels 1..12. Compared: EAX (as null or not), the
-// node's key and string fields (ptr as shared-with-the-source or not), the
-// copied text and the source's count byte.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-bool CompareNewNode(test::Context& ctx, SkipNewNodeFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t dictionary[0x80];
-        ctx.rng().Fill(dictionary, sizeof(dictionary));
-        reinterpret_cast<SkipNonTempBase*>(dictionary)->allocate = nullptr;
-        const std::int32_t level = 1 + static_cast<std::int32_t>(ctx.rng().Below(12));
-        const std::uint32_t len = ctx.rng().Below(21);
-        const bool buffer = ctx.rng().Chance(4, 5);
-        const std::uint8_t count = static_cast<std::uint8_t>(ctx.rng().Next32());
-        const std::uint32_t key = ctx.rng().Next32();
-        char text[24];
-        for (std::uint32_t c = 0; c < len; ++c) {
-            text[c] = static_cast<char>('a' + ctx.rng().Below(26));
-        }
-        struct Result {
-            std::uint32_t key = 0;
-            std::uint8_t allocator = 0;
-            bool shared = false, null = false;
-            std::uint32_t len = 0, res = 0;
-            std::vector<char> chars;
-            std::uint8_t sourceCount = 0;
-        };
-        auto run = [&](SkipNewNodeFn fn) {
-            Result r;
-            std::uint8_t source[24];
-            source[0] = count;
-            std::memcpy(source + 1, text, len);
-            source[1 + len] = 0;
-            StringKeyVal pair{};
-            pair.key = key;
-            pair.value.ptr = buffer ? reinterpret_cast<char*>(source + 1) : nullptr;
-            pair.value.len = buffer ? len : 0;
-            pair.value.res = buffer ? len : 0;
-            SkipLinks* const links = fn(reinterpret_cast<SkipNonTempBase*>(dictionary), nullptr, &pair, level);
-            r.null = links == nullptr;
-            if (links != nullptr) {
-                auto* node = &SkipNode<StringKeyVal>::Of(links)->pair;
-                r.key = node->key;
-                // relative to the node's low byte (the blocks differ between the runs)
-                r.allocator = static_cast<std::uint8_t>(node->value.allocator - reinterpret_cast<std::uintptr_t>(node));
-                r.shared = node->value.ptr == pair.value.ptr;
-                r.len = node->value.len;
-                r.res = node->value.res;
-                if (node->value.ptr != nullptr) {
-                    r.chars.assign(node->value.ptr, node->value.ptr + node->value.len + 1);
-                }
-                if (!r.shared) {
-                    msvc6::String_Destroy(&node->value, nullptr);
-                }
-                msvc6::GameOperatorDelete(node);
-            }
-            r.sourceCount = source[0];
-            return r;
-        };
-        const Result a = run(Original_SkipNewNode_499b90);
-        const Result b = run(candidate);
-        if (!S3RE_EXPECT(a.null == b.null) || !S3RE_EXPECT_EQ(a.key, b.key) ||
-            !S3RE_EXPECT_EQ(a.allocator, b.allocator) || !S3RE_EXPECT(a.shared == b.shared) ||
-            !S3RE_EXPECT_EQ(a.len, b.len) || !S3RE_EXPECT_EQ(a.res, b.res) || !S3RE_EXPECT(a.chars == b.chars) ||
-            !S3RE_EXPECT_EQ(a.sourceCount, b.sourceCount)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: len %u, count %u, level %d", i, len, count, level);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the allocator byte from the level.
-SkipLinks* __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, const StringKeyVal* pair, std::int32_t level) {
-    SkipLinks* const result = NewStringNode(self, pair, level);
-    if (result != nullptr) {
-        SkipNode<StringKeyVal>::Of(result)->pair.value.allocator = static_cast<std::uint8_t>(level);
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomSkipNewNode_MatchesOriginal) {
-    CompareNewNode(ctx, &SkipNewNode_499b90, 2000) && CompareNewNode(ctx, &SkipNewNode_458e20, 2000);
-}
-
-S3RE_TEST(WatcomSkipNewNode_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareNewNode(probe, &WrongNewNode, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 using SkipDestroyNodeFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, SkipLinks* node,
                                                      std::uint32_t level);
@@ -270,116 +168,5 @@ S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, decltype(&SkipDestroyNode_472eb0),
           SkipDestroyNode_472eb0);
 S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, decltype(&SkipDestroyNode_60a760), Original_SkipDestroyNode_60a760,
           SkipDestroyNode_60a760);
-
-#if S3RE_WITH_TESTS
-// Tests: dictionaries with a recording deallocator or none (then a block
-// from operator new), nodes null or not, levels 0..12; the pair destructors
-// replaced by recording stubs. Compared: EAX (with operator delete: as 0 or
-// not), the pair destructor's calls (relative to the block) and the
-// deallocator's (block offset, size).
-namespace {
-
-struct DestroyNodePair {
-    SkipDestroyNodeFn original;
-    SkipDestroyNodeFn ours;
-    std::uint32_t address;
-    std::uint32_t pairSize;
-};
-
-// A function-local table (built on the first call, when the test runs): at
-// namespace scope it would copy the Original_ pointers at DLL start-up,
-// before the hooks are installed, i.e. the hooked addresses (ours).
-const std::vector<DestroyNodePair>& DestroyNodePairs() {
-    static const std::vector<DestroyNodePair> table = {
-        {Original_SkipDestroyNode_499d60, &SkipDestroyNode_499d60, 0x499d60, 0x14},
-        {Original_SkipDestroyNode_458ff0, &SkipDestroyNode_458ff0, 0x458ff0, 0x14},
-        {Original_SkipDestroyNode_4591b0, &SkipDestroyNode_4591b0, 0x4591b0, 0x20},
-        {Original_SkipDestroyNode_472dc0, &SkipDestroyNode_472dc0, 0x472dc0, 0x20},
-        {Original_SkipDestroyNode_472eb0, &SkipDestroyNode_472eb0, 0x472eb0, 0x0c},  // destructor: DebugLog, not stubbed
-        {Original_SkipDestroyNode_60a760, &SkipDestroyNode_60a760, 0x60a760, 0x28},
-    };
-    return table;
-}
-
-std::vector<std::uint32_t> g_deallocations;
-std::uint32_t g_deallocBlock = 0;
-std::uint32_t __fastcall RecordDeallocate(void* block, std::uint32_t size) {
-    g_deallocations.push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block)) - g_deallocBlock);
-    g_deallocations.push_back(size);
-    return 0x5eed0000 + size;
-}
-
-bool CompareDestroyNode(test::Context& ctx, const DestroyNodePair& pair, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        const bool withDeallocator = ctx.rng().Chance(1, 2);
-        const bool null = ctx.rng().Chance(1, 6);
-        const std::uint32_t level = ctx.rng().Below(13);
-        struct Result {
-            std::uint32_t eax;
-            std::vector<test::StubCall> calls;
-            std::vector<std::uint32_t> deallocations;
-        };
-        auto run = [&](SkipDestroyNodeFn fn) {
-            std::uint8_t dictionary[0x80] = {};
-            std::uint8_t fixedBlock[0x100] = {};
-            if (withDeallocator) {
-                reinterpret_cast<SkipNonTempBase*>(dictionary)->deallocate = &RecordDeallocate;
-            }
-            auto* block = withDeallocator ? fixedBlock : static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x100));
-            g_deallocBlock = reinterpret_cast<std::uint32_t>(block);
-            g_deallocations.clear();
-            auto* const node = null ? nullptr : reinterpret_cast<SkipLinks*>(block + pair.pairSize);
-            Result r{};
-            test::CalleeStubs stubs;
-            stubs.Install<0, 0x0049a070>();
-            stubs.Install<0, 0x00459440>();
-            stubs.Install<0, 0x00459550>();
-            stubs.Install<0, 0x00473290>();
-            stubs.Install<0, 0x0060b2d0>();
-            stubs.SetWorld(reinterpret_cast<game::CGameData*>(block));
-            r.eax = fn(reinterpret_cast<SkipNonTempBase*>(dictionary), nullptr, node, level);
-            if (!withDeallocator) {
-                r.eax = r.eax != 0;
-                if (null) {
-                    msvc6::GameOperatorDelete(block);
-                }
-            }
-            r.calls = stubs.Take();
-            r.deallocations = g_deallocations;
-            return r;
-        };
-        const Result a = run(pair.original);
-        const Result b = run(pair.ours);
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
-            !S3RE_EXPECT(a.deallocations == b.deallocations)) {
-            ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: deallocator %d, null %d, level %u", pair.address, i,
-                     withDeallocator, null, level);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the other string dictionary's pair destructor.
-std::uint32_t __fastcall WrongDestroyNode(SkipNonTempBase* self, void*, SkipLinks* node, std::uint32_t level) {
-    return SkipDestroyNode_458ff0(self, nullptr, node, level);
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomSkipDestroyNode_MatchOriginal) {
-    for (const DestroyNodePair& pair : DestroyNodePairs()) {
-        if (!CompareDestroyNode(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-
-S3RE_TEST(WatcomSkipDestroyNode_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroyNode(probe, {Original_SkipDestroyNode_499d60, &WrongDestroyNode, 0x499d60, 0x14}, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

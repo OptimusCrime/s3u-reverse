@@ -22,11 +22,9 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
@@ -103,75 +101,5 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* 
     }
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene; the three callees recording stubs (one case in four throws);
-// the element the team setup's or another; some allocations fail.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kVbTable = 0x3e00;
-
-void Compare(test::Context& ctx, TeamSetupFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadControls, 0>().This<kApplyTeamSetup, 0>().This<kUpdateControls, 0>();
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        dt::SceneVbPtr(kThis + kTeamSetup + 4, kVbTable, 0x40);
-        s[kThis + kLocked] = fill.Chance(3, 4) ? 0 : 1;
-        s[kThis + kTeamFlag] = fill.Chance(1, 3) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        scene::Put32(kThis + kTeamSetupIndex, fill.Below(3));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        auto* const element = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-            fill.Chance(2, 3) ? scene::SceneAt(kThis + kTeamSetup + 4 + 0x40) : scene::SceneAt(fill.Below(0x3000))));
-        const std::uint32_t unused = fill.Next32();
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(3)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? 0 : -1;
-        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameSetupDialog_OnTeamSetupSelected(self, nullptr, element, unused);
-        });
-        const scene::Result b =
-            dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, element, unused); });
-        if (!scene::Same(ctx, a, b, 0, "OnTeamSetupSelected", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
-}
-
-// Wrong: the team mode ignores the setup index.
-std::uint32_t __fastcall WrongTeamSetup(std::uintptr_t self, void* edx, std::uint32_t element, std::uint32_t unused) {
-    const std::uint32_t result = CGameSetupDialog_OnTeamSetupSelected(reinterpret_cast<CGameSetupDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)), unused);
-    if (Byte(self, kLocked) == 0 && element == ElementOf(self, kTeamSetup) && Byte(self, kTeamFlag) != 0) {
-        Field(self, kTeamMode) = 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupTeamSetup_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnTeamSetupSelected, 2000);
-}
-
-S3RE_TEST(GameSetupTeamSetup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<TeamSetupFn>(&WrongTeamSetup), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

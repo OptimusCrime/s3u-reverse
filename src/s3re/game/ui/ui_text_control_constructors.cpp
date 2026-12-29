@@ -101,7 +101,6 @@
 #include "game/texts.h"
 #include "game/ui/control_building.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/text_by_id.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "game/vtables.h"
@@ -111,9 +110,6 @@
 #include "msvc6/virtual_class.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
-#include "test/difftest.h"
-#include "test/fake_gdi.h"
-#include "test/fake_win32.h"
 
 #include <cstddef>
 #include <cstdint>

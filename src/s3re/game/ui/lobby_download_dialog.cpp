@@ -55,7 +55,6 @@
 #include "game/net/menu_shared_lock.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -65,7 +64,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 
@@ -281,112 +279,5 @@ s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialo
 
 S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, decltype(&CDownloadDialog_Construct), Original_CDownloadDialog_Construct,
           CDownloadDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-using msvc6::String;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the thread (only passed on)
-constexpr std::size_t kApp = 0x0140;       // the application (its vbptr at +4)
-constexpr std::size_t kShared = 0x0800;    // the shared data
-constexpr std::size_t kStrings = 0x0c00;   // four strings for each vector, their texts in kit::MakeString's slots
-
-// The lock is a local variable of the constructor: its address is not recorded.
-std::uint32_t __fastcall LockStub(std::uint32_t self, void*, std::uint32_t section) {
-    kit::Record(0x0060da00, 0, &section, 1, false);
-    return self;
-}
-std::uint32_t __fastcall UnlockStub(std::uint32_t, void*) { return kit::Record(0x0060da20, 0, nullptr, 0); }
-
-// (The server's string object by its bytes: in a block just made for an
-// empty vector it is not initialized.)
-menus::CFTPThread* __fastcall FtpStub(menus::CFTPThread* self, void*, std::uint32_t server, std::uint32_t files,
-                                      std::uint32_t versions, std::uint32_t owner, std::uint32_t mostDerived) {
-    const std::uint32_t values[] = {server, files, versions, owner, mostDerived};
-    kit::Record(0x00464a10, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), values, 5);
-    return self;
-}
-
-// A WCValOrderedVector<String> with up to three strings, sometimes with a
-// length, a capacity or a block that doesn't go with them (the index check).
-void MakeVector(test::Rng& r, std::uint8_t* buffer, watcom::VectorBase& vector, std::size_t strings, std::size_t slot) {
-    const std::uint32_t n = r.Below(4);
-    vector.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer + kit::kVtable));
-    vector.length = r.Chance(1, 4) ? 0 : n;
-    vector.filled = static_cast<std::int32_t>(n);
-    vector.capacity = r.Chance(1, 2) ? 0 : n + r.Below(2);
-    vector.data = buffer + strings;
-    for (std::size_t k = 0; k < 4; ++k) {
-        kit::MakeString(r, buffer, *reinterpret_cast<String*>(buffer + strings + sizeof(String) * k), slot + k);
-    }
-}
-
-void Compare(test::Context& ctx, decltype(&CDownloadDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x004672d0, 0>()    // CMenuSharedData::GetLock
-        .This<0x0060f390, 1>()     // Win32::CMessagedThread::Start
-        .This<0x0059f200, 0>()     // the containers' error hook
-        .Cdecl<0x00428720, 2>();   // DebugLog
-    const test::ScopedJump lock(0x0060da00, reinterpret_cast<const void*>(&LockStub));
-    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
-    const test::ScopedJump ftp(0x00464a10, reinterpret_cast<const void*>(&FtpStub));
-    const auto with = [](decltype(&CDownloadDialog_Construct) fn) {
-        return [fn](CDownloadDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kShared);
-            MakeVector(r, buffer, shared->patch_servers, kStrings, 0);
-            MakeVector(r, buffer, shared->patch_files, kStrings + 4 * sizeof(String), 4);
-            kit::VbPtr(buffer, kApp + 4, 0x10, 0);
-            const std::uint32_t app = r.Chance(1, 4) ? 0 : static_cast<std::uint32_t>(base + kApp);
-            test::WriteCode(g_app.address(), &app, sizeof(app));
-            if (r.Chance(1, 8)) {
-                kit::g_dialogRun.failingSize = dld::kFtpThreadBytes;
-                kit::g_dialogRun.throwAt = -1;  // (one exception per run: a second one while unwinding ends the program)
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, mostDerived);
-        };
-    };
-    std::uint32_t savedApp;
-    std::memcpy(&savedApp, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(g_app.address())), sizeof(savedApp));
-    kit::CompareDialogConstructors<CDownloadDialog>(
-        ctx, "CDownloadDialog", cases, 40, vbtables::kCDownloadDialog, vbtables::kCDownloadDialog_group,
-        with(Original_CDownloadDialog_Construct), with(ours), [](CDownloadDialog*) {
-            // The label's stack byte, see above. (Not through dialog->text: when the label's constructor
-            // throws, its block is freed with the byte in it and dialog->text not set.)
-            if (kit::g_dialogRun.lastLabel != 0) {
-                reinterpret_cast<CStaticText*>(kit::g_dialogRun.lastLabel)->text.allocator = 0;
-            }
-        });
-    test::WriteCode(g_app.address(), &savedApp, sizeof(savedApp));
-}
-
-// Wrong: the button's two actions exchanged.
-CDownloadDialog* __fastcall WrongConstruct(CDownloadDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                           menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                           std::uint32_t mostDerived) {
-    CDownloadDialog* const result = CDownloadDialog_Construct(self, edx, graphics, drawThread, sharedData, mostDerived);
-    self->button->click_functor = &self->poll_functor;
-    self->button->timer_functor = &self->cancel_functor;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyDownloadDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CDownloadDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LobbyDownloadDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

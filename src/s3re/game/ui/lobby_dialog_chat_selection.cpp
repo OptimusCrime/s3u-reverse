@@ -23,8 +23,6 @@
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -110,116 +108,5 @@ void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, st
     const std::int32_t position = FindSelected(self);
     self->shown_offset = position == -1 ? 0 : static_cast<Dword>(position) - index;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in a buffer of its own (compared too),
-// its player vector's entries in the scene (real CPlayer(id) objects, 0..5
-// of them; length sometimes past them is not used: the entries read are
-// only the checked one), the vector's vtable the scene's fake one with slot
-// 0xc answering found / not found and an index, and throwing a game
-// exception now and then (the player must be destroyed). The selected id
-// -1 a quarter of the time. CPlayer code runs on the fake heap. Compared:
-// EAX, the dialog, the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace cs {
-constexpr std::uint32_t kPlayers = 0x5dfc;         // WCValVector<CPlayer>
-constexpr std::uint32_t kSelectedId = 0x5e48;      // the selected player's id (-1: none)
-constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
-constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
-}  // namespace cs
-
-namespace scene = test::scene;
-
-constexpr std::size_t kDialogBytes = 0x5e60;
-constexpr std::size_t kEntries = 0x200;
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-
-std::uint32_t FindResult(int slot, std::uint32_t, std::uint32_t* args) {
-    test::Rng& rng = scene::Current().rng;
-    if (slot != static_cast<int>(cs::kFindSlot)) {
-        return 0;
-    }
-    if (rng.Chance(1, 10)) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
-    }
-    *reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(args[2])) = rng.Below(8);
-    return rng.Chance(1, 3) ? 0 : 1 + rng.Below(3);
-}
-
-int Compare(test::Context& ctx, OnChatPlayerSelectionFn ours, int cases) {
-    scene::ThisSlot(cs::kFindSlot, 3);
-    scene::Current().thisResult = FindResult;
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, Dword value) { std::memcpy(g_dialogInitial + offset, &value, 4); };
-        const Dword count = fill.Chance(1, 6) ? 0 : 1 + fill.Below(5);
-        put(cs::kPlayers, scene::ThisVtableAddress());
-        put(cs::kPlayers + 8, scene::SceneAt(kEntries));
-        put(cs::kPlayers + 0xc, count + fill.Below(3));
-        put(cs::kPlayers + 0x10, count);
-        put(cs::kPlayers + 0x14, count);
-        put(cs::kSelectedId, fill.Chance(1, 4) ? cs::kNone : fill.Below(10));
-        const Dword index = fill.Chance(1, 4) ? fill.Next32() : fill.Below(count + 3) - 1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const auto run = [&](OnChatPlayerSelectionFn f, std::vector<std::uint8_t>* dialog) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = scene::Run(initial, options, [&] {
-                // The entries: real players (their ids 0..9), built in the run's heap.
-                for (Dword k = 0; k < count; ++k) {
-                    CallThis(cs::kPlayerWithId, scene::SceneAt(kEntries + k * cs::kPlayerBytes), k * 3 % 10);
-                }
-                return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 5, index);
-            });
-            dialog->assign(g_dialog, g_dialog + kDialogBytes);
-            return r;
-        };
-        std::vector<std::uint8_t> da;
-        std::vector<std::uint8_t> db;
-        const scene::Result a = run(test::AnyFunction(Original_CLobbyDialog_OnChatPlayerSelection), &da);
-        const scene::Result b = run(ours, &db);
-        bool same = scene::Same(ctx, a, b, 0xffffffffu, "OnChatPlayerSelection", i);
-        same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
-        if (!same) {
-            ++failures;
-        }
-    }
-    scene::Current().thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: the offset is taken from the checked index.
-std::uint32_t __fastcall WrongOnChatPlayerSelection(CLobbyDialog* self, void* edx, Dword a, Dword index) {
-    const Dword length = self->players.length;
-    if (length != 0 && static_cast<std::int32_t>(index) < 0) {
-        index = 0;
-    }
-    CLobbyDialog_OnChatPlayerSelection(self, edx, a, index);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyChatPlayerSelection_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnChatPlayerSelection), 3000), 0);
-}
-
-S3RE_TEST(LobbyChatPlayerSelection_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnChatPlayerSelectionFn>(&WrongOnChatPlayerSelection), 500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

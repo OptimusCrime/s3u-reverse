@@ -52,11 +52,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
-#if S3RE_64BIT()
     alignas(void*) std::uint8_t section[0x28];  // (Windows wants it aligned)
-#else
-    std::uint8_t section[0x18];  // +0x00
-#endif
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();

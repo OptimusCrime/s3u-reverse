@@ -91,7 +91,6 @@ std::uint32_t ExitTickBase(std::uint32_t tick) {
 // step and whenever it changes, in original mode too. The 64-bit build
 // calculates with SSE2, always at 53 bits: there it is MXCSR's control bits
 // (0x1f80: round to nearest, all exceptions masked).
-#if S3RE_64BIT()
 #define S3RE_CONTROL_WORD "SSE"
 std::uint16_t X87ControlWord() {
     constexpr unsigned kStatusFlags = 0x3f;  // (set by calculations)
@@ -101,14 +100,6 @@ std::uint16_t X87ControlWord() {
     return 0x1f80 & ~kStatusFlags;
 #endif
 }
-#else
-#define S3RE_CONTROL_WORD "x87"
-std::uint16_t X87ControlWord() {
-    std::uint16_t control = 0;
-    __asm fnstcw control
-    return control;
-}
-#endif
 
 std::uint16_t g_loggedControlWord = 0;  // only touched by the logic thread
 

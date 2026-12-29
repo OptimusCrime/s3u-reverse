@@ -37,12 +37,10 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -230,123 +228,5 @@ void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     dialog->ladder = either ? 1 : 0;
     dialog->by_clan = self->clan_button.IsChecked();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's settings fields, the two vectors and the name
-// string in the scene; every control getter, TeamRow and GetCellUpDown are
-// recording stubs (hash results), GetText fills its result with a scene
-// text (empty, or letters with reference count 0, 1..3 or frozen); resize,
-// insertAt and the string functions run for real on the fake heap.
-// Compared: the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
-
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
-
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;  // the fields +0x31b8..+0x3250: scene 0x32b8..0x3350
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-constexpr std::size_t kTextBuffers = 0x3d00;  // four 32-byte buffers
-
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Below(6);
-    scene::Put32(at + 8, fill.Chance(1, 8) ? 0 : scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Chance(1, 8) ? fill.Next32() : fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, fill.Chance(1, 3) ? capacity : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Chance(1, 4) ? 0 : fill.Below(4));
-}
-
-void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetSelectionThunk, 0>().This<kIsChecked, 0>().This<kUpDownGetValue, 0>().This<kGetText, 1>();
-    stubs.This<kTeamRow, 1>().This<kGetCellUpDown, 2>().This<kVectorError, 0>();
-    dt::Ctl().outputArgs[kGetText] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kGetText) {
-            auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-            std::memset(s, 0, sizeof(String));
-            const std::uint32_t length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(11);
-            if (length != 0) {
-                std::uint8_t* buffer = scene::ScenePtr(kTextBuffers + 0x20 * rng.Below(4));
-                buffer[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
-                for (std::uint32_t k = 0; k < length; ++k) {
-                    buffer[1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
-                }
-                buffer[1 + length] = 0;
-                s->ptr = reinterpret_cast<char*>(buffer + 1);
-                s->len = length;
-                s->res = length + rng.Below(3);
-            }
-            *eax = args[0];
-            return true;
-        }
-        if (id == kIsChecked) {
-            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 1u : 0u);
-            return true;
-        }
-        return false;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x31cc, fill.Chance(1, 10) ? fill.Below(3) - 2 : fill.Below(6));
-        PutVector(fill, kThis + 0x31e8, kBlockA);
-        PutVector(fill, kThis + 0x3204, kBlockB);
-        std::memset(s + kThis + 0x3240, 0, sizeof(String));  // the game name: empty
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
-        const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(30)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            Original_CGameSetupDialog_ReadControls(self, nullptr);
-            return 0u;
-        });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr); return 0u; });
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "ReadControls", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-}
-
-// Wrong: +0x31c4 from the second check box only.
-void __fastcall WrongReadControls(CGameSetupDialog* self, void* edx) {
-    CGameSetupDialog_ReadControls(self, edx);
-    auto* dialog = self;
-    dialog->ladder = dialog->by_clan;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupReadControls_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_ReadControls, 3000);
-}
-
-S3RE_TEST(GameSetupReadControls_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadControls, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -62,7 +62,6 @@
 #include "game/net/lobby_group_access.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -71,8 +70,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -358,140 +355,5 @@ CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDialog* dialog
 
 S3RE_HOOK(0x00484410, CGameSetupDialog_Construct, decltype(&CGameSetupDialog_Construct),
           Original_CGameSetupDialog_Construct, CGameSetupDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases, the members and the map
-// file are built for real; the drop-down lists' SetItems (the entries by
-// contents), the up-downs' SetValue, the columns, the lock, the lobby
-// player, the settings, ApplyTeamSetup and UpdateControls are recording
-// stubs. Now and then no memory for the map file.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-constexpr std::size_t kConfigName = 0x0120;
-constexpr std::size_t kSharedData = 0x0600;
-
-msvc6::String* ConfigName() { return reinterpret_cast<msvc6::String*>(kit::Current().base + kConfigName); }
-msvc6::String* __fastcall ConfigNameStub(std::uint32_t self, void*) {
-    kit::Record(0x00412120, self, nullptr, 0);
-    return ConfigName();
-}
-std::uint32_t __fastcall SetItemsStub(std::uint32_t self, void*, const watcom::VectorBase* items) {
-    const auto* const strings = static_cast<const msvc6::String*>(items->data);
-    for (std::uint32_t k = 0; k < items->length; ++k) {
-        kit::RecordText(0x004221d0, self, strings[k]);
-    }
-    const std::uint32_t length = items->length;
-    return kit::Record(0x004221d0, self, &length, 1, false);
-}
-lobby::Player* __fastcall OwnPlayerStub(std::uint32_t self, void*, lobby::Player* result) {
-    kit::Record(0x005dd3b0, self, nullptr, 0);
-    return result;
-}
-// (~CLock and ~CPlayer never throw: the planned exception comes at another call)
-template <std::uint32_t Callee>
-std::uint32_t __fastcall DestructorStub(std::uint32_t self, void*) {
-    const int throwAt = kit::g_dialogRun.throwAt;
-    kit::g_dialogRun.throwAt = -1;
-    const std::uint32_t result = kit::Record(Callee, self, nullptr, 0);
-    kit::g_dialogRun.throwAt = throwAt;
-    return result;
-}
-
-void Compare(test::Context& ctx, decltype(&CGameSetupDialog_Construct) ours, int cases) {
-    const kit::ListBoxFontStubs font;
-    kit::Stubs stubs;
-    stubs.This<0x00413bd0, 0>()   // GameConfig::HasAmazons
-        .This<0x00422b90, 1>()    // CUpDown::SetValue
-        .This<0x00423ab0, 4>()    // CListView::AddColumn
-        .This<0x00423d30, 5>()    // CListView::AddColumnWithTextId
-        .This<0x00423fe0, 2>()    // CListView::SetColumnTooltip
-        .This<0x00417090, 2>()    // CScreenGroup::ShowChild
-        .This<0x004672d0, 0>()    // CMenuSharedData::GetLock
-        .This<0x0060da00, 1>()    // Win32::CLock::CLock
-        .This<0x00451100, 0>()    // Folded_GetMember8 (CPlayer::GetClan)
-        .This<0x0048a150, 0>()    // CGameSetupDialog::ApplyTeamSetup
-        .This<0x00488dc0, 0>();   // CGameSetupDialog::UpdateControls
-    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&ConfigNameStub));    // GameConfig::String14
-    const test::ScopedJump setItems(0x004221d0, reinterpret_cast<const void*>(&SetItemsStub));  // CDropdown::SetItems
-    const test::ScopedJump player(0x005dd3b0, reinterpret_cast<const void*>(&OwnPlayerStub));   // CLobbyClient::GetOwnPlayer
-    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&DestructorStub<0x0060da20>));
-    const test::ScopedJump noPlayer(0x005da200, reinterpret_cast<const void*>(&DestructorStub<0x005da200>));
-    const auto with = [](decltype(&CGameSetupDialog_Construct) fn) {
-        return [fn](CGameSetupDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            // The player's name, with a buffer: often one that ends in 's'.
-            msvc6::String* const playerName = ConfigName();
-            do {
-                kit::MakeString(r, reinterpret_cast<std::uint8_t*>(base), *playerName, 0);
-            } while (playerName->len == 0);
-            if (r.Chance(1, 2)) {
-                playerName->ptr[playerName->len - 1] = 's';
-            }
-            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kSharedData);
-            if (r.Chance(1, 2)) {
-                shared->online = 0;
-            }
-            if (r.Chance(1, 8)) {
-                kit::g_dialogRun.failingSize = sizeof(fileformats::CMapFile);
-            }
-            const std::uint32_t singlePlayer = (r.Next32() & 0xffffff00u) | (r.Chance(1, 2) ? 0u : 1u + r.Below(255));
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, singlePlayer, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CGameSetupDialog>(
-        ctx, "CGameSetupDialog", cases, 280, vbtables::kCGameSetupDialog, vbtables::kCGameSetupDialog_group,
-        with(Original_CGameSetupDialog_Construct), with(ours), [](CGameSetupDialog* dialog) {
-            // Bytes of the original's stack: the labels' and the strings' allocators.
-            for (ui::CStaticText* const label :
-                 {&dialog->title, &dialog->name_label, &dialog->map_label, &dialog->folder_label,
-                  &dialog->map_folder_text, &dialog->map_name_label, &dialog->map_name_text, &dialog->goods_label,
-                  &dialog->timeout_label, &dialog->teams_label, &dialog->setup_label, &dialog->players_label,
-                  &dialog->team_count_label, &dialog->per_team_label, &dialog->computers_label,
-                  &dialog->team_list_label}) {
-                label->text.allocator = 0;
-            }
-            for (CUpDown* const upDown :
-                 {&dialog->team_count_updown, &dialog->humans_updown, &dialog->computers_updown}) {
-                upDown->text.text.allocator = 0;
-            }
-            for (msvc6::String* const text :
-                 {static_cast<msvc6::String*>(&dialog->map_folder), static_cast<msvc6::String*>(&dialog->map_name),
-                  static_cast<msvc6::String*>(&dialog->game_name), dialog->team_setups.last.Value()}) {
-                text->allocator = 0;
-            }
-        });
-}
-
-// Wrong: the goods objective's minutes one more.
-CGameSetupDialog* __fastcall WrongConstruct(CGameSetupDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                            menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                            std::uint32_t singlePlayer, std::uint32_t mostDerived) {
-    CGameSetupDialog* const result =
-        CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, singlePlayer, mostDerived);
-    self->ngo_minutes += 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CGameSetupDialog_Construct, 800);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(GameSetupDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

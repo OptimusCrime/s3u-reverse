@@ -17,8 +17,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstdint>
 
@@ -87,80 +85,5 @@ S3RE_HOOK(0x0051d570, CGameData_FindFreeId4096, decltype(&CGameData_FindFreeId40
           CGameData_FindFreeId4096);
 S3RE_HOOK(0x0051c040, CGameData_FindFreeId8192, decltype(&CGameData_FindFreeId8192), Original_CGameData_FindFreeId8192,
           CGameData_FindFreeId8192);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Fills the table mostly with used ids, leaving the first free one at a
-// random place (often near the end, and sometimes only id size-1 or none),
-// with the high-water mark below or above it.
-void CompareFindFreeId(test::Context& ctx, const IdTable& table, FindFreeIdFn original,
-                       FindFreeIdFn candidate, int cases) {
-    test::WorldPair worlds(ctx, table.inUseOffset + table.size + 0x100);
-    for (int i = 0; i < cases; ++i) {
-        std::uint32_t firstFree;
-        switch (ctx.rng().Below(4)) {
-        case 0:
-            firstFree = table.size - 1 - ctx.rng().Below(3);
-            break;
-        case 1:
-            firstFree = table.size + ctx.rng().Below(4);  // none free in range
-            break;
-        default:
-            firstFree = 1 + ctx.rng().Below(table.size);
-            break;
-        }
-        for (std::uint32_t id = 0; id < table.size + 4; ++id) {
-            const auto used = static_cast<std::uint8_t>(1 + ctx.rng().Below(255));
-            const bool free = id == firstFree || (id > firstFree && ctx.rng().Chance(1, 2));
-            const std::uint32_t value = free ? 0 : (id == 0 ? ctx.rng().Below(2) : used);
-            // Ids up to size+3 lie past the table (in the next field), as before.
-            worlds.Both([&](CGameData* w) { table.inUse(w)[id] = static_cast<std::uint8_t>(value); });
-        }
-        const std::uint32_t mark = ctx.rng().Chance(1, 2)
-                                       ? firstFree + static_cast<std::uint32_t>(ctx.rng().Range(-2, 2))
-                                       : ctx.rng().Next32();
-        worlds.Both([&](CGameData* w) { table.highWaterMark(w) = mark; });
-        const std::uint32_t expected = original(worlds.original(), nullptr);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.SameField(ctx, [&](CGameData* w) -> auto& { return table.highWaterMark(w); }) ||
-            (i % 64 == 63 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: first free %u, mark %u", i, firstFree, mark);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: also hands out the last id.
-std::uint32_t __fastcall WrongFindFreeId256(CGameData* world, void*) {
-    return FindFreeId(world, IdTable{kIds256.highWaterMark, kIds256.inUse, kIds256.size + 1, kIds256.inUseOffset});
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_FindFreeId256_MatchesOriginal) {
-    CompareFindFreeId(ctx, kIds256, Original_CGameData_FindFreeId256, &CGameData_FindFreeId256,
-                      5000);
-}
-S3RE_TEST(CGameData_FindFreeId256_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFindFreeId(probe, kIds256, Original_CGameData_FindFreeId256, &WrongFindFreeId256,
-                      2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_FindFreeId4096_MatchesOriginal) {
-    CompareFindFreeId(ctx, kIds4096, Original_CGameData_FindFreeId4096,
-                      &CGameData_FindFreeId4096, 2000);
-}
-S3RE_TEST(CGameData_FindFreeId8192_MatchesOriginal) {
-    CompareFindFreeId(ctx, kIds8192, Original_CGameData_FindFreeId8192,
-                      &CGameData_FindFreeId8192, 1000);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

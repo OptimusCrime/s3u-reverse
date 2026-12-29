@@ -35,7 +35,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -43,10 +42,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
 
@@ -244,16 +239,10 @@ struct GetLobbyServerArgs {
 
 LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
-#if S3RE_64BIT()
 LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
                                                                        LobbyServerVector* result) {
     return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
 }
-#else
-__declspec(naked) LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
-                                                                                LobbyServerVector* /*result*/)
-    S3RE_FRAME_THUNK(GetLobbyServerBody, 0xa0, 4)
-#endif  // S3RE_64BIT()
 
 using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
 S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,
@@ -296,149 +285,5 @@ LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbySer
     c.PopTo(0);
     return resultVector;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene, its server data list
-// (+0xdc; up to 3 records over the scene) and its flags random. Stubs:
-// the vectors' members (insertAt leaves a random length below 3; the
-// sorted vector's slot 3, 0x5e0280, writes a random place) but not their
-// constructors and the local's destructor, which ours has inlined,
-// the lock, IsConnectionLost (lost one time in eight), the request and
-// its destructors, SendMessage, the index check (the index),
-// FromStrings (two random strings over scene buffers), the error's
-// constructor. Real: operator new / delete (the scene heap), the string
-// members, the throw. Any stub may throw (one throw per run). Compared:
-// EAX, the exception, the stub calls, the heap log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-
-constexpr std::uintptr_t kEnter = 0x0060d670;             // Win32::CCriticalSection::Enter
-
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uintptr_t kSortedFind = 0x005e0280;  // the sorted vector's slot 3
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto self = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s;
-    };
-    stubs.Install<1, kListAssign>(self);
-    stubs.Install<0, kListDestroy>(plain);
-    stubs.Install<0, kListBaseDestroy>(plain);
-    // (A random length, so that the next server is looked for or not.)
-    stubs.Install<2, kListInsertAt>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        auto* const list = static_cast<LobbyServerVector*>(Pointer(Address(w) + s));
-        list->length = test::scene::Current().rng.Below(3);
-        return test::scene::Current().rng.Next32();
-    });
-    stubs.Install<3, kSortedFind>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        *static_cast<std::uint32_t*>(Pointer(a[2])) = rng.Below(4);
-        return rng.Next32();
-    });
-    stubs.Install<0, kIsConnectionLost>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        return (rng.Next32() & ~0xFFu) | (rng.Chance(1, 8) ? 1u + rng.Below(255) : 0u);
-    });
-    stubs.Install<0, kEnter>(plain);
-    // Leave never throws: in the original it also runs as the catch (...)
-    // block's first statement, and a throw there (a new exception out of a
-    // catch block) is not modelled by the cleanup stack (LeaveCriticalSection
-    // cannot throw).
-    stubs.Install<0, kLeave>([](CGameData*, std::uint32_t, A) { return test::scene::Current().rng.Next32(); });
-    stubs.Install<1, kServersResize>(plain);
-    stubs.Install<1, kServersCheckIndex>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        return a[0];
-    });
-    stubs.Install<0, kRequestConstruct>(self);
-    stubs.Install<0, kMessageUnwind>(plain);
-    stubs.Install<0, kMessageDestroy>(plain);
-    stubs.Install<3, kSendMessage>(plain);
-    stubs.Install<2, kServerFromStrings>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        const std::uint32_t server = Address(w) + s;
-        PutRandomString(static_cast<String*>(Pointer(server)), 0x3200);
-        PutRandomString(static_cast<String*>(Pointer(server + kServerSecond)), 0x3300);
-        return server;
-    });
-    stubs.Install<0, kServerUnwind>(plain);
-    // The error is thrown right after its constructor: no stub throws after
-    // it (a destructor throwing while that exception unwinds would end the
-    // original in terminate()).
-    stubs.Install<3, kErrorConstruct>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        g_throwAt = 0;
-        return Address(w) + s;
-    });
-}
-
-void Compare(test::Context& ctx, GetLobbyServerFn original, GetLobbyServerFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        const std::uint32_t self = 0;
-        auto* const servers = reinterpret_cast<VectorBase*>(initial.data() + offsetof(LobbySession, serverData));
-        servers->data = test::scene::ScenePtr(0x1000);
-        servers->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
-        initial[self + offsetof(LobbySession, protocolPending)] = rng.Chance(1, 2) ? 0 : 1;
-        initial[self + offsetof(LobbySession, answerReceived)] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](GetLobbyServerFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return Address(f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                                 reinterpret_cast<LobbyServerVector*>(test::scene::ScenePtr(0x2800))));
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "get lobby server", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the request sent even while one is pending.
-LobbyServerVector* __fastcall WrongGetLobbyServer(LobbySession* self, void* edx, LobbyServerVector* result) {
-    self->protocolPending = 0;
-    return LobbyClient_CLobbySession_GetLobbyServer(self, edx, result);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyGetLobbyServer_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbySession_GetLobbyServer,
-            &LobbyClient_CLobbySession_GetLobbyServer, 3000);
-}
-
-S3RE_TEST(LobbyGetLobbyServer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbySession_GetLobbyServer, &WrongGetLobbyServer, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

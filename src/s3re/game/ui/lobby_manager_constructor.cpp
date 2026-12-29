@@ -45,12 +45,10 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
 #include "watcom/dictionary_lifetime.h"
 
@@ -203,94 +201,5 @@ namespace s3re::game::ui {
 
 S3RE_HOOK(0x004506c0, CLobbyManager_Construct, decltype(&CLobbyManager_Construct), Original_CLobbyManager_Construct,
           CLobbyManager_Construct);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace ctor {
-constexpr std::int32_t kPlayerName = 0x10;      // std::string
-constexpr std::int32_t kText = 0xdb4;           // std::string
-constexpr std::int32_t kLookupText = 0xe80;     // std::string: the lookup entry of `texts`
-constexpr std::int32_t kSelectedKey = 0xf28;
-}  // namespace ctor
-
-using ConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t client);
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-using kit::kThis;
-
-// The three member strings' allocator bytes (uninitialized frame bytes in the
-// original): cleared after both runs.
-void ClearAllocatorBytes(std::uintptr_t base) {
-    *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kPlayerName) = 0;  // raw-ok: test buffer
-    *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kText) = 0;        // raw-ok: test buffer
-    *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kLookupText) = 0;  // raw-ok: test buffer
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-// operator new's blocks (the vectors' and the dictionaries' first nodes),
-// the same in both runs.
-alignas(16) std::uint8_t g_arena[0x10000];
-std::uint32_t g_arenaUsed = 0;
-
-std::uint32_t ConstructEffect(const kit::Call& call, const std::uint32_t* raw) {
-    if (call.callee == 0x0061efb9 && g_arenaUsed + raw[0] <= sizeof(g_arena)) {
-        const auto block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena + g_arenaUsed));
-        g_arenaUsed += (raw[0] + 15) & ~15u;
-        return block;
-    }
-    return (call.callee * 2654435761u) ^ call.self ^ 0x10u;
-}
-
-int CompareConstruct(test::Context& ctx, ConstructFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<ctor::kStringTidy, 1>()
-        .ThisOut<ctor::kStringFromCString, 2>()
-        .ThisOut<ctor::kStringSubstr, 4>()
-        .ThisOut<ctor::kStringAssign, 3>()
-        .This<ctor::kStringErase, 2>()
-        .This<ctor::kEntryConstruct, 0>()
-        .This<ctor::kGroupFull, 8>()
-        .This<ctor::kGroupConstruct, 0>()
-        .Cdecl<0x0061efb9, 1>();  // operator new
-    auto run = [](ConstructFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t client = r.Next32();
-            g_arenaUsed = 0;
-            const std::uintptr_t result = fn(base + kThis, nullptr, client);
-            ClearAllocatorBytes(base);
-            return static_cast<std::uint32_t>(result);
-        };
-    };
-    return kit::Compare(ctx, "Construct", cases, NoSetup, run(reinterpret_cast<ConstructFn>(Original_CLobbyManager_Construct)), run(ours), 0xffffffffu, &ConstructEffect) ? 0
-                                                                                                            : 1;
-}
-
-// Wrong: leaves the selected key unset.
-std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t client) {
-    const std::uint32_t key = Field<std::uint32_t>(self, ctor::kSelectedKey);
-    reinterpret_cast<ConstructFn>(&CLobbyManager_Construct)(self, edx, client);
-    Field<std::uint32_t>(self, ctor::kSelectedKey) = key;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyManagerConstruct_MatchOriginal) {
-    CompareConstruct(ctx, reinterpret_cast<ConstructFn>(&CLobbyManager_Construct), 300);
-}
-
-S3RE_TEST(LobbyManagerConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 30) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

@@ -46,7 +46,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "system/handles.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -207,103 +206,5 @@ S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, decltype(&DirkPlayer_SavedValues),
           DirkPlayer_SavedValues);
 S3RE_HOOK(0x0049f510, GetMemberDword64, decltype(&GetMemberDword64), Original_GetMemberDword64, GetMemberDword64);
 S3RE_HOOK(0x00414030, GetMemberByte189, decltype(&GetMemberByte189), Original_GetMemberByte189, GetMemberByte189);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-S3RE_TEST(GetMemberDword64_MatchesOriginal) {
-    std::vector<std::uint8_t> object(0x200);
-    for (int i = 0; i < 1000; ++i) {
-        ctx.rng().Fill(object.data(), object.size());
-        S3RE_EXPECT_EQ(Original_GetMemberDword64(test::AnyPointer(object.data()), nullptr), GetMemberDword64(test::AnyPointer(object.data()), nullptr));
-    }
-}
-
-S3RE_TEST(GetMemberByte189_MatchesOriginal) {
-    std::vector<std::uint8_t> object(0x200);
-    for (int i = 0; i < 1000; ++i) {
-        ctx.rng().Fill(object.data(), object.size());
-        S3RE_EXPECT_EQ(Original_GetMemberByte189(test::AnyPointer(object.data()), nullptr),
-                       GetMemberByte189(test::AnyPointer(object.data()), nullptr));
-    }
-}
-
-namespace {
-
-// The folded getters on random objects; `mask` is the part of EAX compared.
-template <typename Getter>
-void CompareFolded(test::Context& ctx, Getter original, Getter ours, std::uint32_t mask) {
-    std::vector<std::uint8_t> object(0x200);
-    for (int i = 0; i < 1000; ++i) {
-        ctx.rng().Fill(object.data(), object.size());
-        if (!S3RE_EXPECT_EQ(original(test::AnyPointer(object.data()), nullptr) & mask, ours(test::AnyPointer(object.data()), nullptr) & mask)) {
-            return;
-        }
-    }
-}
-
-void CompareSavedValues(test::Context& ctx, SavedValuesFn ours) {
-    std::vector<std::uint8_t> object(0x200);
-    for (int i = 0; i < 1000; ++i) {
-        ctx.rng().Fill(object.data(), object.size());
-        std::uint32_t a[4] = {}, b[4] = {};
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
-        // The outputs may overlap (the same address twice).
-        const std::uint32_t pick = ctx.rng().Below(3);
-        const std::uint32_t ea =
-            Original_DirkPlayer_SavedValues(reinterpret_cast<DirkPlayer*>(object.data()), nullptr, &a[0], &a[1 + pick % 2], &a[pick]);
-        const std::uint32_t eb = ours(test::AnyPointer(object.data()), nullptr, &b[0], &b[1 + pick % 2], &b[pick]);
-        if (!S3RE_EXPECT(ea == eb && std::memcmp(a, b, sizeof(a)) == 0)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the second output gets the third value.
-std::uint32_t __fastcall WrongSavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b,
-                                          std::uint32_t* c) {
-    *a = self->saved_values[0];
-    *b = self->saved_values[2];
-    *c = self->saved_values[2];
-    return self->saved_values[2];
-}
-
-}  // namespace
-
-S3RE_TEST(Folded_GetMember4_MatchesOriginal) {
-    CompareFolded(ctx, Original_Folded_GetMember4, &Folded_GetMember4, 0xffffffff);
-}
-S3RE_TEST(GetMemberDword10_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberDword10, &GetMemberDword10, 0xffffffff);
-}
-S3RE_TEST(GetMemberDword14_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberDword14, &GetMemberDword14, 0xffffffff);
-}
-S3RE_TEST(GetMemberDword5C_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberDword5C, &GetMemberDword5C, 0xffffffff);
-}
-S3RE_TEST(GetMemberDword70_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberDword70, &GetMemberDword70, 0xffffffff);
-}
-S3RE_TEST(GetMemberByte68_MatchesOriginal) {
-    CompareFolded(ctx, Original_GetMemberByte68, &GetMemberByte68, 0xff);
-}
-S3RE_TEST(FoldedGetters_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFolded(probe, Original_GetMemberDword10, &GetMemberDword14, 0xffffffff);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(DirkPlayer_SavedValues_MatchesOriginal) {
-    CompareSavedValues(ctx, &DirkPlayer_SavedValues);
-}
-S3RE_TEST(DirkPlayer_SavedValues_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSavedValues(probe, &WrongSavedValues);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

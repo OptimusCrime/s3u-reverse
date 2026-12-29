@@ -24,10 +24,8 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -101,108 +99,5 @@ using OptionBoxFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, st
 
 S3RE_HOOK(0x00444b40, CLobbyDialog_OnOptionBox, decltype(&CLobbyDialog_OnOptionBox), Original_LobbyDialog_OnOptionBox,
           CLobbyDialog_OnOptionBox);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace ob {
-constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
-constexpr std::int32_t kFirstBox = 0x4d28;      // nine CButtons, 0x80 bytes apart
-constexpr std::int32_t kBoxStride = 0x80;
-constexpr std::int32_t kNoneButton = 0x51a8;
-constexpr std::int32_t kAllButton = 0x5228;
-constexpr std::int32_t kMask = 0x5e9c;
-constexpr std::int32_t kVbPtr = 4;
-S3RE_CODE_CONSTANT std::uintptr_t kIsChecked = S3RE_CODE(0x0041a9a0, CButton_IsChecked);      // CButton::IsChecked
-S3RE_CODE_CONSTANT std::uintptr_t kSetCheck = S3RE_CODE(0x0041aa20, CButton_SetChecked);       // CButton::SetCheck
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);  // CLobbyManager::SetOptionMask
-S3RE_CODE_CONSTANT std::uintptr_t kConfigSetOptions = S3RE_CODE(0x00413b70, GameConfig_SetLobbyValue68);  // the game config's lobby options
-}  // namespace ob
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-constexpr std::size_t kShared = 0x2000;  // the menu shared data (in the kit's buffer)
-constexpr std::int32_t kVbTables = 0x5ec0;
-constexpr std::int32_t kParts = ob::kBoxCount + 2;
-
-// The dialog lies outside the kit's buffer (fields up to +0x5e9c). The
-// mask is the only field written; it is folded into the result.
-alignas(16) std::uint8_t g_dialog[kVbTables + 8 * kParts + 0x10];
-
-std::int32_t PartOffset(std::int32_t k) {
-    return k < ob::kBoxCount ? ob::kFirstBox + ob::kBoxStride * k : k == ob::kBoxCount ? ob::kNoneButton : ob::kAllButton;
-}
-
-std::uintptr_t PrepareDialog(std::uintptr_t base, test::Rng& r) {
-    std::memset(g_dialog, 0x5a, sizeof(g_dialog));
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    Field<std::uint32_t>(self, ob::kSharedData) = static_cast<std::uint32_t>(base + kShared);
-    Field<std::uint32_t>(self, ob::kMask) = r.Next32() & 0x3ff;
-    for (std::int32_t k = 0; k < kParts; ++k) {
-        const std::uintptr_t vbtable = self + kVbTables + 8 * k;
-        Field<std::uint32_t>(self, PartOffset(k) + ob::kVbPtr) = static_cast<std::uint32_t>(vbtable);
-        Field<std::int32_t>(vbtable, 4) = 0x10;
-    }
-    return self;
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-int CompareOptionBox(test::Context& ctx, OptionBoxFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<ob::kDynamicCast, 5>()
-        .This<ob::kIsChecked, 0>()
-        .This<ob::kSetCheck, 1>()
-        .Std<ob::kSetFlagBits, 3>()
-        .This<ob::kGetLock, 0>()
-        .This<ob::kLockConstruct, 1>()
-        .This<ob::kLockDestroy, 0>()
-        .This<ob::kSetOptionMask, 1>()
-        .This<ob::kConfigSetOptions, 1>();
-    auto make = [](OptionBoxFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uintptr_t self = PrepareDialog(base, r);
-            const std::uint32_t pick = r.Below(kParts + 2);
-            const std::uint32_t element =
-                pick < static_cast<std::uint32_t>(kParts)
-                    ? static_cast<std::uint32_t>(self + PartOffset(static_cast<std::int32_t>(pick)) + ob::kVbPtr + 0x10)
-                    : r.Next32();
-            const std::uint32_t eax = fn(reinterpret_cast<CLobbyDialog*>(self), nullptr, element);
-            return eax ^ (Field<std::uint32_t>(self, ob::kMask) * 0x9e3779b9u);
-        };
-    };
-    const bool ok = kit::Compare(ctx, "OptionBox", cases, NoSetup, make(test::AnyFunction(Original_LobbyDialog_OnOptionBox)), make(ours));
-    return ok ? 0 : 1;
-}
-
-// Wrong: "all" sets only eight options.
-std::uint32_t __fastcall WrongOptionBox(CLobbyDialog* self, void* edx, std::uint32_t element) {
-    CLobbyDialog_OnOptionBox(self, edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)));
-    const std::uint32_t eax = 0;
-    if (self->option_mask == ob::kAllOptions) {
-        self->option_mask = 0xff;
-    }
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyOptionBox_MatchOriginal) {
-    CompareOptionBox(ctx, test::AnyFunction(&CLobbyDialog_OnOptionBox), 3000);
-}
-
-S3RE_TEST(LobbyOptionBox_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareOptionBox(probe, &WrongOptionBox, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

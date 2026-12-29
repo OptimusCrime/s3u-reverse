@@ -49,7 +49,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
@@ -58,8 +57,6 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -352,170 +349,5 @@ void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreen
     } S3RE_END;
     frame.lock.Unlock();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's fields in the scene (the map folder "Save\Multi"
-// or another text, the single-player flag, the checks), its element through a
-// vbptr; the shared data in the scene (online random). Recording stubs:
-// Validate (AL random), ReadControls, GetLock, CLock, PromptForCD (an empty
-// or non-empty answer in its result), LoadSaveGame (0 or not), IsSavegame,
-// both RequestCreateSession, PostCommand. NewGame has its own recorder that
-// keeps only the low byte of its five byte arguments (their upper bytes are
-// register leftovers, one a stack address). The string functions run for
-// real. Compared: EAX, the scene, the heap, the calls and the NewGame calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;   // the fields up to +0x32cc: scene 0x33cc
-constexpr std::size_t kShared = 0x3500;
-constexpr std::size_t kVbTable = 0x3700;
-constexpr std::size_t kElement = 0x3800;
-constexpr std::size_t kTextBuffers = 0x3d00;
-
-std::vector<std::vector<std::uint32_t>> g_newGameCalls;
-
-std::uint32_t __fastcall NewGameRecorder(std::uint32_t self, void*, std::uint32_t a1, std::uint32_t a2,
-                                         std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                         const s3re::msvc6::String* a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
-                                         std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
-    const auto* path = a7;
-    std::vector<std::uint32_t> call{self, a1 & 0xff, a2 & 0xff, a3 & 0xff, scene::Norm(a4), scene::Norm(a5), a6,
-                                    a8, a9, a10, a11 & 0xff, a12 & 0xff, a13, path->len};
-    for (std::uint32_t i = 0; path->ptr != nullptr && i < path->len; ++i) {
-        call.push_back(static_cast<std::uint8_t>(path->ptr[i]));
-    }
-    g_newGameCalls.push_back(call);
-    return 0;
-}
-
-void PutText(std::uint8_t* s, std::size_t at, std::size_t buffer, const char* text) {
-    auto* str = reinterpret_cast<String*>(s + at);
-    std::memset(str, 0, sizeof(String));
-    const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(text));
-    if (length != 0) {
-        s[buffer] = 1;  // shared once: the string functions copy before writing
-        std::memcpy(s + buffer + 1, text, length + 1);
-        str->ptr = reinterpret_cast<char*>(s + buffer + 1);
-        str->len = length;
-        str->res = length;
-    }
-}
-
-void Compare(test::Context& ctx, OnOkFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kValidate, 0>().This<kReadControls, 0>().This<kGetLock, 0>().This<kLockConstruct, 1>();
-    stubs.This<kLockDestroy, 0>().This<kPromptForCD, 3>().This<kLoadSaveGame, 2>().This<kIsSavegame, 0>();
-    stubs.This<kRequestCreateSessionTcp, 2>().This<kRequestCreateSession, 2>().This<kPostCommand, 2>();
-    test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameRecorder));
-    dt::Ctl().outputArgs[kPromptForCD] = 1;
-    // The strings built in the frame (the LoadSaveGame path, the session
-    // password) are logged by contents: the original sets only their
-    // allocator byte, the three padding bytes beside it are uninitialized
-    // stack (docs/reimplementation_notes.md); the callees never read them.
-    dt::Ctl().stringArgs[kLoadSaveGame] = 1;
-    dt::Ctl().stringArgs[kRequestCreateSessionTcp] = 2;
-    dt::Ctl().stringArgs[kRequestCreateSession] = 2;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kPromptForCD) {
-            auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-            std::memset(s, 0, sizeof(String));
-            if (!rng.Chance(1, 4)) {
-                std::uint8_t* buffer = scene::ScenePtr(kTextBuffers);
-                buffer[0] = 1;
-                std::memcpy(buffer + 1, "CD", 3);
-                s->ptr = reinterpret_cast<char*>(buffer + 1);
-                s->len = 2;
-                s->res = 2;
-            }
-            *eax = args[0];
-            return true;
-        }
-        if (id == kValidate) {
-            *eax = rng.Chance(1, 6) ? 0x1200u : 0x1201u;
-            return true;
-        }
-        if (id == kLoadSaveGame) {
-            *eax = rng.Chance(1, 2) ? 0u : 1u;
-            return true;
-        }
-        if (id == kIsSavegame) {
-            *eax = rng.Chance(1, 2) ? 0x3300u : 0x3301u;
-            return true;
-        }
-        return false;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    String* const folder = &g_gameFolder;
-    String savedFolder;
-    std::memcpy(&savedFolder, folder, sizeof(String));
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0xc4, scene::SceneAt(kShared));
-        s[kShared + kSharedOnline] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1);
-        s[kThis + 0x31b7] = static_cast<std::uint8_t>(fill.Chance(1, 4) ? 1 : 0);
-        scene::Put32(kThis + 0x31b8, fill.Chance(1, 2) ? 0 : fill.Next32());
-        scene::Put32(kThis + 0x32c8, fill.Chance(1, 2) ? 0 : fill.Next32());
-        PutText(s, kThis + 0x3220, 0x3a00, fill.Chance(1, 2) ? "Save\\Multi" : "Map\\User");
-        PutText(s, kThis + 0x3230, 0x3a40, "map.map");
-        PutText(s, kThis + 0x3240, 0x3a80, "game");
-        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(kElement - (kThis + 4)));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        std::memset(folder, 0, sizeof(String));
-        g_newGameCalls.clear();
-        // Some cases make the n-th stub throw: the unwinding (the lock, the
-        // frame strings) is compared too.
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(14)) : -1;
-        const scene::Result r1 =
-            dt::RunCase(initial, options, throwAt, [&] { return Original_CGameSetupDialog_OnOk(self, nullptr, 0); });
-        const auto calls1 = g_newGameCalls;
-        std::memset(folder, 0, sizeof(String));
-        g_newGameCalls.clear();
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, 0); });
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "GameSetupOk", i) || !S3RE_EXPECT(calls1 == g_newGameCalls)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-    std::memcpy(folder, &savedFolder, sizeof(String));
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-    dt::Ctl().stringArgs.clear();
-}
-
-// Wrong: the single-player game also asks the net thread to host.
-std::uint32_t __fastcall WrongOnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender) {
-    auto* dialog = self;
-    const std::uint8_t saved = dialog->single_player;
-    dialog->single_player = 0;
-    CGameSetupDialog_OnOk(self, edx, sender);
-    const std::uint32_t result = 0;
-    dialog->single_player = saved;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupOk_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CGameSetupDialog_OnOk), 2000);
-}
-
-S3RE_TEST(GameSetupOk_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnOkFn>(&WrongOnOk), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -32,11 +32,6 @@
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
-#include "test/difftest.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -54,7 +49,6 @@ using framework::CallEraseAndFree;
 using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
-
 
 constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the original)
 
@@ -184,138 +178,5 @@ std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /
     EraseAndFree(&guidText);  // (inlined erase and _Tidy(true), 0x50b5e3)
     return deleted ? 1 : 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours on the real file system, under a temporary
-// g_gameFolder (%TEMP%\s3re-mpsave-test\), with and without the temporary
-// file and an older GUID-named save; compared: the result and which files
-// exist afterwards (and the moved file's contents).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-class MultiplayerSaveFolder {
-public:
-    MultiplayerSaveFolder() {
-        char buffer[MAX_PATH] = {};
-        GetTempPathA(MAX_PATH, buffer);
-        folder_ = std::string(buffer) + "s3re-mpsave-test-" + std::to_string(GetCurrentProcessId()) + "\\";
-        CreateDirectoryA(folder_.c_str(), nullptr);
-        CreateDirectoryA((folder_ + "Save").c_str(), nullptr);
-        CreateDirectoryA((folder_ + "Save\\Multi").c_str(), nullptr);
-        std::memcpy(&saved_, &g_gameFolder.get(), sizeof(saved_));
-        msvc6::String_FromChars(&g_gameFolder.get(), nullptr, folder_.c_str(), static_cast<std::uint32_t>(folder_.size()));
-        // The GUID-named file as the game names it.
-        std::uint32_t guid[4];
-        char* text = nullptr;
-        g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &text);
-        guidPath_ = folder_ + "Save\\Multi\\" + (text != nullptr ? text : "") + ".mps";
-        g_importRpcStringFreeA.get()(&text);
-    }
-    ~MultiplayerSaveFolder() {
-        Clear();
-        msvc6::String_Destroy(&g_gameFolder.get(), nullptr);
-        std::memcpy(&g_gameFolder.get(), &saved_, sizeof(saved_));
-        RemoveDirectoryA((folder_ + "Save\\Multi").c_str());
-        RemoveDirectoryA((folder_ + "Save").c_str());
-        RemoveDirectoryA(folder_.c_str());
-    }
-    MultiplayerSaveFolder(const MultiplayerSaveFolder&) = delete;
-    MultiplayerSaveFolder& operator=(const MultiplayerSaveFolder&) = delete;
-
-    std::string TempPath() const { return folder_ + "Save\\Multi\\temp.mps"; }
-    const std::string& GuidPath() const { return guidPath_; }
-
-    void Clear() const {
-        DeleteFileA(TempPath().c_str());
-        DeleteFileA(guidPath_.c_str());
-    }
-    // State 0..3: bit 0 the temporary file exists, bit 1 an older save.
-    void Prepare(int state) const {
-        Clear();
-        if ((state & 1) != 0) {
-            Write(TempPath(), "temporary");
-        }
-        if ((state & 2) != 0) {
-            Write(guidPath_, "older save");
-        }
-    }
-    // Which files exist and what they hold.
-    std::string Describe() const { return "temp=" + Read(TempPath()) + " guid=" + Read(guidPath_); }
-
-private:
-    static void Write(const std::string& path, const char* text) {
-        if (FILE* f = std::fopen(path.c_str(), "wb")) {
-            std::fputs(text, f);
-            std::fclose(f);
-        }
-    }
-    static std::string Read(const std::string& path) {
-        FILE* f = std::fopen(path.c_str(), "rb");
-        if (f == nullptr) {
-            return "(none)";
-        }
-        char buffer[64] = {};
-        const std::size_t n = std::fread(buffer, 1, sizeof(buffer) - 1, f);
-        std::fclose(f);
-        return std::string(buffer, n);
-    }
-
-    std::string folder_;
-    std::string guidPath_;
-    msvc6::String saved_;
-};
-
-void CompareMultiplayerSave(test::Context& ctx, MultiplayerSaveFn original, MultiplayerSaveFn candidate) {
-    MultiplayerSaveFolder folder;
-    for (int state = 0; state < 4; ++state) {
-        folder.Prepare(state);
-        const std::uint32_t expected = original(nullptr, nullptr) & 0xff;
-        const std::string expectedFiles = folder.Describe();
-        folder.Prepare(state);
-        const std::uint32_t actual = candidate(nullptr, nullptr) & 0xff;
-        const std::string actualFiles = folder.Describe();
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedFiles == actualFiles)) {
-            ctx.Fail(__FILE__, __LINE__, "  state %d: files %s / %s", state, expectedFiles.c_str(), actualFiles.c_str());
-            return;
-        }
-    }
-}
-
-// Wrong: deletes the temporary file instead of moving it.
-std::uint32_t __fastcall WrongCommit(CLogicThread* self, void* edx) {
-    return CLogicThread_DiscardMultiplayerTempSave(self, edx);
-}
-
-// Wrong: the result inverted.
-std::uint32_t __fastcall WrongDiscard(CLogicThread* self, void* edx) {
-    return CLogicThread_DiscardMultiplayerTempSave(self, edx) ^ 1;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_CommitMultiplayerSave_MatchesOriginal) {
-    CompareMultiplayerSave(ctx, Original_CLogicThread_CommitMultiplayerSave, &CLogicThread_CommitMultiplayerSave);
-}
-
-S3RE_TEST(CLogicThread_DiscardMultiplayerTempSave_MatchesOriginal) {
-    CompareMultiplayerSave(ctx, Original_CLogicThread_DiscardMultiplayerTempSave,
-                           &CLogicThread_DiscardMultiplayerTempSave);
-}
-
-S3RE_TEST(CLogicThread_MultiplayerSave_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareMultiplayerSave(probe, Original_CLogicThread_CommitMultiplayerSave, &WrongCommit);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareMultiplayerSave(probe, Original_CLogicThread_DiscardMultiplayerTempSave, &WrongDiscard);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -60,11 +60,7 @@ std::vector<Crt>& CrtRegistry() {
 // sorted by address, and where they go.
 std::vector<Jump> g_dispatch;
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 constexpr bool kDirectBuild = true;
-#else
-constexpr bool kDirectBuild = false;
-#endif
 
 // Direct build: every function we provide, sorted by original address.
 std::vector<Jump> g_functions;
@@ -88,7 +84,6 @@ void LogException(const EXCEPTION_RECORD* record) {
     constexpr std::size_t kCatchableTypeDescriptor = 4;  // CatchableType: properties, type descriptor
     [[maybe_unused]] constexpr std::size_t kTypeDescriptorName = 8;  // TypeDescriptor: vtable, spare, name
     const char* type = "";
-#if S3RE_64BIT()
     if (record->ExceptionCode == kCppException && record->NumberParameters >= 4 && record->ExceptionInformation[2] != 0) {
         // The records hold offsets from the module's base (the fourth parameter).
         const std::uintptr_t base = record->ExceptionInformation[3];
@@ -97,57 +92,16 @@ void LogException(const EXCEPTION_RECORD* record) {
         const std::uintptr_t descriptor = at(at(types + 4) + kCatchableTypeDescriptor);
         type = reinterpret_cast<const char*>(descriptor + 2 * sizeof(void*));
     }
-#else
-    if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 && record->ExceptionInformation[2] != 0) {
-        const auto throwInfo = static_cast<std::uintptr_t>(record->ExceptionInformation[2]);
-        const auto types = *reinterpret_cast<const std::uintptr_t*>(throwInfo + kThrowInfoTypes);
-        const auto first = *reinterpret_cast<const std::uintptr_t*>(types + 4);  // after the count
-        const auto descriptor = *reinterpret_cast<const std::uintptr_t*>(first + kCatchableTypeDescriptor);
-        type = reinterpret_cast<const char*>(descriptor + kTypeDescriptorName);
-    }
-#endif
     S3RE_LOG("host: exception 0x%08lx at %p %s (thread %lu)", record->ExceptionCode, record->ExceptionAddress, type,
              GetCurrentThreadId());
     if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
         S3RE_LOG("host:   %s 0x%08llx (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
                  static_cast<unsigned long long>(record->ExceptionInformation[1]), OwnModule());
     }
-#if !S3RE_64BIT()  // (the objects' 32-bit layouts)
-    if (*type != '\0') {
-        const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
-        S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
-                 object[3], OwnModule());
-        if (type[0] == '.' && type[1] == 'P') {  // a pointer: what it points at
-            const auto* pointee = reinterpret_cast<const std::uint32_t*>(object[0]);
-            S3RE_LOG("host:   *pointer %08x %08x %08x %08x %08x %08x %08x %08x", pointee[0], pointee[1], pointee[2],
-                     pointee[3], pointee[4], pointee[5], pointee[6], pointee[7]);
-            constexpr std::uint32_t kDataStart = 0x00655000;  // raw-ok: S3.EXE's .rdata, where its texts begin
-            constexpr std::uint32_t kDataEnd = 0x007ed000;    // raw-ok: the end of its image
-            for (int k = 0; k < 8; ++k) {
-                const bool inData = (!kDirectBuild && pointee[k] >= kDataStart && pointee[k] < kDataEnd) ||
-                                    game::InOurData(pointee[k]);
-                if (inData && !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
-                    S3RE_LOG("host:   +%02x -> \"%.60s\"", k * 4, reinterpret_cast<const char*>(pointee[k]));
-                }
-            }
-            // Win32 exceptions (CHResult, CWin32Error, ...) hold an MSVC 6
-            // std::string message at +0x08: allocator, text, length, capacity.
-            if (pointee[3] != 0 && pointee[4] < 1024) {
-                S3RE_LOG("host:   message \"%.*s\"", static_cast<int>(pointee[4]),
-                         reinterpret_cast<const char*>(pointee[3]));
-            }
-        }
-    }
-#endif
 }
 
-#if S3RE_64BIT()
 std::uintptr_t StackPointer(const CONTEXT& context) { return context.Rsp; }
 void SetInstructionPointer(CONTEXT& context, void* target) { context.Rip = reinterpret_cast<std::uintptr_t>(target); }
-#else
-std::uintptr_t StackPointer(const CONTEXT& context) { return context.Esp; }
-void SetInstructionPointer(CONTEXT& context, void* target) { context.Eip = reinterpret_cast<DWORD>(target); }
-#endif
 
 LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
@@ -168,7 +122,6 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
             S3RE_LOG("host:   the caller's return address: %p", reinterpret_cast<const void*>(stack[0]));
             TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
         }
-#if S3RE_64BIT()
         // The callers, as addresses in s3re.map.
         void* frames[40] = {};
         const unsigned count = CaptureStackBackTrace(0, 40, frames, nullptr);
@@ -180,7 +133,6 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
         }
         S3RE_LOG("host:   callers%s", line.c_str());
         return EXCEPTION_CONTINUE_SEARCH;
-#endif
         const auto* stack = reinterpret_cast<const std::uintptr_t*>(StackPointer(*info->ContextRecord));
         for (int k = 0; k < 64; ++k) {
             if (InCode(stack[k]) || (stack[k] >= 0x10000000 && stack[k] < 0x70000000)) {
@@ -287,12 +239,10 @@ std::int32_t __stdcall HostDirectInputCreateA(void* instance, std::uint32_t vers
 }
 
 void* __stdcall HostGetProcAddress(void* module, const char* name) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     if (reinterpret_cast<std::uintptr_t>(name) > 0xFFFF && std::strcmp(name, "DirectSoundCreate") == 0 &&
         UseOwnDirectSound()) {
         return reinterpret_cast<void*>(&OwnDirectSoundCreate);
     }
-#endif
     void* const function = reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(module), name));
     if (function != nullptr && reinterpret_cast<std::uintptr_t>(name) > 0xFFFF &&
         std::strcmp(name, "DirectInputCreateA") == 0) {
@@ -311,12 +261,10 @@ void PatchImports() {
     game::g_importLoadIconA = &HostLoadIconA;
     game::g_importLoadCursorA = &HostLoadCursorA;
     game::g_importGetProcAddress = &HostGetProcAddress;
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     if (films::UseOwnFilms()) {
         game::g_importMciSendStringA = reinterpret_cast<game::MciSendStringAImport>(&films::SendStringA);
         game::g_importMciGetErrorStringA = reinterpret_cast<game::MciGetErrorStringAImport>(&films::GetErrorStringA);
     }
-#endif
     S3RE_LOG("host: S3.EXE is %s; its resources %s", ImagePath().c_str(),
              ResourceModule() != nullptr ? "loaded" : "NOT loaded");
 }
@@ -375,12 +323,10 @@ void WriteImageDataIfAsked() {
     }
     std::vector<std::uint8_t> ranges;
     AppendRange(ranges, kPreferredBase, nt->OptionalHeader.SizeOfHeaders);
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     header.contents = ContentsStamp();
     for (const OriginalRange& range : UsedRanges()) {
         AppendRange(ranges, range.address, range.bytes);
     }
-#endif
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
     for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
         const std::uintptr_t start = kPreferredBase + section->VirtualAddress;
@@ -391,15 +337,7 @@ void WriteImageDataIfAsked() {
                                                             section->Misc.VirtualSize, 0, 0);
             continue;
         }
-#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
-        AppendRange(ranges, start, section->Misc.VirtualSize);
-#endif
     }
-#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
-    for (const KeptRange& k : KeptCodeRanges()) {
-        AppendRange(ranges, k.address, k.bytes);
-    }
-#endif
     for (std::size_t at = 0; at < ranges.size();) {
         ImageDataRange range;
         std::memcpy(&range, ranges.data() + at, sizeof(range));
@@ -437,15 +375,6 @@ CrtRegistrar::CrtRegistrar(const char* name, std::uintptr_t address, void* funct
     CrtRegistry().push_back({name, address, function});
 }
 
-#if !S3RE_64BIT()  // (64-bit: host/game_start.cpp)
-std::uintptr_t CodeTarget(std::uintptr_t address) {
-    const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), address,
-                                     [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
-    return it != g_functions.end() && it->address == address ? reinterpret_cast<std::uintptr_t>(it->target) : 0;
-}
-#endif
-
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 namespace {
 
 // The direct build after its jump table is known: the pointers in our data,
@@ -469,7 +398,6 @@ void StartWithoutImage() {
 }
 
 }  // namespace
-#endif
 
 bool InstallJumps(std::vector<Jump> jumps) {
     for (const Crt& crt : CrtRegistry()) {
@@ -483,75 +411,16 @@ bool InstallJumps(std::vector<Jump> jumps) {
             return false;
         }
     }
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     g_functions = std::move(jumps);
     StartWithoutImage();
     return true;
-#else
-    auto* code = reinterpret_cast<std::uint8_t*>(kCodeStart);
-    DWORD old = 0;
-    VirtualProtect(code, kCodeEnd - kCodeStart, PAGE_EXECUTE_READWRITE, &old);
-    WriteImageDataIfAsked();
-    // Data that lives in the code section (dinput.lib's mouse format)
-    // survives the fill.
-    const std::vector<KeptRange> kept = KeptCodeRanges();
-    std::vector<std::vector<std::uint8_t>> saved;
-    for (const KeptRange& k : kept) {
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(k.address);
-        saved.emplace_back(bytes, bytes + k.bytes);
-    }
-    std::memset(code, kBreakpointOpcode, kCodeEnd - kCodeStart);
-    for (std::size_t k = 0; k < saved.size(); ++k) {
-        std::memcpy(reinterpret_cast<void*>(kept[k].address), saved[k].data(), saved[k].size());
-    }
-    unsigned written = 0;
-    g_dispatch.clear();
-    for (std::size_t k = 0; k < jumps.size(); ++k) {
-        const Jump& jump = jumps[k];
-        if (!InCode(jump.address)) {
-            S3RE_LOG("host: %s at 0x%08x is outside the code section", jump.name,
-                     static_cast<unsigned>(jump.address));
-            return false;
-        }
-        const std::uintptr_t next = k + 1 < jumps.size() ? jumps[k + 1].address : kCodeEnd;
-        if (next - jump.address < kJumpSize) {
-            g_dispatch.push_back(jump);  // keeps its int 3
-            continue;
-        }
-        code[jump.address - kCodeStart] = kJumpRel32Opcode;
-        const std::uint32_t rel =
-            reinterpret_cast<std::uint32_t>(jump.target) - static_cast<std::uint32_t>(jump.address + kJumpSize);  // x64-ok: S3.EXE's code, 32-bit only
-        std::memcpy(code + (jump.address - kCodeStart) + 1, &rel, 4);
-        ++written;
-    }
-    FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
-    AddVectoredExceptionHandler(1, OnBreakpoint);
-    PatchImports();
-    S3RE_LOG("host: code section filled with int 3; %u jumps, %u starts sent on by the breakpoint handler "
-             "(%u host C runtime functions)",
-             written, static_cast<unsigned>(g_dispatch.size()), static_cast<unsigned>(CrtRegistry().size()));
-    return true;
-#endif
 }
 
 bool Provided(std::uintptr_t address) {
     if (!InCode(address)) {
         return true;
     }
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     return false;
-#else
-    const auto* code = reinterpret_cast<const std::uint8_t*>(address);
-    if (*code == kJumpRel32Opcode) {
-        return true;
-    }
-    for (const Jump& jump : g_dispatch) {
-        if (jump.address == address) {
-            return true;
-        }
-    }
-    return false;
-#endif
 }
 
 }  // namespace s3re::host

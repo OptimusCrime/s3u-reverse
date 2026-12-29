@@ -14,7 +14,6 @@
 // terminator only read, they never change what is returned or written).
 
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -176,117 +175,5 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n) {
     }
     return to;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random texts and blocks (letters, high bytes, zeros), offsets 0..3
-// from an aligned buffer (the originals' alignment paths), lengths up to
-// 300 (their dword loops), overlapping moves both ways; compared: the
-// result and both buffers with guard bytes.
-
-namespace {
-
-constexpr std::size_t kBuffer = 400;
-
-struct StringOps {
-    StrlenFn strlen;
-    StrcmpFn strcmp;
-    StrncmpFn strncmp;
-    StrncpyFn strncpy;
-    StrchrFn strchr, strrchr;
-    MemsetFn memset;
-    MemchrFn memchr;
-    MemmoveFn memmove;
-};
-
-void FillText(test::Rng& rng, Byte* p, std::size_t size) {
-    const Byte alphabet[] = {'a', 'b', 'c', 0x80, 0xff, 0};
-    for (std::size_t i = 0; i < size; ++i) {
-        p[i] = rng.Chance(1, 40) ? 0 : alphabet[rng.Below(5)];
-    }
-}
-
-void CompareStrings(test::Context& ctx, const StringOps& candidate, int cases) {
-    const StringOps original{Original_Crt_strlen, Original_Crt_strcmp, Original_Crt_strncmp, Original_Crt_strncpy,
-                             Original_Crt_strchr, Original_Crt_strrchr, Original_Crt_memset, Original_Crt_memchr,
-                             Original_Crt_memmove};
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        alignas(16) Byte a[2][kBuffer], b[2][kBuffer];
-        FillText(rng, a[0], kBuffer);
-        FillText(rng, b[0], kBuffer);
-        a[0][kBuffer - 1] = 0;
-        b[0][kBuffer - 1] = 0;
-        if (rng.Chance(1, 2)) {  // b starts like a
-            const std::size_t same = rng.Below(60);
-            std::memcpy(b[0], a[0], same);
-        }
-        std::memcpy(a[1], a[0], kBuffer);
-        std::memcpy(b[1], b[0], kBuffer);
-        const std::size_t offA = rng.Below(4), offB = rng.Below(4);
-        const std::size_t n = rng.Chance(1, 8) ? 0 : rng.Below(rng.Chance(1, 2) ? 16 : 300);
-        const int c = rng.Chance(1, 6) ? 0 : static_cast<int>(rng.Chance(1, 2) ? "abc\x80\xff"[rng.Below(5)] : rng.Next32());
-        const int op = static_cast<int>(rng.Below(9));
-        const bool overlap = rng.Chance(1, 2);
-        const std::size_t fromOffset = rng.Below(80);
-        std::uintptr_t ra = 0, rb = 0;
-        for (int k = 0; k < 2; ++k) {
-            const StringOps& ops = k == 0 ? original : candidate;
-            char* x = reinterpret_cast<char*>(a[k] + offA);
-            char* y = reinterpret_cast<char*>(b[k] + offB);
-            std::uintptr_t r = 0;
-            switch (op) {
-            case 0: r = ops.strlen(x); break;
-            case 1: r = static_cast<std::uintptr_t>(ops.strcmp(x, y)); break;
-            case 2: r = static_cast<std::uintptr_t>(ops.strncmp(x, y, n)); break;
-            case 3: r = reinterpret_cast<std::uintptr_t>(ops.strncpy(x, y, n)) - reinterpret_cast<std::uintptr_t>(a[k]); break;
-            case 4: r = reinterpret_cast<std::uintptr_t>(ops.strchr(x, c)); break;
-            case 5: r = reinterpret_cast<std::uintptr_t>(ops.strrchr(x, c)); break;
-            case 6: r = reinterpret_cast<std::uintptr_t>(ops.memset(x, c, n)) - reinterpret_cast<std::uintptr_t>(a[k]); break;
-            case 7: r = reinterpret_cast<std::uintptr_t>(ops.memchr(x, c, n)); break;
-            default: {
-                // Overlapping (inside a) or not (b to a).
-                char* from = overlap ? reinterpret_cast<char*>(a[k] + fromOffset) : y;
-                r = reinterpret_cast<std::uintptr_t>(ops.memmove(x, from, n)) - reinterpret_cast<std::uintptr_t>(a[k]);
-                break;
-            }
-            }
-            // Pointers into the buffers as offsets (each run has its own copy).
-            if (r != 0 && (op == 4 || op == 5 || op == 7)) {
-                r -= reinterpret_cast<std::uintptr_t>(a[k]);
-            }
-            (k == 0 ? ra : rb) = r;
-        }
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(a[0], a[1], kBuffer);
-        same &= S3RE_EXPECT_MEM_EQ(b[0], b[1], kBuffer);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d n %u offsets %u %u", i, op, static_cast<unsigned>(n),
-                     static_cast<unsigned>(offA), static_cast<unsigned>(offB));
-            return;
-        }
-    }
-}
-
-int __cdecl WrongStrncmp(const char* a, const char* b, std::size_t n) {
-    return Crt_strncmp(a, b, n == 0 ? 0 : n - 1);  // wrong: one byte fewer
-}
-
-}  // namespace
-
-S3RE_TEST(CrtStrings_MatchOriginal) {
-    CompareStrings(ctx, {&Crt_strlen, &Crt_strcmp, &Crt_strncmp, &Crt_strncpy, &Crt_strchr, &Crt_strrchr, &Crt_memset,
-                         &Crt_memchr, &Crt_memmove},
-                   40000);
-}
-
-S3RE_TEST(CrtStrings_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareStrings(probe, {&Crt_strlen, &Crt_strcmp, &WrongStrncmp, &Crt_strncpy, &Crt_strchr, &Crt_strrchr,
-                           &Crt_memset, &Crt_memchr, &Crt_memmove},
-                   4000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -103,17 +103,7 @@ inline constexpr std::uint8_t kCompleteObjectAllocator = 1;
 // built (and destroyed again: no buffer).
 template <typename Object, typename Construct>
 Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     construct();
-#else
-    const auto storeAllocator = [&] { object->text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind(construct, [&] {
-        if (object->text.ptr == nullptr) {
-            storeAllocator();
-        }
-    });
-    storeAllocator();
-#endif
     return object;
 }
 
@@ -129,31 +119,7 @@ enum class KeptWords { kGroupVtable, kAll };
 template <typename Object, typename Construct>
 Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unused]] std::uint32_t mostDerived,
                                    [[maybe_unused]] KeptWords kept, Construct construct) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     return construct();
-#else
-    auto* const group = static_cast<ui::CScreenGroup*>(object);
-    ui::CScreenElement* const element = mostDerived != 0 ? &ui::CompleteElement(*object) : object->Element();
-    std::int32_t* const vtordisp = ui::VtordispOf(element);
-    const std::uint32_t groupWord = msvc6::VtableWord(group);
-    const std::uint32_t elementWord = msvc6::VtableWord(element);
-    const std::int32_t vtordispWord = *vtordisp;
-    Object* built = nullptr;  // (a `return` inside __try would count as abnormal)
-    S3RE_TRY {
-        built = construct();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && msvc6::VtableWord(group) != msvc6::InstanceVtable<ui::CScreenGroup>::Address()) {
-            msvc6::StoreVtableWord(group, groupWord);
-            if (kept == KeptWords::kAll) {
-                *vtordisp = vtordispWord;
-                if (mostDerived == 0) {
-                    msvc6::StoreVtableWord(element, elementWord);
-                }
-            }
-        }
-    } S3RE_END;
-    return built;
-#endif
 }
 
 }  // namespace s3re::game

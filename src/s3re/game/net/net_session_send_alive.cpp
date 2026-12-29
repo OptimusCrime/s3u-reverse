@@ -29,13 +29,10 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -71,11 +68,6 @@ struct AliveMessage {
 };
 static_assert(sizeof(AliveMessage) == kMessageBytes);
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 }  // namespace
 
 void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
@@ -107,157 +99,5 @@ void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the session at kThis in a random
-// buffer; the ids fetched (a block of 0..10 ids in the buffer, some equal
-// to the local id), resize's result and the local id chosen per case;
-// assign a stub that copies the source's block and length; the send a
-// recording stub that hashes the message without its unwritten bytes;
-// timeGetTime a fake clock.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;  // DirectX::CLocalPlayer: send
-
-constexpr std::uintptr_t kPlayerOfId = 0x00471590;          // NetPlayerOfId(id)
-
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
-
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdBlock = 0x0100;
-constexpr std::size_t kNewBlock = 0x0200;
-constexpr std::size_t kPlayer = 0x2c00;
-constexpr std::size_t kSendVtable = 0x3b00;
-
-struct Choices {
-    std::uint32_t resize;
-    std::uint32_t local;
-    VectorBase list;
-};
-Choices g_choices;
-std::uint32_t g_time;
-
-std::uint32_t __stdcall FakeTimeGetTime() { return g_time += 13; }
-
-class FakeClock {
-public:
-    FakeClock() {
-        const void* fake = reinterpret_cast<const void*>(&FakeTimeGetTime);
-        test::PatchBytes(Entry(), &fake, sizeof(fake));
-    }
-    ~FakeClock() { test::UnpatchBytes(Entry()); }
-    FakeClock(const FakeClock&) = delete;
-    FakeClock& operator=(const FakeClock&) = delete;
-
-private:
-    static std::uintptr_t Entry() { return reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime); }
-};
-
-std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t source) {
-    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
-    to->data = from->data;
-    to->length = from->length;
-    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
-    return kit::Record(kIntVectorAssign, self, args, 2, false);
-}
-
-std::uint32_t __fastcall SendStub(std::uint32_t self, void*, std::uint32_t to, std::uint32_t flags,
-                                  std::uint32_t data, std::uint32_t size) {
-    const auto* const bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(data));
-    std::uint32_t words[3];
-    std::memcpy(words, bytes, sizeof(words));
-    words[0] &= 0x00ff00ffu;  // bytes 1 and 3 never written
-    words[1] &= 0x000000ffu;  // bytes 5..7 never written
-    const std::uint32_t args[7] = {to, flags, words[0], words[1], words[2], size, 0};
-    return kit::Record(0xf1000010u, self, args, 7, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kIntVectorResize:
-        return g_choices.resize;
-    case kLocalPlayerId:
-        return g_choices.local;
-    case kSortedPlayerIds:
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_choices.list, sizeof(VectorBase));
-        return raw[0];
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    static const std::uint32_t kLocals[] = {0, 3, 7, 0xffffffffu, 0x1ff, 0x105};
-    g_choices.local = kLocals[r.Below(6)];
-    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(11);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        kit::Put(b, kIdBlock + 4 * i, r.Chance(1, 4) ? g_choices.local : r.Below(9));
-    }
-    r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
-    g_choices.list.length = count;
-    g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-    kit::Link(b, kThis + 0xf8, kPlayer);
-    kit::Link(b, kPlayer, kSendVtable);
-    kit::Put(b, kSendVtable + 4 * kSendSlot, Word(reinterpret_cast<const void*>(&SendStub)));
-}
-
-void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.ThisOut<kSortedPlayerIds, 1>()
-        .This<kLocalPlayerId, 0>()
-        .This<kIntVectorResize, 1>()
-        .This<kPlayerOfId, 1>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignStub));
-    const FakeClock clock;
-    kit::Compare(
-        ctx, "CNetSession::SendAliveToPlayers", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            g_time = 500;
-            return Original_CNetSession_SendAliveToPlayers(reinterpret_cast<net::NetSession*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            g_time = 500;
-            return ours(test::AnyPointer(base + kThis), nullptr);
-        },
-        0xffffffffu, Effect);
-}
-
-// Wrong: the local player's id compared by its low byte.
-std::uint32_t __fastcall WrongSendAlive(net::NetSession* self, void* edx) {
-    const std::uint32_t local = g_choices.local;
-    g_choices.local = local & 0xff;
-    CNetSession_SendAliveToPlayers(self, edx);
-    const std::uint32_t result = 0;
-    g_choices.local = local;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionSendAlive_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetSession_SendAliveToPlayers), 400);
-}
-
-S3RE_TEST(NetSessionSendAlive_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(reinterpret_cast<net::NetSession*>(&WrongSendAlive)), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -42,7 +42,6 @@
 // part and, most derived, the element, as the C++ compiler does for ours.
 
 #include "game/call.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -50,7 +49,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -147,55 +145,5 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
 
 S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, decltype(&CCreateGroupDialog_Construct), Original_CCreateGroupDialog_Construct,
           CCreateGroupDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CCreateGroupDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CCreateGroupDialog_Construct) fn) {
-        return [fn](CCreateGroupDialog* dialog, test::Rng&, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    // The captions' allocator bytes: copies of the strings', see above.
-    const auto normalize = [](CCreateGroupDialog* dialog) {
-        for (CStaticText* const caption :
-             {&dialog->name_caption, &dialog->description_caption, &dialog->password_caption}) {
-            caption->text.allocator = 0;
-        }
-    };
-    kit::CompareDialogConstructors<CCreateGroupDialog>(
-        ctx, "CCreateGroupDialog", cases, 60, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group,
-        with(Original_CCreateGroupDialog_Construct), with(ours), normalize);
-}
-
-// Wrong: the third caption is added to the group too.
-CCreateGroupDialog* __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                              menus::CDrawThread* owner, std::uint32_t mostDerived) {
-    CCreateGroupDialog* const result = CCreateGroupDialog_Construct(self, edx, graphics, owner, mostDerived);
-    self->CScreenGroup::AddChild(&self->password_caption);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyCreateGroupDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCreateGroupDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LobbyCreateGroupDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

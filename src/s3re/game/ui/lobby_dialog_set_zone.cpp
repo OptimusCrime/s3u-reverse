@@ -29,10 +29,8 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -117,138 +115,5 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
 using SetZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
 
 S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone,decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the fixture's fields
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-namespace sz {
-constexpr std::int32_t kElements = 0x44;      // the dialog's element container (virtual slot 3: find)
-constexpr std::int32_t kElementCount = 0x58;
-constexpr std::int32_t kChatPanel = 0x2ac;    // the panel of zone 3 (its vbptr at +4)
-constexpr std::int32_t kAlwaysShown = 0x16c;
-constexpr std::int32_t kChatEdit = 0x2a5c;    // CEditControl (its vbptr at +4)
-constexpr std::int32_t kVbPtr = 4;
-constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
-S3RE_CODE_CONSTANT std::uintptr_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
-S3RE_CODE_CONSTANT std::uintptr_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
-S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
-}  // namespace sz
-
-// The dialog lies outside the kit's buffer (fields up to +0x2a60); the
-// code only reads it. Its parts' vbptrs lead to vbtables at kVbTables + 8k
-// (displacement 0x10); the container and the edit's element use the
-// test's find table and the kit's fake vtable (in the buffer).
-constexpr std::int32_t kVbTables = 0x2a80;
-alignas(16) std::uint8_t g_dialog[kVbTables + 0x100];
-
-constexpr std::int32_t kParts[] = {sz::kChatPanel, sz::kAlwaysShown, 0xcc, 0x20c, 0x34c, 0x3ec, sz::kChatEdit};
-
-std::uint32_t Normalized(std::uint32_t value) {
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    return value - self < sizeof(g_dialog) ? 0xd1000000u + (value - static_cast<std::uint32_t>(self)) : value;
-}
-
-// The callees take dialog addresses: recorded as offsets.
-std::uint32_t __fastcall FakeShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t element) {
-    const std::uint32_t args[2] = {show, Normalized(element)};
-    return kit::Record(sz::kShowChild, Normalized(static_cast<std::uint32_t>(self)), args, 2, false);
-}
-
-std::uint32_t __fastcall FakeViewClear(std::uintptr_t self, void*) {
-    return kit::Record(sz::kViewClear, Normalized(static_cast<std::uint32_t>(self)), nullptr, 0, false);
-}
-
-std::uint32_t __fastcall FakeEditSetText(std::uintptr_t self, void*, const msvc6::String* text) {
-    const auto* s = text;
-    const std::uint32_t args[4] = {s->allocator, reinterpret_cast<std::uint32_t>(s->ptr), s->len, s->res};
-    return kit::Record(sz::kEditSetText, Normalized(static_cast<std::uint32_t>(self)), args, 4, false);
-}
-
-std::uint32_t __stdcall FakeSetButtonPressed(std::uint32_t a, std::uint32_t b, std::uint32_t button) {
-    const std::uint32_t args[3] = {a, b, Normalized(button)};
-    return kit::Record(sz::kSetButtonPressed, 0, args, 3, false);
-}
-
-// The container's find (slot 3 of its own fake vtable): records the
-// element it is asked for (by value, as an offset) and answers by a hash.
-std::uint32_t __fastcall FakeFind(std::uintptr_t self, void*, std::uint32_t element, std::uint32_t a,
-                                  std::uint32_t found) {
-    const std::uint32_t args[3] = {Normalized(*reinterpret_cast<const std::uint32_t*>(element)), a,
-                                   kit::OnStack(found) ? kit::kStackTag : found};
-    return kit::Record(0xf1d00003u, Normalized(static_cast<std::uint32_t>(self)), args, 3, false) % 2;
-}
-
-std::uint32_t g_findTable[4] = {0, 0, 0, 0};
-
-CLobbyDialog* PrepareDialog(std::uintptr_t base, test::Rng& r) {
-    std::memset(g_dialog, 0x5a, sizeof(g_dialog));
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    g_findTable[sz::kSlotFind] = reinterpret_cast<std::uint32_t>(&FakeFind);
-    Field<std::uint32_t>(self, sz::kElements) = reinterpret_cast<std::uint32_t>(g_findTable);
-    Field<std::uint32_t>(self, sz::kElementCount) = r.Below(3) == 0 ? 0u : r.Next32();
-    for (std::size_t k = 0; k < std::size(kParts); ++k) {
-        const std::uintptr_t vbtable = self + kVbTables + 8 * k;
-        Field<std::uint32_t>(self, kParts[k] + sz::kVbPtr) = static_cast<std::uint32_t>(vbtable);
-        Field<std::int32_t>(vbtable, 4) = 0x10;
-    }
-    // The edit's element (+0x2a60 + 0x10) has the kit's fake vtable.
-    Field<std::uint32_t>(self, sz::kChatEdit + sz::kVbPtr + 0x10) = static_cast<std::uint32_t>(base + kit::kVtable);
-    return reinterpret_cast<game::CLobbyDialog*>(self);
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-int CompareSetZone(test::Context& ctx, SetZoneFn ours, int cases) {
-    struct Patch {
-        std::uint32_t address;
-        const void* fake;
-    };
-    const Patch patches[] = {
-        {sz::kShowChild, reinterpret_cast<const void*>(&FakeShowChild)},
-        {sz::kViewClear, reinterpret_cast<const void*>(&FakeViewClear)},
-        {sz::kEditSetText, reinterpret_cast<const void*>(&FakeEditSetText)},
-        {sz::kSetButtonPressed, reinterpret_cast<const void*>(&FakeSetButtonPressed)},
-    };
-    for (const Patch& p : patches) {
-        test::PatchJump(p.address, p.fake);
-    }
-    auto make = [](SetZoneFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            auto* self = PrepareDialog(base, r);
-            const std::uint32_t zone = r.Below(4) == 0 ? r.Next32() : r.Below(8);
-            fn(self, nullptr, zone);
-            return 0u;  // EAX unused by the caller
-        };
-    };
-    const bool ok = kit::Compare(ctx, "SetZone", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_SetZone)), make(ours));
-    for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
-        test::UnpatchJump(it->address);
-    }
-    return ok ? 0 : 1;
-}
-
-// Wrong: zone 6 shows the panel of zone 4.
-std::uint32_t __fastcall WrongSetZone(CLobbyDialog* self, void* edx, std::uint32_t zone) {
-    return (CLobbyDialog_SetZone(self, edx, zone == 6 ? 4 : zone), 0u);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySetZone_MatchOriginal) {
-    CompareSetZone(ctx, test::AnyFunction(&CLobbyDialog_SetZone), 3000);
-}
-
-S3RE_TEST(LobbySetZone_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareSetZone(probe, &WrongSetZone, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

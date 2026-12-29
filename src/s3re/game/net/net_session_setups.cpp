@@ -35,10 +35,8 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -164,133 +162,5 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     self->local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
     setup->Destruct();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;          // DirectX::CLocalPlayer: send(to, flags, packet, size)
-
-constexpr std::uintptr_t kClearSlotInfos = 0x004373b0;    // GameSettings::ClearSlotInfosRequested (ours)
-
-constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // Dirk::CPlayer::SavedValues(a*, b*, c*) (ours)
-
-constexpr std::uintptr_t kColour = 0x0049fec0;            // Dirk::CPlayer::Colour (ours; AL used)
-
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup(index) (ours)
-
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // folded dword getter (+0x?? of the settings)
-
-constexpr std::uintptr_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock (ours)
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock (ours)
-
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator= (ours)
-
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer (ours)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kPlayer = 0x2000;        // the local player's record
-constexpr std::size_t kPlayerVtable = 0x2100;  // its vtable (slot 4: the send stub)
-constexpr std::size_t kCountAt = 0x2400;       // the player count the getter returns
-constexpr std::size_t kPacketHashAt = 0x2404;  // the sent packet's hash
-constexpr std::uint32_t kSendId = 0xc0000000u + 4 * kSendSlot;
-constexpr std::int32_t kMaxPlayers = 24;
-
-std::uint32_t PacketHash(const std::uint8_t* packet, std::uint32_t size) {
-    std::uint32_t hash = 0x811c9dc5u ^ size;
-    for (std::uint32_t i = 0; i < size; ++i) {
-        // Masked: the bytes the original never writes (header +3, each
-        // entry's +0xb, the byte past the last entry).
-        const bool unwritten = i == kHeaderBytes - 1 || i + 1 == size ||
-                               (i >= kHeaderBytes && (i - kHeaderBytes) % kEntryBytes == 0x0b);  // noqa-style: offsets
-        hash = (hash ^ (unwritten ? 0 : packet[i])) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-    switch (call.callee) {
-    case kPlayerCount:
-        return *reinterpret_cast<const std::uint32_t*>(kit::Current().base + kCountAt);
-    case kSavedValues:
-        for (int i = 0; i < 3; ++i) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(raw[i])) = h + 77u * i;
-        }
-        return h;
-    case kSendId: {
-        // The packet's hash goes into the buffer (compared with it).
-        const std::uint32_t hash =
-            PacketHash(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(raw[2])), raw[3]);
-        *reinterpret_cast<std::uint32_t*>(kit::Current().base + kPacketHashAt) = hash;
-        return hash;
-    }
-    default:
-        return h;
-    }
-}
-
-int Compare(test::Context& ctx, SendPlayerSetupsFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kSetupConstruct, 0>()
-        .This<kSetupDestruct, 0>()
-        .This<kSetupAssign, 1>()
-        .This<kReturnThis, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestruct, 0>()
-        .This<kPlayerCount, 0>()
-        .This<kPlayerSetup, 1>()
-        .This<kGetMember4, 0>()
-        .This<kGetMember10, 0>()
-        .This<kGetMember14, 0>()
-        .This<kGetMember5C, 0>()
-        .This<kGetMember64, 0>()
-        .This<kGetMember68, 0>()
-        .This<kColour, 0>()
-        .ThisOut<kSavedValues, 3>()
-        .This<kClearSlotInfos, 0>();
-    const auto setup = [](test::Rng& r, std::uint8_t* b) {
-        kit::Link(b, kThis + 0xf8, kPlayer);
-        kit::Link(b, kPlayer, kPlayerVtable);
-        kit::Put(b, kPlayerVtable + 4 * kSendSlot,
-                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&kit::ThisStub<kSendId, 0, 1, 2, 3>)));
-        kit::Put(b, kCountAt, r.Chance(1, 8) ? 0 : static_cast<std::uint32_t>(r.Range(1, kMaxPlayers)));
-    };
-    const auto call = [](SendPlayerSetupsFn fn, std::uintptr_t base, test::Rng& r) {
-        constexpr std::uint32_t kChoices[] = {0, 1, 0x100, 0xff00};
-        const std::uint32_t closed = r.Chance(1, 4) ? r.Next32() : kChoices[r.Range(0, 3)];
-        return fn(test::AnyPointer(base + kThis), nullptr, closed);
-    };
-    kit::Compare(
-        ctx, "SendPlayerSetups", cases, setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetSession_SendPlayerSetups), base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0, &Effects);
-    return ctx.failures() - before;
-}
-
-// Wrong: the header's type from the whole dword instead of its low byte
-// (differs for 0x100 / 0xff00).
-void __fastcall WrongSendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed) {
-    CNetSession_SendPlayerSetups(self, edx, closed != 0 ? 1 : 0);
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionSetups_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetSession_SendPlayerSetups), 600), 0);
-}
-
-S3RE_TEST(NetSessionSetups_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongSendPlayerSetups), 600) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

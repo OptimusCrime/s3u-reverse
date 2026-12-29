@@ -22,11 +22,8 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -157,128 +154,5 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
     done.value = self->last_step;
     Push(self->from_net_queue, &done, done.size >> 2, 1);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kMessage = 0x3000;
-constexpr std::size_t kVector = 0x3020;   // the map entry's vector (node value)
-constexpr std::size_t kMode = 0x3060;     // byte: how the map stubs answer
-constexpr std::size_t kData = 0x3100;     // the vector's pointers (up to 4)
-constexpr std::size_t kCells = 0x3200;    // the objects (each points at a message)
-constexpr std::size_t kInner = 0x3300;    // the messages (0x10 each)
-
-std::uint32_t Mode() { return *reinterpret_cast<const std::uint8_t*>(kit::Current().base + kMode) % 4; }
-std::uint32_t Node() { return static_cast<std::uint32_t>(kit::Current().base + kVector + kNodeValue); }
-
-std::uint32_t CountOf(std::uint32_t callee) {
-    std::uint32_t n = 0;
-    for (const kit::Call& c : *kit::Current().log) {
-        n += c.callee == callee ? 1 : 0;
-    }
-    return n;
-}
-
-// base_find: mode 0 never; 1 always; 2 and 3 only the first time.
-std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t key) {
-    const std::uint32_t mode = Mode();
-    const bool first = CountOf(static_cast<std::uint32_t>(kMapFind)) == 0;
-    const std::uint32_t args[2] = {key, 0};
-    kit::Record(static_cast<std::uint32_t>(kMapFind), self, args, 1);
-    return mode == 1 || (mode >= 2 && first) ? Node() : 0;
-}
-// MessageQueue::Push: records a hash of the pushed dwords (the frame bytes
-// behind a local message differ).
-std::uint32_t __fastcall PushStub(std::uint32_t self, void*, std::uint32_t data, std::uint32_t dwords,
-                                  std::uint32_t flag) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < dwords * 4; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(data))[i]) * 16777619u;
-    }
-    const std::uint32_t args[4] = {dwords, flag, hash, 0};
-    return kit::Record(static_cast<std::uint32_t>(kQueuePush), self, args, 3, false);
-}
-// base_insert: always the node.
-std::uint32_t __fastcall InsertStub(std::uint32_t self, void*, std::uint32_t key) {
-    const std::uint32_t args[2] = {key, 0};
-    kit::Record(static_cast<std::uint32_t>(kMapInsert), self, args, 1);
-    return Node();
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t limit = r.Below(40);
-    kit::Put(b, kThis + 0x224, limit);
-    kit::Put(b, kMessage + 4, r.Below(48));
-    kit::Put(b, kThis + 0x9c, r.Below(16));
-    kit::Put(b, kThis + 0x8c, r.Below(48));
-    if (r.Chance(1, 2)) {
-        b[kThis + 0x8a] = 0;
-    }
-    const std::uint32_t length = r.Below(5);
-    kit::Put(b, kVector + 0x14, length);
-    kit::Put(b, kVector + 0x10, length);
-    kit::Put(b, kVector + 0xc, 4);
-    kit::Link(b, kVector + 8, kData);
-    for (std::uint32_t k = 0; k < 4; ++k) {
-        // Never null: the passing-on loop reads every element (the original
-        // would fault on a null one before its delete loop's null check).
-        kit::Link(b, kData + 4 * k, kCells + 8 * k);
-        kit::Link(b, kCells + 8 * k, kInner + 0x10 * k);
-    }
-}
-
-int CompareAll(test::Context& ctx, OnLogicCurrentStepFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.Cdecl<kDebugLog, 3>()
-        .This<kMapRemove, 1>()
-        .This<kDeletePointee, 0>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump find(kMapFind, reinterpret_cast<const void*>(&FindStub));
-    test::ScopedJump insert(kMapInsert, reinterpret_cast<const void*>(&InsertStub));
-    test::ScopedJump push(kQueuePush, reinterpret_cast<const void*>(&PushStub));
-    kit::Compare(
-        ctx, "OnLogicCurrentStep", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_OnLogicCurrentStep(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
-                                                         reinterpret_cast<const TickMessage*>(base + kMessage));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
-                        reinterpret_cast<const TickMessage*>(base + kMessage));
-        });
-    return ctx.failures() - before;
-}
-
-// Wrong: the late counter counts the in-time ticks.
-std::uint32_t __fastcall WrongLate(net::NetThread* self, void* edx, const TickMessage* message) {
-    auto* const thread = self;
-    const bool late = message->value >= thread->last_step;
-    CNetThread_OnLogicCurrentStep(self, edx, message);
-    const std::uint32_t result = 0;
-    if (!late) {
-        ++thread->late_ticks;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetOnLogicCurrentStep_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_OnLogicCurrentStep), 2000), 0);
-}
-
-S3RE_TEST(NetOnLogicCurrentStep_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongLate, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

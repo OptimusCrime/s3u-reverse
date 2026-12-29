@@ -17,8 +17,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,45 +95,5 @@ void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random worlds up to past the table; the whole range compared.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, offsets) + sizeof(CGameData::offsets) + 64;
-
-void CompareBuildOffsetTable(test::Context& ctx, BuildOffsetTableFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        test::WorldPair worlds(ctx, kTestWorld);
-        Original_CGameData_BuildOffsetTable(worlds.original(), nullptr);
-        candidate(worlds.ours(), nullptr);
-        if (!worlds.Same(ctx, 0, kTestWorld)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: two entries of the second ring swapped.
-void __fastcall WrongBuildOffsetTable(CGameData* world, void* edx) {
-    CGameData_BuildOffsetTable(world, edx);
-    std::swap(world->offsets[7], world->offsets[13]);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_BuildOffsetTable_MatchesOriginal) {
-    CompareBuildOffsetTable(ctx, &CGameData_BuildOffsetTable, 2);
-}
-
-S3RE_TEST(CGameData_BuildOffsetTable_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildOffsetTable(probe, &WrongBuildOffsetTable, 1);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

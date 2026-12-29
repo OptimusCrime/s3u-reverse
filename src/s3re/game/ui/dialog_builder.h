@@ -25,12 +25,6 @@ s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::
 
 namespace s3re::game::ui::build {
 
-#if S3RE_WITH_TESTS
-inline std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 // A picture of the menus' graphics file.
 inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
     return gfx::GuiImage(graphics, id);

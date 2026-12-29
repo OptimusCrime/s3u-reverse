@@ -36,9 +36,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -99,13 +96,6 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
 
 using lobby::LobbyServerVector;
 using NameVector = watcom::WCValSortedVector<String>;
-
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
     const std::uint32_t index =
@@ -175,98 +165,5 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
 using GetNamesFn = decltype(&LobbyClient_GetLobbyServerNames);
 S3RE_HOOK(0x005dccb0, LobbyClient_CLobbyClient_GetLobbyServerNames, GetNamesFn,
           Original_LobbyClient_CLobbyClient_GetLobbyServerNames, LobbyClient_GetLobbyServerNames);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): the client at scene 0x100 with 0..7 servers
-// (records at 0x600); the session's GetLobbyServer returns its result
-// pointer or (1 in 4) the member itself; the server vector's resize, assign,
-// destructor and checked index are stubs (the index the identity); each
-// server's name is one of four scene strings (so names repeat); the sorted
-// vector's find and insert are the real ones. Compared: EAX (relative), the
-// scene, the heap and the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kClient = 0x100;
-constexpr std::size_t kServers = 0x600;
-constexpr std::size_t kNames = 0x900;
-bool g_returnMember = false;
-
-void Compare(test::Context& ctx, GetNamesFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(state.scene, 0xc00);
-        const std::uint32_t count = rng.Below(8);
-        test::scene::Put32(kClient + 0x24 + offsetof(VectorBase, data), test::scene::SceneAt(kServers));
-        test::scene::Put32(kClient + 0x24 + offsetof(VectorBase, length), count);
-        for (int k = 0; k < 4; ++k) {
-            const std::uint32_t textLength = 1 + rng.Below(3);
-            test::scene::PutString(rng, kNames + 16 * k, 0xa00 + 0x40 * k, textLength, 0);
-            // Short texts from a small alphabet, so equal names occur.
-            for (std::uint32_t c = 0; c < textLength; ++c) {
-                test::scene::ScenePtr(0xa00 + 0x40 * k + 1)[c] = static_cast<std::uint8_t>('a' + rng.Below(2));
-            }
-        }
-        for (std::uint32_t k = 0; k < count; ++k) {
-            test::scene::Put32(kServers + kServerSize * k, rng.Below(4));  // which name
-        }
-        std::memcpy(initial.data(), state.scene, initial.size());
-        g_returnMember = rng.Chance(1, 4);
-        auto run = [&](GetNamesFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kGetLobbyServer>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-                ::new (lobby_frames::Pointer(args[0])) LobbyServerVector(0, 0);  // (the caller destroys it)
-                return g_returnMember ? test::scene::SceneAt(kClient + 0x24) : args[0];
-            });
-            stubs.Install<1, kServersResize>();
-            stubs.Install<1, kServersAssign>();
-            stubs.Install<1, kServersIndex>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-                return args[0];
-            });
-            stubs.Install<0, kServerName>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
-                std::uint32_t which = 0;
-                std::memcpy(&which, test::scene::ScenePtr(self), 4);
-                return test::scene::SceneAt(kNames + 16 * (which & 3));
-            });
-            return test::scene::Run(
-                initial.data(), test::scene::RunOptions{},
-                [&] {
-                    return Word(f(test::scene::ScenePtr(kClient), nullptr,
-                                  reinterpret_cast<VectorBase*>(test::scene::ScenePtr(0x200)), 0)) -
-                           test::scene::SceneAt(0);
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_LobbyClient_CLobbyClient_GetLobbyServerNames);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "GetLobbyServerNames", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the result's grow is 0.
-VectorBase* __fastcall WrongNames(void* self, void* edx, VectorBase* result, std::uint32_t unused) {
-    LobbyClient_GetLobbyServerNames(self, edx, result, unused);
-    result->grow = 0;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyServerNames_MatchOriginal) {
-    Compare(ctx, &LobbyClient_GetLobbyServerNames, 2000);
-}
-
-S3RE_TEST(LobbyServerNames_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongNames, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

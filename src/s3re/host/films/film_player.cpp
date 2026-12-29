@@ -8,8 +8,6 @@
 
 #include "host/films/film_player.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include "game/globals.h"
 #include "host/display_screen.h"
 #include "host/films/avi_file.h"
@@ -263,5 +261,3 @@ bool UseOwnFilms() {
 }
 
 }  // namespace s3re::films
-
-#endif  // S3RE_DIRECT_CALLS

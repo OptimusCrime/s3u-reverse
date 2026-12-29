@@ -18,8 +18,6 @@
 #include "host/registry_view.h"
 #include "common/word_size.h"
 
-#if S3RE_64BIT()
-
 #include <windows.h>
 
 #include <algorithm>
@@ -320,13 +318,3 @@ void InstallRegistryView() {
 }
 
 }  // namespace s3re::host
-
-#else
-
-namespace s3re::host {
-
-void InstallRegistryView() {}
-
-}  // namespace s3re::host
-
-#endif

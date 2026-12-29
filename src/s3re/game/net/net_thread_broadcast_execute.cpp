@@ -26,12 +26,9 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -60,12 +57,6 @@ constexpr std::uint32_t kMessageDwords = 2;
 constexpr std::uint32_t kPacketBytes = 12;  // CRC + the message
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -103,149 +94,5 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random
-// buffer; the ids fetched (0..12 ids below 20 in the buffer), resize's
-// result chosen per case; assign a stub that copies the source's block
-// and length; CorrectExecuteTo, the CRC and the send recording stubs that
-// read the message bytes (CorrectExecuteTo also changes its step, so the
-// packet must be built after it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;      // DirectX::CLocalPlayer: send
-
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;               // CNetThread's packet CRC(data, dwords)
-
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check
-
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
-
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdBlock = 0x0100;
-constexpr std::size_t kNewBlock = 0x0200;
-constexpr std::size_t kPlayer = 0x2c00;
-constexpr std::size_t kSendVtable = 0x3b00;
-
-struct Choices {
-    std::uint32_t resize;
-    VectorBase list;
-};
-Choices g_choices;
-
-std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t source) {
-    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
-    to->data = from->data;
-    to->length = from->length;
-    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
-    return kit::Record(kIntVectorAssign, self, args, 2, false);
-}
-std::uint32_t __fastcall CorrectStub(std::uint32_t self, void*, std::uint32_t message) {
-    auto* const words = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(message));
-    const std::uint32_t args[2] = {words[0], words[1]};
-    words[1] ^= 0x5500aa;
-    return kit::Record(kCorrectExecuteTo, self, args, 2, false);
-}
-std::uint32_t __fastcall CrcStub(std::uint32_t self, void*, std::uint32_t data, std::uint32_t dwords) {
-    const auto* const words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(data));
-    const std::uint32_t args[3] = {words[0], words[1], dwords};
-    return kit::Record(kCrc32, self, args, 3, false);
-}
-std::uint32_t __fastcall SendStub(std::uint32_t self, void*, std::uint32_t to, std::uint32_t flags,
-                                  std::uint32_t data, std::uint32_t size) {
-    const auto* const words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(data));
-    const std::uint32_t args[6] = {to, flags, words[0], words[1], words[2], size};
-    return kit::Record(0xf1000010u, self, args, 6, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kIntVectorResize:
-        return g_choices.resize;
-    case kIndexCheck:
-        return raw[0];
-    case kSortedPlayerIds:
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_choices.list, sizeof(VectorBase));
-        return raw[0];
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(13);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        kit::Put(b, kIdBlock + 4 * i, r.Below(static_cast<std::uint32_t>(net::kNetPlayers)));
-    }
-    const bool allSet = r.Chance(1, 2);
-    for (std::uint32_t p = 0; p < static_cast<std::uint32_t>(net::kNetPlayers); ++p) {
-        b[kThis + offsetof(NetThread, max_execute_received) + p] =
-            allSet || !r.Chance(1, 6) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
-        if (r.Chance(1, 3)) {  // ties, 0 and the top
-            static const std::uint32_t kSteps[] = {0, 5, 5, 0xffffffffu};
-            kit::Put(b, kThis + offsetof(NetThread, max_execute_to) + 4 * p, kSteps[r.Below(4)]);
-        }
-    }
-    r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
-    g_choices.list.length = count;
-    g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-    kit::Link(b, kThis + offsetof(NetThread, local_player), kPlayer);
-    kit::Link(b, kPlayer, kSendVtable);
-    kit::Put(b, kSendVtable + 4 * kSendSlot, Word(reinterpret_cast<const void*>(&SendStub)));
-}
-
-void CompareAll(test::Context& ctx, BroadcastFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.ThisOut<kSortedPlayerIds, 1>()
-        .This<kIntVectorResize, 1>()
-        .This<kIndexCheck, 1>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignStub));
-    test::ScopedJump correct(kCorrectExecuteTo, reinterpret_cast<const void*>(&CorrectStub));
-    test::ScopedJump crc(kCrc32, reinterpret_cast<const void*>(&CrcStub));
-    kit::Compare(
-        ctx, "CNetThread::BroadcastCorrectExecuteTo", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_BroadcastCorrectExecuteTo(reinterpret_cast<NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr); },
-        0xffffffffu, Effect);
-}
-
-// Wrong: unreported players ignored instead of stopping the broadcast.
-std::uint32_t __fastcall WrongBroadcast(NetThread* self, void* edx) {
-    std::uint8_t saved[net::kNetPlayers];
-    std::memcpy(saved, self->max_execute_received, sizeof(saved));
-    std::memset(self->max_execute_received, 1, sizeof(saved));
-    CNetThread_BroadcastCorrectExecuteTo(self, edx);
-    const std::uint32_t result = 0;
-    std::memcpy(self->max_execute_received, saved, sizeof(saved));
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadBroadcastExecute_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetThread_BroadcastCorrectExecuteTo), 400);
-}
-
-S3RE_TEST(NetThreadBroadcastExecute_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongBroadcast), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

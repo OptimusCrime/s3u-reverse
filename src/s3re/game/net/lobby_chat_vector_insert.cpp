@@ -21,12 +21,9 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
@@ -134,105 +131,5 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
     ++self->filled;
     return 1;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kBlock = 0x2000;   // the vector's block (room for 10 elements)
-constexpr std::size_t kValue = 0x2200;   // the value
-constexpr std::size_t kChars = 0x2400;   // character buffers (0x40 each, the count byte first)
-
-// bare_resize: fails one time in four, else keeps the block (room enough).
-std::uint32_t __fastcall ResizeStub(watcom::VectorBase* self, void*, std::uint32_t size) {
-    const std::uint32_t args[2] = {size, 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kBareResize), reinterpret_cast<std::uintptr_t>(self), args, 1, false);
-    if (h % 4 == 0) {
-        return 0;
-    }
-    self->capacity = size;
-    return 1;
-}
-
-void PutString(test::Rng& r, std::uint8_t* b, std::size_t at, std::size_t chars) {
-    kit::Put(b, at, r.Next32());  // allocator byte and padding
-    if (r.Chance(1, 6)) {
-        kit::Put(b, at + 4, 0);
-        kit::Put(b, at + 8, 0);
-        kit::Put(b, at + 12, 0);
-        return;
-    }
-    const std::uint32_t len = 1 + r.Below(20);
-    b[chars] = static_cast<std::uint8_t>(1 + r.Below(5));  // shared count: never freed here
-    for (std::uint32_t c = 0; c < len; ++c) {
-        b[chars + 1 + c] = static_cast<std::uint8_t>('a' + r.Below(26));
-    }
-    b[chars + 1 + len] = 0;
-    kit::Link(b, at + 4, chars + 1);
-    kit::Put(b, at + 8, len);
-    kit::Put(b, at + 12, len + r.Below(4));
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t capacity = 1 + r.Below(6);
-    const std::uint32_t length = r.Below(capacity + 1);
-    kit::Link(b, kThis + 8, kBlock);
-    kit::Put(b, kThis + 0xc, capacity);
-    kit::Put(b, kThis + 0x10, length);
-    kit::Put(b, kThis + 0x14, length);
-    kit::Put(b, kThis + 0x18, r.Chance(1, 4) ? 0 : 1 + r.Below(3));
-    for (std::uint32_t k = 0; k < 10; ++k) {
-        PutString(r, b, kBlock + 0x20 * k + 0xc, kChars + 0x40 * k);
-    }
-    PutString(r, b, kValue + 0xc, kChars + 0x40 * 10);
-}
-
-int CompareAll(test::Context& ctx, ChatInsertAtFn ours, int cases) {
-    const int before = ctx.failures();
-    test::ScopedJump resize(kBareResize, reinterpret_cast<const void*>(&ResizeStub));
-    const auto call = [](ChatInsertAtFn fn, std::uintptr_t base, test::Rng& r) {
-        const std::int32_t index = r.Chance(1, 6) ? r.Range(-3, -1) : r.Range(0, 8);
-        return fn(reinterpret_cast<watcom::VectorBase*>(base + kThis), nullptr, index,
-                  reinterpret_cast<const ChatMessage*>(base + kValue));
-    };
-    kit::Compare(
-        ctx, "ChatMessageVector_InsertAt", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_ChatMessageVector_InsertAt, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); });
-    return ctx.failures() - before;
-}
-
-// Wrong: the moved elements' last dword is not moved.
-std::uint32_t __fastcall WrongMove(watcom::VectorBase* self, void* edx, std::int32_t index, const ChatMessage* value) {
-    const std::uint32_t length = self->length;
-    std::uint32_t saved = 0;
-    const bool middle = index >= 0 && static_cast<std::uint32_t>(index) + 1 < length;
-    if (middle) {
-        saved = Entries(*self)[index + 1].unk1c;
-    }
-    const std::uint32_t result = ChatMessageVector_InsertAt(self, edx, index, value);
-    if (middle && result != 0) {
-        Entries(*self)[index + 1].unk1c = saved;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyChatVectorInsert_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &ChatMessageVector_InsertAt, 3000), 0);
-}
-
-S3RE_TEST(LobbyChatVectorInsert_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongMove, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -25,8 +25,6 @@
 #include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,116 +95,5 @@ S3RE_HOOK(0x00503760, CGameData_CanSettlerEnterTile, CanEnterFn,
 using SettlerGroupFn = decltype(&CGameData_SettlerGroup);
 S3RE_HOOK(0x005038e0, CGameData_SettlerGroup, SettlerGroupFn, Original_CGameData_SettlerGroup,
           CGameData_SettlerGroup);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestMapSize = 384;
-constexpr std::size_t kMapWorld = offsetof(CGameData, tiles) + kTestMapSize * kTileRowBytes;
-constexpr std::uint32_t kTestSettlers = 4096;
-constexpr std::size_t kSettlerWorld =
-    offsetof(CGameData, settlers) + kTestSettlers * sizeof(Settler) + 0x100;
-constexpr std::uint32_t kTestTypes = 48;  // the class table's real entries
-
-void CompareCanEnter(test::Context& ctx, CanEnterFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kMapWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t x = ctx.rng().Below(kTestMapSize);
-        const std::uint32_t y = ctx.rng().Below(kTestMapSize);
-        const std::uint32_t player = ctx.rng().Below(20);
-        const std::uint32_t type = ctx.rng().Below(kTestTypes);
-        // Make every branch likely: free tiles, own territory.
-        if (ctx.rng().Chance(2, 3)) {
-            worlds.Both([&](CGameData* w) { w->tiles[x][y].settler = 0; });
-        }
-        if (ctx.rng().Chance(2, 3)) {
-            worlds.Both([&](CGameData* w) { w->tiles[x][y].flags &= static_cast<std::uint8_t>(~layout::kTileBlocked); });
-        }
-        if (ctx.rng().Chance(1, 2)) {
-            worlds.Both([&](CGameData* w) { w->tiles[x][y].owner = static_cast<std::uint8_t>(player); });
-        }
-        const std::uint32_t expected =
-            Original_CGameData_CanSettlerEnterTile(worlds.original(), nullptr, x, y, player, type);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y, player, type);
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            (i % 4096 == 4095 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u), player %u, type %u", i, x, y,
-                     player, type);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: forgets the territory check for civilians.
-std::uint32_t __fastcall WrongCanEnter(CGameData* world, void* /*edx*/, std::uint32_t x,
-                                       std::uint32_t y, std::uint32_t /*player*/,
-                                       std::uint32_t /*settlerType*/) {
-    const Tile& tile = TileRecord(world, x, y);
-    return ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) ? 0 : 1;
-}
-
-void CompareSettlerGroup(test::Context& ctx, SettlerGroupFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t settler = ctx.rng().Below(kTestSettlers);
-        std::uint8_t type = static_cast<std::uint8_t>(ctx.rng().Below(kTestTypes));
-        if (ctx.rng().Chance(1, 10)) {
-            type = Value(SettlerType::Catapult);
-        }
-        worlds.Both([&](CGameData* w) { w->settlers[settler].art = static_cast<SettlerType>(type); });
-        if (ctx.rng().Chance(1, 3)) {
-            // Jobs 170..173 (0xaa..0xad), around WalkToOwnArea and SeekOwnArea.
-            const auto job = static_cast<std::uint16_t>(Value(SettlerJob::CarrierLeavePile) + ctx.rng().Below(4));
-            worlds.Both([&](CGameData* w) { w->settlers[settler].job = static_cast<SettlerJob>(job); });
-        }
-        const std::uint32_t expected =
-            Original_CGameData_SettlerGroup(worlds.original(), nullptr, settler);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, settler);
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            (i % 4096 == 4095 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: settler %u, type %u", i, settler, type);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: treats only WalkToOwnArea as the special job.
-std::uint32_t __fastcall WrongSettlerGroup(CGameData* world, void* edx, std::uint32_t settler) {
-    const Settler& record = world->settlers[settler];
-    if (record.art != SettlerType::Catapult && ClassOf(record) == SettlerClass::Civilian &&
-        record.job == SettlerJob::SeekOwnArea) {
-        return kGroup1;
-    }
-    return CGameData_SettlerGroup(world, edx, settler);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_CanSettlerEnterTile_MatchesOriginal) {
-    CompareCanEnter(ctx, &CGameData_CanSettlerEnterTile, 200000);
-}
-
-S3RE_TEST(CGameData_CanSettlerEnterTile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareCanEnter(probe, &WrongCanEnter, 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_SettlerGroup_MatchesOriginal) {
-    CompareSettlerGroup(ctx, &CGameData_SettlerGroup, 200000);
-}
-
-S3RE_TEST(CGameData_SettlerGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSettlerGroup(probe, &WrongSettlerGroup, 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

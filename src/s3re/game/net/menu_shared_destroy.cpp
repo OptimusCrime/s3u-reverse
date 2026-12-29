@@ -27,12 +27,10 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/vtables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -113,121 +111,5 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     watcom::DestroyInPlace(self->sessions.get());
     watcom::DestroyInPlace(self->shortcuts.get());
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
-// shared data at kThis in a random buffer, the flags +0x15c / +0x15d small,
-// the events null or fake objects whose base at +4 has the kit's fake
-// vtable (slot 0 records); the six vectors without a block or with one in the
-// buffer: up to 3 connection shortcuts (the fake vtable), sessions or strings
-// (empty; destroyed strings have their own tests, watcom/vectors_*.cpp),
-// numbers and pointers. Every callee but the vectors' destructors a recording
-// stub, operator delete too. Compared: EAX,
-// the calls in order, the whole buffer (the stored vtables).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kEventA = 0x3000;
-constexpr std::size_t kEventB = 0x3100;
-constexpr std::size_t kVectorBlocks = 0x3200;  // one of 0x120 bytes per vector (3 sessions)
-constexpr std::size_t kVectorBlockBytes = 0x120;
-constexpr std::uint32_t kMostElements = 3;
-
-// The six vectors: no block, or one with zeroed elements (so strings are
-// empty), the shortcuts with the fake vtable.
-void SetupVectors(test::Rng& r, std::uint8_t* b) {
-    static constexpr std::size_t kVectors[] = {
-        offsetof(MenuSharedData, shortcuts),   offsetof(MenuSharedData, sessions),
-        offsetof(MenuSharedData, players),     offsetof(MenuSharedData, patch_servers),
-        offsetof(MenuSharedData, patch_files), offsetof(MenuSharedData, patch_versions)};
-    std::size_t block = kVectorBlocks;
-    for (const std::size_t vector : kVectors) {
-        const std::size_t at = kThis + vector;
-        std::memset(b + block, 0, kVectorBlockBytes);
-        if (r.Chance(1, 4)) {
-            kit::Put(b, at + offsetof(watcom::VectorBase, data), 0);
-        } else {
-            kit::Link(b, at + offsetof(watcom::VectorBase, data), block);
-        }
-        kit::Put(b, at + offsetof(watcom::VectorBase, filled), r.Below(kMostElements + 1));
-        block += kVectorBlockBytes;
-    }
-    for (std::uint32_t i = 0; i < kMostElements; ++i) {
-        kit::FakeObject(b, kVectorBlocks + sizeof(framework::CConnectionShortcut) * i);
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    auto* shared = reinterpret_cast<MenuSharedData*>(b + kThis);
-    shared->online = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Range(1, 255));
-    shared->unlinked = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Range(1, 255));
-    SetupVectors(r, b);
-    kit::FakeObject(b, kEventA + 4);
-    kit::FakeObject(b, kEventB + 4);
-    if (r.Chance(1, 4)) {
-        kit::Put(b, kThis + 0, 0);
-    } else {
-        kit::Link(b, kThis + 0, kEventA);
-    }
-    if (r.Chance(1, 4)) {
-        kit::Put(b, kThis + 4, 0);
-    } else {
-        kit::Link(b, kThis + 4, kEventB);
-    }
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (call.callee == kReturnThis) {
-        return call.self;
-    }
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    return hash ^ call.self;
-}
-
-void Compare(test::Context& ctx, MenuSharedDestroyFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kReturnThis, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kDisconnectFromLobby, 0>()
-        .This<kGroupDestroy, 0>()
-        .This<kStringErase, 2>()
-        .This<kStringTidy, 1>()
-        .This<kShortcutDestroy, 0>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    auto shared = [](std::uintptr_t base) { return reinterpret_cast<MenuSharedData*>(base + kThis); };
-    kit::Compare(
-        ctx, "MenuSharedDestroy", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CMenuSharedData_Destroy(shared(base), nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours(shared(base), nullptr); }, 0xffffffffu, &Effect);
-}
-
-// Wrong: disconnects even after the lobby game was unlinked.
-std::uint32_t __fastcall WrongDestroy(MenuSharedData* self, void* edx) {
-    self->unlinked = 0;
-    CMenuSharedData_Destroy(self, edx);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuSharedDestroy_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMenuSharedData_Destroy), 2000);
-}
-
-S3RE_TEST(MenuSharedDestroy_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(&WrongDestroy), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

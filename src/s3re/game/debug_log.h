@@ -31,11 +31,7 @@ void GameDebugLog(const GameText& format, Args... args) {
 // S3.EXE). The direct build leaves the call out: the original does nothing
 // there, and our DebugLog, called from our code, would read the caller's
 // stack as a format and its arguments.
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_CALL_FOLDED_RET(FnType) ([](auto&&...) {})
-#else
-#define S3RE_CALL_FOLDED_RET(FnType) S3RE_CALL_AS(0x00428720, Hooked_DebugLog, FnType)
-#endif
 
 // The same folded `ret` as typed aliases (S3RE_FOLDED, debug_log.cpp): an
 // empty destructor (ECX = the object) and an empty cleanup the unwinding

@@ -41,13 +41,11 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -109,7 +107,6 @@ constexpr std::uint32_t kAnswerYes = 1;
 lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
     return static_cast<lobby::StatusMessage*>(v.data);
 }
-
 
 void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { s->Destroy(); }
@@ -248,172 +245,5 @@ void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std:
     } S3RE_END;
     message.Tidy(1u);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
-// of its own (compared too); the request vector's records in the scene
-// (0..4; the real index check runs, which grows an empty vector on the
-// fake heap), the player vector's entries in the scene (1..4), both
-// vectors' vtables the scene's fake one (slot 4 recorded, slot 0xc
-// answering found / not found and an index). Recording stubs: CPlayer(id),
-// ~CPlayer, GetName (a random name on the fake heap), ShowMessageBox (the
-// message by contents; answers 1 or another value), the lock,
-// CPrivateChat(id), ~CPrivateChat, AnswerPrivateChat, OpenPrivateChat; any
-// stub may throw a game exception. Compared: EAX, the dialog, the scene,
-// the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr int kFindSlot = 0xc;                     // a byte offset into the vtable
-constexpr std::size_t kRequests = 0x5e80;  // WCValOrderedVector of 12-byte requests
-constexpr std::size_t kPlayers = 0x5dfc;   // WCValOrderedVector<CPlayer>
-constexpr std::size_t kSharedData = 0xc8;
-constexpr std::uintptr_t kOpenChat = 0x0044aba0;         // CLobbyDialog_OpenPrivateChat
-S3RE_CODE_CONSTANT std::uintptr_t kAnswerChat = S3RE_CODE(0x005dd670, LobbyClient_CLobbyClient_AnswerPrivateChat);       // CLobbyClient::AnswerPrivateChat
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;      // ~CPrivateChat
-S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);    // CPrivateChat(id)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kGetName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);          // CPlayer::GetName
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
-constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer(id)
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kDialogBytes = 0x5ea0;
-constexpr std::size_t kRequestBlock = 0x200;
-constexpr std::size_t kPlayerBlock = 0x400;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-
-std::uint32_t FindResult(int slot, std::uint32_t, std::uint32_t* args) {
-    test::Rng& rng = scene::Current().rng;
-    if (slot != kFindSlot) {
-        return 0;
-    }
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[2])) = rng.Below(6) - 1;
-    return rng.Chance(1, 3) ? 0 : 1;
-}
-
-// AnswerPrivateChat: the answer is `sete dl` in the original (the rest of
-// EDX is left over): recorded by its low byte.
-std::uint32_t __fastcall AnswerChatStub(std::uint32_t self, void*, std::uint32_t chat, std::uint32_t yes) {
-    const std::uint32_t args[3] = {chat, yes & 0xff, 0};
-    return dt::LogCall(static_cast<std::uint32_t>(kAnswerChat), self, args, 2);
-}
-
-int Compare(test::Context& ctx, OnPrivateChatInviteFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kPlayerWithId, 1>().This<kPlayerDestroy, 0>().This<kGetName, 1>().This<kShowMessageBox, 2>();
-    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
-    dt::Ctl().outputArgs[kAnswerChat] = 1;  // the chat: a stub-constructed frame object (its bytes are the frame's)
-    stubs.Custom(kAnswerChat, reinterpret_cast<const void*>(&AnswerChatStub));
-    stubs.This<kChatConstruct, 1>().This<kChatDestroy, 0>().This<kOpenChat, 2>();
-    dt::Ctl().stringArgs[kShowMessageBox] = 1;
-    dt::Ctl().outputArgs[kGetName] = 1;
-    dt::Ctl().outputArgs[kChatConstruct] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kGetName) {
-            static char text[24];
-            const std::uint32_t length = rng.Below(20);
-            for (std::uint32_t k = 0; k < length; ++k) {
-                text[k] = static_cast<char>('a' + rng.Below(26));
-            }
-            text[length] = 0;
-            const std::uint8_t allocator = 0;
-            msvc6::String_FromText(reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0])), nullptr, text,
-                                   &allocator);
-            *eax = args[0];
-        } else if (id == kShowMessageBox) {
-            *eax = rng.Chance(1, 2) ? kAnswerYes : rng.Below(4);
-        }
-        return true;
-    };
-    scene::ThisSlot(4, 1);
-    scene::ThisSlot(kFindSlot, 3);
-    scene::Current().thisResult = FindResult;
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, std::uint32_t value) {
-            std::memcpy(g_dialogInitial + offset, &value, 4);
-        };
-        const std::uint32_t requests = fill.Chance(1, 6) ? 0 : 1 + fill.Below(4);
-        put(kRequests, scene::ThisVtableAddress());
-        put(kRequests + 8, scene::SceneAt(kRequestBlock));
-        put(kRequests + 0xc, requests + fill.Below(2));
-        put(kRequests + 0x10, requests);
-        put(kRequests + 0x14, requests);
-        put(kSharedData, scene::SceneAt(0x2000));  // its client +0x160 random
-        const std::uint32_t players = 1 + fill.Below(4);
-        put(kPlayers, scene::ThisVtableAddress());
-        put(kPlayers + 8, scene::SceneAt(kPlayerBlock));
-        put(kPlayers + 0xc, players);
-        put(kPlayers + 0x10, players);
-        put(kPlayers + 0x14, fill.Chance(1, 6) ? 0 : players);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(10)) : -1;
-        const auto run = [&](OnPrivateChatInviteFn f, std::vector<std::uint8_t>* out) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt,
-                                          [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 7); });
-            out->assign(g_dialog, g_dialog + kDialogBytes);
-            return r;
-        };
-        std::vector<std::uint8_t> da;
-        std::vector<std::uint8_t> db;
-        const scene::Result a = run(Original_CLobbyDialog_OnPrivateChatInvite, &da);
-        const scene::Result b = run(ours, &db);
-        // _Tidy(true) of an empty message leaves its address in EAX: a
-        // stack address, the frames differ.
-        const std::uint32_t mask = scene::OnStack(a.eax) ? 0u : 0xffffffffu;
-        bool same = scene::Same(ctx, a, b, mask, "OnPrivateChatInvite", i);
-        same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
-        if (!same) {
-            dt::ReportLogDifference(ctx, a, b);
-            ++failures;
-        }
-    }
-    scene::Current().thisResult = nullptr;
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
-    return failures;
-}
-
-// Wrong: the request stays in the vector (the filled count isn't lowered).
-std::uint32_t __fastcall WrongOnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a) {
-    const bool any = self->messages.length != 0;
-    CLobbyDialog_OnPrivateChatInvite(self, edx, a);
-    const std::uint32_t result = 0;
-    if (any) {
-        self->messages.filled += 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyPrivateChatInvite_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnPrivateChatInvite), 3000), 0);
-}
-
-S3RE_TEST(LobbyPrivateChatInvite_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnPrivateChatInviteFn>(&WrongOnPrivateChatInvite), 400) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

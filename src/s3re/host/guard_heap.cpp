@@ -3,7 +3,7 @@
 #include "host/guard_heap.h"
 #include "common/word_size.h"
 
-#if S3RE_64BIT() && !defined(S3RE_PORTABLE)
+#if !defined(S3RE_PORTABLE)
 
 #include <windows.h>
 

@@ -25,15 +25,6 @@ struct Message {
 static_assert(sizeof(Message) == 20);
 static_assert(offsetof(Message, x) == 8 && offsetof(Message, y) == 0xa);
 
-#if S3RE_WITH_TESTS
-// The tests fill and log messages as five dwords.
-using MessageDwords = std::uint32_t[5];
-inline MessageDwords& MessageWords(Message& message) { return reinterpret_cast<MessageDwords&>(message); }
-inline const MessageDwords& MessageWords(const Message& message) {
-    return reinterpret_cast<const MessageDwords&>(message);
-}
-#endif
-
 // The same 20 bytes from another file's view of the message.
 template <typename View>
 Message AsMessage(const View& view) {

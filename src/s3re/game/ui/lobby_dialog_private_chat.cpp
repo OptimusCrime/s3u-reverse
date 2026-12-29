@@ -23,11 +23,9 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -139,115 +137,5 @@ using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* e
 
 S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, decltype(&CLobbyDialog_OpenPrivateChat), Original_LobbyDialog_OpenPrivateChat,
           CLobbyDialog_OpenPrivateChat);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace pc {
-constexpr std::int32_t kSlots = 0x5e70;        // three dwords: the chat partners (-1 = free)
-constexpr std::int32_t kSlotWaiting = 0x5e7c;  // three bytes: no "waiting" text shown
-S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-}  // namespace pc
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-constexpr std::size_t kArena = 0x3000;  // the fake heap in the kit's buffer
-
-std::size_t g_arenaUsed = 0;
-
-// The dialog lies outside the kit's buffer (fields up to +0x5e7e).
-alignas(16) std::uint8_t g_dialog[pc::kSlotWaiting + 0x10];
-
-std::uint32_t __cdecl FakeNew(std::uint32_t size) {
-    const std::uint32_t at = static_cast<std::uint32_t>(kit::Current().base + kArena + g_arenaUsed);
-    kit::Record(pc::kOperatorNew, 0, &size, 1, false);
-    g_arenaUsed += (size + 15) & ~15u;
-    return at;
-}
-
-void __cdecl FakeDelete(std::uint32_t block) {
-    kit::Record(pc::kOperatorDelete, 0, &block, 1, false);
-}
-
-// SetText: the view (an offset in the dialog) and the string's fields and
-// characters (not the padding after its allocator byte).
-std::uint32_t __fastcall FakeSetText(std::uintptr_t self, void*, const msvc6::String* text) {
-    const auto* s = text;
-    std::uint32_t chars = 0;
-    for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
-        chars = chars * 31 + static_cast<std::uint8_t>(s->ptr[k]);
-    }
-    const std::uint32_t args[5] = {s->allocator, reinterpret_cast<std::uint32_t>(s->ptr), s->len, s->res, chars};
-    const auto view = static_cast<std::uint32_t>(self - reinterpret_cast<std::uintptr_t>(g_dialog));
-    return kit::Record(pc::kSetText, view, args, 5, false);
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-std::uintptr_t PrepareDialog(test::Rng& r) {
-    std::memset(g_dialog, 0x5a, sizeof(g_dialog));
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    for (std::int32_t k = 0; k < 3; ++k) {
-        Field<std::uint32_t>(self, pc::kSlots + 4 * k) = r.Below(2) == 0 ? pc::kFree : r.Next32();
-        Field<std::uint8_t>(self, pc::kSlotWaiting + k) = static_cast<std::uint8_t>(r.Next32());
-    }
-    return self;
-}
-
-int CompareOpenPrivateChat(test::Context& ctx, OpenPrivateChatFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Fast<pc::kThrowAssert, 1>();
-    test::PatchJump(pc::kSetText, reinterpret_cast<const void*>(&FakeSetText));
-    test::PatchJump(pc::kOperatorNew, reinterpret_cast<const void*>(&FakeNew));
-    test::PatchJump(pc::kOperatorDelete, reinterpret_cast<const void*>(&FakeDelete));
-    auto make = [](OpenPrivateChatFn fn) {
-        return [fn](std::uintptr_t, test::Rng& r) {
-            g_arenaUsed = 0;
-            const std::uintptr_t self = PrepareDialog(r);
-            const std::uint32_t player = r.Next32();
-            const std::uint32_t waiting = (r.Next32() & 0xffffff00u) | r.Below(2);
-            fn(reinterpret_cast<CLobbyDialog*>(self), nullptr, player, waiting);
-            // The dialog's bytes, folded into EAX (compared by the kit).
-            std::uint32_t hash = 0;
-            for (const std::uint8_t byte : g_dialog) {
-                hash = hash * 31 + byte;
-            }
-            return hash;
-        };
-    };
-    const bool ok = kit::Compare(ctx, "OpenPrivateChat", cases, NoSetup, make(test::AnyFunction(Original_LobbyDialog_OpenPrivateChat)),
-                                 make(ours));
-    test::UnpatchJump(pc::kOperatorDelete);
-    test::UnpatchJump(pc::kOperatorNew);
-    test::UnpatchJump(pc::kSetText);
-    return ok ? 0 : 1;
-}
-
-// Wrong: the "waiting" byte inverted.
-std::uint32_t __fastcall WrongOpenPrivateChat(CLobbyDialog* self, void* edx, std::uint32_t player,
-                                              std::uint32_t waiting) {
-    CLobbyDialog_OpenPrivateChat(self, edx, player, waiting);
-    const std::uint32_t eax = 0;
-    self->slot_flags[0] ^= 1;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyOpenPrivateChat_MatchOriginal) {
-    CompareOpenPrivateChat(ctx, test::AnyFunction(&CLobbyDialog_OpenPrivateChat), 3000);
-}
-
-S3RE_TEST(LobbyOpenPrivateChat_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareOpenPrivateChat(probe, &WrongOpenPrivateChat, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

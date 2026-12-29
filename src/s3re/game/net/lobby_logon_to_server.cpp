@@ -34,14 +34,9 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 
@@ -173,17 +168,10 @@ static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
-#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
                                                                 std::uint32_t a, std::uint32_t b) {
     return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
 }
-#else
-__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* /*self*/, void* /*edx*/,
-                                                                                const String* /*server*/,
-                                                                                std::uint32_t /*a*/, std::uint32_t /*b*/)
-    S3RE_FRAME_THUNK(LogonToServerBody, 0x4c, 0xc)
-#endif  // S3RE_64BIT()
 
 using LogonToServerFn = decltype(&LobbyClient_CLobbyClient_LogonToServer);
 S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServerFn,
@@ -231,132 +219,5 @@ std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame
     }
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random CLobbyClient in the scene kit's scene, its server list
-// (up to 6 records over the scene, names sometimes the given name's text)
-// with the kit's logging vtable; the given name and the kept name random
-// strings over scene buffers. Stubs: the address list's resize and insert,
-// the server list's index check (the index), the address from text (random
-// words, a random host string), Logon (0, 3 or other). Real: GetSecond,
-// ReturnThis, the string members. Any stub may throw (one throw per run).
-// Compared: EAX, the exception, the stub calls, the heap log and arena, the
-// scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kServersAt = 0x1000;
-constexpr std::uint32_t kNameAt = 0x2f00;
-constexpr std::uint32_t kNameBufferAt = 0x3400;
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<1, kAddressesResize>(plain);
-    stubs.Install<2, kAddressesInsertAt>(plain);
-    stubs.Install<1, kServerIndexCheck>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        return a[0];
-    });
-    stubs.Install<1, kAddressFromText>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        auto* const local = static_cast<SocketAddress*>(Pointer(Address(w) + s));
-        msvc6::StoreVtableWord(local, test::scene::Current().rng.Next32());
-        test::scene::Current().rng.Fill(&local->family, offsetof(SocketAddress, host) - offsetof(SocketAddress, family));
-        PutRandomString(&local->host, 0x3600);
-        return Address(local);
-    });
-    stubs.Install<5, kSessionLogon>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        const std::uint32_t pick = rng.Below(3);
-        return pick == 0 ? kLogonDone : pick == 1 ? kLogonPending : rng.Next32();
-    });
-}
-
-void Compare(test::Context& ctx, LogonToServerFn original, LogonToServerFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(16) : 0;
-        const std::uint32_t a = rng.Next32();
-        const std::uint32_t b = rng.Next32();
-        const bool idle = rng.Chance(3, 4);
-        const bool flagged = rng.Chance(1, 2);
-        const std::uint32_t servers = rng.Below(7);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](LogonToServerFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                // The strings over scene buffers are made per run (the kit's rng).
-                auto* const client = reinterpret_cast<LobbyClient*>(test::scene::ScenePtr(0));
-                test::Rng& r = test::scene::Current().rng;
-                if (idle) {
-                    client->unkB1 = 0;
-                }
-                if (flagged) {
-                    client->loginArg = kLoginArgFlagged;
-                }
-                PutRandomString(&client->serverName, 0x3500);
-                auto* const name = reinterpret_cast<String*>(test::scene::ScenePtr(kNameAt));
-                PutRandomString(name, kNameBufferAt);
-                VectorBase* const list = client->servers.Plain();
-                list->vtable = test::scene::ThisVtableAddress();
-                list->data = test::scene::ScenePtr(kServersAt);
-                list->length = servers;
-                for (std::uint32_t k = 0; k < servers; ++k) {
-                    auto* const serverName = reinterpret_cast<String*>(test::scene::ScenePtr(kServersAt + k * 0x20 + 0x10));
-                    if (r.Chance(1, 2)) {
-                        *serverName = *name;
-                        if (r.Chance(1, 4) && serverName->len > 0) {
-                            serverName->len = serverName->len - 1;
-                        }
-                    } else {
-                        PutRandomString(serverName, 0x3800 + k * 0x40);
-                    }
-                }
-                test::ZeroStackBelow();
-                return f(client, nullptr, name, a, b);
-            }, &stubs);
-        };
-        const test::scene::Result ra = run(original);
-        const test::scene::Result rb = run(ours);
-        if (!test::scene::Same(ctx, ra, rb, 0xFFFFFFFFu, "logon to server", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the flags of a and b swapped.
-std::uint32_t __fastcall WrongLogonToServer(LobbyClient* self, void* edx, const String* server, std::uint32_t a,
-                                            std::uint32_t b) {
-    return LobbyClient_CLobbyClient_LogonToServer(self, edx, server, b, a);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyLogonToServer_MatchOriginal) {
-    Compare(ctx, Original_LobbyClient_CLobbyClient_LogonToServer,
-            &LobbyClient_CLobbyClient_LogonToServer, 3000);
-}
-
-S3RE_TEST(LobbyLogonToServer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_LobbyClient_CLobbyClient_LogonToServer, &WrongLogonToServer, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

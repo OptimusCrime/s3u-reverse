@@ -28,11 +28,8 @@
 #include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
@@ -77,15 +74,6 @@ constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-#if S3RE_WITH_TESTS
-std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
-#endif  // S3RE_WITH_TESTS
 
 std::uint32_t AheadStep(NetThread* self) {
     return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
@@ -174,134 +162,5 @@ std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const s
     Announce(self, view, message);
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random
-// buffer; 0..6 pending packets (data sharing the message's bytes now and
-// then); a message of 8..40 bytes; recording stubs: operator new
-// (successive blocks in the buffer), MinActivePlayerStep (a value per
-// case), the pending packet's constructor, OnNetAnnounce, the pending
-// list's find (writes a position), insertAt, DebugLog (format and values).
-// The announce's bytes are compared through the buffer. EAX not compared.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::size_t kMessage = 0x0100;
-constexpr std::size_t kPendingBlock = 0x0200;
-constexpr std::size_t kPackets = 0x0300;
-constexpr std::size_t kPacketData = 0x0400;
-constexpr std::size_t kBlocks = 0x2000;  // operator new's blocks (0x80 bytes each)
-constexpr std::size_t kVectorVtable = 0x3b00;
-
-std::uint32_t g_blocks, g_minStep;
-
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const bool three = format == texts::kNetOnNetRequest.address();
-    const bool two = format == texts::kNetAnnounce.address();
-    const std::uint32_t args[4] = {format, two || three ? a : 0, two || three ? b : 0, three ? c : 0};
-    return kit::Record(kDebugLog, 0, args, 4, false);
-}
-
-std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t value, std::uint32_t mode,
-                                  std::uint32_t pos) {
-    Words(pos)[0] = Words(value)[0] % 5;
-    const std::uint32_t args[2] = {Words(value)[0], mode};
-    return kit::Record(0xf3000000u, self, args, 2, false);
-}
-std::uint32_t __fastcall InsertStub(std::uint32_t self, void*, std::uint32_t pos, std::uint32_t value) {
-    const std::uint32_t args[2] = {pos, Words(value)[0]};
-    return kit::Record(kInsertAt, self, args, 2, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kBlocks + 0x80 * (g_blocks++ % 4));
-    case kMinActivePlayerStep:
-        return g_minStep;
-    case kPendingConstruct:
-        return call.self;
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const auto base = reinterpret_cast<std::uintptr_t>(b);
-    auto* const self = reinterpret_cast<NetThread*>(b + kThis);
-    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
-    self->ttp_refused = r.Chance(1, 6) ? 1 : 0;
-    self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
-    self->last_step = 100 + r.Below(10);
-    self->ping_steps22c = static_cast<std::int32_t>(r.Below(8));
-    g_minStep = 95 + r.Below(15);
-    const std::uint32_t count = r.Chance(1, 5) ? 0 : r.Below(7);
-    msvc6::StoreVtableWord(&view->pending, static_cast<std::uint32_t>(base + kVectorVtable));
-    kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->pending.data = reinterpret_cast<void**>(base + kPendingBlock);
-    view->pending.length = count;
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        kit::Link(b, kPendingBlock + 4 * i, kPackets + 0x10 * i);
-        kit::Link(b, kPackets + 0x10 * i, kPacketData + 0x10 * i);
-        b[kPacketData + 0x10 * i + 4] = static_cast<std::uint8_t>(r.Below(3));
-        b[kPacketData + 0x10 * i + 5] = static_cast<std::uint8_t>(r.Below(3));
-    }
-    b[kMessage + 2] = static_cast<std::uint8_t>(8 + r.Below(33));
-    b[kMessage + 4] = static_cast<std::uint8_t>(r.Below(3));
-    b[kMessage + 5] = static_cast<std::uint8_t>(r.Below(3));
-}
-
-void CompareAll(test::Context& ctx, OnNetRequestFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kMinActivePlayerStep, 0>()
-        .This<kPendingConstruct, 3>()
-        .This<kOnNetAnnounce, 1>()
-        .Cdecl<msvc6::kOperatorNew, 1>();
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&DebugLogStub));
-    test::ScopedJump insert(kInsertAt, reinterpret_cast<const void*>(&InsertStub));
-    kit::Compare(
-        ctx, "CNetThread::OnNetRequest", cases, Setup,
-        [](std::uintptr_t base, test::Rng& r) {
-            g_blocks = 0;
-            const std::uint32_t player = r.Below(20);
-            return Original_CNetThread_OnNetRequest(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                                                    reinterpret_cast<const std::uint8_t*>(base + kMessage), player);
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            g_blocks = 0;
-            const std::uint32_t player = r.Below(20);
-            return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                        reinterpret_cast<const std::uint8_t*>(base + kMessage), player);
-        },
-        0, Effect);
-}
-
-// Wrong: the step not raised to last_step + 1.
-std::uint32_t __fastcall WrongRequest(NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player) {
-    const std::uint32_t last = self->last_step;
-    self->last_step = 0;
-    const std::uint32_t result = CNetThread_OnNetRequest(self, edx, message, player);
-    self->last_step = last;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadRequest_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_OnNetRequest, 400);
-}
-
-S3RE_TEST(NetThreadRequest_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongRequest, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

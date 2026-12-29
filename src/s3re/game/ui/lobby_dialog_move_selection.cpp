@@ -33,13 +33,11 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "msvc6/allocator_byte.h"
 
 #include <cstddef>
@@ -104,139 +102,5 @@ void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui
     }
     ShowCantMove(self, msvc6::AllocatorByteFrom(sender));
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
-// of its own (compared too), the three buttons' vbptrs leading to scene
-// elements, the sender one of them or another value (the assert throws a
-// game exception), the allowed mask random. Recording stubs: the lock,
-// MoveSelection, TextAddress (null, "" or a scene text), ShowMessageBox
-// (the message by contents; it marks the buffer shared now and then so the
-// final release only decrements); any stub may throw a game exception. The
-// string code runs on the fake heap. Compared: EAX, the dialog, the scene,
-// the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kButtons[] = {0x5c20, 0x5b8c, 0x5cb4};  // the three buttons
-
-constexpr std::size_t kAllowedMoves = 0x5e34;  // the masks of the buttons that may be used
-constexpr std::size_t kSharedData = 0xc8;
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kMoveSelection = 0x00457330;   // CLobbyManager::MoveSelection
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kDialogBytes = 0x5e40;
-constexpr std::size_t kText = 0x200;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-
-int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>().This<kMoveSelection, 1>();
-    stubs.This<kTextAddress, 2>().This<kShowMessageBox, 2>();
-    dt::Ctl().stringArgs[kShowMessageBox] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kLockConstruct) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self)) = args[0];
-            *eax = self;
-        } else if (id == kTextAddress) {
-            const std::uint32_t pick = rng.Below(4);
-            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
-        } else if (id == kShowMessageBox) {
-            const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
-            if (s->ptr != nullptr && rng.Chance(1, 3)) {
-                s->ptr[-1] = static_cast<char>(rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
-            }
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, std::uint32_t value) {
-            std::memcpy(g_dialogInitial + offset, &value, 4);
-        };
-        CLobbyDialog* const dialog = reinterpret_cast<CLobbyDialog*>(g_dialog);
-        std::uint32_t elements[3];
-        for (int k = 0; k < 3; ++k) {
-            // vbptr at control + 4 -> a vbtable in the scene whose [1] leads to scene 0x40 * (k + 1).
-            const std::size_t table = 0x100 + 8 * k;
-            const std::uint32_t element = scene::SceneAt(0x40 * (k + 1));
-            put(kButtons[k] + 4, scene::SceneAt(table));
-            const std::uint32_t displacement =
-                element - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dialog) + kButtons[k] + 4);
-            std::memcpy(initial + table + 4, &displacement, 4);
-            elements[k] = element;
-        }
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            initial[kText + k] = static_cast<std::uint8_t>('A' + fill.Below(26));
-        }
-        initial[kText + length] = 0;
-        put(kAllowedMoves, fill.Next32() & 7);
-        put(kSharedData, scene::SceneAt(0x400));  // its manager +0x164 random
-        const std::uint32_t sender = fill.Chance(1, 10) ? fill.Next32() : elements[fill.Below(3)];
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(3)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(5)) : -1;
-        const auto run = [&](OnMoveSelectionFn f, std::vector<std::uint8_t>* out) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(dialog, nullptr, reinterpret_cast<ui::CScreenElement*>(sender)); });
-            out->assign(g_dialog, g_dialog + kDialogBytes);
-            return r;
-        };
-        std::vector<std::uint8_t> da;
-        std::vector<std::uint8_t> db;
-        const scene::Result a = run(test::AnyFunction(Original_CLobbyDialog_OnMoveSelectionButton), &da);
-        const scene::Result b = run(ours, &db);
-        bool same = scene::Same(ctx, a, b, 0xffffffffu, "OnMoveSelectionButton", i);
-        same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
-        if (!same) {
-            dt::ReportLogDifference(ctx, a, b);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    return failures;
-}
-
-// Wrong: the second button moves with the mask 4.
-std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, std::uint32_t sender) {
-    if (sender == static_cast<std::uint32_t>(ElementOf(self, 0x5b8c)) && (Field(self, kAllowedMoves) & 2) != 0) {
-        auto* const dialog = reinterpret_cast<CLobbyDialog*>(self);
-        WithSharedLock(dialog->shared, [&] { dialog->shared->lobby_manager->MoveSelection(4); });
-        return 0;
-    }
-    CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(sender));
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyMoveSelectionButton_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnMoveSelectionButton), 3000), 0);
-}
-
-S3RE_TEST(LobbyMoveSelectionButton_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnMoveSelectionFn>(&WrongOnMoveSelection), 400) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

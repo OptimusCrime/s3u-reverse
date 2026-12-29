@@ -18,9 +18,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
-#include "watcom/vector_lifetime_test_support.h"
 
 #include <cstdint>
 
@@ -88,31 +86,5 @@ S3RE_HOOK(0x00609e50, VectorConstructor_609e50, decltype(&VectorConstructor_609e
           VectorConstructor_609e50);
 S3RE_HOOK(0x0060a070, VectorConstructor_60a070, decltype(&VectorConstructor_60a070), Original_VectorConstructor_60a070,
           VectorConstructor_60a070);
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(WatcomVectorsProtocol_MatchOriginal) {
-    for (const ConstructorPair& pair : std::initializer_list<ConstructorPair>{
-             {Original_VectorConstructor_609ff0, &VectorConstructor_609ff0, 0x609ff0},
-             {Original_VectorConstructor_609e50, &VectorConstructor_609e50, 0x609e50},
-             {Original_VectorConstructor_60a070, &VectorConstructor_60a070, 0x60a070},
-         }) {
-        if (!CompareConstructors(ctx, pair, 300)) {
-            return;
-        }
-    }
-    for (const ElementPair& pair : std::initializer_list<ElementPair>{
-             {Original_ElementVectorDestructor_609940, &ElementVectorDestructor_609940, 0x609940, sizeof(CLMGeneric)},
-             {Original_ElementVectorDestructor_60a130, &ElementVectorDestructor_60a130, 0x60a130, sizeof(CLMGeneric)},
-             {Original_ElementVectorDestructor_60a590, &ElementVectorDestructor_60a590, 0x60a590, sizeof(CLMGeneric)},
-             {Original_ElementVectorDestructor_60a630, &ElementVectorDestructor_60a630, 0x60a630, sizeof(CLMGeneric)},
-             {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, sizeof(PlayerIndex)},
-             {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, sizeof(CLMMessageBlock)},
-         }) {
-        if (!CompareElementDestructor(ctx, pair, 300)) {
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

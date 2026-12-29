@@ -55,7 +55,6 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -64,8 +63,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -211,127 +208,5 @@ CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dia
 
 S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct),
           Original_CConnectionDialog_Construct, CConnectionDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases, the members and the
-// controls on the heap are built for real, now and then without memory for
-// the labels (the other controls are used without a check). The lock is
-// recorded, PulseEvent (failing at random) and GetLastError are patched;
-// ThrowWin32Error returns.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-constexpr std::size_t kConfigName = 0x0120;
-constexpr std::size_t kEvents = 0x0140;
-constexpr std::size_t kSharedData = 0x0600;
-
-msvc6::String* ConfigName() { return reinterpret_cast<msvc6::String*>(kit::Current().base + kConfigName); }
-msvc6::String* __fastcall ConfigNameStub(std::uint32_t self, void*) {
-    kit::Record(0x00412120, self, nullptr, 0);
-    return ConfigName();
-}
-
-int __stdcall PulseEventStub(void* handle) {
-    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle));
-    return static_cast<int>(kit::Record(0x6550d4, 0, &value, 1));  // raw-ok: the import slot as the id
-}
-std::uint32_t __stdcall GetLastErrorStub() {
-    return kit::Record(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
-}
-std::uint32_t __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
-                                   const msvc6::String* location) {
-    const std::uint32_t values[4] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
-                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line, code};
-    kit::Record(0x00610de0, 0, values, 4, false);
-    return kit::RecordText(0x00610de0, 0, *location);
-}
-// (~CLock never throws: the planned exception comes at another call)
-std::uint32_t __fastcall UnlockStub(std::uint32_t self, void*) {
-    const int throwAt = kit::g_dialogRun.throwAt;
-    kit::g_dialogRun.throwAt = -1;
-    const std::uint32_t result = kit::Record(0x0060da20, self, nullptr, 0);
-    kit::g_dialogRun.throwAt = throwAt;
-    return result;
-}
-
-void Compare(test::Context& ctx, decltype(&CConnectionDialog_Construct) ours, int cases) {
-    const kit::ListBoxFontStubs font;
-    kit::Stubs stubs;
-    stubs.This<0x004672d0, 0>()   // CMenuSharedData::GetLock
-        .This<0x0060da00, 1>();   // Win32::CLock::CLock
-    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&ConfigNameStub));
-    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
-    const test::ScopedJump thrower(0x00610de0, reinterpret_cast<const void*>(&ThrowStub));
-    const void* const pulse = reinterpret_cast<const void*>(&PulseEventStub);
-    const void* const lastError = reinterpret_cast<const void*>(&GetLastErrorStub);
-    test::PatchBytes(g_importPulseEvent.address(), &pulse, sizeof(pulse));
-    test::PatchBytes(g_importGetLastError.address(), &lastError, sizeof(lastError));
-    const auto with = [](decltype(&CConnectionDialog_Construct) fn) {
-        return [fn](CConnectionDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            kit::MakeString(r, buffer, *ConfigName(), 0);
-            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kSharedData);
-            kit::MakeString(r, buffer, shared->text_bc, 1);
-            shared->net_to_event = reinterpret_cast<framework::CEvent*>(base + kEvents);
-            shared->net_from_event = reinterpret_cast<framework::CEvent*>(base + kEvents + 0x10);
-            if (r.Chance(1, 2)) {
-                shared->net_state = 0;
-            }
-            if (r.Chance(1, 8)) {
-                kit::g_dialogRun.failingSize = sizeof(ui::CStaticText);
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CConnectionDialog>(
-        ctx, "CConnectionDialog", cases, 110, vbtables::kCConnectionDialog, vbtables::kCConnectionDialog_group,
-        with(Original_CConnectionDialog_Construct), with(ours),
-        [](CConnectionDialog* dialog) {
-            // The labels' allocator bytes: the low byte of a stack address.
-            dialog->title.text.allocator = 0;
-            for (ui::CStaticText* const label :
-                 {dialog->captions[0], dialog->captions[1], dialog->captions[2], dialog->captions[3],
-                  dialog->address_label, dialog->status_text,
-                  reinterpret_cast<ui::CStaticText*>(kit::g_dialogRun.lastLabel)}) {
-                if (kit::InBuffer(label)) {
-                    label->text.allocator = 0;
-                }
-            }
-        });
-    test::UnpatchBytes(g_importGetLastError.address());
-    test::UnpatchBytes(g_importPulseEvent.address());
-}
-
-// Wrong: the cancel button's result not set.
-CConnectionDialog* __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                             menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                             std::uint32_t mostDerived) {
-    CConnectionDialog* const result =
-        CConnectionDialog_Construct(self, edx, graphicsData, drawThread, sharedData, mostDerived);
-    self->cancel_button->command_id = 0;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConnectionDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CConnectionDialog_Construct, 1500);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(ConnectionDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

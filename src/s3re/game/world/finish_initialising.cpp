@@ -25,8 +25,6 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,108 +95,5 @@ std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*) {
 using WorldFn = decltype(&CGameData_FinishInitialising);
 S3RE_HOOK(0x004fce90, CGameData_FinishInitialising, WorldFn, Original_CGameData_FinishInitialising,
           CGameData_FinishInitialising);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// The S3.EXE data the function writes, saved and compared as one picture.
-struct ExeState {
-    std::int32_t dirty[64];
-    std::int32_t changed[10];
-    SettlerGroups groups;
-    std::int32_t current, hitRead, hitDraw, hitHalf, u34, u38, u3c, u40;
-
-    void Capture() {
-        std::memcpy(dirty, &g_minimapSliceDirty.get(), sizeof(dirty));
-        std::memcpy(changed, &g_settlerGroupChanged.get(), sizeof(changed));
-        groups = g_settlerGroups.get();
-        current = g_currentSettlerGroup;
-        hitRead = g_hitAreaReadCount;
-        hitDraw = g_hitAreaDrawCount;
-        hitHalf = g_hitAreaReadHalf;
-        u34 = g_dragSelecting;
-        u38 = g_lastMouseX;
-        u3c = g_lastMouseY;
-        u40 = g_unk7dfd40;
-    }
-    void Restore() const {
-        std::memcpy(&g_minimapSliceDirty.get(), dirty, sizeof(dirty));
-        std::memcpy(&g_settlerGroupChanged.get(), changed, sizeof(changed));
-        g_settlerGroups.get() = groups;
-        g_currentSettlerGroup = current;
-        g_hitAreaReadCount = hitRead;
-        g_hitAreaDrawCount = hitDraw;
-        g_hitAreaReadHalf = hitHalf;
-        g_dragSelecting = u34;
-        g_lastMouseX = u38;
-        g_lastMouseY = u3c;
-        g_unk7dfd40 = u40;
-    }
-};
-
-void CompareFinishInitialising(test::Context& ctx, WorldFn candidate, int cases) {
-    ExeState saved;
-    saved.Capture();
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    for (int i = 0; i < cases; ++i) {
-        // Random S3.EXE state, the same for both runs.
-        ExeState start;
-        ctx.rng().Fill(&start, sizeof(start));
-        const std::uint8_t objectives = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Next32());
-        const std::uint32_t size = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : 64 + ctx.rng().Below(704);
-        worlds.Both([&](CGameData* w) {
-            w->objectives_enabled = objectives;
-            w->map_size = size;
-        });
-        start.Restore();
-        std::vector<DebugLogCall> logA, logB;
-        {
-            DebugLogRecorder recorder;
-            Original_CGameData_FinishInitialising(worlds.original(), nullptr);
-            logA = recorder.Take();
-        }
-        ExeState expected;
-        expected.Capture();
-        start.Restore();
-        {
-            DebugLogRecorder recorder;
-            candidate(worlds.ours(), nullptr);
-            logB = recorder.Take();
-        }
-        ExeState actual;
-        actual.Capture();
-        bool same = S3RE_EXPECT_MEM_EQ(&expected, &actual, sizeof(expected));
-        same &= S3RE_EXPECT(logA == logB);
-        same &= worlds.Checkpoint(ctx);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            break;
-        }
-    }
-    saved.Restore();
-}
-
-// Wrong: the selection mode for new game objectives is not set.
-std::uint32_t __fastcall WrongFinishInitialising(CGameData* world, void* edx) {
-    const std::uint32_t r = CGameData_FinishInitialising(world, edx);
-    world->ui_selection_mode = 0;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_FinishInitialising_MatchesOriginal) {
-    CompareFinishInitialising(ctx, &CGameData_FinishInitialising, 20);
-}
-S3RE_TEST(CGameData_FinishInitialising_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFinishInitialising(probe, &WrongFinishInitialising, 10);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

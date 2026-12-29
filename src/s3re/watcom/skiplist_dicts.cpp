@@ -62,8 +62,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
 #include "watcom/dictionary_lifetime.h"
@@ -100,7 +98,6 @@ std::uint32_t DestroySkipList(SkipNonTempBase* list) {
 }
 
 }  // namespace
-
 
 // Purpose: destructors of the sound effects' and the sound data's
 // dictionaries (delete every node).
@@ -217,7 +214,6 @@ std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase
     return DestroySkipList<int, SystemIcon*>(self);
 }
 
-
 // Purpose: the key/value pair at the sound data's effect iterator.
 s3re::watcom::KeyValue<std::uint32_t>* __fastcall SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*) {
     SkipLinks* const node = self->current;
@@ -287,165 +283,5 @@ S3RE_HOOK(0x0045d580, SkipListDestructor_45d580, decltype(&SkipListDestructor_45
 using IterPairFn = decltype(&SoundEffectDictIter_KeyValue);
 S3RE_HOOK(0x005ffc80, SoundEffectDictIter_KeyValue, IterPairFn, Original_SoundEffectDictIter_KeyValue,
           SoundEffectDictIter_KeyValue);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: each destructor on a random 0x90-byte object with clear, the error
-// hook and ~CDirectSoundBuffer replaced by recording stubs (clear returns a
-// value fixed per case); compared: the calls, EAX and the object bytes.
-// The key/value accessor on iterators with random or null nodes.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kCount = 0x74;                 // the dictionary's node count
-constexpr std::uint32_t kPairBuffer = 0x7c;            // the key/value pair's value (CSoundEffectBuffer, CLMMessageBlock)
-
-
-// The original and ours on a test object's bytes.
-struct DestructorCase {
-    std::function<std::uint32_t(std::uint8_t*)> original;
-    std::function<std::uint32_t(std::uint8_t*)> ours;
-};
-
-template <typename Self>
-DestructorCase Case(std::uint32_t(__fastcall* original)(Self*, void*), std::uint32_t(__fastcall* ours)(Self*, void*)) {
-    return {[original](std::uint8_t* object) { return original(reinterpret_cast<Self*>(object), nullptr); },
-            [ours](std::uint8_t* object) { return ours(reinterpret_cast<Self*>(object), nullptr); }};
-}
-
-// A function-local table (built on the first call, when the test runs): at
-// namespace scope it would copy the Original_ pointers at DLL start-up,
-// before the hooks are installed, i.e. the hooked addresses (ours).
-const std::vector<DestructorCase>& DestructorCases() {
-    static const std::vector<DestructorCase> table = {
-        Case(Original_SkipListDestructor_5c3450, &SkipListDestructor_5c3450),
-        Case(Original_SkipListDestructor_5ffa60, &SkipListDestructor_5ffa60),
-        Case(Original_SkipListDestructor_5ffb60, &SkipListDestructor_5ffb60),
-        Case(Original_SkipListDestructor_5ffac0, &SkipListDestructor_5ffac0),
-        Case(Original_SkipListDestructor_5ffc00, &SkipListDestructor_5ffc00),
-        Case(Original_SkipListDestructor_5c33e0, &SkipListDestructor_5c33e0),
-        Case(Original_SkipListDestructor_428120, &SkipListDestructor_428120),
-        Case(Original_SkipListDestructor_4283a0, &SkipListDestructor_4283a0),
-        Case(Original_SkipListDestructor_457bb0, &SkipListDestructor_457bb0),
-        Case(Original_SkipListDestructor_457cb0, &SkipListDestructor_457cb0),
-        Case(Original_SkipListDestructor_45d500, &SkipListDestructor_45d500),
-        Case(Original_SkipListDestructor_472120, &SkipListDestructor_472120),
-        Case(Original_SkipListDestructor_472580, &SkipListDestructor_472580),
-        Case(Original_SkipListDestructor_472600, &SkipListDestructor_472600),
-        Case(Original_SkipListDestructor_499290, &SkipListDestructor_499290),
-        Case(Original_SkipListDestructor_4a6a40, &SkipListDestructor_4a6a40),
-        Case(Original_SkipListDestructor_4a6b40, &SkipListDestructor_4a6b40),
-        Case(Original_SkipListDestructor_4a6c40, &SkipListDestructor_4a6c40),
-        Case(Original_SkipListDestructor_4a6ce0, &SkipListDestructor_4a6ce0),
-        Case(Original_SkipListDestructor_4a8e10, &SkipListDestructor_4a8e10),
-        Case(Original_SkipListDestructor_4a8eb0, &SkipListDestructor_4a8eb0),
-        Case(Original_SkipListDestructor_609bb0, &SkipListDestructor_609bb0),
-        Case(Original_SkipListDestructor_616050, &SkipListDestructor_616050),
-        Case(Original_SkipListDestructor_616150, &SkipListDestructor_616150),
-        Case(Original_SkipListDestructor_609aa0, &SkipListDestructor_609aa0),
-        Case(Original_SkipListDestructor_457a90, &SkipListDestructor_457a90),
-        Case(Original_SkipListDestructor_499150, &SkipListDestructor_499150),
-        Case(Original_SkipListDestructor_457d90, &SkipListDestructor_457d90),
-        Case(Original_SkipListDestructor_472060, &SkipListDestructor_472060),
-        Case(Original_SkipListDestructor_45d580, &SkipListDestructor_45d580),
-    };
-    return table;
-}
-
-std::uint32_t g_clearResult = 0;
-
-bool CompareDestructor(test::Context& ctx, const DestructorCase& c, int cases) {
-    constexpr std::size_t kBytes = 0x90;
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t initial[kBytes];
-        ctx.rng().Fill(initial, sizeof(initial));
-        if (ctx.rng().Chance(1, 2)) {
-            std::memset(initial + kCount, 0, 4);
-        }
-        // The pair's value: a string without a buffer (+0x80) or a vector
-        // without a block (+0x84); the emulator specs try full ones.
-        std::memset(initial + kPairBuffer + 4, 0, 8);
-        g_clearResult = ctx.rng().Next32();
-        std::uint8_t a[kBytes], b[kBytes];
-        std::memcpy(a, initial, kBytes);
-        std::memcpy(b, initial, kBytes);
-        std::uint32_t ra = 0, rb = 0;
-        std::vector<test::StubCall> callsA, callsB;
-        {
-            test::CalleeStubs stubs;
-            stubs.Install<0, kDictClear>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {
-                return g_clearResult;
-            });
-            stubs.Install<0, kNoOp>();
-            stubs.Install<0, kBufferDestroy>();
-            stubs.Install<0, kMessageBlockDestroy>();
-            stubs.SetWorld(reinterpret_cast<game::CGameData*>(a));
-            ra = c.original(a);
-            callsA = stubs.Take();
-            stubs.SetWorld(reinterpret_cast<game::CGameData*>(b));
-            rb = c.ours(b);
-            callsB = stubs.Take();
-        }
-        if (!S3RE_EXPECT_EQ(ra, rb) || !S3RE_EXPECT(callsA == callsB) || !S3RE_EXPECT_MEM_EQ(a, b, kBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return false;
-        }
-    }
-    return true;
-}
-
-bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        SkipListIterBase iter;
-        ctx.rng().Fill(&iter, sizeof(iter));
-        if (ctx.rng().Chance(1, 3)) {
-            iter.current = nullptr;
-        }
-        const SkipListIterBase* const self = &iter;
-        if (!S3RE_EXPECT_EQ(Original_SoundEffectDictIter_KeyValue(self, nullptr), candidate(self, nullptr))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the count not checked / the pair 4 bytes off.
-std::uint32_t __fastcall WrongDestructor(SkipNonTempBase* self, void*) {
-    self->vtable = vt::kWCSkipListBase_UIntUInt;
-    const std::uint32_t result = self->Clear();
-    self->vtable = vt::kWCExcept;
-    return result;
-}
-KeyValue<std::uint32_t>* __fastcall WrongKeyValue(const SkipListIterBase* self, void*) {
-    SkipLinks* const node = self->current;
-    return node != nullptr ? reinterpret_cast<KeyValue<std::uint32_t>*>(node - 1) : nullptr;
-}
-
-}  // namespace
-
-S3RE_TEST(SoundSkipLists_MatchOriginal) {
-    for (const DestructorCase& c : DestructorCases()) {
-        if (!CompareDestructor(ctx, c, 200)) {
-            return;
-        }
-    }
-    CompareKeyValue(ctx, &SoundEffectDictIter_KeyValue, 1000);
-}
-
-S3RE_TEST(SoundSkipLists_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareDestructor(probe, Case(Original_SkipListDestructor_5ffac0, &WrongDestructor), 100);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 2, /*quiet=*/true);
-        CompareKeyValue(probe, &WrongKeyValue, 100);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

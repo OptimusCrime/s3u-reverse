@@ -2,8 +2,6 @@
 
 #include "common/word_size.h"
 
-#if S3RE_64BIT()
-
 #include "msvc6/virtual_base.h"
 
 #include "log.h"
@@ -23,5 +21,3 @@ void OwnPartDestroyed(const char* part) {
 }
 
 }  // namespace s3re::msvc6
-
-#endif  // S3RE_64BIT()

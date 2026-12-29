@@ -21,7 +21,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "game/call.h"
 
 #include <cstdint>
@@ -94,82 +93,5 @@ void __cdecl png_free(const void* a, void* b) {
     }
     S3RE_CALL(kCrtFree, msvc6::HostCrt_Free)(b);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct MiscFunctions {
-    CopyRectFn copyRect;
-    CopyByteFn copyByte;
-    EqualFn equal;
-    PngFreeFn pngFree;
-};
-
-void CompareMisc(test::Context& ctx, const MiscFunctions& candidate, int cases) {
-    const MiscFunctions original{Original_GameSettings_GameGuid, Original_Watcom_CopyByte, Original_Lobby_EqualField4,
-                                 Original_png_free};
-    std::vector<std::uint8_t> a(0x100), b(0x100);
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(4));
-        ctx.rng().Fill(a.data(), a.size());
-        if (op == 2 && ctx.rng().Chance(1, 2)) {
-            std::memcpy(a.data() + 0x84, a.data() + 4, 4);  // equal ids
-        }
-        b = a;
-        std::uint32_t ra = 0, rb = 0;
-        switch (op) {
-            case 0:
-                ra = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(original.copyRect(test::AnyPointer(a.data()), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 8))) - a.data());
-                rb = static_cast<std::uint32_t>(static_cast<std::uint8_t*>(candidate.copyRect(test::AnyPointer(b.data()), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 8))) - b.data());
-                break;
-            case 1:
-                ra = static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(original.copyByte(a.data() + 3, a.data() + 0x40)) - a.data());
-                rb = static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(candidate.copyByte(b.data() + 3, b.data() + 0x40)) - b.data());
-                break;
-            case 2:
-                ra = original.equal(reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(a.data()), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(a.data() + 0x80));
-                rb = candidate.equal(reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(b.data()), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(b.data() + 0x80));
-                break;
-            default: {
-                // Only the null cases: the block case frees memory, which
-                // the emulator spec covers (free is probed there).
-                const bool first = ctx.rng().Chance(1, 2);
-                original.pngFree(first ? nullptr : a.data(), first ? a.data() : nullptr);
-                candidate.pngFree(first ? nullptr : b.data(), first ? b.data() : nullptr);
-                break;
-            }
-        }
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            return;
-        }
-    }
-}
-
-// Wrong: compares only the low byte of the ids.
-std::uint32_t __fastcall WrongEqual(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other) {
-    const std::uint32_t r = Lobby_EqualField4(self, edx, other);
-    const bool lowSame = reinterpret_cast<const std::uint8_t*>(self)[4] == reinterpret_cast<const std::uint8_t*>(other)[4];
-    return (r & ~0xffu) | (lowSame ? 1u : 0u);
-}
-
-}  // namespace
-
-S3RE_TEST(MiscHelpers_MatchOriginal) {
-    CompareMisc(ctx, {&GameSettings_GameGuid, &Watcom_CopyByte, &Lobby_EqualField4, &png_free}, 20000);
-}
-
-S3RE_TEST(MiscHelpers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMisc(probe, {test::AnyFunction(&GameSettings_GameGuid), &Watcom_CopyByte, test::AnyFunction(&WrongEqual), &png_free}, 5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

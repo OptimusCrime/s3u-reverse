@@ -28,8 +28,6 @@
 #include "game/globals.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstdint>
 #include <cstring>
@@ -138,7 +136,6 @@ constexpr Steps kSpells[kSpellCount] = {
 
 }  // namespace
 
-
 // Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
 // lights and the like, different per spell).
 void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int32_t x, std::int32_t y, U, U spell) {
@@ -187,74 +184,5 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
 using SpawnSpellFn = decltype(&CGameData_SpawnSpellEffects);
 S3RE_HOOK(0x005474e0, CGameData_SpawnSpellEffects, SpawnSpellFn, Original_CGameData_SpawnSpellEffects,
           CGameData_SpawnSpellEffects);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kWorld = sizeof(CGameData);
-
-
-void SetUpEffectTable(test::Context& ctx, test::WorldPair& worlds) {
-    worlds.Both([&](CGameData* w) {
-        std::memset(&w->map_effects, 0, sizeof(w->map_effects));
-        w->map_effects.blocks_x = 30;
-        w->map_effects.blocks_y = 30;
-    });
-    const auto used = static_cast<std::int32_t>(ctx.rng().Below(60));
-    worlds.Both([&](CGameData* w) { w->map_effects.slots_used = used; });
-    for (std::int32_t slot = 1; slot <= used; ++slot) {
-        const U start = ctx.rng().Chance(1, 4) ? 0 : 1 + ctx.rng().Below(1000);
-        worlds.Both([&](CGameData* w) { w->map_effects.records[slot].start_tick = start; });
-    }
-}
-
-void Compare(test::Context& ctx, SpawnSpellFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kWorld);
-    const U savedTick = g_gameTick;
-    for (int i = 0; i < cases; ++i) {
-        const U size = 32 + ctx.rng().Below(353);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        SetUpEffectTable(ctx, worlds);
-        g_gameTick = ctx.rng().Next32();
-        const auto x = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(size + 4));
-        const auto y = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(size + 4));
-        const U spell = ctx.rng().Chance(1, 16) ? ctx.rng().Next32() : ctx.rng().Below(34);
-        const U a1 = ctx.rng().Next32();
-        const U a4 = ctx.rng().Next32();
-        Original_CGameData_SpawnSpellEffects(worlds.original(), nullptr, a1, x, y, a4, spell);
-        candidate(worlds.ours(), nullptr, a1, x, y, a4, spell);
-        if (!worlds.CheckpointIgnoringEffectPadding(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%d, %d) spell %u", i, x, y, spell);
-            break;
-        }
-    }
-    g_gameTick = savedTick;
-}
-
-// Wrong: HalveResources shows AddFish's effects.
-void __fastcall WrongSpawnSpellEffects(CGameData* world, void*, U a1, std::int32_t x, std::int32_t y, U a4, U spell) {
-    if (spell == Value(Spell::HalveResources)) {
-        CGameData_SpawnSpellEffects(world, nullptr, a1, x, y, a4, Value(Spell::AddFish));
-        return;
-    }
-    CGameData_SpawnSpellEffects(world, nullptr, a1, x, y, a4, spell);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SpawnSpellEffects_MatchesOriginal) {
-    Compare(ctx, &CGameData_SpawnSpellEffects, 400);
-}
-
-S3RE_TEST(CGameData_SpawnSpellEffects_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSpawnSpellEffects, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

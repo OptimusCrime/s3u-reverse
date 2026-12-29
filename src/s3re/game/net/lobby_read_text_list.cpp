@@ -31,8 +31,6 @@
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -78,12 +76,6 @@ constexpr std::uintptr_t kResultUnwind = 0x0040a280;          // the result's (u
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -145,93 +137,5 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
 
 S3RE_HOOK(0x00602e40, Lobby_CLMGeneric_ReadTextList, decltype(&Lobby_CLMGeneric_ReadTextList), Original_Lobby_CLMGeneric_ReadTextList,
           Lobby_CLMGeneric_ReadTextList);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLMGeneric message at scene 0x100 whose block
-// (+4: CMemoryBlock) holds a buffer at 0x400: the header, 0..5 skipped
-// bytes, a dword n (-1..5) at the cursor, then n zero-terminated texts of
-// 0..9 random non-zero bytes. Both run on the same
-// message; compared: EAX (relative), the cursor, the scene and heap (the
-// result at 0x200) and the heap log. Malformed messages (whose reads throw)
-// are not generated.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kCursor = 0x300;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, ReadTextListFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        // The message: a header (id, 0, the size word), a few skipped
-        // bytes, the count and the texts.
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        const std::uint32_t skipped = rng.Below(6);
-        for (std::uint32_t k = 0; k < skipped; ++k) {
-            bytes.push_back(static_cast<std::uint8_t>(rng.Next32()));
-        }
-        const std::uint32_t start = 4 + skipped;
-        const std::int32_t count = rng.Chance(1, 8) ? -1 : static_cast<std::int32_t>(rng.Below(6));
-        for (int k = 0; k < 4; ++k) {
-            bytes.push_back(static_cast<std::uint8_t>(static_cast<std::uint32_t>(count) >> (8 * k)));
-        }
-        for (std::int32_t i = 0; i < count; ++i) {
-            const std::uint32_t length = rng.Below(10);
-            for (std::uint32_t k = 0; k < length; ++k) {
-                bytes.push_back(static_cast<std::uint8_t>(1 + rng.Below(255)));
-            }
-            bytes.push_back(0);
-        }
-        bytes[2] = static_cast<std::uint8_t>(bytes.size());
-        bytes[3] = static_cast<std::uint8_t>(bytes.size() >> 8);
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](ReadTextListFn f) {
-            test::scene::RunOptions options;
-            return test::scene::Run(initial.data(), options, [&] {
-                // CLMGeneric: +4 the CMemoryBlock {vtable, data, reserved, used}.
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, static_cast<std::uint32_t>(bytes.size()));
-                test::scene::Put32(kMessage + 0x10, static_cast<std::uint32_t>(bytes.size()));
-                test::scene::Put32(kCursor, start);
-                return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)),
-                              reinterpret_cast<std::int32_t*>(test::scene::ScenePtr(kCursor)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMGeneric_ReadTextList);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ReadTextList", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the result's length ignores whether it got a block.
-VectorBase* __fastcall WrongReadTextList(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor) {
-    Lobby_CLMGeneric_ReadTextList(self, edx, result, cursor);
-    result->grow = 0;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyReadTextList_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMGeneric_ReadTextList, 2000);
-}
-
-S3RE_TEST(LobbyReadTextList_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadTextList, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

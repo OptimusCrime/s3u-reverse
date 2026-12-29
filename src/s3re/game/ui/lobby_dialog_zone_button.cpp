@@ -34,10 +34,8 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "msvc6/leftover_register.h"
 
 #include <cstddef>
@@ -145,133 +143,5 @@ S3RE_HOOK(0x004427e0, CLobbyDialog_OnLeaveButton, decltype(&CLobbyDialog_OnLeave
 
 S3RE_HOOK(0x004424a0, CLobbyDialog_OnZoneButton, decltype(&CLobbyDialog_OnZoneButton), Original_LobbyDialog_OnZoneButton,
           CLobbyDialog_OnZoneButton);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace zb {
-constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
-constexpr std::int32_t kOptionMask = 0x5e9c;    // the option mask for state 4
-// The zone buttons and the state each one selects.
-constexpr std::int32_t kButtons[] = {0xfb0, 0x1044, 0x10d8, 0x116c};
-constexpr std::int32_t kButtonVbPtr = 0x4;
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
-S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
-}  // namespace zb
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-constexpr std::size_t kShared = 0x2000;  // the menu shared data (in the kit's buffer)
-constexpr std::int32_t kVbTables = 0x5ea0;  // in the dialog block: four vbtables
-
-// The dialog lies outside the kit's buffer (fields up to +0x5e9c); the code
-// only reads it.
-alignas(16) std::uint8_t g_dialog[kVbTables + 0x40];
-
-std::uintptr_t PrepareDialog(std::uintptr_t base, std::uint32_t mask) {
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    std::memset(g_dialog, 0x5a, sizeof(g_dialog));
-    Field<std::uint32_t>(self, zb::kSharedData) = static_cast<std::uint32_t>(base + kShared);
-    Field<std::uint32_t>(self, zb::kOptionMask) = mask;
-    for (std::int32_t k = 0; k < 4; ++k) {
-        const std::uintptr_t vbtable = self + kVbTables + 8 * k;
-        Field<std::uint32_t>(self, zb::kButtons[k] + zb::kButtonVbPtr) = static_cast<std::uint32_t>(vbtable);
-        Field<std::int32_t>(vbtable, 4) = 0x10 + 8 * k;
-    }
-    return self;
-}
-
-// The lock's constructor: recorded; stores a value in the lock's first
-// dword (the original reads it back as the state for an unknown button).
-std::uint32_t __fastcall FakeLockConstruct(std::uintptr_t self, void*, std::uint32_t lock) {
-    const std::uint32_t h = kit::Record(zb::kLockConstruct, 0, &lock, 1, false);
-    *reinterpret_cast<std::uint32_t*>(self) = h % 3 == 0 ? zb::kStateGameList : h;
-    return h;
-}
-
-// ChangeState: (state, group, text's pointer and length; not its
-// allocator byte).
-std::uint32_t __fastcall FakeChangeState(std::uintptr_t self, void*, std::uint32_t state, std::uint32_t group,
-                                         const msvc6::String* text) {
-    const auto* s = text;
-    const std::uint32_t args[5] = {state, group, reinterpret_cast<std::uint32_t>(s->ptr), s->len, s->res};
-    return kit::Record(zb::kChangeState, static_cast<std::uint32_t>(self), args, 5, false);
-}
-
-void ZoneSetup(test::Rng&, std::uint8_t*) {}
-
-int CompareZoneButton(test::Context& ctx, ZoneButtonFn original, ZoneButtonFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<zb::kGetLock, 0>()
-        .This<zb::kLockDestroy, 0>()
-        .This<zb::kGroupConstruct, 0>()
-        .This<zb::kGroupDestroy, 0>()
-        .This<zb::kSetOptionMask, 1>();
-    test::PatchJump(zb::kLockConstruct, reinterpret_cast<const void*>(&FakeLockConstruct));
-    test::PatchJump(zb::kChangeState, reinterpret_cast<const void*>(&FakeChangeState));
-    auto run = [](ZoneButtonFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uintptr_t self = PrepareDialog(base, r.Next32());
-            std::uint32_t button = r.Next32();
-            const std::uint32_t pick = r.Below(6);
-            if (pick < 4) {
-                const std::uintptr_t vbptr = self + zb::kButtons[pick] + zb::kButtonVbPtr;
-                button = static_cast<std::uint32_t>(vbptr + 0x10 + 8 * pick);
-            }
-            return fn(reinterpret_cast<CLobbyDialog*>(self), nullptr, button);
-        };
-    };
-    const bool ok = kit::Compare(ctx, "ZoneButton", cases, ZoneSetup, run(original),
-                                 run(ours));
-    test::UnpatchJump(zb::kChangeState);
-    test::UnpatchJump(zb::kLockConstruct);
-    return ok ? 0 : 1;
-}
-
-// Wrong: the buttons' states in the wrong order for the last two.
-std::uint32_t __fastcall WrongZoneButton(CLobbyDialog* self, void* edx, std::uint32_t button) {
-    ui::CScreenElement* const fourth = self->zone_buttons[3].Element();
-    ui::CScreenElement* const third = self->zone_buttons[2].Element();
-    ui::CScreenElement* const pressed = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(button));
-    CLobbyDialog_OnZoneButton(self, edx, pressed == third ? fourth : pressed == fourth ? third : pressed);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyZoneButton_MatchOriginal) {
-    CompareZoneButton(ctx, test::AnyFunction(Original_LobbyDialog_OnZoneButton), test::AnyFunction(&CLobbyDialog_OnZoneButton), 3000);
-}
-
-S3RE_TEST(LobbyZoneButton_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareZoneButton(probe, test::AnyFunction(Original_LobbyDialog_OnZoneButton), test::AnyFunction(&WrongZoneButton), 300) > 0);
-}
-
-S3RE_TEST(LobbyLeaveButton_MatchOriginal) {
-    CompareZoneButton(ctx, test::AnyFunction(Original_LobbyDialog_OnLeaveButton), test::AnyFunction(&CLobbyDialog_OnLeaveButton), 1000);
-}
-
-// Wrong: state 1 instead of -1 (ChangeState records the state).
-std::uint32_t __fastcall WrongLeaveButton(CLobbyDialog* self, void* edx, std::uint32_t) {
-    CLobbyDialog_OnZoneButton(self, edx, self->zone_buttons[0].Element());
-    return 0;
-}
-
-S3RE_TEST(LobbyLeaveButton_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareZoneButton(probe, test::AnyFunction(Original_LobbyDialog_OnLeaveButton), test::AnyFunction(&WrongLeaveButton), 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

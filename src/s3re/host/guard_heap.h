@@ -11,7 +11,7 @@
 
 namespace s3re::host {
 
-#if S3RE_64BIT() && !defined(S3RE_PORTABLE)
+#if !defined(S3RE_PORTABLE)
 // A zero-filled block, or null: not asked for, or the gigabyte of addresses is used up.
 void* GuardedBlock(std::uint32_t size);
 // False: not one of these blocks.

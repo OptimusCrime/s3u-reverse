@@ -132,8 +132,4 @@ using host::WidenOf;  // (the generated rows)
 }
 
 // Tables are byte storage; the ones with pointers need their alignment.
-#if S3RE_64BIT()
 #define S3RE_TABLE_ALIGNMENT alignas(16)
-#else
-#define S3RE_TABLE_ALIGNMENT
-#endif

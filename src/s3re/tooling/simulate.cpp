@@ -73,8 +73,6 @@ bool SimulationOnly() {
     return value;
 }
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace {
 
 using namespace s3re::game;
@@ -220,11 +218,5 @@ int RunSimulation(void* instance, char* commandLine) {
     S3RE_LOG("simulate: done");
     EndProgram(0);  // (nothing is taken apart: the check is over)
 }
-
-#else
-
-int RunSimulation(void*, char*) { return 0; }
-
-#endif
 
 }  // namespace s3re::tooling

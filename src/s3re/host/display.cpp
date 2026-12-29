@@ -28,8 +28,6 @@
 
 #include "host/display.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -700,5 +698,3 @@ bool NewOwnDisplay(const void* classId, void** object) {
 }
 
 }  // namespace s3re::host
-
-#endif

@@ -36,12 +36,9 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -160,136 +157,5 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random
-// buffer with rings that are empty, partly or fully filled (count 1..30);
-// real: the sorted vector (constructor, find, insertAt, growing), the
-// index checks, the ids' destructor; recording stubs: operator new (successive blocks in the
-// buffer) and delete, the ids' fetch / resize, assign (copies
-// the source's block and length), SetTimesFromPing, DebugLog (format and
-// values).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::size_t kIdBlock = 0x0100;
-constexpr std::size_t kBlocks = 0x2000;  // operator new's blocks (0x100 bytes each, 8 of them)
-
-struct Choices {
-    std::uint32_t resize;
-    VectorBase list;
-};
-Choices g_choices;
-std::uint32_t g_blocks;
-
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                   std::uint32_t d, std::uint32_t e, std::uint32_t f) {
-    const bool six = format == texts::kNetTimingsAdapted.address();
-    const std::uint32_t args[7] = {format, a, b, six ? c : 0, six ? d : 0, six ? e : 0, six ? f : 0};
-    return kit::Record(kDebugLog, 0, args, 7, false);
-}
-
-std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t source) {
-    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
-    to->data = from->data;
-    to->length = from->length;
-    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
-    return kit::Record(kIntVectorAssign, self, args, 2, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kBlocks + 0x100 * (g_blocks++ % 8));
-    case kIntVectorResize:
-        return g_choices.resize;
-    case kSortedPlayerIds:
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_choices.list, sizeof(VectorBase));
-        return raw[0];
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
-    auto* const self = reinterpret_cast<NetThread*>(b + kThis);
-    self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
-    for (std::uint32_t p = 0; p < static_cast<std::uint32_t>(net::kNetPlayers); ++p) {
-        const std::uint32_t filled = r.Chance(1, 4) ? 0 : r.Chance(1, 3) ? kRingSize : r.Below(kRingSize);
-        for (std::uint32_t k = 0; k < kRingSize; ++k) {
-            view->ping_ring[p][k] = k < filled ? r.Below(400) : kEmptySlot;
-        }
-        view->ping_count[p] = filled;
-        view->ping_next[p] = filled == kRingSize ? r.Below(kRingSize) : filled;
-        view->ping_sum[p] = r.Below(10000);
-    }
-    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(8);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        kit::Put(b, kIdBlock + 4 * i, r.Below(static_cast<std::uint32_t>(net::kNetPlayers)));
-    }
-    r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
-    g_choices.list.length = count;
-    g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-}
-
-void CompareAll(test::Context& ctx, OnPingFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.ThisOut<kSortedPlayerIds, 1>()
-        .This<kIntVectorResize, 1>()
-        .This<kSetTimesFromPing, 0>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignStub));
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&DebugLogStub));
-    kit::Compare(
-        ctx, "CNetThread::OnPingTimeReceived", cases, Setup,
-        [](std::uintptr_t base, test::Rng& r) {
-            g_blocks = 0;
-            const std::uint32_t player = r.Below(static_cast<std::uint32_t>(net::kNetPlayers));
-            const std::uint32_t ping = r.Below(500);
-            return Original_CNetThread_OnPingTimeReceived(reinterpret_cast<NetThread*>(base + kThis), nullptr, player,
-                                                          ping);
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            g_blocks = 0;
-            const std::uint32_t player = r.Below(static_cast<std::uint32_t>(net::kNetPlayers));
-            const std::uint32_t ping = r.Below(500);
-            return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr, player, ping);
-        },
-        0xffffffffu, Effect);
-}
-
-// Wrong: the plain average also for many pings.
-std::uint32_t __fastcall WrongPing(NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping) {
-    CNetThread_OnPingTimeReceived(self, edx, player, ping);
-    const std::uint32_t result = 0;
-    net::NetThread* const view = self;
-    if (view->ping_count[player] >= kFewPings) {
-        view->average_ping[player] += 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadPing_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetThread_OnPingTimeReceived), 400);
-}
-
-S3RE_TEST(NetThreadPing_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongPing), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

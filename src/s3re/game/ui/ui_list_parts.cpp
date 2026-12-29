@@ -17,13 +17,11 @@
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -119,112 +117,5 @@ S3RE_HOOK(0x004274c0, CListView_CColumn_CColumn, ColumnConstructFn, Original_CLi
           CListView_CColumn_CColumn);
 using LineConstructFn = decltype(&CListView_CLine_CLine);
 S3RE_HOOK(0x004276d0, CListView_CLine_CLine, LineConstructFn, Original_CListView_CLine_CLine, CListView_CLine_CLine);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the object at kThis; operator new
-// returns a block in the buffer; the constructors are recording stubs that
-// make it a fake object (its vtable, or a vbptr to an element with the
-// fake vtable) and return it. The out-of-memory path throws (emulator
-// spec only).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kBlock = 0x2800;  // what operator new returns
-
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    const auto base = static_cast<std::uint32_t>(kit::Current().base);
-    if (call.callee == msvc6::kOperatorNew) {
-        return base + static_cast<std::uint32_t>(kBlock);
-    }
-    if (call.callee == kStaticTextConstruct) {
-        kit::FakeObject(reinterpret_cast<std::uint8_t*>(kit::Current().base), kBlock);
-        return base + static_cast<std::uint32_t>(kBlock);
-    }
-    if (call.callee == kScreenGroupConstruct) {
-        auto* b = reinterpret_cast<std::uint8_t*>(kit::Current().base);
-        kit::VbPtr(b, kBlock + 4, 0x40, 0);
-        return base + static_cast<std::uint32_t>(kBlock);
-    }
-    (void)raw;
-    return hash;
-}
-
-struct Members {
-    ColumnConstructFn column = &CListView_CColumn_CColumn;
-    LineConstructFn line = &CListView_CLine_CLine;
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<msvc6::kOperatorNew, 1>().This<kStaticTextConstruct, 3>().This<kScreenGroupConstruct, 2>();
-    kit::Compare(
-        ctx, "CColumn", cases, [](test::Rng&, std::uint8_t*) {},
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
-            return AddressOf(Original_CListView_CColumn_CColumn(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a,
-                                                                test::AnyPointer(text), c, w, r.Next32()));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32(), text = r.Next32(), c = r.Next32(), w = r.Next32();
-            return AddressOf(ours.column(reinterpret_cast<ListColumn*>(base + kThis), nullptr, a, test::AnyPointer(text), c, w, r.Next32()));
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "CLine", cases, [](test::Rng&, std::uint8_t*) {},
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32(), b = r.Next32();
-            return AddressOf(
-                Original_CListView_CLine_CLine(reinterpret_cast<ListLine*>(base + kThis), nullptr, a, b, r.Next32()));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32(), b = r.Next32();
-            return AddressOf(ours.line(reinterpret_cast<ListLine*>(base + kThis), nullptr, a, b, r.Next32()));
-        },
-        0xffffffffu, &Effect);
-}
-
-ListColumn* __fastcall WrongColumn(ListColumn* self, void* edx, std::uint32_t a, const msvc6::String* text, std::uint32_t c,
-                                std::uint32_t width, std::uint32_t e) {
-    return CListView_CColumn_CColumn(self, edx, a, text, width, c, e);  // c and width swapped
-}
-ListLine* __fastcall WrongLine(ListLine* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t flag) {
-    return CListView_CLine_CLine(self, edx, a, b, flag != 0);  // the flag as a bool
-}
-
-}  // namespace
-
-S3RE_TEST(UiListParts_MatchOriginal) {
-    CompareAll(ctx, Members{}, 400);
-}
-
-S3RE_TEST(UiListParts_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.column = &WrongColumn;
-        } else {
-            wrong.line = &WrongLine;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 200);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong constructor %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

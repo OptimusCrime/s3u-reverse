@@ -32,8 +32,6 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -171,112 +169,5 @@ std::uint32_t __fastcall CheckMapChecksum(void* /*self*/, void* /*edx*/, const m
 
 using CheckMapChecksumFn = decltype(&CheckMapChecksum);
 S3RE_HOOK(0x0045dff0, CheckMapChecksum, CheckMapChecksumFn, Original_CheckMapChecksum, CheckMapChecksum);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-constexpr std::size_t kName = 0x100;
-constexpr std::size_t kNameBuffer = 0x200;
-constexpr std::size_t kThis = 0x40;
-
-// Writes a map name into the scene: a known entry's name (as it is, with
-// changed case, with a suffix or cut short) or a random string.
-void PutMapName(test::Rng& rng, std::uint32_t& checksum, std::uint32_t& kind) {
-    test::scene::State& state = test::scene::Current();
-    const KnownMapEntry& entry = g_knownMaps.get()[rng.Below(static_cast<std::uint32_t>(kKnownMapCount))];
-    kind = rng.Chance(1, 8) ? rng.Below(3) : entry.kind;
-    checksum = rng.Chance(2, 3) ? entry.checksum : rng.Next32();
-    if (rng.Chance(1, 6)) {
-        test::scene::PutRandomString(rng, kName, kNameBuffer);
-        return;
-    }
-    char text[96] = {};
-    std::strncpy(text, entry.name, 60);
-    std::size_t length = std::strlen(text);
-    if (char* star = std::strchr(text, '*')) {
-        // A folder pattern: a file name in that folder (or the bare folder).
-        length = static_cast<std::size_t>(star - text);
-        const std::uint32_t extra = rng.Below(12);
-        for (std::uint32_t j = 0; j < extra; ++j) {
-            text[length++] = static_cast<char>('a' + rng.Below(26));
-        }
-        text[length] = 0;
-    }
-    if (rng.Chance(1, 3)) {
-        for (std::size_t j = 0; j < length; ++j) {
-            if (rng.Chance(1, 2)) {
-                const char c = text[j];
-                text[j] = (c >= 'a' && c <= 'z') ? static_cast<char>(c - 32)
-                          : (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32)
-                                                   : c;
-            }
-        }
-    }
-    if (rng.Chance(1, 8) && length > 0) {
-        length = rng.Below(static_cast<std::uint32_t>(length));
-        text[length] = 0;
-    } else if (rng.Chance(1, 8)) {
-        text[length++] = 'x';
-        text[length] = 0;
-    }
-    const std::uint8_t count = rng.Chance(3, 4) ? 0 : static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0xff : 1);
-    test::scene::PutString(rng, kName, kNameBuffer, static_cast<std::uint32_t>(length), count);
-    std::memcpy(state.scene + kNameBuffer + 1, text, length);
-}
-
-int CompareCheckMapChecksum(test::Context& ctx, CheckMapChecksumFn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        std::uint32_t checksum = 0;
-        std::uint32_t kind = 0;
-        PutMapName(rng, checksum, kind);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](CheckMapChecksumFn f) {
-            return test::scene::Run(initial.data(), options, [&] {
-                auto* name = reinterpret_cast<const msvc6::String*>(test::scene::ScenePtr(kName));
-                return f(test::scene::ScenePtr(kThis), nullptr, name, checksum, kind);
-            });
-        };
-        const test::scene::Result a = run(Original_CheckMapChecksum);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffu, "CheckMapChecksum", i)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: the checksum of a known map is not checked.
-std::uint32_t __fastcall WrongCheckMapChecksum(void* self, void* edx, const msvc6::String* mapName,
-                                               std::uint32_t /*checksum*/, std::uint32_t kind) {
-    std::uint32_t any = 0;
-    for (std::size_t i = 0; i < kKnownMapCount; ++i) {
-        if (g_knownMaps.get()[i].kind == kind) {
-            any = CheckMapChecksum(self, edx, mapName, g_knownMaps.get()[i].checksum, kind);
-            if (any != 0) {
-                break;
-            }
-        }
-    }
-    return any;
-}
-
-}  // namespace
-
-S3RE_TEST(CheckMapChecksum_MatchOriginal) {
-    CompareCheckMapChecksum(ctx, &CheckMapChecksum, 3000);
-}
-
-S3RE_TEST(CheckMapChecksum_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareCheckMapChecksum(probe, &WrongCheckMapChecksum, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

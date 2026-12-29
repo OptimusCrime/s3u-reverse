@@ -28,8 +28,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -160,112 +158,5 @@ using StartMusicFn = decltype(&CLogicThread_StartMusic);
 S3RE_HOOK(0x0053f580, CLogicThread_StartMusic, StartMusicFn, Original_CLogicThread_StartMusic,
           CLogicThread_StartMusic);
 S3RE_HOOK(0x0053f5c0, CLogicThread_StopMusic, decltype(&CLogicThread_StopMusic), Original_CLogicThread_StopMusic, CLogicThread_StopMusic);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random thread images with small music fields, the installed CD and
-// the music switch (g_config +0x5e) random; CCDAudio Play/Stop are recording
-// stubs, DebugLog is captured. Compared: the thread, the calls, the logs.
-// StartMusic's call of PlayNextMusicTrack runs whichever is installed at
-// 0x53f5f0 (ours when hooked), the same for both sides.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
-constexpr std::size_t kMusicSwitch = 0x5e - 0x58;  // GameConfig::bytes58 index of +0x5e
-
-struct MusicCase {
-    alignas(4) std::uint8_t thread[kThreadBytes];
-    std::int32_t installed;
-    std::uint8_t enabled;
-    std::int32_t argument;
-};
-
-MusicCase RandomCase(test::Rng& rng) {
-    MusicCase c{};
-    rng.Fill(c.thread, sizeof(c.thread));
-    CLogicThread* t = reinterpret_cast<CLogicThread*>(c.thread);
-    t->music_stopped = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(256) : 0);
-    t->music_track = rng.Range(-2, 5);
-    // A fixed playlist or the playlist itself stays small: the original reads
-    // the tables at any index (a large one would leave S3.EXE's image).
-    t->music_fixed_playlist = rng.Chance(1, 2) ? kCyclePlaylists : rng.Range(-2, 5);
-    t->music_playlist = rng.Range(-1, 4);
-    c.installed = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 7);
-    c.enabled = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0 : (rng.Chance(1, 4) ? rng.Below(256) : 1));
-    c.argument = rng.Chance(1, 3) ? -1 : rng.Range(-2, 5);  // (small, see above)
-    return c;
-}
-
-struct Outcome {
-    std::vector<std::uint8_t> thread;
-    std::vector<test::StubCall> calls;
-    std::vector<DebugLogCall> logs;
-};
-
-Outcome Run(const MusicCase& c, int which, MusicFn next, StartMusicFn start, MusicFn stop) {
-    Outcome out;
-    out.thread.assign(c.thread, c.thread + kThreadBytes);
-    CLogicThread* t = reinterpret_cast<CLogicThread*>(out.thread.data());
-    g_installedCd = c.installed;
-    g_config->bytes58[kMusicSwitch] = c.enabled;
-    test::CalleeStubs stubs;
-    stubs.Install<2, kCdPlay>();
-    stubs.Install<0, kCdStop>();
-    DebugLogRecorder logs;
-    switch (which) {
-        case 0: next(t, nullptr); break;
-        case 1: start(t, nullptr, c.argument); break;
-        default: stop(t, nullptr); break;
-    }
-    out.calls = stubs.Take();
-    out.logs = logs.Take();
-    return out;
-}
-
-void CompareMusic(test::Context& ctx, MusicFn next, StartMusicFn start, MusicFn stop, int cases) {
-    const std::int32_t savedCd = g_installedCd;
-    const std::uint8_t savedSwitch = g_config->bytes58[kMusicSwitch];
-    for (int i = 0; i < cases; ++i) {
-        const MusicCase c = RandomCase(ctx.rng());
-        const int which = static_cast<int>(ctx.rng().Below(3));
-        const Outcome expected = Run(c, which, Original_CLogicThread_PlayNextMusicTrack,
-                                     Original_CLogicThread_StartMusic, Original_CLogicThread_StopMusic);
-        const Outcome actual = Run(c, which, next, start, stop);
-        bool same = S3RE_EXPECT_MEM_EQ(expected.thread.data(), actual.thread.data(), kThreadBytes);
-        same &= S3RE_EXPECT(expected.calls == actual.calls);
-        same &= S3RE_EXPECT(expected.logs == actual.logs);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: function %d, cd %d, enabled %u", i, which, c.installed,
-                     c.enabled);
-            break;
-        }
-    }
-    g_installedCd = savedCd;
-    g_config->bytes58[kMusicSwitch] = savedSwitch;
-}
-
-// Wrong: the playlists wrap after 3 instead of 4.
-void __fastcall WrongPlayNextMusicTrack(CLogicThread* self, void* edx) {
-    const std::int32_t before = self->music_playlist;
-    CLogicThread_PlayNextMusicTrack(self, edx);
-    if (before == 2 && self->music_playlist == 3 && self->music_track == 0) {
-        self->music_playlist = 0;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_Music_MatchesOriginal) {
-    CompareMusic(ctx, &CLogicThread_PlayNextMusicTrack, &CLogicThread_StartMusic, &CLogicThread_StopMusic, 6000);
-}
-
-S3RE_TEST(CLogicThread_Music_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMusic(probe, &WrongPlayNextMusicTrack, &CLogicThread_StartMusic, &CLogicThread_StopMusic, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

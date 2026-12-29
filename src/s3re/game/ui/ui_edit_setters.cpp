@@ -31,12 +31,10 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -168,137 +166,5 @@ using SetMaxLengthFn = void(__fastcall*)(ui::CEditControl* self, void* edx, std:
 S3RE_HOOK(0x00418d40, CEditControl_SetTextW, decltype(&CEditControl_SetTextW), Original_CEditControl_SetTextW, CEditControl_SetTextW);
 S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, decltype(&CEditControl_SetMaxLength), Original_CEditControl_SetMaxLength,
           CEditControl_SetMaxLength);
-
-#if S3RE_WITH_TESTS
-// Tests (game/ui/member_test_kit.h): the control at kThis with its element
-// behind the vbptr; its text and the argument (sometimes the text itself,
-// sometimes sharing its buffer) with their characters in the buffer (count
-// bytes 0, 1, 0xfd, 0xfe, 0xff); maximum lengths around the lengths.
-// operator new / delete and ScrollToCursor are recording stubs (each new
-// returns the next 0x100-byte block of the buffer); the wide string members
-// run (ours).
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kOther = 0x0200;   // the argument string
-constexpr std::size_t kChars = 0x0300;   // the text's block (count byte at +1)
-constexpr std::size_t kChars2 = 0x0400;  // the argument's
-constexpr std::size_t kBlocks = 0x0800;  // operator new's blocks
-
-std::uint32_t EditEffect(const kit::Call& call, const std::uint32_t*) {
-    if (call.callee == msvc6::kOperatorNew) {
-        std::uint32_t news = 0;
-        for (const kit::Call& c : *kit::Current().log) {
-            news += c.callee == msvc6::kOperatorNew ? 1 : 0;
-        }
-        return static_cast<std::uint32_t>(kit::Current().base + kBlocks + 0x100 * (news - 1));
-    }
-    return call.callee & 0xffff;
-}
-
-std::uint32_t PutWide(test::Rng& r, std::uint8_t* b, std::size_t at, std::size_t block) {
-    static const std::uint8_t kCounts[] = {0, 0, 1, 0xfd, 0xfe, 0xff};
-    const std::uint32_t length = r.Below(24);
-    if (r.Chance(1, 8)) {
-        kit::Put(b, at + 4, 0);
-        kit::Put(b, at + 8, 0);
-        kit::Put(b, at + 12, 0);
-        return 0;
-    }
-    b[block + 1] = kCounts[r.Below(6)];
-    for (std::uint32_t i = 0; i < length; ++i) {
-        const auto c = static_cast<char16_t>(r.Chance(1, 2) ? 'a' + r.Below(3) : r.Next32());
-        std::memcpy(b + block + 2 + 2 * i, &c, 2);
-    }
-    std::memset(b + block + 2 + 2 * length, 0, 2);
-    kit::Link(b, at + 4, block + 2);
-    kit::Put(b, at + 8, length);
-    kit::Put(b, at + 12, length + r.Below(40));
-    return length;
-}
-
-void EditSetUp(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, kThis + 4, 0x600, 3);
-    const std::uint32_t length = PutWide(r, b, kThis + kText, kChars);
-    PutWide(r, b, kOther, kChars2);
-    if (r.Chance(1, 5)) {  // sharing the text's buffer
-        std::memcpy(b + kOther + 4, b + kThis + kText + 4, 12);
-    }
-    const std::uint32_t maxima[] = {0, 1, 3, length, length + 1, r.Below(30), 0xffffffffu, r.Next32()};
-    kit::Put(b, kThis + kMaxLength, maxima[r.Below(8)]);
-}
-
-struct EditFns {
-    SetTextWFn setText = &CEditControl_SetTextW;
-    SetMaxLengthFn setMaxLength = &CEditControl_SetMaxLength;
-};
-
-void CompareEdit(test::Context& ctx, const EditFns& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>().This<kScrollToCursor, 0>();
-    auto setText = [](SetTextWFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::size_t at = r.Chance(1, 8) ? kThis + kText : kOther;
-            return fn(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, reinterpret_cast<const WString*>(base + at));
-        };
-    };
-    kit::Compare(ctx, "CEditControl::SetTextW", cases, &EditSetUp, setText(Original_CEditControl_SetTextW),
-                 setText(ours.setText), 0xffffffffu, &EditEffect);
-    auto setMax = [](SetMaxLengthFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t n =
-                r.Chance(1, 6) ? *reinterpret_cast<const std::uint32_t*>(base + kThis + kMaxLength) : r.Below(30);
-            fn(reinterpret_cast<ui::CEditControl*>(base + kThis), nullptr, n);
-            return 0u;
-        };
-    };
-    kit::Compare(ctx, "CEditControl::SetMaxLength", cases, &EditSetUp, setMax(Original_CEditControl_SetMaxLength),
-                 setMax(ours.setMaxLength), 0, &EditEffect);
-}
-
-// Wrong: keeps the FIRST n characters.
-void __fastcall WrongEditSetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
-    std::uint32_t& maximum = self->max_length;
-    if (maximum == n) {
-        return;
-    }
-    maximum = n;
-    WString& text = self->text;
-    if (text.len > n) {
-        WString head = EmptyLocal(static_cast<std::uint8_t>(n));
-        AssignSubstr(&head, &text, 0, n);
-        AssignFromLocal(text, head);
-        DestroyLocal(head);
-    }
-}
-
-// Wrong: the cursor stays where it was.
-std::uint32_t __fastcall WrongEditSetTextW(ui::CEditControl* self, void* edx, const WString* text) {
-    const std::uint32_t cursor = self->cursor;
-    const std::uint32_t eax = CEditControl_SetTextW(self, edx, text);
-    self->cursor = cursor;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(UiEditSetters_MatchOriginal) { CompareEdit(ctx, EditFns{}, 3000); }
-
-S3RE_TEST(UiEditSetters_ComparisonDetectsWrongImplementation) {
-    EditFns wrong;
-    wrong.setText = &WrongEditSetTextW;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareEdit(probe, wrong, 300);
-    EditFns wrong2;
-    wrong2.setMaxLength = &WrongEditSetMaxLength;
-    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    CompareEdit(probe2, wrong2, 300);
-    if (probe.failures() == 0 || probe2.failures() == 0) {
-        ctx.Fail(__FILE__, __LINE__, "  wrong SetTextW / SetMaxLength not caught");
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -19,8 +19,6 @@
 #include "game/replacements.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstdint>
 
@@ -67,76 +65,5 @@ std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void*, st
 using NearFn = decltype(&CGameData_IsOtherPlayerNear);
 S3RE_HOOK(0x00510650, CGameData_IsOtherPlayerNear, NearFn, Original_CGameData_IsOtherPlayerNear,
           CGameData_IsOtherPlayerNear);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, players) + 21 * sizeof(layout::Player);
-
-// Wrong: does not clamp the far edge to the map.
-std::uint32_t __fastcall WrongIsOtherPlayerNear(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t radius, std::uint32_t player) {
-    std::uint32_t& size = world->map_size;
-    const std::uint32_t saved = size;
-    if (!CGameData_IsOnMap(world, edx, x, y)) {
-        return 0;
-    }
-    size = saved + 32;  // the far edge may now reach blocks beyond the map
-    const std::uint32_t result = CGameData_IsOtherPlayerNear(world, edx, x, y, radius, player);
-    size = saved;
-    return result;
-}
-
-void CompareIsOtherPlayerNear(test::Context& ctx, NearFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : 16 + ctx.rng().Below(368);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        const std::uint32_t players = ctx.rng().Below(20);
-        worlds.Both([&](CGameData* w) { w->warmap_max_player = players; });
-        // Sparse presence: mostly zero bytes, a few players here and there.
-        const std::uint32_t density = ctx.rng().Below(64);
-        for (std::uint32_t bx = 0; bx < 26; ++bx) {
-            for (std::uint32_t by = 0; by < 26; ++by) {
-                for (std::uint32_t index = 0; index < 20; ++index) {
-                    const auto value = static_cast<std::uint8_t>(ctx.rng().Below(1024) < density ? 1 : 0);
-                    worlds.Both([&](CGameData* w) { w->warmap_a[bx][by].player[index] = value; });
-                }
-            }
-        }
-        const std::uint32_t player = ctx.rng().Below(20);
-        const std::uint32_t ownIndex = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(20);
-        worlds.Both([&](CGameData* w) { w->players[player].team = static_cast<std::int32_t>(ownIndex); });
-        std::uint32_t x = ctx.rng().Below(size);
-        std::uint32_t y = ctx.rng().Below(size);
-        if (ctx.rng().Chance(1, 16)) {
-            x = size + ctx.rng().Below(10);  // off the map
-        }
-        const std::uint32_t radius = ctx.rng().Below(40);
-        const std::uint32_t expected = Original_CGameData_IsOtherPlayerNear(worlds.original(), nullptr, x, y, radius, player);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y, radius, player);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u) radius %u player %u, map %u", i, x, y, radius, player, size);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_IsOtherPlayerNear_MatchesOriginal) {
-    CompareIsOtherPlayerNear(ctx, &CGameData_IsOtherPlayerNear, 3000);
-}
-S3RE_TEST(CGameData_IsOtherPlayerNear_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareIsOtherPlayerNear(probe, &WrongIsOtherPlayerNear, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

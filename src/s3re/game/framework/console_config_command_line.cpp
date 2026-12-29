@@ -31,9 +31,6 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "msvc6/host_crt_iostream.h"
@@ -211,118 +208,5 @@ void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const Strin
 using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);
 S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, decltype(&GameConfig_ParseCommandLine), Original_GameConfig_ParseCommandLine,
           GameConfig_ParseCommandLine);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the configuration and the command line string in the
-// scene; lines of random switches, near misses, map names (quoted, unquoted,
-// with an open quote) and "-version" only where it finds no file name: the
-// version file path ends in exit, which does not return (the original leaves
-// its argument on the stack), so it is the emulator spec's. Compared: EAX,
-// the scene, the heap, DebugLog.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kLine = 0x400;
-constexpr std::size_t kLineBuffer = 0x1000;
-
-// Whether the original would reach the version file (and exit) on `text`.
-bool ReachesExit(const std::string& text) {
-    const std::size_t at = text.find("-version ");
-    if (at == std::string::npos) {
-        return false;
-    }
-    const std::size_t begin = at + 9;
-    if (begin < text.size() && text[begin] == '"') {
-        return text.find('"', begin + 1) != std::string::npos;
-    }
-    return true;
-}
-
-std::string MakeLine(test::Rng& r) {
-    static const char* const kWords[] = {"-messe", "-mouse", "-blit", "-noalpha", "-map ", "-map  ", "-map \"",
-                                         "-map", "-mess", "-version ", "-version \"", "-version", "\"",
-                                         "abc", "My Map.map", "x\"y", "  ", "-debug"};
-    for (;;) {
-        std::string text;
-        const std::uint32_t words = r.Below(7);
-        for (std::uint32_t w = 0; w < words; ++w) {
-            text += kWords[r.Below(18)];
-            if (r.Chance(2, 3)) {
-                text += ' ';
-            }
-        }
-        if (!ReachesExit(text)) {
-            return text;
-        }
-    }
-}
-
-void Compare(test::Context& ctx, ParseFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        const std::string text = MakeLine(fill);
-        // The line: a std::string with a buffer (count byte, text, zero), or empty.
-        if (text.empty() && fill.Chance(1, 2)) {
-            scene::Put32(kLine + 4, 0);
-            scene::Put32(kLine + 8, 0);
-            scene::Put32(kLine + 12, 0);
-        } else {
-            s[kLineBuffer] = 0;
-            std::memcpy(s + kLineBuffer + 1, text.c_str(), text.size() + 1);
-            scene::Put32(kLine + 4, scene::SceneAt(kLineBuffer + 1));
-            scene::Put32(kLine + 8, static_cast<std::uint32_t>(text.size()));
-            scene::Put32(kLine + 12, static_cast<std::uint32_t>(text.size()) + fill.Below(8));
-        }
-        // The start map: empty or a string of its own.
-        auto* config = reinterpret_cast<GameConfig*>(s + kThis);
-        if (fill.Chance(1, 2)) {
-            scene::PutRandomString(fill, kThis + offsetof(GameConfig, start_map), 0x1800);
-        } else {
-            msvc6::detail::Clear(&config->start_map);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const auto self = reinterpret_cast<GameConfig*>(scene::SceneAt(kThis));
-        const auto* line = reinterpret_cast<const String*>(scene::SceneAt(kLine));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_GameConfig_ParseCommandLine(self, nullptr, line); return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] { ours(self, nullptr, line); return 0u; });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "GameConfig_ParseCommandLine", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: -noalpha leaves +0x5d alone.
-std::uint32_t __fastcall WrongParse(GameConfig* self, void* edx, const String* line) {
-    const std::uint8_t before = self->bytes58[5];
-    GameConfig_ParseCommandLine(self, edx, line);
-    const std::uint32_t eax = 0;
-    self->bytes58[5] = before;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(ConfigCommandLine_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&GameConfig_ParseCommandLine), 3000);
-}
-
-S3RE_TEST(ConfigCommandLine_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongParse, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

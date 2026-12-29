@@ -786,8 +786,6 @@ DirectPlay4* CreateOwnDirectPlay(const NetworkOptions& options) { return new Own
 
 DirectPlayLobby3* CreateOwnDirectPlayLobby() { return new OwnDirectPlayLobby(); }
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 namespace {
 
 bool IsSet(const char* variable) {
@@ -819,7 +817,5 @@ bool NewOwnNetwork(const void* classId, void** object) {
     }
     return false;
 }
-
-#endif
 
 }  // namespace s3re::host

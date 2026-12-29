@@ -35,14 +35,12 @@
 //   static empty string 0x6553a0). EAX: filled as last read (the loop's
 //   bound).
 
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -208,168 +206,5 @@ std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, 
     }
     return static_cast<std::uint32_t>(self->filled);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the kit (game/ui/member_test_kit.h): the vector at kThis, its old
-// block of up to 6 elements whose strings point at NUL-terminated texts in
-// the buffer (count bytes 0, 1, 5 or 0xff, some without a buffer); the
-// string members, memmove, operator new (a block in the buffer or null)
-// and delete are recording stubs. Compared: EAX, the calls, the buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = game::ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kOldBlock = 0x2000;  // up to 8 elements
-constexpr std::size_t kNewBlock = 0x2400;  // operator new's block
-constexpr std::size_t kTexts = 0x2c00;     // 8 texts of 0x40 bytes (count byte first)
-constexpr std::size_t kGrowArea = 0x3000;  // 8 buffers of 0x40 bytes for _Grow
-
-struct Choices {
-    bool newFails;
-    std::uint32_t grow;
-};
-Choices g_choices;
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::int32_t filled = r.Chance(1, 8) ? r.Range(-2, -1) : r.Range(0, 6);
-    kit::Put(b, kThis + 0x10, static_cast<std::uint32_t>(filled));
-    kit::Link(b, kThis + 8, kOldBlock);
-    if (filled <= 0 && r.Chance(1, 3)) {
-        kit::Put(b, kThis + 8, 0);
-    }
-    static const std::uint8_t kCounts[] = {0, 1, 5, 0xff};
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        const std::size_t text = kTexts + 0x40 * i;
-        const std::uint32_t length = r.Below(0x30);
-        b[text] = kCounts[r.Below(4)];
-        for (std::uint32_t k = 0; k < length; ++k) {
-            b[text + 1 + k] = static_cast<std::uint8_t>(1 + r.Below(255));
-        }
-        b[text + 1 + length] = 0;
-        const std::size_t name = kOldBlock + kElementBytes * i + kDescriptionBytes;
-        if (r.Chance(1, 6)) {
-            kit::Put(b, name + 4, 0);
-            kit::Put(b, name + 8, 0);
-        } else {
-            kit::Link(b, name + 4, text + 1);
-            kit::Put(b, name + 8, r.Chance(1, 8) ? 0 : length);
-        }
-    }
-    g_choices.newFails = r.Chance(1, 8);
-    g_choices.grow = r.Chance(1, 3) ? 0 : r.Next32() | 1;
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-        case msvc6::kOperatorNew:
-            return g_choices.newFails ? 0 : static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-        case kStringGrow: {
-            // _Grow(n > 0) on a new element: on success give it room in the
-            // buffer (the kit records the element as an offset).
-            const std::uint32_t offset = call.self - 0xbe000000u;
-            if (raw[0] != 0 && offset < kit::kBytes) {
-                if (g_choices.grow == 0) {
-                    return 0;
-                }
-                auto* const name = reinterpret_cast<String*>(kit::Current().base + offset);
-                name->ptr = reinterpret_cast<char*>(kit::Current().base + kGrowArea +
-                                                    0x40 * ((offset - kNewBlock) / kElementBytes % 8) + 1);
-                return 1;
-            }
-            return g_choices.grow;
-        }
-        default:
-            return 0x5a5a0000u ^ call.callee;
-    }
-}
-
-// CopyPart: the source vector at kSource (its block the old block, filled
-// at most 6), the destination at kThis.
-constexpr std::size_t kSource = 0x1c00;
-void SetupCopy(test::Rng& r, std::uint8_t* b) {
-    Setup(r, b);
-    std::memcpy(b + kSource, b + kThis, 0x1c);
-    const std::int32_t capacity = r.Chance(1, 8) ? r.Range(-2, 0) : r.Range(1, 8);
-    kit::Put(b, kSource + 0xc, static_cast<std::uint32_t>(capacity));
-    // the static empty string's count byte stays below 0xfe
-}
-
-int Compare(test::Context& ctx, ResizeFn resize, int cases, CopyPartFn copy = &RunningSessionVector_CopyPart) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kStringAssignSubstr, 3>()
-        .This<kStringTidy, 1>()
-        .This<kStringAssignChars, 2>()
-        .This<kStringGrow, 2>()
-        .Cdecl<kMemmove, 3>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    const auto size = [](test::Rng& r) {
-        return r.Chance(1, 10) ? static_cast<std::uint32_t>(r.Range(-3, -1)) : r.Below(9);
-    };
-    kit::Compare(
-        ctx, "RunningSessionVector::resize", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) {
-            return Original_RunningSessionVector_BareResize(reinterpret_cast<VectorBase*>(base + kThis), nullptr, size(r));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            return resize(reinterpret_cast<VectorBase*>(base + kThis), nullptr, size(r));
-        },
-        0xffffffffu, &Effect);
-    stubs.This<kStringEos, 1>();
-    kit::Compare(
-        ctx, "RunningSessionVector::CopyPart", cases, SetupCopy,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_RunningSessionVector_CopyPart(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
-                                                          reinterpret_cast<const VectorBase*>(base + kSource));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return copy(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
-                        reinterpret_cast<const VectorBase*>(base + kSource));
-        },
-        0xffffffffu, &Effect);
-    return ctx.failures() - before;
-}
-
-// Wrong: a count of 0xfd is not shared.
-std::uint32_t __fastcall WrongCopy(VectorBase* self, void* edx, const VectorBase* from) {
-    const std::uint32_t result = RunningSessionVector_CopyPart(self, edx, from);
-    if (self->data != nullptr && self->filled > 0) {
-        String& name = Element(self->data, 0)->name;
-        if (name.ptr != nullptr && static_cast<std::uint8_t>(name.ptr[-1]) == 1) {
-            name.ptr[-1] = 0;  // as if the copy had not shared the buffer (count 0 before)
-        }
-    }
-    return result;
-}
-
-// Wrong: the shared check misses count 1 (split only from 2 up).
-std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
-    for (std::int32_t i = 0; i < self->filled && self->data != nullptr; ++i) {
-        char* const ptr = Element(self->data, i)->name.ptr;
-        if (ptr != nullptr && ptr[-1] == 1 && n != 0 && !g_choices.newFails) {
-            ptr[-1] = 0;
-        }
-    }
-    return RunningSessionVector_BareResize(self, edx, n);
-}
-
-}  // namespace
-
-S3RE_TEST(RunningSessionVector_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &RunningSessionVector_BareResize, 3000), 0);
-}
-
-S3RE_TEST(RunningSessionVector_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongResize, 3000) > 0);
-    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe2, &RunningSessionVector_BareResize, 3000, &WrongCopy) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::watcom

@@ -20,9 +20,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstdint>
 #include <cstring>
@@ -67,90 +64,5 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
 void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
     self->LobbyClient::~LobbyClient();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test (scene kit): the object at scene 0 (random bytes) with random
-// strings, the three vectors empty with a block in the scene or none, the
-// session null or a fake thiscall object (its slots recorded); Logout a
-// recording stub that sometimes clears the session. Compared: the scene, the heap calls, the stub and fake-object calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSessionAt = 0x300;
-
-int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(kDeletingDestructorSlot * 4, 1);
-    state.thisResult = [](int, std::uint32_t, std::uint32_t*) { return test::scene::Current().rng.Next32(); };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int n = 0; n < cases && failures < 3; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const c = reinterpret_cast<lobby::LobbyClient*>(state.scene);
-        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon6c), 0x1000);
-        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon80), 0x1100);
-        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon90), 0x1200);
-        test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, serverName), 0x1300);
-        watcom::VectorBase* const vectors[] = {c->indexServerAddresses.Plain(), c->servers.Plain(),
-                                               c->addresses.Plain()};
-        for (watcom::VectorBase* vector : vectors) {
-            const std::uint32_t data = rng.Chance(1, 3) ? 0 : test::scene::SceneAt(0x1800 + rng.Below(8) * 0x40);
-            std::memcpy(&vector->data, &data, 4);
-            vector->filled = 0;
-        }
-        const bool session = rng.Chance(2, 3);
-        c->session = reinterpret_cast<lobby::LobbySession*>(session ? test::scene::SceneAt(kSessionAt) : 0);
-        test::scene::Put32(kSessionAt, test::scene::ThisVtableAddress());
-        const bool clears = rng.Chance(1, 3);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](LobbyClientDestroyFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<0, kLogout>([clears](CGameData*, std::uint32_t self, const std::uint32_t*) {
-                if (clears) {
-                    test::scene::Put32(self + offsetof(lobby::LobbyClient, session), 0);
-                }
-                return 0u;
-            });
-            return test::scene::Run(initial.data(), options, [&] { return f(test::AnyPointer(test::scene::ScenePtr(0)), nullptr); },
-                                    &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_LobbyClient_CLobbyClient_Destroy));
-        const test::scene::Result b = run(fn);
-        // EAX not compared here: in-process the original's ~CObject call runs
-        // our Win32_CObject_Destroy, which returns `this` instead of leaving
-        // EAX alone (the emulator spec runs the original bytes and compares
-        // EAX).
-        if (!test::scene::Same(ctx, a, b, 0, "~CLobbyClient", n)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: the session's destructor not called.
-std::uint32_t __fastcall WrongDestroy(s3re::game::lobby::LobbyClient* self, void* edx) {
-    self->session = nullptr;
-    LobbyClient_CLobbyClient_Destroy(self, edx);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyClientDestroy_MatchOriginal) {
-    CompareDestroy(ctx, test::AnyFunction(&LobbyClient_CLobbyClient_Destroy), 600);
-}
-
-S3RE_TEST(LobbyClientDestroy_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroy(probe, &WrongDestroy, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

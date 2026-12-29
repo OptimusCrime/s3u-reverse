@@ -21,8 +21,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "watcom/vector_lifetime.h"
 
@@ -68,12 +66,6 @@ constexpr std::uint32_t kCountOffset = 8;
 constexpr std::uint32_t kFirstId = 12;
 constexpr std::int32_t kLineHasCount = 1337;
 constexpr std::int32_t kLineSizeMatches = 1340;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
     std::uint32_t value;
@@ -149,90 +141,5 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
 
 using GetIdsFn = decltype(&Lobby_CLMIdList_GetIds);
 S3RE_HOOK(0x005e9b70, Lobby_CLMIdList_GetIds, GetIdsFn, Original_Lobby_CLMIdList_GetIds, Lobby_CLMIdList_GetIds);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a message at scene 0x100 whose block (+4:
-// CMemoryBlock {vtable, data, reserved, used}) holds a buffer at 0x400: the
-// header (id, 0, the size word), a dword, the count and the ids (often
-// small and repeated); sometimes the size word or the count disagree (the
-// checks fail) or the block is shorter (CheckedAt throws). Compared: EAX
-// (relative), the scene, the heap, the logs and the exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, GetIdsFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        auto put = [&](std::uint32_t v) {
-            for (int k = 0; k < 4; ++k) {
-                bytes.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
-            }
-        };
-        put(rng.Next32());
-        const std::uint32_t count = rng.Below(10);
-        put(rng.Chance(1, 10) ? count + 1 : count);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            put(rng.Chance(1, 2) ? rng.Below(5) : rng.Next32());
-        }
-        std::uint32_t size = static_cast<std::uint32_t>(bytes.size());
-        if (rng.Chance(1, 12)) {
-            size = 4 + rng.Below(8);  // too short for the count
-        }
-        bytes[2] = static_cast<std::uint8_t>(size);
-        bytes[3] = static_cast<std::uint8_t>(size >> 8);
-        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (count > 0 && rng.Chance(1, 10)) {
-            used -= 1 + rng.Below(4);
-        }
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](GetIdsFn f) {
-            return test::scene::Run(initial.data(), test::scene::RunOptions{}, [&] {
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, used);
-                test::scene::Put32(kMessage + 0x10, used);
-                return Word(f(reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMIdList_GetIds);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetIds", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the last id is left out.
-VectorBase* __fastcall WrongGetIds(framework::CLMGeneric* self, void* edx, VectorBase* result) {
-    Lobby_CLMIdList_GetIds(self, edx, result);
-    if (result->length > 0) {
-        --result->length;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyGetIds_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMIdList_GetIds, 2000);
-}
-
-S3RE_TEST(LobbyGetIds_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(reinterpret_cast<framework::CLMGeneric*>(&WrongGetIds)), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

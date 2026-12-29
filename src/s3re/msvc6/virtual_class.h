@@ -31,10 +31,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
-#if !S3RE_64BIT()
-#include <excpt.h>
-#endif
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -66,11 +62,7 @@ inline void StoreVtableWord(void* memory, std::uint32_t vtable) {
 // (CStructuredException holds a CONTEXT, which is copied in 16-byte steps).
 template <typename T>
 struct ObjectBytes {
-#if S3RE_64BIT()
     alignas(alignof(T) > 4 ? alignof(T) : 4) std::uint8_t bytes[sizeof(T)];
-#else
-    alignas(4) std::uint8_t bytes[sizeof(T)];
-#endif
 
     T* get() { return reinterpret_cast<T*>(bytes); }
     const T* get() const { return reinterpret_cast<const T*>(bytes); }
@@ -100,19 +92,8 @@ ObjectBytes<T> BytesOf(const T& object) {
 // vc6); the direct build just constructs.
 template <typename Construct>
 void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static_cast<void>(memory);
     construct();
-#else
-    const std::uint32_t word = VtableWord(memory);
-    S3RE_TRY {
-        construct();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            StoreVtableWord(memory, word);
-        }
-    } S3RE_END;
-#endif
 }
 
 // The same for a constructor whose original stores the vtable in the middle
@@ -140,22 +121,7 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
 // C++ exception the compiler's own frame destroys the base).
 template <typename Body, typename DestroyBase>
 void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) {
-#if S3RE_64BIT()  // standard C++: an access violation ends the program without unwinding
     body();
-#else
-    constexpr std::uint32_t kCppException = 0xe06d7363;  // MSVC's exception code, the same in both compilers
-    bool fault = false;
-    S3RE_TRY {
-        __try {
-            body();
-        } __except (fault = GetExceptionCode() != kCppException, kNotCaught) {
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && fault) {
-            destroyBase();
-        }
-    } S3RE_END;
-#endif
 }
 
 // The vtable of a class template's instance in S3.EXE: each instance has its
@@ -173,24 +139,7 @@ struct InstanceVtable;
     }                                                                                         \
     static void operator delete(void* block) noexcept { ::s3re::msvc6::GameOperatorDelete(block); }
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_ORIGINAL_VTABLE(object, constant) static_cast<void>(object)
 #define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct) static_cast<void>(construct)
 #define S3RE_INSTANCE_VTABLE(constant, ...) static_assert(true)
 #define S3RE_ORIGINAL_INSTANCE_VTABLE(object) static_cast<void>(object)
-#else
-#define S3RE_ORIGINAL_VTABLE(object, constant) ::s3re::msvc6::StoreVtableWord(object, ::s3re::game::vtables::constant)
-// `construct`: the placement new of `object`, whose constructor stores
-// S3RE_ORIGINAL_VTABLE(this, constant) where the original does.
-#define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct)                                   \
-    ::s3re::msvc6::ConstructKeepingVtableWordUntilStored(object, ::s3re::game::vtables::constant, \
-                                                         [&] { static_cast<void>(construct); })
-#define S3RE_INSTANCE_VTABLE(constant, ...)                                      \
-    template <>                                                                  \
-    struct InstanceVtable<__VA_ARGS__> {                                         \
-        static std::uint32_t Address() { return ::s3re::game::vtables::constant; } \
-    }
-#define S3RE_ORIGINAL_INSTANCE_VTABLE(object) \
-    ::s3re::msvc6::StoreVtableWord(object,    \
-                                   ::s3re::msvc6::InstanceVtable<std::remove_pointer_t<decltype(object)>>::Address())
-#endif

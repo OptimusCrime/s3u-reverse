@@ -61,7 +61,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
@@ -89,7 +88,6 @@ using lobby::GroupRecord;
 namespace {
 
 using msvc6::String;
-
 
 constexpr std::uint32_t kLogonFormat = 14;  // CLMLogon's first field (probably the request's format version)
 
@@ -443,10 +441,6 @@ using GameStatusFn = decltype(&Lobby_CLMGameStatus_Construct);
 S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, decltype(&Lobby_CLMGameStatus_Construct), Original_Lobby_CLMGameStatus_Construct,
           Lobby_CLMGameStatus_Construct);
 
-
-
-
-
 S3RE_HOOK(0x005e1d50, Lobby_CLMLogon_Construct, decltype(&Lobby_CLMLogon_Construct), Original_Lobby_CLMLogon_Construct, Lobby_CLMLogon_Construct);
 S3RE_HOOK(0x005e1dd0, Lobby_CLMResult_Construct, decltype(&Lobby_CLMResult_Construct), Original_Lobby_CLMResult_Construct,
           Lobby_CLMResult_Construct);
@@ -474,189 +468,5 @@ S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, decltype(&Lobby_CLMAd
           Lobby_CLMAddPlayerToGroup_Construct);
 S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, decltype(&Lobby_CLMUpdateGroup_Construct), Original_Lobby_CLMUpdateGroup_Construct,
           Lobby_CLMUpdateGroup_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: each constructor run by the original and ours on objects with the
-// same random bytes, with the same random dword arguments and strings
-// (random texts, some empty without a buffer). Compared: EAX (the object),
-// the object's vtable, reserved and used sizes and the message bytes; the
-// message blocks are freed with ~CLMGeneric afterwards.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-
-struct Inputs {
-    std::uint32_t d[4];
-    String s[3];
-    GroupRecord group;  // its host name empty (nothing to resolve)
-    std::uint8_t data[24];
-    GamePlayerStatus statuses[5];
-    VectorBase players;
-};
-
-String MakeText(test::Context& ctx, char* storage) {
-    String text{};
-    if (ctx.rng().Chance(1, 6)) {
-        return text;  // no buffer: the static empty string is appended
-    }
-    const std::uint32_t length = ctx.rng().Below(40);
-    for (std::uint32_t k = 0; k < length; ++k) {
-        storage[k] = static_cast<char>(1 + ctx.rng().Below(255));
-    }
-    storage[length] = 0;
-    text.ptr = storage;
-    text.len = length;
-    text.res = length;
-    return text;
-}
-
-using Runner = void* (*)(bool original, s3re::game::framework::CLMGeneric* self, const Inputs& in);
-
-template <typename Fn>
-Fn* Pick(bool original, Fn* originalFn, Fn* ours) {
-    return original ? originalFn : ours;
-}
-
-void* RunLogon(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMLogon_Construct, &Lobby_CLMLogon_Construct)(self, nullptr, &in.s[0],
-                                                                                          &in.s[1], in.d[0], &in.s[2]);
-}
-void* RunResult(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMResult_Construct, &Lobby_CLMResult_Construct)(self, nullptr, in.d[0],
-                                                                                         in.d[1]);
-}
-void* RunLogout(bool o, s3re::game::framework::CLMGeneric* self, const Inputs&) {
-    return Pick(o, Original_Lobby_CLMLogout_Construct, &Lobby_CLMLogout_Construct)(self, nullptr);
-}
-void* RunChatMessage(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMChatMessage2_Construct, &Lobby_CLMChatMessage2_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], in.d[2]);
-}
-void* RunChatCommand(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMChatCommand_Construct, &Lobby_CLMChatCommand_Construct)(
-        self, nullptr, in.d[0], &in.s[0], in.d[1]);
-}
-void* RunRemoveGroup(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMRemoveGroupFromGroup_Construct,
-                       &Lobby_CLMRemoveGroupFromGroup_Construct)(self, nullptr, in.d[0], in.d[1]);
-}
-void* RunRemovePlayer(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMRemovePlayerFromGroup_Construct,
-                       &Lobby_CLMRemovePlayerFromGroup_Construct)(self, nullptr, in.d[0], in.d[1]);
-}
-void* RunCheckFileVersion(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMCheckFileVersion_Construct, &Lobby_CLMCheckFileVersion_Construct)(
-        self, nullptr, in.d[0], in.d[1], in.d[2]);
-}
-void* RunGetTextMessage(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMGetTextMessage_Construct, &Lobby_CLMGetTextMessage_Construct)(
-        self, nullptr, in.d[0]);
-}
-void* RunGetImageList(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMGetImageList_Construct, &Lobby_CLMGetImageList_Construct)(self, nullptr,
-                                                                                                       in.d[0]);
-}
-
-void* RunAddGroup(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMAddGroupToGroup_Construct, &Lobby_CLMAddGroupToGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
-}
-void* RunAddGroup2(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMAddGroupToGroup2_Construct, &Lobby_CLMAddGroupToGroup2_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
-}
-void* RunAddPlayer(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMAddPlayerToGroup_Construct, &Lobby_CLMAddPlayerToGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], in.group.address.get(), &in.s[1]);
-}
-void* RunUpdateGroup(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMUpdateGroup_Construct, &Lobby_CLMUpdateGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group, in.data,
-        in.d[3] % (sizeof(in.data) + 1));
-}
-
-void* RunGameStatus(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    return Pick(o, Original_Lobby_CLMGameStatus_Construct, &Lobby_CLMGameStatus_Construct)(
-        self, nullptr, in.d[0], &in.s[0], const_cast<VectorBase*>(&in.players), in.d[1], in.d[2], in.d[3]);
-}
-
-const Runner kRunners[] = {&RunLogon,       &RunResult,       &RunLogout,           &RunChatMessage,
-                           &RunChatCommand, &RunRemoveGroup,  &RunRemovePlayer,     &RunCheckFileVersion,
-                           &RunGetTextMessage, &RunGetImageList, &RunAddGroup,         &RunAddGroup2,
-                           &RunAddPlayer,      &RunUpdateGroup,      &RunGameStatus};
-
-int CompareMessages(test::Context& ctx, const Runner* runners, int count, int cases) {
-    int failures = 0;
-    char texts[3][48];
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        const int which = static_cast<int>(ctx.rng().Below(static_cast<std::uint32_t>(count)));
-        Inputs in{};
-        for (std::uint32_t& d : in.d) {
-            d = ctx.rng().Next32();
-        }
-        for (int k = 0; k < 3; ++k) {
-            in.s[k] = MakeText(ctx, texts[k]);
-        }
-        if (ctx.rng().Chance(1, 2)) {
-            in.d[2] ^= kGroupHasAddress;  // the group record with or without its address
-        }
-        ctx.rng().Fill(&in.group, sizeof(in.group));
-        std::memset(&in.group.address->host, 0, sizeof(String));  // the host name: no buffer, empty
-        ctx.rng().Fill(in.data, sizeof(in.data));
-        ctx.rng().Fill(in.statuses, sizeof(in.statuses));
-        ctx.rng().Fill(&in.players, sizeof(in.players));
-        in.players.data = in.statuses;
-        in.players.length = ctx.rng().Below(6);
-        in.players.capacity = 5;
-        in.players.filled = static_cast<std::int32_t>(in.players.length);
-        msvc6::ObjectBytes<framework::CLMGeneric> a{}, b{};
-        ctx.rng().Fill(&a, sizeof(a));
-        b = a;
-        void* ra = kRunners[which](true, a.get(), in);
-        void* rb = runners[which](false, b.get(), in);
-        bool same = S3RE_EXPECT(ra == &a && rb == &b);
-        same &= S3RE_EXPECT_EQ(msvc6::VtableWord(&a), msvc6::VtableWord(&b));
-        same &= S3RE_EXPECT_EQ(msvc6::VtableWord(a->block.get()), msvc6::VtableWord(b->block.get()));
-        same &= S3RE_EXPECT_EQ(a->block->reserved, b->block->reserved);
-        same &= S3RE_EXPECT_EQ(a->block->used, b->block->used);
-        if (same && a->block->used != 0) {
-            same &= S3RE_EXPECT_MEM_EQ(a->block->data, b->block->data, a->block->used);
-        }
-        Lobby_CLMGeneric_Destroy(a.get(), nullptr);
-        Lobby_CLMGeneric_Destroy(b.get(), nullptr);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, constructor %d", i, which);
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: CLMChatCommand appends the text before the second value.
-void* RunWrongChatCommand(bool, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
-    Lobby_CLMGeneric_Construct(self, nullptr, kIdChatCommand);
-    msvc6::StoreVtableWord(self, vtables::kCLMChatCommand);
-    AppendDword(self, in.d[0]);
-    AppendString(self, &in.s[0]);
-    AppendDword(self, in.d[1]);
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyMessages_MatchOriginal) {
-    CompareMessages(ctx, kRunners, static_cast<int>(std::size(kRunners)), 6000);
-}
-
-S3RE_TEST(LobbyMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Runner runners[std::size(kRunners)];
-    std::copy(std::begin(kRunners), std::end(kRunners), runners);
-    runners[4] = &RunWrongChatCommand;
-    S3RE_EXPECT(CompareMessages(probe, runners, static_cast<int>(std::size(runners)), 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

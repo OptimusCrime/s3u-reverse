@@ -134,13 +134,6 @@ struct CAppNotActiveException : CRunTimeError {
 };
 static_assert(sizeof(void*) != 4 || sizeof(CAppNotActiveException) == 0x18);
 
-#if S3RE_WITH_TESTS
-// The virtual-base pointer's word: which vbtable the object has.
-inline std::uint32_t VbtableWord(const CException* exception) {
-    return msvc6::VtableWord(reinterpret_cast<const std::uint8_t*>(exception) + sizeof(CObject));
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace s3re::game::framework
 
 #include "game/framework/exception_methods.h"

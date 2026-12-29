@@ -47,13 +47,10 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -110,13 +107,6 @@ constexpr std::uint32_t kSyncDelete = 2;
 constexpr std::size_t kRecordBytes = 24;
 
 // (The tests' view of a dictionary entry.)
-#if S3RE_WITH_TESTS
-struct SyncInfo {
-    std::uint32_t id;
-    std::uint32_t flags;
-    std::uint32_t time;
-};
-#endif  // S3RE_WITH_TESTS
 
 using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
@@ -227,187 +217,5 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
         AddSync(self, gone[gone.Plain()->Index(i)], kSyncDelete, time);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the session at kThis in a random
-// buffer. Real: the sorted vectors (constructor, find, insertAt, removeAt,
-// destructor; their blocks from a per-run operator new stub over the
-// buffer), the index checks and SetPair. Recording stubs: the iterator
-// (a fake walk of 0..4 entries in the buffer), the dictionary's clear,
-// find (result per call from the case) and insert (the CSyncInfo's
-// contents), GetPlayer, the settings' count and set-player (the record by
-// contents, the flag's low byte: the original pushes EDX after `sete dl`),
-// DebugLog; timeGetTime a fake clock.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kRecords = 0x0100;   // the settings' records (up to 6)
-constexpr std::size_t kPlayers = 0x0200;   // the session's 8-byte records (up to 8)
-constexpr std::size_t kElements = 0x0280;  // the iterator's elements
-constexpr std::size_t kBlocks = 0x2000;    // operator new's blocks (0x100 bytes each)
-constexpr std::size_t kLocalPlayerObject = 0x3000;
-constexpr std::size_t kSessionVtable = 0x3100;  // the session list's vtable (slot 3: SessionFindStub)
-
-struct Plan {
-    std::uint32_t walk;       // iterator steps
-    std::uint32_t count;      // settings records
-    std::uint32_t findBits;   // dictionary find results, one bit per call
-    std::uint32_t playerBits;  // GetPlayer: the local player or another
-};
-Plan g_plan;
-std::uint32_t g_steps, g_finds, g_gets, g_blocks, g_time;
-
-std::uint32_t __stdcall FakeTimeGetTime() { return g_time += 17; }
-
-class FakeClock {
-public:
-    FakeClock() {
-        const void* fake = reinterpret_cast<const void*>(&FakeTimeGetTime);
-        test::PatchBytes(Entry(), &fake, sizeof(fake));
-    }
-    ~FakeClock() { test::UnpatchBytes(Entry()); }
-    FakeClock(const FakeClock&) = delete;
-    FakeClock& operator=(const FakeClock&) = delete;
-
-private:
-    static std::uintptr_t Entry() { return reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime); }
-};
-
-std::uint32_t Base(std::size_t offset) { return static_cast<std::uint32_t>(kit::Current().base + offset); }
-
-std::uint32_t __fastcall IterIncrementStub(std::uint32_t self, void*) {
-    auto* const iterator = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t step = g_steps++;
-    // A null current node now and then (the logged values are 0 then).
-    iterator[3] = step < g_plan.walk && step % 3 != 2 ? Base(kElements + 8 * step) : 0;
-    const std::uint32_t args[1] = {iterator[0]};
-    kit::Record(kIterIncrement, self, args, 1, false);
-    return step < g_plan.walk ? 1 : 0;
-}
-std::uint32_t __fastcall IterElementStub(std::uint32_t self, void*) {
-    const auto* const iterator = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t args[1] = {iterator[3]};
-    kit::Record(kIterElement, self, args, 1);
-    return iterator[3];
-}
-std::uint32_t __fastcall InsertStub(std::uint32_t self, void*, std::uint32_t info) {
-    const auto* const sync = reinterpret_cast<const SyncInfo*>(static_cast<std::uintptr_t>(info));
-    const std::uint32_t args[3] = {sync->id, sync->flags, sync->time};
-    return kit::Record(kListInsert, self, args, 3, false);
-}
-std::uint32_t __fastcall SetPlayerStub(std::uint32_t self, void*, SlotInfo record, std::uint32_t player,
-                                       std::uint32_t local) {
-    std::uint32_t args[8] = {};
-    std::memcpy(args, &record, sizeof(record));
-    args[6] = player;
-    args[7] = local & 0xff;
-    return kit::Record(kSettingsSetPlayer, self, args, 8, false);
-}
-
-// The session list's find (slot 3): the pair's 8 bytes (the kit would
-// record 16 bytes behind a stack pointer, 8 of them other locals).
-constexpr std::uint32_t kSessionFindId = 0xf3000000u;
-std::uint32_t __fastcall SessionFindStub(std::uint32_t self, void*, std::uint32_t pair, std::uint32_t mode,
-                                         std::uint32_t pos) {
-    const auto* const words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pair));
-    const std::uint32_t args[4] = {words[0], words[1], mode, pos};
-    kit::Record(kSessionFindId, self, args, 4, false);
-    return (words[0] ^ g_plan.findBits) & 1;
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return Base(kBlocks + 0x100 * (g_blocks++ % 16));
-    case kSettingsCount:
-        return g_plan.count;
-    case kListFind:
-        return (g_plan.findBits >> (g_finds++ % 32)) & 1;
-    case kGetPlayer:
-        return (g_plan.playerBits >> (g_gets++ % 32)) & 1 ? Base(kLocalPlayerObject) : 0x4000 + g_gets;
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    g_plan.walk = r.Below(5);
-    g_plan.count = r.Range(1, 6);
-    g_plan.findBits = r.Next32() & r.Next32();
-    g_plan.playerBits = r.Next32();
-    auto* const session = reinterpret_cast<net::NetSession*>(b + kThis);
-    // Ids from a small pool, so the lists overlap.
-    for (std::uint32_t n = 0; n < 6; ++n) {
-        kit::Put(b, kRecords + kRecordBytes * n + 4, r.Chance(1, 5) ? 0 : 1 + r.Below(9));
-    }
-    const std::uint32_t players = r.Chance(1, 5) ? 0 : r.Below(9);
-    for (std::uint32_t k = 0; k < players; ++k) {
-        kit::Put(b, kPlayers + 8 * k, 1 + r.Below(9));
-    }
-    kit::Link(b, kThis + 0x10, kSessionVtable);
-    kit::Put(b, kSessionVtable + 4 * kFindSlot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&SessionFindStub)));
-    session->playerIndex.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kPlayers);
-    session->playerIndex.length = players;
-    session->local_player = reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kLocalPlayerObject)));
-}
-
-void Reset() {
-    g_steps = g_finds = g_gets = g_blocks = 0;
-    g_time = 1000;
-}
-
-void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kListClear, 0>()
-        .This<kListFind, 1>()
-        .This<kGetPlayer, 1>()
-        .This<kSettingsCount, 0>()
-        .DebugLog()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump iterIncrement(kIterIncrement, reinterpret_cast<const void*>(&IterIncrementStub));
-    test::ScopedJump iterElement(kIterElement, reinterpret_cast<const void*>(&IterElementStub));
-    test::ScopedJump insert(kListInsert, reinterpret_cast<const void*>(&InsertStub));
-    test::ScopedJump setPlayer(kSettingsSetPlayer, reinterpret_cast<const void*>(&SetPlayerStub));
-    const FakeClock clock;
-    kit::Compare(
-        ctx, "CNetSession::SyncPlayerList", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            Reset();
-            return Original_CNetSession_SyncPlayerList(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, test::AnyPointer(Base(kRecords)));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            Reset();
-            return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(Base(kRecords)));
-        },
-        0, Effect);  // (its callers, 0x470ea6 and 0x470ec3, ignore EAX)
-}
-
-// Wrong: the search key changed.
-std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx, const std::uint8_t* records) {
-    CNetSession_SyncPlayerList(self, edx, records);
-    const std::uint32_t result = 0;
-    self->sync_list->last.key ^= 0x80;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionSyncPlayers_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetSession_SyncPlayerList), 400);
-}
-
-S3RE_TEST(NetSessionSyncPlayers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(reinterpret_cast<game::net::NetSession*>(&WrongSync)), 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

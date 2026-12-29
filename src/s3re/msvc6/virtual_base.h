@@ -78,14 +78,8 @@ FromMostDerived StoreVbtableWord(Class* object, std::size_t vbptrOffset, std::ui
 
 }  // namespace s3re::msvc6
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_ORIGINAL_VBTABLE(object, vbptrOffset, constant) ::s3re::msvc6::FromMostDerived{}
-#else
-#define S3RE_ORIGINAL_VBTABLE(object, vbptrOffset, constant) \
-    ::s3re::msvc6::StoreVbtableWord(object, vbptrOffset, ::s3re::game::vbtables::constant)
-#endif
 
-#if S3RE_64BIT()
 // The 64-bit build runs none of the original's constructors, so every call
 // builds a whole object, which `new` does, and nothing destroys an own part
 // alone: OwnPartDestroyed ends the program, and is not in the linked one as
@@ -132,11 +126,3 @@ struct PartDestruction {
 #define S3RE_CONSTRUCT_PART(Class, name, ...) \
     [[maybe_unused]] static constexpr ::s3re::msvc6::WholeConstruction<Class> name{#name}
 #define S3RE_DESTROY_PART(This, name) [[maybe_unused]] static constexpr ::s3re::msvc6::PartDestruction name{#name}
-#else
-#define S3RE_PART_FUNCTION(name, argumentBytes) \
-    __pragma(comment(linker, "/alternatename:@" #name "@" #argumentBytes "=" __FUNCDNAME__))
-#define S3RE_PART_EDX(edx) edx,
-#define S3RE_CONSTRUCT_PART(Class, name, ...) \
-    extern "C" Class* __fastcall name(Class* self, void* edx, __VA_ARGS__) noexcept(false)
-#define S3RE_DESTROY_PART(This, name) extern "C" void __fastcall name(This* self) noexcept(false)
-#endif

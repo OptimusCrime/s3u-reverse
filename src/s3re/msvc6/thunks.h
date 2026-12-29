@@ -61,7 +61,6 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
 
 }  // namespace s3re::msvc6
 
-#if S3RE_64BIT()
 // 64-bit objects are the compiler's own: their vtables hold the compiler's
 // adjustments, and nothing reaches these thunks (msvc6/not_in_64bit.h).
 #define S3RE_DETAIL_THUNK_NOT_IN_64BIT(name) \
@@ -70,35 +69,3 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
 #define S3RE_THUNK_VTORDISP_ADJUST(name, offset, op, imm, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
 #define S3RE_THUNK_ADJUST(name, op, imm, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
 #define S3RE_THUNK_JUMP(name, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
-#else
-// One thunk: a pointer to its target (read by the jump, so the jump goes
-// to the target's address, where a Detours hook of the target applies) and
-// the naked function. `op` is add or sub, as in the original.
-#define S3RE_DETAIL_THUNK_TARGET(name, target) \
-    extern "C" const std::uintptr_t name##_Target = target;
-
-#define S3RE_THUNK_VTORDISP(name, offset, target)                                     \
-    S3RE_DETAIL_THUNK_TARGET(name, target)                                           \
-    __declspec(naked) void __cdecl name() {                                          \
-        __asm { __asm sub ecx, dword ptr [ecx - offset] __asm jmp dword ptr [name##_Target] } \
-    }
-
-#define S3RE_THUNK_VTORDISP_ADJUST(name, offset, op, imm, target)                     \
-    S3RE_DETAIL_THUNK_TARGET(name, target)                                           \
-    __declspec(naked) void __cdecl name() {                                          \
-        __asm { __asm sub ecx, dword ptr [ecx - offset] __asm op ecx, imm            \
-                __asm jmp dword ptr [name##_Target] }                                \
-    }
-
-#define S3RE_THUNK_ADJUST(name, op, imm, target)                                      \
-    S3RE_DETAIL_THUNK_TARGET(name, target)                                           \
-    __declspec(naked) void __cdecl name() {                                          \
-        __asm { __asm op ecx, imm __asm jmp dword ptr [name##_Target] }              \
-    }
-
-#define S3RE_THUNK_JUMP(name, target)                                                 \
-    S3RE_DETAIL_THUNK_TARGET(name, target)                                           \
-    __declspec(naked) void __cdecl name() {                                          \
-        __asm { __asm jmp dword ptr [name##_Target] }                                \
-    }
-#endif  // S3RE_64BIT()

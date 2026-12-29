@@ -222,18 +222,10 @@ struct CaughtNote {
 };
 
 int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
-#if S3RE_64BIT()
     if (record->credits != nullptr) {
         note->cmy = true;
         note->object = record->credits;
     }
-#else
-    if (record->code == kCppException && record->details_used >= 3 &&
-        msvc6::ExceptionPointer<const msvc6::ThrowInfo>(record->details[2]) == throw_info::kCmyException) {
-        note->cmy = true;
-        note->object = msvc6::ExceptionPointer<void>(record->details[1]);
-    }
-#endif
     return msvc6::kNotCaught;
 }
 

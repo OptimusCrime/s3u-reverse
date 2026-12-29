@@ -36,12 +36,9 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstddef>
@@ -74,12 +71,6 @@ constexpr std::uint32_t kCompareSlot = 2;        // the list's slots
 constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 // The index of the link holding `value` in the list, or -1 (0x461c41..;
 // the list's slot 2 compares the link's element with `value`).
@@ -199,141 +190,5 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
     (self->shared)
         ->EndNetOperation(setRequest);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kCloseSession = 0x00470170;       // CNetSession::CloseSession
-
-constexpr std::uintptr_t kChangeState = 0x004520e0;        // Menus::priv::CLobbyManager::ChangeState
-
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;       // LobbyClient::CGroup::~CGroup
-
-constexpr std::uintptr_t kGroupConstruct = 0x005da750;     // LobbyClient::CGroup::CGroup
-
-constexpr std::uintptr_t kManagerState = 0x00601270;       // (folded getter of +0xc: the lobby manager's state)
-
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kEndNetOperation = 0x004682a0;    // CMenuSharedData::EndNetOperation
-
-constexpr std::uintptr_t kBeginNetOperation = 0x00468270;  // CMenuSharedData::BeginNetOperation
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kShared = 0x2000;   // the CMenuSharedData (0x2dc bytes)
-constexpr std::size_t kLinks = 0x3000;    // up to 6 links (0x10 each: next, value)
-constexpr std::size_t kListVt = 0x3100;   // the list's vtable (4 slots)
-constexpr std::size_t kLinkCount = 0x3120;  // byte: the number of links
-
-std::uint32_t LinkAt(std::uint32_t k) { return static_cast<std::uint32_t>(kit::Current().base + kLinks + 0x10 * k); }
-std::uint32_t LinkCount() {
-    return *reinterpret_cast<const std::uint8_t*>(kit::Current().base + kLinkCount) % 7;
-}
-
-std::uint32_t __fastcall NextStub(std::uint32_t self, void*, std::uint32_t link, std::uint32_t first) {
-    const std::uint32_t args[3] = {kit::Normalize(link), first, 0};
-    kit::Record(static_cast<std::uint32_t>(kListNext), self, args, 2, false);
-    const std::uint32_t n = LinkCount();
-    if (link == 0) {
-        return n == 0 ? 0 : LinkAt(0);
-    }
-    const std::uint32_t k = (link - LinkAt(0)) / 0x10 + 1;
-    return k < n ? LinkAt(k) : 0;
-}
-std::uint32_t __fastcall GetStub(std::uint32_t self, void*, std::uint32_t index) {
-    const std::uint32_t args[2] = {index, 0};
-    kit::Record(static_cast<std::uint32_t>(kListGet), self, args, 1, false);
-    return index < LinkCount() ? LinkAt(index) : 0;
-}
-std::uint32_t __fastcall CompareStub(std::uint32_t self, void*, std::uint32_t valueAddress, std::uint32_t keyAddress) {
-    const std::uint32_t a = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(valueAddress));
-    const std::uint32_t b = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(keyAddress));
-    const std::uint32_t args[3] = {kit::Normalize(valueAddress), kit::Normalize(b), 0};
-    kit::Record(0xf0000000u + 4 * kCompareSlot, self, args, 2, false);
-    return a == b ? 1 : 0;
-}
-std::uint32_t __fastcall DeleteStub(std::uint32_t self, void*, std::uint32_t link) {
-    const std::uint32_t args[2] = {kit::Normalize(link), 0};
-    return kit::Record(0xf0000000u + 4 * kDeleteSlot, self, args, 1, false);
-}
-std::uint32_t __fastcall ManagerStateStub(std::uint32_t self, void*) {
-    const std::uint32_t none[1] = {0};
-    kit::Record(static_cast<std::uint32_t>(kManagerState), self, none, 0, false);
-    return *reinterpret_cast<const std::uint8_t*>(kit::Current().base + kLinkCount + 1) % 2 == 0 ? kManagerInGame : 4;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x44, kShared);
-    const std::uint32_t player = r.Chance(1, 5) ? 0 : static_cast<std::uint32_t>(r.Next32() & ~3u);
-    kit::Put(b, kThis + 0x4c, player);
-    const std::uint32_t wanted = player != 0 ? player + 0x2c : 0;
-    for (std::uint32_t k = 0; k < 6; ++k) {
-        kit::Put(b, kLinks + 0x10 * k + 4, r.Chance(1, 4) ? wanted : r.Next32());
-    }
-    kit::Put(b, kListVt + 4 * kCompareSlot, Word(reinterpret_cast<const void*>(&CompareStub)));
-    kit::Put(b, kListVt + 4 * kDeleteSlot, Word(reinterpret_cast<const void*>(&DeleteStub)));
-    kit::Link(b, kThis + 0x54, kListVt);
-    if (r.Chance(1, 3)) {
-        b[kShared + 0x15c] = 0;
-    }
-}
-
-int CompareAll(test::Context& ctx, LeaveSessionFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kBeginNetOperation, 1>()
-        .This<kEndNetOperation, 1>()
-        .This<kGetLock, 0>()
-        .ThisOut<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kPtrVectorResize, 1>()
-        .ThisOut<kGroupConstruct, 0>()
-        .This<kGroupDestroy, 0>()
-        .ThisOut<kChangeState, 3>()
-        .This<kCloseSession, 0>();
-    test::ScopedJump next(kListNext, reinterpret_cast<const void*>(&NextStub));
-    test::ScopedJump get(kListGet, reinterpret_cast<const void*>(&GetStub));
-    test::ScopedJump state(kManagerState, reinterpret_cast<const void*>(&ManagerStateStub));
-    const auto call = [](LeaveSessionFn fn, std::uintptr_t base, test::Rng& r) {
-        const std::uint32_t netState = r.Below(7);
-        const std::uint32_t setRequest = r.Chance(1, 2) ? r.Next32() & 0xffffff00u : r.Next32() | 1;
-        return fn(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr, netState, setRequest);
-    };
-    kit::Compare(
-        ctx, "LeaveSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_MenuCNetThread_LeaveSession), base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); });
-    return ctx.failures() - before;
-}
-
-// Wrong: the request is always set.
-std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t) {
-    MenuCNetThread_LeaveSession(self, edx, state, 1);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuNetThreadLeave_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_LeaveSession), 3000), 0);
-}
-
-S3RE_TEST(MenuNetThreadLeave_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongRequest, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

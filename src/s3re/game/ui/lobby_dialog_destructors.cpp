@@ -48,18 +48,15 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/dialog_destruction.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/vector_lifetime.h"
 
@@ -67,7 +64,6 @@
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
-
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -80,7 +76,6 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 namespace s3re::game::ui {
 
 namespace {
-
 
 namespace callee {
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
@@ -224,272 +219,5 @@ S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, decltype(&CLogonStatusDialog_D
           CLogonStatusDialog_Destroy);
 S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, decltype(&CDownloadDialog_Destroy), Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
 S3RE_HOOK(0x00450c10, CLobbyManager_Destroy,decltype(&CLobbyManager_Destroy), Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-//
-// The dialogs whole, their members with made-up texts and tooltips
-// (built_dialog_test_kit.h). The lobby manager with the member test kit
-// (member_test_kit.h): every callee is a recording stub; the inlined _Tidy
-// reads the count byte before the buffer (its pointer is 0 or points into
-// the test buffer).
-
-namespace {
-
-namespace kit = game::ui::kit;
-
-constexpr std::size_t kManagerThis = 0x100;
-constexpr std::size_t kElementsAt = 0x3000;  // the manager's vectors' elements
-constexpr std::size_t kManagerStrings = 60;  // the first of its strings' kit::MakeString slots, behind it
-static_assert(kit::kStringBuffers + 0x40 * kManagerStrings >= kManagerThis + sizeof(CLobbyManager));
-
-// A vector with a block at `block` or none, and `filled` -1..2 (elements the
-// destructors destroy).
-void VectorSetup(test::Rng& rng, std::uint8_t* b, std::size_t vector, std::size_t block) {
-    if (rng.Below(4) == 0) {
-        kit::Put(b, vector + offsetof(watcom::VectorBase, data), 0);
-    } else {
-        kit::Link(b, vector + offsetof(watcom::VectorBase, data), block);
-    }
-    kit::Put(b, vector + offsetof(watcom::VectorBase, filled), rng.Below(4) - 1);
-}
-
-void ManagerSetup(test::Rng& rng, std::uint8_t* b) {
-    auto* const manager = reinterpret_cast<CLobbyManager*>(b + kManagerThis);
-    kit::MakeString(rng, b, manager->player_name, kManagerStrings);
-    kit::MakeString(rng, b, manager->last_chat_password, kManagerStrings + 1);
-    kit::MakeString(rng, b, manager->texts.lookup_value, kManagerStrings + 2);
-    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, zone_groups), kElementsAt);
-    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, game_groups), kElementsAt);
-    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, chat_messages), kElementsAt + 0x300);
-    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, entries), kElementsAt + 0x400);
-    // The strings of the argument texts' last lookup.
-    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, text_lists) + offsetof(TextListDictionary, last.value),
-                kElementsAt + 0x500);
-    for (std::size_t k = 0; k < 2; ++k) {
-        kit::MakeString(rng, b, reinterpret_cast<msvc6::String*>(b + kElementsAt + 0x500)[k], kManagerStrings + 3 + k);
-        kit::FakeObject(b, kElementsAt + k * sizeof(lobby::Group));
-        kit::FakeObject(b, kElementsAt + 0x300 + k * sizeof(lobby::ChatMessage));
-    }
-}
-
-template <typename Dialog>
-using Destroy = void(__fastcall*)(ui::ElementThis<Dialog>*, void*);
-
-struct Members {
-    Destroy<CCreatePlayerDialog> createPlayer = &CCreatePlayerDialog_Destroy;
-    Destroy<CCreateGroupDialog> createGroup = &CCreateGroupDialog_Destroy;
-    Destroy<CLogonDialog> logon = &CLogonDialog_Destroy;
-    Destroy<CLogonStatusDialog> logonStatus = &CLogonStatusDialog_Destroy;
-    Destroy<CDownloadDialog> download = &CDownloadDialog_Destroy;
-    void(__fastcall* manager)(CLobbyManager*, void*) = &CLobbyManager_Destroy;
-};
-
-void CompareCreateDialogs(test::Context& ctx, const Members& ours, int cases) {
-    kit::CompareDialogDestructors<CCreatePlayerDialog>(
-        ctx, "~CCreatePlayerDialog", cases, Original_CCreatePlayerDialog_Destroy, ours.createPlayer,
-        [](test::Rng&, CCreatePlayerDialog* dialog) { dialog->Construct(nullptr, nullptr, 1); },
-        [](kit::MadeUp& madeUp, test::Rng&, CCreatePlayerDialog* dialog) {
-            for (CEditControl* const edit : {&dialog->name_edit, &dialog->password_edit, &dialog->repeat_edit}) {
-                madeUp.Members(*edit);
-            }
-            for (CStaticText* const caption :
-                 {&dialog->name_caption, &dialog->password_caption, &dialog->repeat_caption}) {
-                madeUp.Members(*caption);
-            }
-            madeUp.Members(dialog->ok_button);
-            madeUp.Members(dialog->cancel_button);
-        });
-    kit::CompareDialogDestructors<CCreateGroupDialog>(
-        ctx, "~CCreateGroupDialog", cases, Original_CCreateGroupDialog_Destroy, ours.createGroup,
-        [](test::Rng&, CCreateGroupDialog* dialog) { dialog->Construct(nullptr, nullptr, 1); },
-        [](kit::MadeUp& madeUp, test::Rng&, CCreateGroupDialog* dialog) {
-            for (CEditControl* const edit : {&dialog->name_edit, &dialog->description_edit, &dialog->password_edit}) {
-                madeUp.Members(*edit);
-            }
-            for (CStaticText* const caption :
-                 {&dialog->name_caption, &dialog->description_caption, &dialog->password_caption}) {
-                madeUp.Members(*caption);
-            }
-            for (CTextButton* const button : {&dialog->ok_button, &dialog->cancel_button, &dialog->third_button}) {
-                madeUp.Members(*button);
-            }
-        });
-}
-
-// What the constructor of the log-on dialog calls besides its controls'.
-const msvc6::String* __fastcall NoNameStub(void*, void*) {
-    static constexpr msvc6::String kNone{};
-    return &kNone;
-}
-msvc6::String* __fastcall NoSerialStub(void*, void*, msvc6::String* result) {
-    *result = msvc6::String{};
-    return result;
-}
-
-void CompareLogonDialog(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00412270, 0>()  // GameConfig::Byte24
-        .This<0x004399d0, 1>()   // Lobby_ForgetLogin
-        .This<0x00416f10, 1>();  // CScreenGroup::AddChild
-    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&NoNameStub));      // GameConfig::String14
-    const test::ScopedJump serial(0x00439540, reinterpret_cast<const void*>(&NoSerialStub));  // Lobby_AskSerial
-    kit::CompareDialogDestructors<CLogonDialog>(
-        ctx, "~CLogonDialog", cases, Original_CLogonDialog_Destroy, ours.logon,
-        [](test::Rng&, CLogonDialog* dialog) {
-            dialog->Construct(nullptr, nullptr, nullptr, 0, 0, nullptr, nullptr, 0, 1);
-        },
-        [](kit::MadeUp& madeUp, test::Rng&, CLogonDialog* dialog) {
-            madeUp.Text(dialog->name);
-            madeUp.Text(dialog->password);
-            for (CStaticText* const text : {&dialog->title, &dialog->name_caption, &dialog->password_caption}) {
-                madeUp.Members(*text);
-            }
-            madeUp.Members(dialog->name_edit);
-            madeUp.Members(dialog->password_edit);
-            for (CTextButton* const button :
-                 {&dialog->log_on_button, &dialog->button370, &dialog->cancel_button, &dialog->remember_box}) {
-                madeUp.Members(*button);
-            }
-        });
-}
-
-void* __fastcall LockStub(void* self, void*, void*) { return self; }
-void __fastcall UnlockStub(void*, void*) {}
-
-constexpr std::size_t kSharedData = 0x1500;  // behind the tooltips made up for the log-on status dialog
-constexpr std::size_t kNames = 0x3000;       // behind the dialog
-constexpr std::size_t kTransfer = 0x3100;    // the download thread
-constexpr std::size_t kButton = 0x3200;
-constexpr std::size_t kText = 0x3300;
-
-void CompareLogonStatusDialog(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x004672d0, 0>()    // CMenuSharedData::GetLock
-        .This<0x004676e0, 0>()     // CMenuSharedData::ConnectToLobby
-        .This<0x0059f200, 0>()     // the containers' error hook
-        .This<0x00416f10, 1>();    // CScreenGroup::AddChild
-    const test::ScopedJump lock(0x0060da00, reinterpret_cast<const void*>(&LockStub));
-    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
-    kit::CompareDialogDestructors<CLogonStatusDialog>(
-        ctx, "~CLogonStatusDialog", cases, Original_CLogonStatusDialog_Destroy, ours.logonStatus,
-        [](test::Rng&, CLogonStatusDialog* dialog) {
-            static constexpr msvc6::String kNone{};
-            auto* const shared = reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uint8_t*>(dialog) - kit::kThis +
-                                                                   kSharedData);
-            shared->player_name = msvc6::String{};
-            dialog->Construct(nullptr, nullptr, shared, &kNone, &kNone, 0, 0, 1);
-        },
-        [](kit::MadeUp& madeUp, test::Rng& rng, CLogonStatusDialog* dialog) {
-            madeUp.Text(dialog->name);
-            madeUp.Text(dialog->password);
-            madeUp.Members(dialog->status_text);
-            madeUp.Members(dialog->cancel_button);
-            // The servers: none, or up to three names.
-            auto* const names = reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uint8_t*>(dialog) - kit::kThis +
-                                                                 kNames);
-            for (int k = 0; k < 3; ++k) {
-                madeUp.Text(names[k]);
-            }
-            dialog->servers.data = rng.Chance(1, 4) ? nullptr : names;
-            dialog->servers.filled = static_cast<std::int32_t>(rng.Below(4));
-        });
-}
-
-std::uint32_t __fastcall StopStub(std::uint32_t self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    const std::uint32_t values[] = {timeout, throwOnTimeout};
-    return kit::Record(0xc1000000u, self, values, 2, false);
-}
-
-void CompareDownloadDialog(test::Context& ctx, const Members& ours, int cases) {
-    // (Built without its constructor's last part, which starts the thread.)
-    kit::CompareDialogDestructors<CDownloadDialog>(
-        ctx, "~CDownloadDialog", cases, Original_CDownloadDialog_Destroy, ours.download,
-        [](test::Rng&, CDownloadDialog* dialog) {
-            ui::StoreVbptr(dialog, vbtables::kCDownloadDialog);
-            ui::StoreVbptr(static_cast<ui::CScreenGroup*>(dialog), vbtables::kCDownloadDialog_group);
-            dialog->Element()->Construct();
-            dialog->ui::CDialog::Construct(PixelRect{200, 160, 600, 360}, gfx::GfxDword{}, 0);
-        },
-        [](kit::MadeUp&, test::Rng& rng, CDownloadDialog* dialog) {
-            static std::uint32_t stopVtable[1];
-            stopVtable[0] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&StopStub));
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(dialog) - kit::kThis;
-            // The transfer (vbptr at +0): its waitable, then its CThread part.
-            dialog->thread = reinterpret_cast<menus::CFTPThread*>(buffer + kTransfer);
-            kit::Link(buffer, kTransfer, kit::kVbTables);
-            kit::Put(buffer, kit::kVbTables + 4, 0x20);
-            kit::Put(buffer, kTransfer + 0x20, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stopVtable)));
-            kit::FakeObject(buffer, kTransfer + 0x24);
-            // The button (vbptr at +4, its element's vtable) and the text, or none.
-            dialog->button = rng.Chance(1, 3) ? nullptr : reinterpret_cast<CTextButton*>(buffer + kButton);
-            kit::VbPtr(buffer, kButton + 4, 0x30, 1);
-            dialog->text = rng.Chance(1, 3) ? nullptr : reinterpret_cast<CStaticText*>(buffer + kText);
-            kit::FakeObject(buffer, kText);
-        });
-}
-
-void CompareManager(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    const kit::BuiltControls heap;  // operator new and delete
-    stubs.This<0x0060bd80, 0>()    // the dictionaries' clear
-        .This<callee::kGroupDestroy, 0>();
-    const auto with = [](void(__fastcall* fn)(CLobbyManager*, void*)) {
-        return [fn](std::uintptr_t base, test::Rng&) {
-            kit::g_blocks.used = 0;
-            fn(reinterpret_cast<s3re::game::CLobbyManager*>(base + kManagerThis), nullptr);
-            return 0u;  // EAX undefined
-        };
-    };
-    kit::Compare(ctx, "~CLobbyManager", cases, ManagerSetup, with(Original_CLobbyManager_Destroy), with(ours.manager));
-}
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    CompareCreateDialogs(ctx, ours, cases);
-    CompareLogonDialog(ctx, ours, cases);
-    CompareLogonStatusDialog(ctx, ours, cases);
-    CompareDownloadDialog(ctx, ours, cases);
-    CompareManager(ctx, ours, cases);
-}
-
-// Wrong implementations: a member destroyed twice, one not destroyed, ...
-void __fastcall WrongCreatePlayer(ui::ElementThis<CCreatePlayerDialog>* self, void* edx) {
-    ObjectFromElement<CCreatePlayerDialog>(self)->name_caption.text.Tidy(1);
-    CCreatePlayerDialog_Destroy(self, edx);
-}
-void __fastcall WrongLogonStatus(ui::ElementThis<CLogonStatusDialog>* self, void* edx) {
-    msvc6::detail::Clear(&ObjectFromElement<CLogonStatusDialog>(self)->name);  // its buffer kept
-    CLogonStatusDialog_Destroy(self, edx);
-}
-void __fastcall WrongDownload(ui::ElementThis<CDownloadDialog>* self, void* edx) {
-    ObjectFromElement<CDownloadDialog>(self)->text = nullptr;  // not deleted
-    CDownloadDialog_Destroy(self, edx);
-}
-void __fastcall WrongManager(CLobbyManager* self, void* edx) {
-    CLobbyManager_Destroy(self, edx);
-    self->player_name.res = 1;  // a field left
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyDialogDestructors_MatchOriginal) {
-    CompareAll(ctx, Members{}, 300);
-}
-
-S3RE_TEST(LobbyDialogDestructors_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 4; ++k) {
-        Members wrong;
-        switch (k) {
-        case 0: wrong.createPlayer = &WrongCreatePlayer; break;
-        case 1: wrong.logonStatus = &WrongLogonStatus; break;
-        case 2: wrong.download = &WrongDownload; break;
-        default: wrong.manager = &WrongManager; break;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 60);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

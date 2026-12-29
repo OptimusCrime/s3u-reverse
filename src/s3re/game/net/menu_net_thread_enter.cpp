@@ -38,13 +38,10 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -163,114 +160,5 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     lock.Unlock();
     self->shared->EndNetOperation(0);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kCreateLocalPlayer = 0x00470250;  // CNetSession::CreateLocalPlayer
-
-S3RE_CODE_CONSTANT std::uintptr_t kRefreshShortcuts = S3RE_CODE(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);   // Menus::CNetThread::RefreshConnectionShortcuts
-
-S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
-
-S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kShared = 0x2000;      // the CMenuSharedData (0x2dc bytes)
-constexpr std::size_t kPointerBlock = 0x2700;
-constexpr std::size_t kObjects = 0x2800;     // objects with the fake vtable (8 bytes each)
-
-// CreateLocalPlayer: the two strings without their allocator bytes.
-std::uint32_t __fastcall CreateStub(std::uint32_t self, void*, std::uint32_t a, std::uint32_t zero, std::uint32_t c) {
-    const auto* const x = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(a));
-    const auto* const y = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(c));
-    const std::uint32_t args[8] = {x[1], x[2], x[3], zero, y[1], y[2], y[3], 0};
-    return kit::Record(static_cast<std::uint32_t>(kCreateLocalPlayer), self, args, 7, false);
-}
-// base_new_link(&value): the value; null one time in three.
-std::uint32_t __fastcall NewLinkStub(std::uint32_t self, void*, std::uint32_t valueAddress) {
-    const std::uint32_t args[2] = {*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(valueAddress)), 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kNewLink), self, args, 1, false);
-    return h % 3 == 0 ? 0 : h;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x44, kShared);
-    kit::Put(b, kThis + 0x48, r.Next32());
-    const std::size_t pointers = kShared + 0x50;
-    kit::Link(b, pointers + 8, kPointerBlock);
-    kit::Put(b, pointers + 0x10, static_cast<std::uint32_t>(r.Chance(1, 8) ? r.Range(-3, -1) : r.Range(0, 8)));
-    kit::Put(b, pointers + 0x14, r.Below(9));
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, kPointerBlock + 4 * i, 0);
-        } else {
-            kit::FakeObject(b, kObjects + 8 * i);
-            kit::Link(b, kPointerBlock + 4 * i, kObjects + 8 * i);
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, EnterSessionFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kBeginNetOperation, 1>()
-        .This<kEndNetOperation, 1>()
-        .This<kRefreshShortcuts, 0>()
-        .This<kSessionCall, 0>()
-        .This<kListInsert, 1>()
-        .This<kGetLock, 0>()
-        .ThisOut<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kIsHost, 0>()
-        .This<kSessionsResize, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump create(kCreateLocalPlayer, reinterpret_cast<const void*>(&CreateStub));
-    test::ScopedJump link(kNewLink, reinterpret_cast<const void*>(&NewLinkStub));
-    kit::Compare(
-        ctx, "EnterSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenuCNetThread_EnterSession(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr); });
-    return ctx.failures() - before;
-}
-
-// Wrong: the request is not set to the new state.
-std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx) {
-    auto* const thread = self;
-    auto* const shared = reinterpret_cast<MenuSharedData*>(thread->shared);
-    const std::int32_t request = shared->requested_state;
-    MenuCNetThread_EnterSession(self, edx);
-    const std::uint32_t result = 0;
-    shared->requested_state = request;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuNetThreadEnter_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_EnterSession), 2000), 0);
-}
-
-S3RE_TEST(MenuNetThreadEnter_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongRequest, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

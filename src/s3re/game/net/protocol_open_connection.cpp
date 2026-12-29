@@ -35,9 +35,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -182,117 +179,5 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
 
 S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection,decltype(&Lobby_CLobbyProtocol_OnOpenConnection),
           Original_Lobby_CLobbyProtocol_OnOpenConnection, Lobby_CLobbyProtocol_OnOpenConnection);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLobbyProtocol at scene 0x100 (random), its
-// player index (the real WCValOrderedVector<CPlayerIndex> vtable: the real
-// find, insertAt and resizes) with 0..5 entries at 0x1000 (often capacity 0
-// for an empty one, sometimes `filled` above the length), a message whose
-// payload dword is read. The key: one of the entries' keys or another one;
-// accept random (also with junk in the upper bytes). Stubs: Answer 0x606a10
-// and ReceivedOpenConnection 0x605e90 (recording; EAX random). Compared:
-// EAX, the scene, the heap, the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kProtocol = 0x100;
-constexpr std::size_t kMessage = 0xd00;
-constexpr std::size_t kMessageBytes = 0xe00;
-constexpr std::size_t kEntries = 0x1000;
-
-std::uint32_t g_stubResult = 0;
-
-void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, sizeof(LobbyProtocol));
-        const std::uint32_t count = rng.Below(6);
-        std::vector<lobby::SocketAddress*> keys;
-        for (std::uint32_t i = 0; i < count; ++i) {
-            keys.push_back(test::AnyPointer(1 + rng.Below(20)));
-        }
-        lobby::SocketAddress* const key =
-            !keys.empty() && rng.Chance(1, 2) ? keys[rng.Below(count)] : static_cast<lobby::SocketAddress*>(test::AnyPointer(1 + rng.Below(20)));
-        const std::uint32_t accept = (rng.Next32() & 0xffffff00u) | (rng.Chance(2, 3) ? 1 : 0);
-        const bool noCapacity = count == 0 && rng.Chance(2, 3);
-        const std::int32_t filled =
-            noCapacity ? 0 : static_cast<std::int32_t>(count + (rng.Chance(1, 4) ? rng.Below(2) : 0));
-        const std::uint32_t value = rng.Next32();
-        g_stubResult = rng.Next32();
-        auto run = [&](OnOpenConnectionFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<5, kPlayerIndexAnswer>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return g_stubResult; });
-            stubs.Install<2, kReceivedOpenConnection>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return g_stubResult ^ 0x5a5a; });
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
-                    msvc6::StoreVtableWord(&p->players, vtables::kWCValOrderedVector_LobbyPlayerIndex);
-                    p->players.exceptions = 0;
-                    p->players.data =
-                        noCapacity ? nullptr : reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries));
-                    p->players.capacity = noCapacity ? 0 : 8;
-                    p->players.filled = filled;
-                    p->players.length = count;
-                    p->players.grow = 5;
-                    for (std::int32_t i = 0; i < filled; ++i) {
-                        auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
-                        msvc6::StoreVtableWord(e, vtables::kCPlayerIndex);
-                        e->key = static_cast<std::uint32_t>(i) < count
-                                     ? keys[i]
-                                     : static_cast<lobby::SocketAddress*>(test::AnyPointer(99));
-                        e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
-                    }
-                    std::uint8_t* bytes = test::scene::ScenePtr(kMessageBytes);
-                    bytes[0] = 255;
-                    bytes[1] = 0;
-                    bytes[2] = 8;
-                    bytes[3] = 0;
-                    std::memcpy(bytes + 4, &value, 4);
-                    test::scene::Put32(kMessage, vtables::kCLMGeneric);
-                    test::scene::Put32(kMessage + 4, 0);
-                    test::scene::Put32(kMessage + 8, test::scene::SceneAt(kMessageBytes));
-                    test::scene::Put32(kMessage + 0xc, 8);
-                    test::scene::Put32(kMessage + 0x10, 8);
-                    return f(p, nullptr, key, reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), accept);
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_OnOpenConnection));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "OnOpenConnection", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the index vector's grow field changed.
-std::uint32_t __fastcall WrongOnOpenConnection(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                               std::uint32_t accept) {
-    Lobby_CLobbyProtocol_OnOpenConnection(self, edx, key, message, accept);
-    const std::uint32_t r = 0;
-    static_cast<LobbyProtocol*>(self)->players.grow += 1;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyOpenConnection_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_OnOpenConnection), 2000);
-}
-
-S3RE_TEST(LobbyOpenConnection_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnOpenConnection, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

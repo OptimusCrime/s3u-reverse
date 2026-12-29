@@ -38,13 +38,10 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
@@ -79,7 +76,6 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error
-
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
@@ -256,164 +252,5 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
     } S3RE_END;
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog, the shared
-// data and the game list in the scene (its records with random strings);
-// the callees recording stubs (ShowMessageBox's string by contents),
-// PulseEvent and GetLastError through their import slots (patched and
-// restored), ThrowWin32Error a stub that records and returns (so the code
-// after it runs too). One case in four makes the n-th stub throw.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kGameRecordPlain = 0x50;  // the bytes before its string
-
-constexpr std::size_t kGameRecordBytes = 0x60;
-
-constexpr std::size_t kSharedGame = 0xcc;      // a copy of the chosen record
-
-constexpr std::size_t kSharedBusy = 0x14;
-
-constexpr std::size_t kSharedNetState = 0x0c;
-
-constexpr std::size_t kSharedEvent = 0x00;     // an object whose +8 is an event handle
-
-constexpr std::size_t kGameList = 0x200;       // a Watcom vector of 0x60-byte records, buffer at +8
-
-constexpr std::size_t kSharedData = 0xc0;
-
-constexpr std::uintptr_t kIndexCheck = 0x00499700;      // WCOrderedVectorBase::base_index_check
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kShared = 0x400;
-constexpr std::size_t kEventObject = 0x600;
-constexpr std::size_t kRecords = 0x1000;  // 8 records
-constexpr std::size_t kStrings = 0x2000;  // their buffers, 0x80 each
-constexpr std::size_t kTextAt = 0x3c00;
-
-int __stdcall PulseEventStub(void* handle) {
-    const std::uint32_t values[1] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle))};
-    const std::uint32_t eax = dt::LogCall(0x6550d4, 0, values, 1);  // raw-ok: the import slot as the id
-    return scene::Current().rng.Chance(1, 3) ? 0 : static_cast<int>(eax | 1);
-}
-
-std::uint32_t __stdcall GetLastErrorStub() {
-    return dt::LogCall(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
-}
-
-void __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
-                          const String* location) {
-    const std::uint32_t values[5] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
-                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line, code,
-                                     dt::StringContents(static_cast<std::uint32_t>(
-                                         reinterpret_cast<std::uintptr_t>(location)))};
-    dt::LogCall(static_cast<std::uint32_t>(kThrowWin32Error), 0, values, 5);
-}
-
-void Compare(test::Context& ctx, GameSelectedFn ours, int cases) {
-    {
-        dt::Stubs stubs;
-        stubs.This<kTextAddress, 2>()
-            .This<kShowMessageBox, 2>()
-            .This<kGetLock, 0>()
-            .This<kLockConstruct, 1>()
-            .This<kLockDestroy, 0>()
-            .This<kIndexCheck, 1>()
-            .Custom(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowStub));
-        dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kShowMessageBox), 1u}};
-        dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t*, int, std::uint32_t* eax) {
-            test::Rng& rng = scene::Current().rng;
-            if (id == kTextAddress) {
-                *eax = rng.Chance(1, 5) ? 0 : scene::SceneAt(kTextAt);
-            } else if (id == kIndexCheck) {
-                *eax = rng.Below(8);
-            }
-            return true;
-        };
-        const std::uint32_t pulse = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&PulseEventStub));
-        const std::uint32_t lastError =
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&GetLastErrorStub));
-        test::PatchBytes(g_importPulseEvent.address(), &pulse, 4);
-        test::PatchBytes(g_importGetLastError.address(), &lastError, 4);
-
-        static std::uint8_t initial[scene::kSceneBytes];
-        for (int i = 0; i < cases; ++i) {
-            test::Rng fill(ctx.rng().Next64());
-            std::uint8_t* s = scene::Current().scene;
-            fill.Fill(s, scene::kSceneBytes);
-            scene::Put32(kThis + kSharedData, scene::SceneAt(kShared));
-            s[kShared + kSharedBusy] = fill.Chance(1, 3) ? 1 : 0;
-            scene::Put32(kShared + kSharedNetState, fill.Below(5));
-            scene::Put32(kShared + kSharedEvent, scene::SceneAt(kEventObject));
-            scene::PutRandomString(fill, kShared + kSharedGame + kGameRecordPlain, kStrings + 8 * 0x80);
-            scene::Put32(kThis + kGameList + 8, scene::SceneAt(kRecords));
-            for (std::size_t r = 0; r < 8; ++r) {
-                scene::PutRandomString(fill, kRecords + r * kGameRecordBytes + kGameRecordPlain, kStrings + r * 0x80);
-            }
-            scene::PutText(fill, kTextAt);
-            std::memcpy(initial, s, sizeof(initial));
-            auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
-            const std::uint32_t unused = fill.Next32();
-            const std::uint32_t index = fill.Chance(1, 3) ? kNoGame : fill.Next32();
-            const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(8)) : -1;
-            scene::RunOptions options;
-            options.seed = fill.Next64();
-            const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-                return Original_CConnectionDialog_OnGameSelected(self, nullptr, unused, index);
-            });
-            const scene::Result b =
-                dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, unused, index); });
-            if (!scene::Same(ctx, a, b, 0, "OnGameSelected", i)) {
-                dt::ReportLogDifference(ctx, a, b);
-                break;
-            }
-        }
-        dt::Ctl().effect = nullptr;
-        dt::Ctl().stringArgs.clear();
-        test::UnpatchBytes(g_importGetLastError.address());
-        test::UnpatchBytes(g_importPulseEvent.address());
-    }
-}
-
-// Wrong: index -1 leaves the net state alone.
-std::uint32_t __fastcall WrongGameSelected(CConnectionDialog* self, void* edx, std::uint32_t unused, std::uint32_t index) {
-    const std::uint32_t shared = Field(reinterpret_cast<std::uintptr_t>(self), kSharedData);
-    const std::uint32_t before = Field(shared, kSharedNetState);
-    const bool busy = Byte(shared, kSharedBusy) != 0;
-    const std::uint32_t result = CConnectionDialog_OnGameSelected(self, edx, unused, index);
-    if (!busy && index == kNoGame) {
-        Field(shared, kSharedNetState) = before;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConnectionGameSelected_MatchOriginal) {
-    Compare(ctx, &CConnectionDialog_OnGameSelected, 3000);
-}
-
-S3RE_TEST(ConnectionGameSelected_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<GameSelectedFn>(&WrongGameSelected), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

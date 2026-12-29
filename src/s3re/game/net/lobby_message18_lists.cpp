@@ -63,9 +63,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -271,7 +268,6 @@ VectorBase* __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* mess
 VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
                                        const ReaderArgs* args);
 
-#if S3RE_64BIT()
 VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message, void*,
                                                          VectorBase* result) {
     return RunInFrame(&GetSortedTextsBody, message, ReaderArgs{result});
@@ -284,17 +280,6 @@ VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLM
                                                       VectorBase* result) {
     return RunInFrame(&GetEntryIdsBody, message, ReaderArgs{result});
 }
-#else
-__declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* /*message*/,
-                                                                         void* /*edx*/, VectorBase* /*result*/)
-    S3RE_FRAME_THUNK(GetSortedTextsBody, 0xbc, 4)
-__declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* /*message*/,
-                                                                        void* /*edx*/, VectorBase* /*result*/)
-    S3RE_FRAME_THUNK(GetEntryTextsBody, 0xec, 4)
-__declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* /*message*/,
-                                                                      void* /*edx*/, VectorBase* /*result*/)
-    S3RE_FRAME_THUNK(GetEntryIdsBody, 0xf0, 4)
-#endif  // S3RE_64BIT()
 
 using ReaderFn = decltype(&Lobby_CLMMessage18_GetSortedTexts);
 
@@ -432,118 +417,5 @@ VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* messag
     });
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap; everything real: the message members, the
-// strings, the vectors, ThrowDataError): a message at scene 0x100 whose
-// block (+4: CMemoryBlock {vtable, data, reserved, used}) holds a buffer at
-// 0x400: the header (id, 0, the size word, a dword), the count n, n texts,
-// a count m and m entries (text, dword). Malformed variants: the size word
-// at most 16, a count larger than the texts, the size word below the data
-// (the position checks fail), the block shorter (CheckedAt throws). The
-// stack below the test is zeroed before each run, so the original's
-// uninitialized allocator bytes are 0 like ours. Compared: EAX (relative),
-// the exception, the scene, the heap and the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void PutDword(std::vector<std::uint8_t>& bytes, std::uint32_t v) {
-    for (int k = 0; k < 4; ++k) {
-        bytes.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
-    }
-}
-
-void PutText(test::Rng& rng, std::vector<std::uint8_t>& bytes) {
-    const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Below(12);
-    for (std::uint32_t k = 0; k < length; ++k) {
-        // Few letters, so the sorted vector sees equal texts too.
-        bytes.push_back(static_cast<std::uint8_t>(rng.Chance(1, 2) ? 'a' + rng.Below(3) : 1 + rng.Below(255)));
-    }
-    bytes.push_back(0);
-}
-
-void Compare(test::Context& ctx, ReaderFn original, ReaderFn ours, const char* name, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        PutDword(bytes, rng.Next32());
-        const std::uint32_t texts = rng.Below(6);
-        PutDword(bytes, rng.Chance(1, 12) ? texts + 1 + rng.Below(3) : texts);
-        for (std::uint32_t i = 0; i < texts; ++i) {
-            PutText(rng, bytes);
-        }
-        const std::uint32_t entries = rng.Below(6);
-        PutDword(bytes, rng.Chance(1, 12) ? entries + 1 + rng.Below(3) : entries);
-        for (std::uint32_t i = 0; i < entries; ++i) {
-            PutText(rng, bytes);
-            PutDword(bytes, rng.Chance(1, 2) ? rng.Below(4) : rng.Next32());
-        }
-        std::uint32_t size = static_cast<std::uint32_t>(bytes.size());
-        if (rng.Chance(1, 12)) {
-            size = 4 + rng.Below(14);  // the size check fails
-        } else if (rng.Chance(1, 8)) {
-            size -= 1 + rng.Below(size - 12 < 12 ? size - 12 : 12);  // a position check fails
-        }
-        bytes[2] = static_cast<std::uint8_t>(size);
-        bytes[3] = static_cast<std::uint8_t>(size >> 8);
-        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (rng.Chance(1, 10)) {
-            used -= 1 + rng.Below(8);  // CheckedAt throws
-        }
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](ReaderFn f) {
-            return test::scene::Run(initial.data(), test::scene::RunOptions{}, [&] {
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, used);
-                test::scene::Put32(kMessage + 0x10, used);
-                test::ZeroStackBelow();
-                return Address(f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
-                                 reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, name, n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the result's grow step changed.
-VectorBase* __fastcall WrongEntryTexts(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result) {
-    Lobby_CLMMessage18_GetEntryTexts(message, edx, result);
-    ++result->grow;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyMessage18Lists_MatchOriginal) {
-    Compare(ctx, Original_Lobby_CLMMessage18_GetSortedTexts, &Lobby_CLMMessage18_GetSortedTexts, "GetSortedTexts",
-            2000);
-    Compare(ctx, Original_Lobby_CLMMessage18_GetEntryTexts, &Lobby_CLMMessage18_GetEntryTexts, "GetEntryTexts", 2000);
-    Compare(ctx, Original_Lobby_CLMMessage18_GetEntryIds, &Lobby_CLMMessage18_GetEntryIds, "GetEntryIds", 2000);
-}
-
-S3RE_TEST(LobbyMessage18Lists_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, Original_Lobby_CLMMessage18_GetEntryTexts, &WrongEntryTexts, "wrong", 300);
-    S3RE_EXPECT(probe.failures() > 0);
-    // The texts of the entries instead of the first list.
-    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe2, Original_Lobby_CLMMessage18_GetSortedTexts, &Lobby_CLMMessage18_GetEntryTexts, "wrong", 300);
-    S3RE_EXPECT(probe2.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

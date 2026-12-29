@@ -27,8 +27,6 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "game/framework/framework_layout.h"
 #include "watcom/error_hook.h"
 
@@ -75,11 +73,6 @@ constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;         // CPlayer::CPlayer(c
 
 constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's first value ...
 constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lost connection
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
-
 
 }  // namespace
 
@@ -148,174 +141,5 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     *out = value;
     return msvc6::ByteOverLeftover(message, 1);  // AL = 1; the upper bytes: the original's EAX held `message`
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// LobbySession: the three functions on a session (world + 0) with random
-// bytes; the callees are recording stubs (base_new_link's argument, a stack
-// temporary, recorded by the status message it points to; get returns 0 or
-// a link inside the world); the list's vtable points at a table whose slot
-// 1 records its calls. Compared: EAX (pointers into the world relative),
-// the calls, the world bytes, the result buffer.
-
-namespace {
-
-constexpr std::uint32_t kWorldBytes = 0x800;
-constexpr std::uint32_t kResultAt = 0x400;
-constexpr std::uint32_t kLinkAt = 0x500;
-constexpr std::uint32_t kVtableAt = 0x600;
-
-std::uint32_t g_results[4];
-std::uint8_t* g_world = nullptr;
-std::vector<std::uint32_t> g_slotCalls;
-
-std::uint32_t __fastcall FakeDestroyLink(void* self, void*, std::uint32_t link) {
-    g_slotCalls.push_back(Word(self) - Word(g_world));
-    g_slotCalls.push_back(link - Word(g_world));
-    return g_results[3];
-}
-
-struct Run {
-    std::uint32_t eax = 0;
-    std::vector<test::StubCall> calls;
-    std::vector<std::uint32_t> slotCalls;
-    std::vector<std::uint32_t> messages;  // what base_new_link's argument held
-    std::vector<std::uint8_t> world;
-};
-
-std::vector<std::uint32_t>* g_messages = nullptr;
-
-Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::uint32_t error, bool ownPlayer) {
-    Run run;
-    run.world = start;
-    std::uint8_t* const base = run.world.data();
-    g_world = base;
-    g_slotCalls.clear();
-    g_messages = &run.messages;
-    LobbySession* const session = reinterpret_cast<LobbySession*>(base);
-    session->ownPlayer = reinterpret_cast<lobby::Player*>(ownPlayer ? Word(base + 0x300) : 0);
-    // The list's vtable: slot 1 records.
-    const std::uint32_t vtable = Word(base + kVtableAt);
-    msvc6::StoreVtableWord(session->statusList.get(), vtable);
-    const std::uint32_t slot = Word(reinterpret_cast<void*>(&FakeDestroyLink));
-    std::memcpy(base + kVtableAt + 4, &slot, 4);
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(base));
-        const auto result = [](int k) {
-            return [k](CGameData*, std::uint32_t, const std::uint32_t*) { return g_results[k]; };
-        };
-        stubs.Install<0, kGetErrorCode>(result(0));
-        stubs.Install<1, kStatusListNewLink>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-            const auto* const m = reinterpret_cast<const std::uint32_t*>(args[0]);
-            g_messages->insert(g_messages->end(), m, m + 3);
-            return g_results[1];
-        });
-        stubs.Install<1, kIsvListInsert>(result(2));
-        // The real hook is `ret`: EAX stays the null link.
-        stubs.Install<0, kListErrorHook>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
-        stubs.Install<1, kIsvListGet>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-            return g_results[1] == 0 ? 0 : Word(g_world + kLinkAt);
-        });
-        stubs.Install<0, kPlayerConstruct>(result(0));
-        stubs.Install<1, kPlayerCopy>(result(0));
-        const std::uint32_t arg = op == 0 ? Word(base + 0x700) : Word(base + kResultAt);  // the error object: in the world
-        (void)error;
-        run.eax = fn(base, nullptr, arg);
-        run.calls = stubs.Take();
-    }
-    run.slotCalls = g_slotCalls;
-    g_messages = nullptr;
-    session->ownPlayer = 0;  // an absolute pointer
-    if (op == 1) {
-        run.eax -= Word(base);  // `result`
-    } else if (op == 2 && run.eax != 0) {
-        // AL, and whether the upper bytes are `message`'s.
-        const bool upper = (run.eax & 0xFFFFFF00u) == (Word(base + kResultAt) & 0xFFFFFF00u);
-        run.eax = (upper ? 0x10000000u : 0u) | (run.eax & 0xFF);
-    }
-    for (auto& call : run.calls) {
-        if (call.callee == kStatusListNewLink) {
-            call.args[0] = 0;  // a stack temporary (its contents are in `messages`)
-        }
-        if (call.callee == kPlayerCopy) {
-            call.args[0] -= Word(base);
-        }
-    }
-    return run;
-}
-
-void Compare(test::Context& ctx, const Session1Fn ours[3], int cases) {
-    const Session1Fn originals[3] = {static_cast<Session1Fn>(test::AnyFunction(Original_LobbyClient_CLobbySession_ReportConnectionError)),
-                                     reinterpret_cast<Session1Fn>(Original_LobbyClient_CLobbySession_GetOwnPlayer),
-                                     test::AnyFunction(Original_LobbyClient_CLobbySession_TakeStatusMessage)};
-    std::vector<std::uint8_t> start(kWorldBytes);
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(start.data(), start.size());
-        const int op = static_cast<int>(rng.Below(3));
-        if (rng.Chance(1, 3)) {
-            std::memset(start.data() + 0x18c + offsetof(watcom::IsvSList, count), 0, 4);  // an empty status list
-        }
-        const std::uint32_t error = rng.Next32();
-        const bool own = rng.Chance(1, 2);
-        g_results[0] = rng.Next32();
-        g_results[1] = rng.Chance(1, 4) ? 0 : Word(start.data()) ^ rng.Next32();  // a link value (or none)
-        g_results[2] = rng.Next32();
-        g_results[3] = rng.Next32();
-        const Run a = RunOne(originals[op], op, start, error, own);
-        const Run b = RunOne(ours[op], op, start, error, own);
-        bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
-        same &= S3RE_EXPECT(a.calls == b.calls);
-        same &= S3RE_EXPECT(a.slotCalls == b.slotCalls);
-        same &= S3RE_EXPECT(a.messages == b.messages);
-        same &= S3RE_EXPECT_MEM_EQ(a.world.data() + 4, b.world.data() + 4, 0x18c - 4);
-        same &= S3RE_EXPECT_MEM_EQ(a.world.data() + 0x190, b.world.data() + 0x190, kVtableAt - 0x190);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d", n, op);
-            return;
-        }
-    }
-}
-
-// Wrong: the status message's first two values swapped.
-std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, framework::CException* error) {
-    session->connectionLost = 1;
-    const std::uint32_t code = error->GetCode();
-    StatusMessage message;
-    S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
-        &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
-    lobby::StatusMessageQueue* const list = session->statusList.get();
-    watcom::SLink* const link =
-        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
-    if (link == nullptr) {
-        watcom::ErrorHook(list);
-        return 0;  // the null link (the hook is a bare `ret`)
-    }
-    auto* const added = reinterpret_cast<watcom::SLink*>(link);  // (its next is a link's)
-    const std::uint32_t result = list->Insert(added);
-    list->last = added;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySession_MatchOriginal) {
-    const Session1Fn ours[3] = {static_cast<Session1Fn>(test::AnyFunction(&LobbyClient_CLobbySession_ReportConnectionError)),
-                                reinterpret_cast<Session1Fn>(&LobbyClient_CLobbySession_GetOwnPlayer),
-                                test::AnyFunction(&LobbyClient_CLobbySession_TakeStatusMessage)};
-    Compare(ctx, ours, 3000);
-}
-
-S3RE_TEST(LobbySession_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    const Session1Fn ours[3] = {test::AnyFunction(&WrongReport), test::AnyFunction(&WrongReport), test::AnyFunction(&WrongReport)};
-    Compare(probe, ours, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -25,7 +25,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "test/difftest.h"
 #include "game/call.h"
 
 #include "msvc6/crt_api_idioms.h"
@@ -97,54 +96,6 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 
 msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        char16_t words[48];
-        const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            const std::uint32_t kind = ctx.rng().Below(10);
-            words[k] = static_cast<char16_t>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
-        }
-        words[length] = 0;
-        const bool noBuffer = length == 0 && ctx.rng().Chance(1, 2);
-        msvc6::String results[2];
-        msvc6::String* eax[2] = {};
-        for (int side = 0; side < 2; ++side) {
-            // The source as a wide string with its own buffer (count byte 0).
-            static char16_t block[2][52];
-            block[side][0] = 0;
-            std::memcpy(block[side] + 1, words, (length + 1) * 2);
-            msvc6::WString source{};
-            source.ptr = noBuffer ? nullptr : block[side] + 1;
-            source.len = length;
-            source.res = length;
-            std::memset(&results[side], 0xcd, sizeof(results[side]));
-            eax[side] = side == 0 ? Original_WideToNarrowString(&results[side], &source)
-                                  : candidate(&results[side], &source);
-        }
-        const msvc6::String& a = results[0];
-        const msvc6::String& b = results[1];
-        bool same = S3RE_EXPECT(eax[0] == &results[0] && eax[1] == &results[1]) && S3RE_EXPECT_EQ(a.len, b.len) &&
-                    S3RE_EXPECT_EQ(a.res, b.res) && S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-        if (same && a.ptr != nullptr) {
-            same = S3RE_EXPECT_EQ(static_cast<std::uint8_t>(a.ptr[-1]), static_cast<std::uint8_t>(b.ptr[-1])) &&
-                   S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, a.len + 1);
-        }
-        msvc6::String_Destroy(&results[0], nullptr);
-        msvc6::String_Destroy(&results[1], nullptr);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, length);
-            return;
-        }
-    }
-}
-
-}  // namespace
-#endif  // S3RE_WITH_TESTS
-
 // Wrong (also the emulator self-test's pairing): the last character dropped.
 msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     WideToNarrowString(result, source);
@@ -159,25 +110,6 @@ msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const m
 msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     return S3RE_CALL(0x0060b6a0, WideToNarrowString)(result, source);
 }
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(WideToNarrowString_RecursingVersionIsKept) {
-    // Only so that the linker keeps it for the self-test.
-    auto* volatile recursing = &RecursingWideToNarrowString;
-    S3RE_EXPECT(recursing != nullptr);
-}
-
-S3RE_TEST(WideToNarrowString_MatchesOriginal) {
-    CompareConversion(ctx, &WideToNarrowString, 3000);
-}
-
-S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConversion(probe, &WrongWideToNarrowString, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
 
 // ---------------------------------------------------------------------------
 // NarrowToWideString (0x0060b840, session-r17): the other direction, a
@@ -265,55 +197,6 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 
 msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareNarrowToWide(test::Context& ctx, NarrowToWideFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        char chars[48];
-        const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            const std::uint32_t kind = ctx.rng().Below(10);
-            chars[k] = static_cast<char>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
-        }
-        chars[length] = 0;
-        const bool noBuffer = length == 0 && ctx.rng().Chance(1, 2);
-        msvc6::WString results[2];
-        msvc6::WString* eax[2] = {};
-        for (int side = 0; side < 2; ++side) {
-            static char block[2][52];
-            block[side][0] = 0;
-            std::memcpy(block[side] + 1, chars, length + 1);
-            msvc6::String source{};
-            source.ptr = noBuffer ? nullptr : block[side] + 1;
-            source.len = length;
-            source.res = length;
-            std::memset(&results[side], 0xcd, sizeof(results[side]));
-            eax[side] = side == 0 ? Original_NarrowToWideString(&results[side], &source)
-                                  : candidate(&results[side], &source);
-        }
-        const msvc6::WString& a = results[0];
-        const msvc6::WString& b = results[1];
-        bool same = S3RE_EXPECT(eax[0] == &results[0] && eax[1] == &results[1]) && S3RE_EXPECT_EQ(a.len, b.len) &&
-                    S3RE_EXPECT_EQ(a.res, b.res) && S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-        if (same && a.ptr != nullptr) {
-            same = S3RE_EXPECT_EQ(reinterpret_cast<const std::uint8_t*>(a.ptr)[-1],
-                                  reinterpret_cast<const std::uint8_t*>(b.ptr)[-1]) &&
-                   S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, (a.len + 1) * 2);
-        }
-        for (msvc6::WString& r : results) {
-            r.Tidy(1);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, length);
-            return;
-        }
-    }
-}
-
-}  // namespace
-#endif  // S3RE_WITH_TESTS
-
 // Wrong (also the emulator self-test's pairing): the last character dropped.
 msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     NarrowToWideString(result, source);
@@ -323,17 +206,5 @@ msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const
     }
     return result;
 }
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(NarrowToWideString_MatchesOriginal) {
-    CompareNarrowToWide(ctx, &NarrowToWideString, 3000);
-}
-
-S3RE_TEST(NarrowToWideString_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareNarrowToWide(probe, &WrongNarrowToWideString, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

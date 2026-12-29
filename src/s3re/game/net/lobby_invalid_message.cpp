@@ -22,9 +22,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,7 +44,6 @@ constexpr std::uintptr_t kGetId = 0x006021a0;           // CLMGeneric::GetId (AL
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 constexpr std::int32_t kLineInvalid = 821;
 
-
 void FromText(String* s, const char* text, std::uint8_t allocator) {
     s->allocator = allocator;
     msvc6::String_Tidy(s, nullptr, 0);
@@ -55,7 +51,6 @@ void FromText(String* s, const char* text, std::uint8_t allocator) {
 }
 
 }  // namespace
-
 
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
@@ -103,63 +98,5 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
 using InvalidMessageFn = decltype(&Lobby_CLMMessageHandler_OnInvalidMessage);
 S3RE_HOOK(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage, InvalidMessageFn,
           Original_Lobby_CLMMessageHandler_OnInvalidMessage, Lobby_CLMMessageHandler_OnInvalidMessage);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the message at a random scene offset (its low byte
-// is the strings' allocator byte), GetId a stub with a random EAX; the real
-// ThrowDataError. Compared: the scene, the heap, the DebugLog and call logs
-// and the exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::uint32_t g_id = 0;
-
-void Compare(test::Context& ctx, InvalidMessageFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(initial.data(), 0x400);
-        g_id = rng.Next32();
-        const std::size_t message = 0x100 + rng.Below(0x100);
-        auto run = [&](InvalidMessageFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<0, kGetId>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_id; });
-            return test::scene::Run(
-                initial.data(), test::scene::RunOptions{},
-                [&] {
-                    f(test::scene::ScenePtr(0x10), nullptr, test::scene::ScenePtr(0x20),
-                      reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(message)));
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMMessageHandler_OnInvalidMessage);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "OnInvalidMessage", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the id is not masked to its low byte.
-void __fastcall WrongInvalid(void* self, void* edx, const void* block, framework::CLMGeneric* message) {
-    GameDebugLog(texts::kInvalidMessage, message->GetId());
-    Lobby_CLMMessageHandler_OnInvalidMessage(self, edx, block, message);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyInvalidMessage_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMMessageHandler_OnInvalidMessage, 1000);
-}
-
-S3RE_TEST(LobbyInvalidMessage_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongInvalid, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -13,7 +13,6 @@
 
 #include "game/tables.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 
 #include <cstdint>
@@ -88,93 +87,5 @@ void* __cdecl zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t 
 void __cdecl zlib_zcfree(void* /*opaque*/, void* block) {
     S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct Checksums {
-    Crc32Fn crc32;
-    Adler32Fn adler32;
-};
-
-void CompareChecksums(test::Context& ctx, const Checksums& candidate, int cases) {
-    const Checksums original{Original_zlib_crc32, Original_zlib_adler32};
-    std::vector<std::uint8_t> data(20000);
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(data.data(), data.size());
-        const std::uint32_t start = ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Next32();
-        std::uint32_t length = ctx.rng().Below(ctx.rng().Chance(1, 2) ? 40 : 20000);
-        if (ctx.rng().Chance(1, 8)) {
-            length = kAdlerNmax * ctx.rng().Range(1, 3) + ctx.rng().Range(-1, 1);
-        }
-        const std::uint8_t* buffer = ctx.rng().Chance(1, 16) ? nullptr : data.data() + (20000 - length);
-        const bool crc = ctx.rng().Chance(1, 2);
-        const std::uint32_t a = crc ? original.crc32(start, buffer, length) : original.adler32(start, buffer, length);
-        const std::uint32_t b = crc ? candidate.crc32(start, buffer, length) : candidate.adler32(start, buffer, length);
-        if (!S3RE_EXPECT_EQ(a, b)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, %s, length %u", i, crc ? "crc32" : "adler32", length);
-            return;
-        }
-    }
-}
-
-// Wrong: reduces the Adler sums only at the end (overflows past 5552 bytes of 0xff).
-std::uint32_t __cdecl WrongAdler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length) {
-    if (buffer == nullptr) {
-        return 1;
-    }
-    std::uint32_t low = adler & 0xffff, high = adler >> 16;
-    for (std::uint32_t i = 0; i < length; ++i) {
-        low += buffer[i];
-        high += low;
-    }
-    return ((high % kAdlerBase) << 16) | (low % kAdlerBase);
-}
-
-}  // namespace
-
-S3RE_TEST(ZlibChecksums_MatchOriginal) {
-    CompareChecksums(ctx, {&zlib_crc32, &zlib_adler32}, 3000);
-    // Known values: the CRC-32 and Adler-32 of "123456789".
-    const auto* digits = reinterpret_cast<const std::uint8_t*>("123456789");
-    S3RE_EXPECT_EQ(zlib_crc32(0, digits, 9), 0xcbf43926u);
-    S3RE_EXPECT_EQ(zlib_adler32(1, digits, 9), 0x091e01deu);
-}
-
-S3RE_TEST(ZlibChecksums_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareChecksums(probe, {&zlib_crc32, &WrongAdler32}, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// zcalloc / zcfree: both allocate zeroed blocks from the game's heap and give
-// them back (the calls themselves are compared by the emulator spec).
-S3RE_TEST(ZlibAllocator_MatchOriginal) {
-    for (int i = 0; i < 200; ++i) {
-        const std::uint32_t items = ctx.rng().Range(1, 300);
-        const std::uint32_t size = ctx.rng().Range(1, 64);
-        auto* a = static_cast<std::uint8_t*>(Original_zlib_zcalloc(nullptr, items, size));
-        auto* b = static_cast<std::uint8_t*>(zlib_zcalloc(nullptr, items, size));
-        S3RE_EXPECT(a != nullptr && b != nullptr);
-        if (a == nullptr || b == nullptr) {
-            return;
-        }
-        std::vector<std::uint8_t> zero(items * size, 0);
-        S3RE_EXPECT_MEM_EQ(a, zero.data(), zero.size());
-        S3RE_EXPECT_MEM_EQ(b, zero.data(), zero.size());
-        if (ctx.rng().Chance(1, 2)) {
-            Original_zlib_zcfree(nullptr, a);
-            zlib_zcfree(nullptr, b);
-        } else {
-            zlib_zcfree(nullptr, a);
-            Original_zlib_zcfree(nullptr, b);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

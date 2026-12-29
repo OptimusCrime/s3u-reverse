@@ -37,12 +37,10 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/error_hook.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/try_finally.h"
@@ -213,117 +211,5 @@ void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint
 void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {
     OnListCell(self, &ListOf(self->groups), kKindGroup, index);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in a buffer
-// of its own (compared too), the shared data in the scene, the vectors'
-// blocks in the scene (0..4 entries, sometimes no capacity), their vtable
-// the scene's fake one (slot 4 recorded). Recording stubs: GetLock (a
-// varying address), CLock, ~CLock, JoinStateGroup (s by contents), the
-// group vector's bare_resize (fails now and then) and NoOp; any stub call
-// may throw a game exception. The string code runs on the fake heap.
-// Compared: EAX (not for index -1), the dialog, the scene, the heap and the
-// calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kGroups = 0x5de0;  // WCValVector<LobbyClient::CGroup>
-constexpr std::size_t kRooms = 0x5d8c;   // WCValVector<LobbyClient::CGroup>
-constexpr std::size_t kSharedData = 0xc8;
-S3RE_CODE_CONSTANT std::uintptr_t kJoinStateGroup = S3RE_CODE(0x00452160, CLobbyManager_JoinStateGroup); // CLobbyManager::JoinStateGroup
-constexpr std::uintptr_t kGroupsResize = 0x0044d4e0;   // WCValVector<CGroup>::bare_resize
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
-constexpr std::uintptr_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kDialogBytes = 0x5e00;
-constexpr std::size_t kShared = 0x100;
-constexpr std::size_t kEntries = 0x400;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-
-int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::size_t vectorAt, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
-    stubs.This<kJoinStateGroup, 3>().This<kGroupsResize, 1>().This<kVectorError, 0>();
-    dt::Ctl().stringArgs[kJoinStateGroup] = 4;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int, std::uint32_t* eax) {
-        if (id == kLockConstruct) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self)) = args[0];
-            *eax = self;
-        } else if (id == kGroupsResize) {
-            *eax = scene::Current().rng.Chance(1, 3) ? 0 : 1;
-        }
-        return true;
-    };
-    scene::ThisSlot(4, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, std::uint32_t value) {
-            std::memcpy(g_dialogInitial + offset, &value, 4);
-        };
-        put(kSharedData, scene::SceneAt(kShared));
-        const std::uint32_t count = fill.Chance(1, 5) ? 0 : 1 + fill.Below(4);
-        put(vectorAt, scene::ThisVtableAddress());
-        put(vectorAt + 8, scene::SceneAt(kEntries));
-        put(vectorAt + 0xc, fill.Chance(1, 2) ? 0 : count + fill.Below(2));
-        put(vectorAt + 0x10, count);
-        put(vectorAt + 0x14, count);
-        const std::uint32_t index = fill.Chance(1, 8) ? kNone : fill.Chance(1, 6) ? fill.Next32() : fill.Below(count + 2);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(6)) : -1;
-        const auto run = [&](OnListCellFn f, std::vector<std::uint8_t>* dialog) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(
-                initial, options, throwAt, [&] { return f(reinterpret_cast<CLobbyDialog*>(g_dialog), nullptr, 3, index); });
-            dialog->assign(g_dialog, g_dialog + kDialogBytes);
-            return r;
-        };
-        std::vector<std::uint8_t> da;
-        std::vector<std::uint8_t> db;
-        const scene::Result a = run(original, &da);
-        const scene::Result b = run(ours, &db);
-        bool same = scene::Same(ctx, a, b, index == kNone ? 0u : 0xffffffffu, "OnListCell", i);
-        same &= S3RE_EXPECT_MEM_EQ(da.data(), db.data(), kDialogBytes);
-        if (!same) {
-            dt::ReportLogDifference(ctx, a, b);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    return failures;
-}
-
-// Wrong: the room list joins as a game group (kind 2).
-std::uint32_t __fastcall WrongOnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    OnListCell(self, &ListOf(self->zones), kKindGroup, index);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyListCells_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnRoomListCell), test::AnyFunction(Original_CLobbyDialog_OnRoomListCell), kRooms, 2000), 0);
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CLobbyDialog_OnGroupListCell), test::AnyFunction(Original_CLobbyDialog_OnGroupListCell), kGroups, 2000),
-                   0);
-}
-
-S3RE_TEST(LobbyListCells_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<OnListCellFn>(&WrongOnRoomListCell), test::AnyFunction(Original_CLobbyDialog_OnRoomListCell), kRooms, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

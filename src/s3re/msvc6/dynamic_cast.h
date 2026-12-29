@@ -25,12 +25,7 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::Ty
 template <typename T, typename Source>
 T* DynamicCast(Source* object, [[maybe_unused]] const rtti::TypeDescriptor* source,
                [[maybe_unused]] const rtti::TypeDescriptor* target) {
-#if S3RE_64BIT()
     return dynamic_cast<T*>(const_cast<std::remove_const_t<Source>*>(object));
-#else
-    return static_cast<T*>(S3RE_CALL(0x0061f9f0, Rtti_DynamicCast)(
-        const_cast<void*>(static_cast<const void*>(object)), 0, source, target, 0));
-#endif
 }
 
 }  // namespace s3re::msvc6

@@ -26,22 +26,14 @@ __forceinline std::uintptr_t ExceptionParameterOf(const void* pointer) noexcept 
 // A C++ exception's parameters (_CxxThrowException): the magic number, the
 // thrown object, its throw info and, in 64 bits, where the program that threw
 // is loaded.
-#if S3RE_64BIT()
 inline constexpr std::uint32_t kCxxParameterCount = 4;
-#else
-inline constexpr std::uint32_t kCxxParameterCount = 3;
-#endif
 
 // Purpose: the base of the offsets in a C++ exception's throw info
 // (msvc6/exception_data.h; `parameters`: the record's ExceptionInformation).
 // 0 in 32 bits, where the throw info holds plain pointers.
 template <typename Parameter>
 __forceinline std::uintptr_t ThrowImageBase([[maybe_unused]] const Parameter* parameters) noexcept {
-#if S3RE_64BIT()
     return parameters[3];
-#else
-    return 0;
-#endif
 }
 
 // Purpose: the memory a register of a CONTEXT points at (Eip, Esp).

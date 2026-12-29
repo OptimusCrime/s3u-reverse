@@ -47,7 +47,6 @@ namespace s3re::game {
 inline constexpr std::uintptr_t kDataBegin = 0x00692000;   // raw-ok: S3.EXE's .data
 inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .rdata (import slots first)
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 // Where the object at S3.EXE's `address` is in our program: one of our
 // variables (S3RE_GLOBAL), constants (S3RE_CONSTANT) or texts
 // (game/texts.h), or a string only our tables point to. Looks it up: for
@@ -62,15 +61,6 @@ bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
 // Whether `address` (not S3.EXE's) is inside one of those.
 bool InOurData(std::uintptr_t address);  // host/our_data.cpp
 #define S3RE_DATA_CONSTEXPR
-#else
-constexpr std::uintptr_t VariableAddress(std::uintptr_t address) {
-    return address;
-}
-inline bool InOurData(std::uintptr_t) {
-    return false;
-}
-#define S3RE_DATA_CONSTEXPR constexpr
-#endif
 
 // A raw data address of S3.EXE in our code (the generated stubs): ours in
 // the direct build, see above.
@@ -140,8 +130,6 @@ public:
 private:
     std::uintptr_t address_;
 };
-
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
 // After each variable: bytes nobody may touch, checked when the game ends
 // (host/our_data.cpp), because a global whose type here is smaller than the
@@ -344,13 +332,6 @@ public:
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
 #define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name{}
-#else
-#define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_CONSTANT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_IMPORT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_GLOBAL_PART(name, address, whole, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#endif
 
 // The strings of S3.EXE's data (DebugLog formats, texts, file names),
 // declared in game/texts.h:
@@ -367,7 +348,6 @@ public:
 template <typename Char>
 class BasicGameText {
 public:
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     // A text given by its address: S3.EXE's, or already ours.
     explicit BasicGameText(std::uintptr_t address)
         : address_(address), text_(reinterpret_cast<const Char*>(VariableAddress(address))) {}
@@ -375,26 +355,17 @@ public:
 
     constexpr const Char* c_str() const { return text_; }
     std::uintptr_t address() const { return reinterpret_cast<std::uintptr_t>(text_); }
-#else
-    explicit constexpr BasicGameText(std::uintptr_t address) : address_(address) {}
-
-    const Char* c_str() const { return reinterpret_cast<const Char*>(address_); }
-    constexpr std::uintptr_t address() const { return address_; }
-#endif
     operator const Char*() const { return c_str(); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
 
 private:
     std::uintptr_t address_;
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     const Char* text_;
-#endif
 };
 using GameText = BasicGameText<char>;
 using GameWideText = BasicGameText<char16_t>;
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_TEXT(name, address, text) inline constexpr GameText name{address, text}
 #define S3RE_WIDE_TEXT(name, address, text) inline constexpr GameWideText name{address, text}
 #define S3RE_TEXT_FROM_GAME(name, address, bytes) \
@@ -408,10 +379,5 @@ struct GameTextRow {
     std::size_t bytes;  // with its closing zero
     char* fill;         // S3RE_TEXT_FROM_GAME: where the game's text goes
 };
-#else
-#define S3RE_TEXT(name, address, text) inline constexpr GameText name{address}
-#define S3RE_WIDE_TEXT(name, address, text) inline constexpr GameWideText name{address}
-#define S3RE_TEXT_FROM_GAME(name, address, bytes) inline constexpr GameText name{address}
-#endif
 
 }  // namespace s3re::game

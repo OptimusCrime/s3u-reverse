@@ -23,12 +23,9 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -97,97 +94,5 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
     }
     return overdue ? 1 : 0;  // (AL; the callers test only that)
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdSource = 0x3200;  // count byte, then up to 12 id bytes for the stub
-
-// GameSettings::SortedPlayerIdsOfType1: a sorted vector of the ids listed at
-// kIdSource (0..19), in a heap block.
-std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t resultAddress) {
-    const std::uint32_t args[2] = {resultAddress, 0};
-    kit::Record(static_cast<std::uint32_t>(kSortedIds), self, args, 1, false);
-    const auto* const source = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kIdSource);
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(resultAddress));
-    const std::uint32_t count = source[0] % 13;
-    int values[12] = {};
-    for (std::uint32_t i = 0; i < count; ++i) {
-        values[i] = source[1 + i] % 20;
-    }
-    std::sort(values, values + count);
-    v.vtable = vtables::kWCValSortedVector_int;
-    v.unk04 = 0;
-    v.capacity = 12;
-    v.filled = static_cast<std::int32_t>(count);
-    v.length = count;
-    v.grow = 5;
-    v.data = msvc6::GameOperatorNew(12 * 4);
-    std::memcpy(v.data, values, sizeof(values));
-    return resultAddress;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t now = r.Next32();
-    kit::Put(b, kThis + 0x378, now);
-    const auto recent = [&](void) { return now - r.Below(12000) + (r.Chance(1, 8) ? 0x80000000u : 0); };
-    kit::Put(b, kThis + 0xe70, r.Chance(1, 2) ? now - r.Below(40000) : recent());
-    kit::Put(b, kThis + 0x310, recent());
-    kit::Put(b, kThis + 0x9c, r.Below(20));
-    kit::Put(b, kThis + 0xa8, r.Below(20));
-    for (std::uint32_t i = 0; i < 20; ++i) {
-        kit::Put(b, kThis + 0x268 + 4 * i, recent());
-        if (r.Chance(1, 3)) {
-            b[kThis + 0x23d + i] = 0;
-        }
-    }
-    for (const std::size_t flag : {kThis + 0xa4, kThis + 0x30c}) {
-        if (r.Chance(1, 2)) {
-            b[flag] = 0;
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, CheckPlayersOverdueFn ours, int cases) {
-    const int before = ctx.failures();
-    test::ScopedJump ids(kSortedIds, reinterpret_cast<const void*>(&SortedIdsStub));
-    kit::Compare(
-        ctx, "CheckPlayersOverdue", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_CheckPlayersOverdue(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr); },
-        /*eaxMask=*/0xff);
-    return ctx.failures() - before;
-}
-
-// Wrong: the local player counts too.
-std::uint32_t __fastcall WrongSelf(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    const std::uint32_t slot = thread->local_index;
-    thread->local_index = 0xffffffffu;
-    const std::uint32_t result = CNetThread_CheckPlayersOverdue(self, edx);
-    thread->local_index = slot;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetCheckPlayersOverdue_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_CheckPlayersOverdue, 5000), 0);
-}
-
-S3RE_TEST(NetCheckPlayersOverdue_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongSelf, 5000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

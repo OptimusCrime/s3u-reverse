@@ -35,8 +35,6 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/value_vectors.h"
 
 #include <cstdint>
@@ -116,99 +114,5 @@ lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lo
     watcom::DestroyInPlace(args.servers.get());
     return self;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test (scene kit: the fake heap, so blocks compare byte for byte): the
-// object at scene 0 (random bytes), the GUID at 0x200, the server texts'
-// block at 0x400 (0..5 strings of "host:port" shapes with buffers from
-// 0x800), the vector's other fields random but consistent (capacity >=
-// length = filled). Insert growth (more than 10 texts) is not reached.
-// Compared: EAX, the scene, the heap and its calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-const char* const kServerTexts[] = {"1.2.3.4:80", "lobby.example:2300", "abc", ":5", "10.0.0.1:", "a:b:c"};
-
-void PutText(std::uint32_t offset, std::uint32_t bufferOffset, const char* text, std::uint8_t count) {
-    auto* const s = reinterpret_cast<String*>(test::scene::ScenePtr(offset));
-    const auto length = static_cast<std::uint32_t>(std::strlen(text));
-    std::uint8_t* const buffer = test::scene::ScenePtr(bufferOffset);
-    buffer[0] = count;
-    std::memcpy(buffer + 1, text, length + 1);
-    s->ptr = reinterpret_cast<char*>(buffer + 1);
-    s->len = length;
-    s->res = length;
-}
-
-LobbyClientArgs g_args;
-constexpr std::uint32_t kPaddingAt = 0x0c;
-constexpr std::uint32_t kPaddingBytes = 8;
-
-int CompareConstruct(test::Context& ctx, LobbyClientConstructFn fn, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int n = 0; n < cases && failures < 3; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        const std::uint32_t count = rng.Below(6);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const char* const text = kServerTexts[rng.Below(sizeof(kServerTexts) / sizeof(kServerTexts[0]))];
-            PutText(0x400 + i * sizeof(String), 0x800 + i * 0x40, text, rng.Chance(1, 4) ? 1 : 0);
-        }
-        rng.Fill(&g_args, sizeof(g_args));
-        g_args.servers->data = reinterpret_cast<String*>(test::scene::ScenePtr(0x400));
-        g_args.servers->length = count;
-        g_args.servers->filled = static_cast<std::int32_t>(count);
-        g_args.servers->capacity = count + rng.Below(3);
-        g_args.application = reinterpret_cast<const framework::Guid*>(test::scene::ScenePtr(0x200 + rng.Below(16)));
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](LobbyClientConstructFn f) {
-            return test::scene::Run(initial.data(), options, [&] {
-                return static_cast<std::uint32_t>(
-                           reinterpret_cast<std::uintptr_t>(f(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, g_args))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        test::scene::Result a = run(Original_LobbyClient_CLobbyClient_Construct);
-        test::scene::Result b = run(fn);
-        // The inserted addresses' sockaddr padding (+0xc..+0x13): frame
-        // leftovers of the original's local (the first block on the heap).
-        for (std::uint32_t i = 0; i < count; ++i) {
-            std::memset(a.heap.data() + i * sizeof(lobby::SocketAddress) + kPaddingAt, 0, kPaddingBytes);
-            std::memset(b.heap.data() + i * sizeof(lobby::SocketAddress) + kPaddingAt, 0, kPaddingBytes);
-        }
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "CLobbyClient", n)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: the inserted copies keep our local's allocator byte.
-lobby::LobbyClient* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args) {
-    lobby::LobbyClient* const eax = LobbyClient_CLobbyClient_Construct(self, edx, args);
-    if (self->indexServerAddresses.data != nullptr && self->indexServerAddresses.length > 0) {
-        self->indexServerAddresses[0].host.allocator ^= 0x5a;
-    }
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyClientConstruct_MatchOriginal) {
-    CompareConstruct(ctx, &LobbyClient_CLobbyClient_Construct, 600);
-}
-
-S3RE_TEST(LobbyClientConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConstruct(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

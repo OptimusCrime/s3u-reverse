@@ -26,7 +26,6 @@
 #include "msvc6/crt_api_idioms.h"
 #include "msvc6/rtti.h"
 #include "msvc6/crt_thread_data.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -156,7 +155,7 @@ std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* 
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
 SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
-#if S3RE_64BIT() && !defined(S3RE_PORTABLE)  // (without Windows there are no structured exceptions)
+#if !defined(S3RE_PORTABLE)
     // The 64-bit CThread::Execute is a real try / catch, handled by today's C++
     // runtime, which has its own setting. (C4535: only that function,
     // compiled with /EHa, translates; in 32 bits host_crt_eh.cpp hands
@@ -168,143 +167,5 @@ SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
     CrtGetPtd()->translator = translator;
     return previous;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: characters -1..255 (and a few far outside, which read near the
-// table), with __mb_cur_max 1 and 2; texts of spaces, signs, digits and
-// letters, long digit runs (wrap-around); wide and narrow texts at offsets
-// 0..3 with guard bytes; type names equal, different and differing only in
-// the skipped first byte; the translator swapped and restored. Compared:
-// results and every buffer byte.
-
-namespace {
-
-struct MiscOps {
-    CharClassFn isdigit, isspace;
-    AtolFn atol, atoi;
-    WcslenFn wcslen;
-    WcscpyFn wcscpy;
-    StrcpyFn strcpy;
-    TypeInfoEqualsFn typeEquals;
-    SetTranslatorFn setTranslator;
-};
-
-void FillNumberText(test::Rng& rng, char* p, std::size_t size) {
-    const char alphabet[] = {' ', '\t', '\n', '-', '+', '0', '1', '5', '9', 'a', 'x', '\x80', '\xa0'};
-    for (std::size_t i = 0; i < size; ++i) {
-        p[i] = rng.Chance(1, 3) ? static_cast<char>('0' + rng.Below(10)) : alphabet[rng.Below(13)];
-    }
-    p[size - 1] = 0;
-    if (rng.Chance(1, 8)) {
-        p[rng.Below(static_cast<std::uint32_t>(size))] = 0;
-    }
-}
-
-void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
-    const MiscOps original{Original_Crt_isdigit, Original_Crt_isspace, Original_Crt_atol, Original_Crt_atoi,
-                           Original_Crt_wcslen, Original_Crt_wcscpy, Original_Crt_strcpy,
-                           Original_TypeInfo_Equals, Original_Crt_set_se_translator};
-    std::int32_t& mbCurMax = game::g_mbCurMax.get();
-    const std::int32_t savedMbCurMax = mbCurMax;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        const int op = static_cast<int>(rng.Below(8));
-        mbCurMax = rng.Chance(1, 4) ? 2 : 1;
-        constexpr std::size_t kSize = 80;
-        alignas(8) char text[2][kSize + 8];
-        alignas(8) char16_t wide[2][kSize + 8];
-        char from[kSize];
-        char16_t wideFrom[kSize];
-        FillNumberText(rng, from, kSize);
-        for (std::size_t k = 0; k < kSize; ++k) {
-            wideFrom[k] = rng.Chance(1, 20) ? 0 : static_cast<char16_t>(rng.Next32());
-        }
-        wideFrom[kSize - 1] = 0;
-        rng.Fill(text[0], sizeof(text[0]));
-        std::memcpy(text[1], text[0], sizeof(text[0]));
-        rng.Fill(wide[0], sizeof(wide[0]));
-        std::memcpy(wide[1], wide[0], sizeof(wide[0]));
-        const std::size_t offset = rng.Below(4);
-        std::int32_t c = rng.Chance(1, 16) ? static_cast<std::int32_t>(rng.Range(-300, 600))
-                                           : static_cast<std::int32_t>(rng.Range(-1, 255));
-        if (mbCurMax > 1 && (c < -1 || c > 255)) {
-            c &= 0xFF;  // _isctype converts others through GetStringTypeA
-        }
-        // Type descriptors: name bytes from a small alphabet, the first one
-        // ('.' normally) random so that a comparison from +8 would differ.
-        alignas(4) std::uint8_t typeA[24], typeB[24];
-        rng.Fill(typeA, sizeof(typeA));
-        for (std::size_t k = 8; k < sizeof(typeA); ++k) {
-            typeA[k] = static_cast<std::uint8_t>("AV?@x"[rng.Below(5)]);
-        }
-        typeA[sizeof(typeA) - 1 - rng.Below(6)] = 0;
-        std::memcpy(typeB, typeA, sizeof(typeA));
-        typeB[8] = static_cast<std::uint8_t>(rng.Next32());
-        if (rng.Chance(1, 2)) {
-            typeB[9 + rng.Below(8)] ^= 1;
-        }
-        const auto translator = reinterpret_cast<SeTranslatorFn>(static_cast<std::uintptr_t>(rng.Next32()));
-        std::uint32_t results[2] = {};
-        for (int k = 0; k < 2; ++k) {
-            const MiscOps& ops = k == 0 ? original : candidate;
-            std::uint32_t r = 0;
-            switch (op) {
-            case 0: r = static_cast<std::uint32_t>(ops.isdigit(c)); break;
-            case 1: r = static_cast<std::uint32_t>(ops.isspace(c)); break;
-            case 2: r = static_cast<std::uint32_t>(ops.atol(from + offset)); break;
-            case 3: r = static_cast<std::uint32_t>(ops.atoi(from + offset)); break;
-            case 4: r = static_cast<std::uint32_t>(ops.wcslen(wideFrom + offset)); break;
-            case 5:
-                r = static_cast<std::uint32_t>(ops.wcscpy(wide[k] + offset, wideFrom) - wide[k]);
-                break;
-            case 6: r = static_cast<std::uint32_t>(ops.strcpy(text[k] + offset, from) - text[k]); break;
-            default:
-                r = static_cast<std::uint32_t>(ops.typeEquals(reinterpret_cast<const rtti::TypeDescriptor*>(typeA), nullptr,
-                                                              reinterpret_cast<const rtti::TypeDescriptor*>(typeB)));
-                {
-                    const SeTranslatorFn first = ops.setTranslator(translator);
-                    const SeTranslatorFn back = ops.setTranslator(first);
-                    r ^= static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(back)) * 2;
-                }
-                break;
-            }
-            results[k] = r;
-        }
-        bool same = S3RE_EXPECT_EQ(results[0], results[1]);
-        same &= S3RE_EXPECT_MEM_EQ(text[0], text[1], sizeof(text[0]));
-        same &= S3RE_EXPECT_MEM_EQ(wide[0], wide[1], sizeof(wide[0]));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d c %d mb %d offset %u", i, op, c, mbCurMax,
-                     static_cast<unsigned>(offset));
-            break;
-        }
-    }
-    mbCurMax = savedMbCurMax;
-}
-
-std::int32_t __cdecl WrongAtol(const char* text) {
-    const std::int32_t value = Crt_atol(text);
-    return value < 0 ? -value : value;  // wrong: no sign
-}
-
-}  // namespace
-
-S3RE_TEST(CrtMisc_MatchOriginal) {
-    CompareMisc(ctx,
-                {&Crt_isdigit, &Crt_isspace, &Crt_atol, &Crt_atoi, &Crt_wcslen, &Crt_wcscpy, &Crt_strcpy,
-                 &TypeInfo_Equals, &Crt_set_se_translator},
-                40000);
-}
-
-S3RE_TEST(CrtMisc_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMisc(probe,
-                {&Crt_isdigit, &Crt_isspace, &WrongAtol, &Crt_atoi, &Crt_wcslen, &Crt_wcscpy, &Crt_strcpy,
-                 &TypeInfo_Equals, &Crt_set_se_translator},
-                4000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

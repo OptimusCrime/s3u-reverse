@@ -41,7 +41,6 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -238,119 +237,5 @@ framework::CSurface::CSurface(msvc6::FromMostDerived) {
     unk48 = 0;
     pixelFormat[0] = 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct Win32Functions {
-    CtorFn objectCtor;
-    DtorFn objectDtor;
-    DeletingDtorFn objectDeletingDtor;
-    Ctor2Fn handleCtor;
-    Ctor2Fn waitableCtor;
-    CtorFn windowBaseCtor;
-    Ctor1Fn messageQueueCtor;
-    CtorFn simpleSurfaceCtor;
-    Ctor4Fn simpleSurfaceCtor4;
-    CtorFn soundBufferCtor;
-    CtorFn surfaceCtor;
-};
-
-Win32Functions OriginalWin32() {
-    return {test::AnyFunction(Original_Win32_CObject_Construct),      test::AnyFunction(Original_Win32_CObject_Destroy),
-            Original_Win32_CObject_DeletingDestroy, test::AnyFunction(Original_Win32_CWin32Handle_Construct),
-            test::AnyFunction(Original_Win32_CWin32Waitable_Construct),     test::AnyFunction(Original_Win32_CWindowBase_Construct),
-            test::AnyFunction(Original_Win32_CMessageQueue_Construct), test::AnyFunction(Original_DirectX_CSimpleSurface_Construct),
-            test::AnyFunction(Original_DirectX_CSimpleSurface_Construct4), test::AnyFunction(Original_DirectX_CDirectSoundBuffer_Construct),
-            test::AnyFunction(Original_DirectX_CSurface_Construct)};
-}
-
-Win32Functions OurWin32() {
-    return {test::AnyFunction(&Win32_CObject_Construct),      test::AnyFunction(&Win32_CObject_Destroy),
-            &Win32_CObject_DeletingDestroy, test::AnyFunction(&Win32_CWin32Handle_Construct),
-            test::AnyFunction(&Win32_CWin32Waitable_Construct),     test::AnyFunction(&Win32_CWindowBase_Construct),
-            test::AnyFunction(&Win32_CMessageQueue_Construct), test::AnyFunction(&DirectX_CSimpleSurface_Construct),
-            test::AnyFunction(&DirectX_CSimpleSurface_Construct4), test::AnyFunction(&DirectX_CDirectSoundBuffer_Construct),
-            test::AnyFunction(&DirectX_CSurface_Construct)};
-}
-
-// Runs operation `op` of `f` on `object` (with a guard area around it);
-// returns EAX as an offset from the object (or the value for void ones).
-std::uintptr_t RunWin32(const Win32Functions& f, int op, std::uint8_t* object, const std::uint32_t* args) {
-    switch (op) {
-        case 0: return reinterpret_cast<std::uintptr_t>(f.objectCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        case 1: f.objectDtor(object, nullptr); return 0;
-        case 2: return reinterpret_cast<std::uintptr_t>(f.objectDeletingDtor(reinterpret_cast<s3re::game::framework::CObject*>(object), nullptr, args[0] & ~1u)) - reinterpret_cast<std::uintptr_t>(object);
-        case 3: return reinterpret_cast<std::uintptr_t>(f.handleCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
-        case 4: return reinterpret_cast<std::uintptr_t>(f.waitableCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
-        case 5: return reinterpret_cast<std::uintptr_t>(f.windowBaseCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        case 6: return reinterpret_cast<std::uintptr_t>(f.messageQueueCtor(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object), nullptr, test::AnyPointer(args[0]))) - reinterpret_cast<std::uintptr_t>(object);
-        case 7: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        case 8: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor4(reinterpret_cast<s3re::game::framework::CSimpleSurface*>(object), nullptr, test::AnyPointer(args[0]), test::AnyPointer(args[1]), test::AnyPointer(args[2]), args[3])) - reinterpret_cast<std::uintptr_t>(object);
-        case 9: return reinterpret_cast<std::uintptr_t>(f.soundBufferCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        default: return reinterpret_cast<std::uintptr_t>(f.surfaceCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-    }
-}
-
-void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases) {
-    const Win32Functions original = OriginalWin32();
-    constexpr std::size_t kGuard = 16;
-    constexpr std::size_t kObject = 0x50;
-    std::vector<std::uint8_t> a(kGuard * 2 + kObject), b(a.size());
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(11));
-        std::uint32_t args[4];
-        for (auto& arg : args) {
-            arg = ctx.rng().Next32();
-        }
-        ctx.rng().Fill(a.data(), a.size());
-        b = a;
-        const std::uintptr_t ra = RunWin32(original, op, a.data() + kGuard, args);
-        const std::uintptr_t rb = RunWin32(candidate, op, b.data() + kGuard, args);
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            return;
-        }
-    }
-    // The deleting destructor with the delete flag: both free a fresh block
-    // from the game's heap and return it.
-    for (int i = 0; i < 200; ++i) {
-        void* blockA = msvc6::GameOperatorNew(8);
-        void* blockB = msvc6::GameOperatorNew(8);
-        const std::uint32_t flags = ctx.rng().Next32() | 1u;
-        framework::CObject* ra = original.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockA), nullptr, flags);
-        framework::CObject* rb = candidate.objectDeletingDtor(static_cast<s3re::game::framework::CObject*>(blockB), nullptr, flags);
-        if (!S3RE_EXPECT(ra == blockA && rb == blockB)) {
-            return;
-        }
-    }
-}
-
-framework::CWin32Waitable* __fastcall WrongWaitable(CWin32Waitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
-    Win32_CWin32Waitable_Construct(self, nullptr, handle, b);
-    self->owned = reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(Win32Classes_MatchOriginal) {
-    CompareWin32(ctx, OurWin32(), 20000);
-}
-
-S3RE_TEST(Win32Classes_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Win32Functions wrong = OurWin32();
-    wrong.waitableCtor = test::AnyFunction(&WrongWaitable);
-    CompareWin32(probe, wrong, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

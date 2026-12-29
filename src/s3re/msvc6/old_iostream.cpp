@@ -19,8 +19,6 @@
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/host_crt_iostream.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -80,97 +78,5 @@ S3RE_HOOK(0x00411490, Ios_Lock, decltype(&Ios_Lock), Original_Ios_Lock, Ios_Lock
 S3RE_HOOK(0x004114b0, Ios_Unlock, decltype(&Ios_Unlock), Original_Ios_Unlock, Ios_Unlock);
 using IosSetfFn = decltype(&Ios_Setf);
 S3RE_HOOK(0x004114d0, Ios_Setf, IosSetfFn, Original_Ios_Setf, Ios_Setf);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// _mtlock / _mtunlock replaced by stubs that record (which, argument
-// relative to the stream) and return a value fixed by the call count.
-std::vector<std::uint32_t>* g_lockLog = nullptr;
-std::uintptr_t g_stream = 0;
-
-template <std::uint32_t Which>
-std::uint32_t __cdecl LockStub(void* criticalSection) {
-    g_lockLog->push_back(Which);
-    g_lockLog->push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(criticalSection) - g_stream));
-    return 0x51a70000u + Which * 0x100 + static_cast<std::uint32_t>(g_lockLog->size());
-}
-
-struct IosFunctions {
-    IosLockFn lock;
-    IosLockFn unlock;
-    IosSetfFn setf;
-};
-
-struct IosRun {
-    std::uint32_t eax;
-    std::vector<std::uint32_t> log;
-};
-
-bool CompareIos(test::Context& ctx, const IosFunctions& ours, int cases) {
-    const IosFunctions original{Original_Ios_Lock, Original_Ios_Unlock, Original_Ios_Setf};
-    test::PatchJump(kMtLock, reinterpret_cast<const void*>(&LockStub<1>));
-    test::PatchJump(kMtUnlock, reinterpret_cast<const void*>(&LockStub<2>));
-    bool ok = true;
-    for (int i = 0; ok && i < cases; ++i) {
-        alignas(4) std::uint8_t a[sizeof(Ios)], b[sizeof(Ios)];
-        ctx.rng().Fill(a, sizeof(a));
-        auto* ia = reinterpret_cast<Ios*>(a);
-        if (ctx.rng().Chance(1, 2)) {
-            ia->lockFlag = ctx.rng().Chance(1, 2) ? -1 : ctx.rng().Range(-5, 5);
-        }
-        std::memcpy(b, a, sizeof(a));
-        const std::uint32_t flags = ctx.rng().Next32(), mask = ctx.rng().Next32();
-        const int op = static_cast<int>(ctx.rng().Below(3));
-        auto run = [&](const IosFunctions& f, std::uint8_t* buffer) {
-            IosRun r{};
-            g_lockLog = &r.log;
-            g_stream = reinterpret_cast<std::uintptr_t>(buffer);
-            Ios* stream = reinterpret_cast<Ios*>(buffer);
-            switch (op) {
-            case 0: f.lock(stream); break;  // (no caller reads EAX)
-            case 1: f.unlock(stream); break;
-            default: r.eax = f.setf(stream, nullptr, flags, mask); break;
-            }
-            g_lockLog = nullptr;
-            return r;
-        };
-        const IosRun ra = run(original, a);
-        const IosRun rb = run(ours, b);
-        if (!S3RE_EXPECT_EQ(ra.eax, rb.eax) || !S3RE_EXPECT(ra.log == rb.log) ||
-            !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            ok = false;
-        }
-    }
-    test::UnpatchJump(kMtUnlock);
-    test::UnpatchJump(kMtLock);
-    return ok;
-}
-
-// Wrong: the flags outside the mask are dropped.
-std::uint32_t __fastcall WrongSetf(Ios* self, void* edx, std::uint32_t flags, std::uint32_t mask) {
-    const std::uint32_t old = Ios_Setf(self, edx, flags, mask);
-    self->flags &= mask;
-    return old;
-}
-
-}  // namespace
-
-S3RE_TEST(OldIostream_MatchesOriginal) {
-    CompareIos(ctx, {&Ios_Lock, &Ios_Unlock, &Ios_Setf}, 3000);
-}
-
-S3RE_TEST(OldIostream_ComparisonDetectsWrongImplementation) {
-    test::Context quiet("wrong", 3, true);
-    S3RE_EXPECT(!CompareIos(quiet, {&Ios_Lock, &Ios_Unlock, &WrongSetf}, 3000));
-    test::Context quiet2("wrong", 4, true);
-    S3RE_EXPECT(!CompareIos(quiet2, {&Ios_Unlock, &Ios_Unlock, &Ios_Setf}, 3000));
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

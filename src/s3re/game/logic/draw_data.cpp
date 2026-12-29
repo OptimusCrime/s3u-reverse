@@ -28,7 +28,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,7 +44,6 @@ DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, voi
 namespace {
 
 constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // DrawExtraSprite::DrawExtraSprite (verified)
-
 
 }  // namespace
 
@@ -111,87 +109,5 @@ DrawDataView* __fastcall WrongDrawDataConstruct(DrawDataView* self, void* edx) {
     self->message_header.text.ptr = ptr;
     return self;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours run on the same block (a game-heap block of
-// DrawData's size, refilled with the same random bytes before each run, so
-// the string arrays' allocator bytes, which come from their addresses,
-// match); the whole object must be the same except the allocator byte at
-// +0xc66c0. String_EmptyHighByteAllocator on strings at random places in a
-// buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-void CompareDrawData(test::Context& ctx, DrawDataConstructFn candidate, int cases) {
-    auto* block = static_cast<DrawDataView*>(msvc6::GameOperatorNew(sizeof(DrawDataView)));
-    std::vector<std::uint8_t> expected(sizeof(DrawDataView));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        test::Rng fill(seed);
-        fill.Fill(block, sizeof(DrawDataView));
-        const DrawDataView* ra = Original_DrawData_Construct(block, nullptr);
-        std::memcpy(expected.data(), block, sizeof(DrawDataView));
-        test::Rng refill(seed);
-        refill.Fill(block, sizeof(DrawDataView));
-        const DrawDataView* rb = candidate(block, nullptr);
-        expected[offsetof(DrawDataView, message_header)] =
-            block->message_header.text.allocator;  // the known difference
-        if (!S3RE_EXPECT(ra == block && rb == block) ||
-            !S3RE_EXPECT_MEM_EQ(expected.data(), reinterpret_cast<const std::uint8_t*>(block), sizeof(DrawDataView))) {
-            break;
-        }
-    }
-    msvc6::GameOperatorDelete(block);
-}
-
-void CompareStringEmpty(test::Context& ctx, StringEmptyFn candidate, int cases) {
-    std::vector<std::uint8_t> a(256), b(256);
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(a.data(), a.size());
-        std::memcpy(b.data(), a.data(), a.size());
-        const std::uint32_t at = ctx.rng().Below(240);
-        auto* sa = reinterpret_cast<msvc6::String*>(a.data() + at);
-        auto* sb = reinterpret_cast<msvc6::String*>(b.data() + at);
-        msvc6::String* ra = Original_String_EmptyHighByteAllocator(sa, nullptr);
-        msvc6::String* rb = candidate(sb, nullptr);
-        // The allocator byte depends on the address: the high byte of each.
-        const auto high = [](const void* p) { return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p) >> 24); };
-        S3RE_EXPECT_EQ(a[at], high(sa));
-        S3RE_EXPECT_EQ(b[at], high(sb));
-        a[at] = b[at] = 0;
-        if (!S3RE_EXPECT(ra == sa && rb == sb) || !S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size())) {
-            break;
-        }
-    }
-}
-
-// Wrong: the allocator byte from the low byte of the address.
-msvc6::String* __fastcall WrongStringEmpty(msvc6::String* self, void* edx) {
-    String_EmptyHighByteAllocator(self, edx);
-    self->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self));
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(DrawData_Construct_MatchesOriginal) {
-    CompareDrawData(ctx, &DrawData_Construct, 20);
-}
-S3RE_TEST(DrawData_Construct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDrawData(probe, &WrongDrawDataConstruct, 3);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(String_EmptyHighByteAllocator_MatchesOriginal) {
-    CompareStringEmpty(ctx, &String_EmptyHighByteAllocator, 2000);
-}
-S3RE_TEST(String_EmptyHighByteAllocator_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareStringEmpty(probe, &WrongStringEmpty, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

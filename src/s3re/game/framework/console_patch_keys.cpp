@@ -45,18 +45,11 @@
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
-#include "test/difftest.h"
-#include "test/callee_stub.h"
-#include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -86,7 +79,6 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* sel
 namespace {
 
 using msvc6::String;
-
 
 constexpr std::uintptr_t kKeyConstruct = 0x00616430;   // CRegistryKey::CRegistryKey
 constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // CRegistryKey::~CRegistryKey
@@ -278,214 +270,5 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framew
 using DeletePatchKeysFn = decltype(&CConsoleThread_DeleteDonePatchKeys);
 S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
           CConsoleThread_DeleteDonePatchKeys);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the registry members, atoi stays real, DeleteFileA are recording
-// fakes whose answers come from the case and the call's index (so both
-// versions see the same registry as long as they make the same calls); one
-// call per case may throw a Win32::CHResult* (caught by the try block when
-// inside it) or a Win32::CTimeout* (passes through; caught by the scene
-// kit). Strings on the scene kit heap. Compared: the call log, the heap,
-// the scene (the key) and whether it threw.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kKeyOffset = 0x100;
-constexpr std::uint32_t kFakeKeyVtable = 0xfa4e0000u;  // raw-ok: a marker, not an address
-
-struct PatchCase {
-    std::uint32_t seed = 0;
-    std::uint32_t throwAt = 0;     // the call index that throws (0: none)
-    const msvc6::ThrowInfo* throwInfo = nullptr;  // what it throws
-};
-PatchCase g_patchCase;
-std::uint32_t g_patchCalls = 0;
-constexpr std::uint32_t kCallLimit = 200;  // GetSubKeyCount answers 0 from here on
-
-std::uint32_t PatchHash(std::uint32_t k) {
-    std::uint32_t h = g_patchCase.seed ^ (k * 0x9E3779B9u);
-    h ^= h >> 15;
-    h *= 0x2C1B3C6Du;
-    h ^= h >> 12;
-    h *= 0x297A2D39u;
-    h ^= h >> 15;
-    return h;
-}
-
-std::uint32_t TextHash(const char* text) {
-    std::uint32_t h = 2166136261u;
-    for (; *text != 0; ++text) {
-        h = (h ^ static_cast<std::uint8_t>(*text)) * 16777619u;
-    }
-    return h;
-}
-
-void* __fastcall PatchDummyDelete(void* self, void*, std::uint32_t) { return self; }
-
-void ThrowPatchException(const msvc6::ThrowInfo* info) {
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&PatchDummyDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    msvc6::ThrowObject(&thrown, info);
-}
-
-// Logs the call, maybe throws; returns the call's hash.
-std::uint32_t Step(std::initializer_list<std::uint32_t> words) {
-    const std::uint32_t index = ++g_patchCalls;
-    scene::Log({0xca110000u | index});
-    scene::Log(words);
-    if (index == g_patchCase.throwAt) {
-        ThrowPatchException(g_patchCase.throwInfo);
-    }
-    return PatchHash(index);
-}
-
-// A fake key handle from a hash, and a handle's bits for the log (the fakes
-// never pass these handles to Windows).
-RegistryKeyHandle MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<RegistryKeyHandle>(static_cast<std::uintptr_t>(bits)); }
-std::uint32_t KeyBits(RegistryKeyHandle key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
-framework::CRegistryKey* KeyOf(void* p) { return static_cast<framework::CRegistryKey*>(p); }
-
-void* __fastcall FakeConstruct(void* self, void*) {
-    Step({12});
-    msvc6::StoreVtableWord(self, kFakeKeyVtable);
-    KeyOf(self)->key = nullptr;
-    return self;
-}
-std::uint32_t __fastcall FakeDestruct(void* self, void*) {
-    Step({5, KeyBits(KeyOf(self)->key)});
-    return 0;
-}
-void* __fastcall FakeAssign(void* self, void*, const void* other) {
-    Step({4, KeyBits(KeyOf(const_cast<void*>(other))->key)});
-    KeyOf(self)->key = KeyOf(const_cast<void*>(other))->key;
-    return self;
-}
-std::uint32_t __fastcall FakeClose(void* self, void*) {
-    Step({9, KeyBits(KeyOf(self)->key)});
-    KeyOf(self)->key = nullptr;
-    return 0;
-}
-std::uint32_t __fastcall FakeSubKeyCount(void* self, void*) {
-    const std::uint32_t h = Step({1, KeyBits(KeyOf(self)->key)});
-    return g_patchCalls >= kCallLimit ? 0 : h % 5;
-}
-std::uint32_t __fastcall FakeEnumKey(void* self, void*, std::uint32_t index, char* buffer, std::uint32_t* size,
-                                     std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const std::uint32_t h = Step({2, KeyBits(KeyOf(self)->key), index, *size, a, b, c});
-    static const char* const kNames[] = {"0", "3", "17", "x", "05", "2a"};
-    std::memcpy(buffer, kNames[(h >> 8) % 6], std::strlen(kNames[(h >> 8) % 6]) + 1);
-    *size = static_cast<std::uint32_t>(std::strlen(buffer));
-    return (h & 0xFFFFFF00u) | (h % 6 != 0 ? 1u : 0u);
-}
-void* __fastcall FakeGetSubKey(void* self, void*, void* result, std::uint32_t index) {
-    const std::uint32_t h = Step({3, KeyBits(KeyOf(self)->key), index});
-    msvc6::StoreVtableWord(result, kFakeKeyVtable);
-    KeyOf(result)->key = MakeFakeKey(h | 1);
-    return result;
-}
-std::uint32_t __fastcall FakeQueryDword(void* self, void*, std::uint32_t name) {
-    const std::uint32_t h = Step({6, KeyBits(KeyOf(self)->key), name});
-    return h % 3 == 0 ? 1 : 0;
-}
-msvc6::String* __fastcall FakeQueryString(void* self, void*, String* result, std::uint32_t name) {
-    const std::uint32_t h = Step({7, KeyBits(KeyOf(self)->key), name});
-    std::string text = "patch" + std::to_string(h % 1000) + ".exe";
-    if (h % 7 == 0) {
-        text.clear();
-    }
-    result->allocator = 0;
-    msvc6::String_FromChars(result, nullptr, text.c_str(), static_cast<std::uint32_t>(text.size()));
-    return result;
-}
-std::uint32_t __fastcall FakeSetDword(void* self, void*, std::uint32_t name, std::uint32_t value) {
-    Step({8, KeyBits(KeyOf(self)->key), name, value});
-    return 0;
-}
-std::uint32_t __fastcall FakeDeleteSubKey(void* self, void*, const char* name) {
-    Step({10, KeyBits(KeyOf(self)->key), TextHash(name)});
-    return 0;
-}
-int __stdcall FakeDeleteFileA(const char* path) {
-    return static_cast<int>(Step({11, TextHash(path)}) & 1);
-}
-
-// The import table is read-only.
-void SetImport(DeleteFileAImport value) {
-    DWORD old = 0;
-    VirtualProtect(&g_importDeleteFileA, sizeof(value), PAGE_READWRITE, &old);
-    g_importDeleteFileA.get() = value;
-    VirtualProtect(&g_importDeleteFileA, sizeof(value), old, &old);
-}
-
-void PatchCompare(test::Context& ctx, DeletePatchKeysFn ours, int cases) {
-    test::ScopedJump j1(kKeyConstruct, reinterpret_cast<const void*>(&FakeConstruct));
-    test::ScopedJump j2(kKeyDestruct, reinterpret_cast<const void*>(&FakeDestruct));
-    test::ScopedJump j3(kKeyAssign, reinterpret_cast<const void*>(&FakeAssign));
-    test::ScopedJump j4(kKeyClose, reinterpret_cast<const void*>(&FakeClose));
-    test::ScopedJump j5(kSubKeyCount, reinterpret_cast<const void*>(&FakeSubKeyCount));
-    test::ScopedJump j6(kEnumKey, reinterpret_cast<const void*>(&FakeEnumKey));
-    test::ScopedJump j7(kGetSubKey, reinterpret_cast<const void*>(&FakeGetSubKey));
-    test::ScopedJump j8(kQueryDword, reinterpret_cast<const void*>(&FakeQueryDword));
-    test::ScopedJump j9(kQueryString, reinterpret_cast<const void*>(&FakeQueryString));
-    test::ScopedJump j10(kSetDword, reinterpret_cast<const void*>(&FakeSetDword));
-    test::ScopedJump j11(kDeleteSubKey, reinterpret_cast<const void*>(&FakeDeleteSubKey));
-    const DeleteFileAImport savedDeleteFile = g_importDeleteFileA.get();
-    SetImport(&FakeDeleteFileA);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kKeyOffset, kFakeKeyVtable);
-        std::memcpy(initial, s, sizeof(initial));
-        g_patchCase.seed = fill.Next32();
-        g_patchCase.throwAt = fill.Chance(1, 2) ? 1 + fill.Below(40) : 0;
-        g_patchCase.throwInfo = fill.Chance(7, 8) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
-        auto* const key = reinterpret_cast<framework::CRegistryKey*>(scene::ScenePtr(kKeyOffset));
-        void* const self = reinterpret_cast<void*>(static_cast<std::uintptr_t>(fill.Next32()));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            g_patchCalls = 0;
-            Original_CConsoleThread_DeleteDonePatchKeys(self, nullptr, key);
-            return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            g_patchCalls = 0;
-            ours(self, nullptr, key);
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0, "CConsoleThread_DeleteDonePatchKeys", i)) {
-            break;
-        }
-    }
-    SetImport(savedDeleteFile);
-}
-
-// Wrong: the key passed in is closed as well at the end.
-void __fastcall WrongDeletePatchKeys(void* self, void* edx, framework::CRegistryKey* key) {
-    CConsoleThread_DeleteDonePatchKeys(self, edx, key);
-    key->Close();
-}
-
-}  // namespace
-
-S3RE_TEST(ConsolePatchKeys_MatchOriginal) {
-    PatchCompare(ctx, &CConsoleThread_DeleteDonePatchKeys, 1500);
-}
-
-S3RE_TEST(ConsolePatchKeys_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    PatchCompare(probe, &WrongDeletePatchKeys, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

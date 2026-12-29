@@ -72,23 +72,6 @@ enum ColumnType : std::uint32_t {
     kColorIndexedFrameColumn = 8,
 };
 
-#if S3RE_WITH_TESTS
-inline std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-
-template <typename Fn = Thiscall1>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-#endif
-
 enum class Resize { kBare, kOrdered };
 
 // The vector's slot 1 with the old length 0.
@@ -231,57 +214,5 @@ template <typename Control>
 Control* CellAs(CListView* view, std::uint32_t key, const msvc6::rtti::TypeDescriptor* type) {
     return msvc6::DynamicCast<Control>(LookUpCell(view, key), type_descriptor::kCScreenElement, type);
 }
-
-#if S3RE_WITH_TESTS
-// Offsets for the tests' buffers.
-namespace off {
-constexpr std::int32_t kElementVbPtr = 0x04;
-constexpr std::int32_t kRowsGroup = 0x38;        // CScreenGroup holding the lines' groups
-constexpr std::int32_t kSelectListener = 0xb4;
-constexpr std::int32_t kActivateListener = 0xb8;
-constexpr std::int32_t kScrollListener = 0xbc;
-constexpr std::int32_t kCellListener = 0xc0;
-constexpr std::int32_t kColumns = 0xc8;          // WCValOrderedVector<CColumn>
-constexpr std::int32_t kColumnCount = 0xdc;      // its length
-constexpr std::int32_t kLines = 0xe4;            // WCValOrderedVector<CLine>
-constexpr std::int32_t kLineCount = 0xf8;        // its length
-constexpr std::int32_t kCells = 0x100;           // WCValSkipListDict<int, CScreenElement*>
-constexpr std::int32_t kCellsSearchKey = 0x78;   // in the dictionary
-constexpr std::int32_t kHeaderHeight = 0x180;
-constexpr std::int32_t kDefaultLineHeight = 0x184;
-constexpr std::int32_t kVisibleLines = 0x188;
-constexpr std::int32_t kFullyVisible = 0x18c;
-constexpr std::int32_t kTopLine = 0x190;
-constexpr std::int32_t kSelection = 0x194;
-constexpr std::int32_t kClientRect = 0x4e0;
-constexpr std::int32_t kNoHighlight = 0x4f1;     // byte: the selected line is not highlighted
-constexpr std::int32_t kHeadersShown = 0x4f2;    // byte
-constexpr std::int32_t kElement = 0x59c;         // the CScreenElement virtual base (in a complete object)
-
-// Watcom vector fields (watcom/vector_base.h).
-constexpr std::int32_t kVectorData = 0x08;
-constexpr std::int32_t kVectorCapacity = 0x0c;
-constexpr std::int32_t kVectorFilled = 0x10;
-constexpr std::int32_t kVectorLength = 0x14;
-
-// CColumn fields.
-constexpr std::int32_t kColumnType = 0x04;
-constexpr std::int32_t kColumnWidth = 0x08;
-constexpr std::int32_t kColumnX = 0x14;
-constexpr std::int32_t kColumnListener = 0x18;
-constexpr std::int32_t kColumnHeader = 0x1c;
-
-// CLine fields.
-constexpr std::int32_t kLineHeight = 0x04;
-constexpr std::int32_t kLineY = 0x08;
-constexpr std::int32_t kLineHidden = 0x0c;    // byte: the line is hidden (LayoutLines) and cannot be selected
-constexpr std::int32_t kLineGroup = 0x10;
-}  // namespace off
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the tests' buffers
-    return *reinterpret_cast<T*>(self + offset);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui::list_view

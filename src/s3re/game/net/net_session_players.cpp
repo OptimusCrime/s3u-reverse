@@ -29,10 +29,8 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
-#include "test/difftest.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -118,85 +116,5 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
     Log(texts::kNetDeletingDelSyncEntry, *leaving);
     return *leaving;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kPlayer = 0x2000;   // the leaving player
-constexpr std::size_t kChoices = 0x2400;  // the stubs' answers
-
-// GetPlayer returns +0xfc or something else; the index is -1 or small;
-// HasPlayerId's AL and base_find's result vary; the rest are hashes.
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
-    const auto* const choices = reinterpret_cast<const std::uint32_t*>(kit::Current().base + kChoices);
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-    switch (call.callee) {
-    case kGetPlayer:
-        return choices[0] & 1 ? *reinterpret_cast<const std::uint32_t*>(kit::Current().base + kThis + 0xfc) : h;
-    case kSettingsPlayerIndex:
-        return choices[1] & 1 ? kNoIndex : choices[1] % 20;
-    case kHasPlayerId:
-        return choices[2] & 1 ? (h & 0xffffff00u) : (h | 1);
-    case kSkipListFind:
-        return choices[3] & 1 ? 0 : h | 1;
-    case kDebugLog:
-        return raw[1];  // a bare `ret`: EAX stays the pushed id
-    default:
-        return h;
-    }
-}
-
-int Compare(test::Context& ctx, OnDeletePlayerFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.Cdecl<kDebugLog, 2>()
-        .This<kSettingsPlayerIndex, 1>()
-        .This<kGetPlayer, 1>()
-        .This<kHasPlayerId, 1>()
-        .This<kSettings434a00, 2>()
-        .This<kBaseOnDeletePlayer, 1>()
-        .This<kSkipListFind, 1>()
-        .This<kSkipListRemove, 1>();
-    const auto setup = [](test::Rng& r, std::uint8_t* b) {
-        if (r.Chance(1, 2)) {
-            b[kThis + 0x100] = 0;
-        }
-    };
-    kit::Compare(
-        ctx, "OnDeletePlayer", cases, setup,
-        [&](std::uintptr_t base, test::Rng&) { return Original_CNetSession_OnDeletePlayer(test::AnyPointer(reinterpret_cast<net::NetSession*>(base + kThis)), nullptr, test::AnyPointer(base + kPlayer)); },
-        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(base + kPlayer)); }, 0xffffffffu,
-        &Effects);
-    return ctx.failures() - before;
-}
-
-// Wrong: the settings call gets the byte alone.
-std::uint32_t __fastcall WrongOnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* player) {
-    auto* const session = self;
-    const std::uint8_t closed = session->closed;
-    session->closed = closed != 0 ? 0 : 1;
-    const std::uint32_t eax = CNetSession_OnDeletePlayer(self, edx, player);
-    session->closed = closed;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionPlayers_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetSession_OnDeletePlayer, 2000), 0);
-}
-
-S3RE_TEST(NetSessionPlayers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongOnDeletePlayer, 500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

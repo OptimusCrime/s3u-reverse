@@ -23,9 +23,6 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 #include "msvc6/format.h"
 
 #include <cstdint>
@@ -156,93 +153,5 @@ void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const
     }
     S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random worlds (small maps, random tiles and high-water marks), a
-// table of 0..400 random bytes in the world, kinds 0..8 with random upper
-// bits; the CRT's fopen, fprintf and fclose are fakes (nothing is written to
-// drive D:) recording the name, the mode, the texts and the handle.
-// Compared: the records and the world (DumpTableToFile writes nothing).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::vector<std::string>* g_dumpLog = nullptr;
-bool g_dumpOpens = true;
-char g_dumpFile[4];
-
-char* __cdecl FakeFopen(const char* path, const char* mode) {
-    g_dumpLog->push_back(std::string("open ") + path + " " + mode);
-    return g_dumpOpens && path[0] != 0 ? g_dumpFile : nullptr;
-}
-int __cdecl FakeFprintf(char* file, const char* text, ...) {
-    g_dumpLog->push_back(std::string(file == g_dumpFile ? "file " : "other ") + text);
-    return 0;
-}
-int __cdecl FakeFclose(char* file) {
-    g_dumpLog->push_back(file == g_dumpFile ? "close" : "close other");
-    return 0;
-}
-
-constexpr std::uint32_t kTableOffset = 0x1fa0000;  // (an unused part of the world buffer)
-
-std::vector<std::string> RunDump(DumpTableFn fn, CGameData* world, std::uint32_t length, std::uint32_t kind) {
-    std::vector<std::string> log;
-    g_dumpLog = &log;
-    test::ScopedJump open{kFopen, reinterpret_cast<const void*>(&FakeFopen)};
-    test::ScopedJump print{kFprintf, reinterpret_cast<const void*>(&FakeFprintf)};
-    test::ScopedJump close{kFclose, reinterpret_cast<const void*>(&FakeFclose)};
-    const auto* table = reinterpret_cast<const std::uint8_t*>(world) + kTableOffset;  // raw-ok: a byte table
-    fn(world, nullptr, table, table + length, kind);
-    g_dumpLog = nullptr;
-    return log;
-}
-
-void CompareDump(test::Context& ctx, DumpTableFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTableOffset + 0x1000);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t mapSize = ctx.rng().Below(7);
-        const std::uint32_t length = ctx.rng().Chance(1, 4) ? ctx.rng().Below(3) : ctx.rng().Below(400);
-        const std::uint32_t kind = ctx.rng().Below(9) | (ctx.rng().Chance(1, 3) ? ctx.rng().Next32() << 16 : 0);
-        const std::uint32_t marks[5] = {ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(),
-                                        ctx.rng().Next32()};
-        g_dumpOpens = !ctx.rng().Chance(1, 6);
-        worlds.Both([&](CGameData* w) {
-            w->map_size = mapSize;
-            w->area_high_water = marks[0];
-            w->trade_high_water = marks[1];
-            w->pile_high_water = marks[2];
-            w->settler_high_water = marks[3];
-            w->building_high_water = marks[4];
-        });
-        const std::vector<std::string> expected = RunDump(Original_CGameData_DumpTableToFile, worlds.original(), length, kind);
-        const std::vector<std::string> actual = RunDump(candidate, worlds.ours(), length, kind);
-        if (!S3RE_EXPECT(expected == actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: kind 0x%x, length %u, map %u, lines %zu / %zu", i, kind, length,
-                     mapSize, expected.size(), actual.size());
-            return;
-        }
-    }
-}
-
-// Wrong: the record lines one byte late.
-void __fastcall WrongDump(CGameData* world, void* edx, const std::uint8_t* start, const std::uint8_t* end,
-                          std::uint32_t kind) {
-    CGameData_DumpTableToFile(world, edx, start == end ? start : start + 1, end, kind);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_DumpTableToFile_MatchesOriginal) {
-    CompareDump(ctx, &CGameData_DumpTableToFile, 300);
-}
-
-S3RE_TEST(CGameData_DumpTableToFile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDump(probe, &WrongDump, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

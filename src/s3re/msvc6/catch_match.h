@@ -28,12 +28,6 @@
 #include <cstdint>
 #include <exception>
 
-#if !S3RE_64BIT()
-#include "system/exceptions.h"
-
-#include <excpt.h>
-#endif
-
 namespace s3re::game::framework {
 struct CException;  // game/framework/exceptions.h: the base of all the classes caught here
 }
@@ -57,8 +51,6 @@ struct ThrowInfo;  // msvc6/exception_data.h
 constexpr int kNotCaught = 0;
 constexpr int kCaught = 1;
 
-#if S3RE_64BIT()
-
 // The exception being handled: the framework's are thrown as pointers, two
 // other classes by value. All null: something else.
 struct ThrownException {
@@ -80,17 +72,6 @@ ThrownException CurrentException();
         }
 #define S3RE_CATCH_END }
 #define S3RE_THROWN (&s3re_thrown)
-
-#else
-
-using Thrown = const ExceptionRecord*;
-
-#define S3RE_TRY_CATCH __try
-#define S3RE_CATCH(filter) __except (filter)
-#define S3RE_CATCH_END
-#define S3RE_THROWN (static_cast<const ::s3re::ExceptionPointers*>(_exception_info())->record)
-
-#endif
 
 struct CatchMatch {
     bool matched = false;
@@ -116,26 +97,16 @@ void DeleteCaughtException(game::framework::CException* object);
 // parameters, the object pointer pointing at the copy). A thrown object
 // bigger than kRethrowObjectBytes (none of the game's: they throw
 // pointers) falls back to running the cleanup in the filter.
-#if S3RE_64BIT()
 struct SavedException {
     std::exception_ptr exception;
     bool saved = false;
 };
-#else
-constexpr std::size_t kRethrowObjectBytes = 256;
-struct SavedException {
-    ExceptionRecord record;
-    alignas(8) std::uint8_t object[kRethrowObjectBytes];
-    bool saved;
-};
-#endif
 // The filter: true when the exception was saved (handle it, then Rethrow).
 bool SaveForRethrow(Thrown thrown, SavedException* out);
 [[noreturn]] void Rethrow(SavedException* saved);
 
 template <typename Body, typename Cleanup>
 void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
-#if S3RE_64BIT()
     // What the original's source says. (A Windows exception, an access violation
     // say, passes without the cleanup here: the program ends with it.)
     try {
@@ -144,17 +115,6 @@ void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
         cleanup();
         throw;
     }
-#else
-    SavedException saved;
-    saved.saved = false;
-    __try {
-        body();
-    } __except (SaveForRethrow(S3RE_THROWN, &saved) ? kCaught
-                                                                  : (cleanup(), kNotCaught)) {
-        cleanup();
-        Rethrow(&saved);
-    }
-#endif
 }
 
 }  // namespace s3re::msvc6

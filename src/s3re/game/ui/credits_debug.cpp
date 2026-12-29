@@ -48,8 +48,6 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
@@ -57,7 +55,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -97,7 +94,6 @@ void PrintFileLine(const char* file, std::uint32_t line) {
 
 }  // namespace
 
-
 using ReportFn = void(__fastcall*)(const char* message, const char* file, std::uint32_t line);
 
 void __fastcall Credits_DebugPrint(const char* text);
@@ -113,7 +109,6 @@ std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std:
 void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* edx);
-
 
 S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, decltype(&Credits_DebugPrint), Original_Credits_DebugPrint, Credits_DebugPrint);
 S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, decltype(&Credits_DebugPrintLine), Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
@@ -241,230 +236,5 @@ std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, voi
     }
     return static_cast<std::uint32_t>(S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file));
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: OutputDebugStringA's import goes to a recorder (the texts are
-// compared); the timer's owner is a fake object whose virtual records the
-// calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::vector<std::string>* g_creditsTexts = nullptr;
-void __stdcall RecordCreditsText(const char* text) {
-    if (g_creditsTexts != nullptr) {
-        g_creditsTexts->push_back(text);
-    }
-}
-
-struct PrintFunctions {
-    PrintFn print, line;
-    Print2Fn print2;
-    FileLineFn fileLine;
-    ReportFn unknown, creating;
-    ReportExceptionFn exception;
-};
-
-void ComparePrints(test::Context& ctx, const PrintFunctions& candidate, int cases) {
-    const PrintFunctions original{Original_Credits_DebugPrint,         Original_Credits_DebugPrintLine,
-                                  Original_Credits_DebugPrint2,        Original_Credits_DebugPrintFileLine,
-                                  Original_Credits_ReportCaughtUnknown, Original_Credits_ReportCreatingException,
-                                  Original_Credits_ReportCaughtException};
-    const auto recorder = reinterpret_cast<std::uint32_t>(&RecordCreditsText);
-    test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()), &recorder, sizeof(recorder));
-    const char* const words[] = {"", "OutOfMemory", "file klemmt(fehlt?)", "E:\\Siedler3\\Credits\\cmy_x.cpp", "a"};
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const char* a = words[rng.Below(5)];
-        const char* b = words[rng.Below(5)];
-        const std::uint32_t line = rng.Chance(1, 4) ? rng.Next32() : rng.Below(3000);
-        const int op = static_cast<int>(rng.Below(7));
-        std::vector<std::string> textsA, textsB;
-        const auto run = [&](const PrintFunctions& f) {
-            switch (op) {
-            case 0: f.print(a); break;
-            case 1: f.line(a); break;
-            case 2: f.print2(a, b); break;
-            case 3: f.fileLine(a, line); break;
-            case 4: f.unknown(a, b, line); break;
-            case 5: f.creating(a, b, line); break;
-            default: f.exception(&textsA, a, b, line); break;
-            }
-        };
-        g_creditsTexts = &textsA;
-        run(original);
-        g_creditsTexts = &textsB;
-        run(candidate);
-        g_creditsTexts = nullptr;
-        if (!S3RE_EXPECT(textsA == textsB)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d (%u vs %u texts)", i, op, static_cast<unsigned>(textsA.size()),
-                     static_cast<unsigned>(textsB.size()));
-        }
-    }
-    test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()));
-}
-
-void __fastcall WrongFileLine(const char* file, std::uint32_t line) {
-    // Wrong: the line number off by one.
-    Credits_DebugPrintFileLine(file, line + 1);
-}
-
-// The fake owner: its one virtual records `now`.
-struct FakeOwner {
-    void* const* vtable;
-    std::vector<std::int32_t>* calls;
-};
-void __fastcall FakeTick(FakeOwner* self, void* /*edx*/, std::int32_t now) { self->calls->push_back(now); }
-void* const kFakeOwnerVtable[1] = {reinterpret_cast<void*>(&FakeTick)};
-
-struct TimerFunctions {
-    TimerConstructFn construct;
-    TimerNowFn fire, update, restart;
-};
-
-void CompareTimer(test::Context& ctx, const TimerFunctions& candidate, int cases) {
-    const TimerFunctions original{Original_cmy_impuls_Timer_Construct, Original_cmy_impuls_Timer_Fire,
-                                  test::AnyFunction(Original_cmy_impuls_Timer_Update), test::AnyFunction(Original_cmy_impuls_Timer_Restart)};
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::vector<std::int32_t> callsA, callsB;
-        FakeOwner ownerA{kFakeOwnerVtable, &callsA}, ownerB{kFakeOwnerVtable, &callsB};
-        cmy::Timer a{}, b{};
-        rng.Fill(&a, sizeof(a));
-        a.interval = static_cast<std::int32_t>(rng.Chance(1, 8) ? rng.Range(-3, 0) : rng.Range(1, 40));
-        a.catch_up = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
-        a.clamp = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
-        const std::int32_t now = rng.Range(-1000, 1000);
-        a.next = now + rng.Range(-200, 50);
-        if (a.catch_up != 0 && a.interval <= 0) {
-            a.interval = 1;  // (the original would loop forever)
-        }
-        b = a;
-        a.owner = test::AnyPointer(&ownerA);
-        b.owner = test::AnyPointer(&ownerB);
-        const int op = static_cast<int>(rng.Below(4));
-        std::uint32_t ra = 0, rb = 0;
-        switch (op) {
-        case 0:
-            ra = reinterpret_cast<std::uint32_t>(original.construct(&a, nullptr, test::AnyPointer(&ownerA))) - reinterpret_cast<std::uint32_t>(&a);
-            rb = reinterpret_cast<std::uint32_t>(candidate.construct(&b, nullptr, test::AnyPointer(&ownerB))) - reinterpret_cast<std::uint32_t>(&b);
-            break;
-        case 1:
-            ra = original.fire(&a, nullptr, now);
-            rb = candidate.fire(&b, nullptr, now);
-            break;
-        case 2:
-            original.update(&a, nullptr, now);  // (EAX is not used)
-            candidate.update(&b, nullptr, now);
-            break;
-        default:
-            ra = original.restart(&a, nullptr, now);
-            rb = candidate.restart(&b, nullptr, now);
-            break;
-        }
-        a.owner = nullptr;
-        b.owner = nullptr;
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
-        same &= S3RE_EXPECT(callsA == callsB);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-        }
-    }
-}
-
-std::uint32_t __fastcall WrongUpdate(cmy::Timer* self, void* edx, std::int32_t now) {
-    // Wrong: no clamping.
-    const std::uint8_t clamp = self->clamp;
-    self->clamp = 0;
-    cmy_impuls_Timer_Update(self, edx, now);
-    const std::uint32_t result = 0;
-    self->clamp = clamp;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CreditsDebug_MatchOriginal) {
-    ComparePrints(ctx,
-                  {&Credits_DebugPrint, &Credits_DebugPrintLine, &Credits_DebugPrint2, &Credits_DebugPrintFileLine,
-                   &Credits_ReportCaughtUnknown, &Credits_ReportCreatingException, &Credits_ReportCaughtException},
-                  2000);
-    CompareTimer(ctx, {&cmy_impuls_Timer_Construct, &cmy_impuls_Timer_Fire, test::AnyFunction(&cmy_impuls_Timer_Update),
-                       test::AnyFunction(&cmy_impuls_Timer_Restart)},
-                 4000);
-}
-
-S3RE_TEST(CreditsDebug_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        ComparePrints(quiet,
-                      {&Credits_DebugPrint, &Credits_DebugPrintLine, &Credits_DebugPrint2, &WrongFileLine,
-                       &Credits_ReportCaughtUnknown, &Credits_ReportCreatingException, &Credits_ReportCaughtException},
-                      2000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareTimer(quiet, {&cmy_impuls_Timer_Construct, &cmy_impuls_Timer_Fire, &WrongUpdate,
-                             test::AnyFunction(&cmy_impuls_Timer_Restart)},
-                     4000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-
-// The file holder: fclose is a recorder (ScopedJump; cdecl, it returns a
-// value fixed by the case).
-
-namespace {
-
-std::vector<std::uint32_t>* g_closed = nullptr;
-std::uint32_t g_closeResult = 0;
-int __cdecl RecordFclose(void* file) {
-    g_closed->push_back(reinterpret_cast<std::uint32_t>(file));
-    return static_cast<int>(g_closeResult);
-}
-
-void CompareFileHandle(test::Context& ctx, FileHandleFn candidate, int cases) {
-    test::ScopedJump fclose(kFclose, reinterpret_cast<const void*>(&RecordFclose));
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        auto* const file = rng.Chance(1, 3) ? nullptr : reinterpret_cast<msvc6::Msvc6File*>(rng.Next32() | 1);
-        g_closeResult = rng.Chance(1, 2) ? 0 : rng.Next32();
-        msvc6::Msvc6File* a = file;
-        msvc6::Msvc6File* b = file;
-        std::vector<std::uint32_t> closedA, closedB;
-        g_closed = &closedA;
-        const std::uint32_t ra = Original_Credits_FileHandle_Destroy(&a, nullptr);
-        g_closed = &closedB;
-        const std::uint32_t rb = candidate(&b, nullptr);
-        g_closed = nullptr;
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT(closedA == closedB);
-        same &= S3RE_EXPECT(a == b);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-}
-
-std::uint32_t __fastcall WrongFileHandle(msvc6::Msvc6File** self, void* edx) {
-    // Wrong: clears the pointer after closing.
-    const std::uint32_t result = Credits_FileHandle_Destroy(self, edx);
-    *self = nullptr;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CreditsFileHandle_MatchOriginal) { CompareFileHandle(ctx, &Credits_FileHandle_Destroy, 500); }
-
-S3RE_TEST(CreditsFileHandle_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareFileHandle(quiet, &WrongFileHandle, 500);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

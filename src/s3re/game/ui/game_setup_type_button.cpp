@@ -39,13 +39,11 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
@@ -320,162 +318,5 @@ std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* sel
     }
     return self->UpdateControls();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's fields in
-// the scene, the four buttons' vbptrs leading to scene elements (the
-// sender one of them or random), the vectors A and B with blocks in the
-// scene (sometimes empty or without capacity; vtable the scene's fake one),
-// A's first entries equal now and then, the team count 2 mostly.
-// Recording stubs: ReadControls, ApplyTeamSetup, UpdateControls,
-// TextAddress (null, "" or a scene text), ShowMessageBox (by contents),
-// ShowMessageBox3 (both strings by contents; it puts a random number text
-// into the value), NoOp; any stub may throw a game exception. sprintf,
-// atoi, the string code and the vector functions run for real (the fake
-// heap). Compared: EAX (its low byte while updating), the scene, the heap
-// and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kUpdating = 0x3250;
-
-constexpr std::size_t kNgoMinutes = 0x31e4;  // the goods objective's time-out
-
-constexpr std::size_t kTeamCount = 0x31c8;
-
-constexpr std::size_t kClanButton = 0x1284;
-
-constexpr std::size_t kDuelButton = 0x11f0;       // setup 1 / variant 0
-
-constexpr std::size_t kGoodsObjectiveButton = 0x13ac;
-
-constexpr std::size_t kFixedSetupButton = 0x115c;  // setup 2 / variant 4 at once
-
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
-
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;   // CGameSetupDialog::UpdateControls
-
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;   // CGameSetupDialog::ApplyTeamSetup
-
-constexpr std::uintptr_t kReadControls = 0x00488ac0;     // CGameSetupDialog::ReadControls
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-constexpr std::size_t kVbTables = 0x3800;
-constexpr std::size_t kElements = 0x3900;
-constexpr std::size_t kText = 0x3c00;
-
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Chance(1, 6) ? 0 : fill.Below(4);
-    scene::Put32(at + 8, scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, fill.Chance(1, 6) ? 0 : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Below(3));
-    for (std::size_t k = 0; k < 4; ++k) {
-        scene::Put32(block + 4 * k, fill.Below(4));
-    }
-}
-
-void Compare(test::Context& ctx, OnGameTypeButtonFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadControls, 0>().This<kApplyTeamSetup, 0>().This<kUpdateControls, 0>();
-    stubs.This<kTextAddress, 2>().This<kShowMessageBox, 2>().This<kShowMessageBox3, 3>();
-    stubs.This<ui::setup::kVectorError, 0>();
-    dt::Ctl().stringArgs[kShowMessageBox] = 1;
-    dt::Ctl().stringArgs[kShowMessageBox3] = 3;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kTextAddress) {
-            const std::uint32_t pick = rng.Below(4);
-            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
-        } else if (id == kShowMessageBox3 && rng.Chance(3, 4)) {
-            char digits[16];
-            const int length = std::snprintf(digits, sizeof(digits), "%d%s",
-                                             static_cast<int>(rng.Below(160)) - 10, rng.Chance(1, 5) ? "x" : "");
-            msvc6::String_AssignChars(reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[1])), nullptr,
-                                      digits, static_cast<std::uint32_t>(length));
-        }
-        return true;
-    };
-    scene::ThisSlot(4, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        s[kThis + kUpdating] = fill.Chance(1, 8) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
-        scene::Put32(kThis + kTeamCount, fill.Chance(3, 4) ? kPairTeams : fill.Below(4));
-        scene::Put32(kThis + kNgoMinutes, fill.Chance(1, 4) ? fill.Next32() : fill.Below(200));
-        PutVector(fill, kThis + kVectorA, kBlockA);
-        PutVector(fill, kThis + kVectorB, kBlockB);
-        if (fill.Chance(1, 2)) {
-            scene::Put32(kBlockA + 4, scene::Get32(kBlockA));
-        }
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
-        }
-        s[kText + length] = 0;
-        const std::size_t controls[] = {kFixedSetupButton, kGoodsObjectiveButton, kDuelButton, kClanButton};
-        std::uint32_t elements[4];
-        for (int k = 0; k < 4; ++k) {
-            const std::size_t table = kVbTables + 8 * k;
-            const std::size_t vbptr = kThis + controls[k] + 4;
-            scene::Put32(vbptr, scene::SceneAt(table));
-            scene::Put32(table + 4, static_cast<std::uint32_t>(kElements + 0x40 * k - vbptr));
-            elements[k] = scene::SceneAt(kElements + 0x40 * k);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        auto* const sender = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(fill.Chance(1, 8) ? fill.Next32() : elements[fill.Below(4)]));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 6) ? static_cast<int>(fill.Below(6)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(8)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameSetupDialog_OnGameTypeButton(self, nullptr, sender);
-        });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender); });
-        const std::uint32_t mask = s[kThis + kUpdating] != 0 ? 0xffu : 0xffffffffu;
-        if (!scene::Same(ctx, r1, r2, mask, "OnGameTypeButton", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-}
-
-// Wrong: the minutes are clamped to 15..120 instead of reset to 60.
-std::uint32_t __fastcall WrongOnGameTypeButton(std::uintptr_t self, void* edx, ui::CScreenElement* sender) {
-    const std::uint32_t result = CGameSetupDialog_OnGameTypeButton(reinterpret_cast<CGameSetupDialog*>(self), edx, sender);
-    if (Byte(self, kUpdating) == 0 &&
-        IsSender(reinterpret_cast<CGameSetupDialog*>(self)->goods_objective_button, sender) &&
-        Field(self, kNgoMinutes) == kDefaultMinutes) {
-        Field(self, kNgoMinutes) = kMaxMinutes;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupTypeButton_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnGameTypeButton, 4000);
-}
-
-S3RE_TEST(GameSetupTypeButton_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnGameTypeButtonFn>(&WrongOnGameTypeButton), 600);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

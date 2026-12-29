@@ -29,8 +29,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -69,11 +67,6 @@ constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;      // CPlayer::CPlayer(id
 constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;        // CPlayer::CPlayer(const CPlayer&)
 constexpr std::uintptr_t kPlayerDestroy = 0x005da200;     // CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
-
 
 // Builds the partner (`build` runs the partner's constructor); a throw
 // destroys the group first, as the original's unwind action does.
@@ -199,155 +192,5 @@ s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby
     }
     return self;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// LobbyPrivateChat: each function on a private chat (world + 0x10) with
-// random bytes and a second one (world + 0x200; for the assignment
-// sometimes the object itself); the group and player members' functions
-// are recording stubs returning random values. Compared: EAX (`this`
-// relative to the world), the calls (ECX relative to the world, pointer arguments
-// relative too), the world bytes. The unwinding paths are not exercised
-// (the member stubs don't throw).
-
-namespace {
-
-constexpr std::uint32_t kWorldBytes = 0x400;
-constexpr std::uint32_t kChat = 0x10;
-constexpr std::uint32_t kOther = 0x200;
-
-std::uint32_t g_result;
-
-enum class Op { Construct, ConstructFrom, ConstructWithId, Copy, Destroy, Assign };
-
-struct Functions {
-    PrivateChat0Fn construct;
-    PrivateChat4Fn constructFrom;
-    PrivateChat1Fn constructWithId;
-    PrivateChat1Fn copy;
-    PrivateChat0Fn destroy;
-    PrivateChat1Fn assign;
-};
-
-struct Run {
-    std::uint32_t eax = 0;
-    std::vector<test::StubCall> calls;
-    std::vector<std::uint8_t> world;
-};
-
-Run RunOne(const Functions& f, Op op, const std::vector<std::uint8_t>& start, const std::uint32_t* args,
-           bool self) {
-    Run run;
-    run.world = start;
-    std::uint8_t* const base = run.world.data();
-    const std::uint32_t other = Word(base + (self ? kChat : kOther));
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(base));
-        const auto effect = [](CGameData*, std::uint32_t, const std::uint32_t*) { return g_result; };
-        stubs.Install<0, kGroupConstruct>(effect);
-        stubs.Install<1, kGroupCopy>(effect);
-        stubs.Install<0, kGroupDestroy>(effect);
-        stubs.Install<1, kGroupAssign>(effect);
-        stubs.Install<0, kPlayerConstruct>(effect);
-        stubs.Install<1, kPlayerWithId>(effect);
-        stubs.Install<1, kPlayerCopy>(effect);
-        stubs.Install<0, kPlayerDestroy>(effect);
-        stubs.Install<1, kPlayerAssign>(effect);
-        void* const chat = base + kChat;
-        switch (op) {
-            case Op::Construct:
-                run.eax = f.construct(chat, nullptr);
-                break;
-            case Op::ConstructFrom:
-                run.eax = f.constructFrom(static_cast<s3re::game::lobby::PrivateChat*>(chat), nullptr, Word(base + kOther), Word(base + kOther + 0x100), args[0],
-                                          args[1]);
-                break;
-            case Op::ConstructWithId:
-                run.eax = f.constructWithId(static_cast<s3re::game::lobby::PrivateChat*>(chat), nullptr, args[0]);
-                break;
-            case Op::Copy:
-                run.eax = f.copy(static_cast<s3re::game::lobby::PrivateChat*>(chat), nullptr, other);
-                break;
-            case Op::Destroy:
-                run.eax = f.destroy(chat, nullptr);
-                break;
-            case Op::Assign:
-                run.eax = f.assign(static_cast<s3re::game::lobby::PrivateChat*>(chat), nullptr, other);
-                break;
-        }
-        run.calls = stubs.Take();
-    }
-    if (op != Op::Destroy) {
-        run.eax -= Word(base);  // `this`; ~CPrivateChat returns ~CGroup's EAX
-    }
-    for (auto& call : run.calls) {
-        if (call.callee == kGroupCopy || call.callee == kGroupAssign || call.callee == kPlayerCopy ||
-            call.callee == kPlayerAssign) {  // pointer arguments
-            call.args[0] -= Word(base);
-        }
-    }
-    return run;
-}
-
-void Compare(test::Context& ctx, const Functions& ours, int cases) {
-    const Functions originals{test::AnyFunction(Original_LobbyClient_CPrivateChat_Construct),
-                              test::AnyFunction(Original_LobbyClient_CPrivateChat_ConstructFrom),
-                              test::AnyFunction(Original_LobbyClient_CPrivateChat_ConstructWithId),
-                              reinterpret_cast<PrivateChat1Fn>(Original_LobbyClient_CPrivateChat_Copy),
-                              test::AnyFunction(Original_LobbyClient_CPrivateChat_Destroy),
-                              test::AnyFunction(Original_LobbyClient_CPrivateChat_Assign)};
-    std::vector<std::uint8_t> start(kWorldBytes);
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(start.data(), start.size());
-        const auto op = static_cast<Op>(rng.Below(6));
-        const std::uint32_t args[2] = {rng.Next32(), rng.Next32()};
-        const bool self = rng.Chance(1, 4);
-        g_result = rng.Next32();
-        const Run a = RunOne(originals, op, start, args, self);
-        const Run b = RunOne(ours, op, start, args, self);
-        bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
-        same &= S3RE_EXPECT(a.calls == b.calls);
-        same &= S3RE_EXPECT(a.world == b.world);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d", n, static_cast<int>(op));
-            return;
-        }
-    }
-}
-
-// Wrong: the copy constructor leaves +0x175 out.
-PrivateChat* __fastcall WrongCopy(PrivateChat* self, void* /*edx*/, const PrivateChat* other) {
-    self->group->Copy(other->group.get());
-    self->partner->Copy(other->partner.get());
-    Finish(self, other->flag174, 0, other->address);
-    msvc6::StoreVtableWord(self, vtables::kCPrivateChat);
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyPrivateChat_MatchOriginal) {
-    Compare(ctx,
-            {test::AnyFunction(&LobbyClient_CPrivateChat_Construct), test::AnyFunction(&LobbyClient_CPrivateChat_ConstructFrom),
-             test::AnyFunction(&LobbyClient_CPrivateChat_ConstructWithId), reinterpret_cast<PrivateChat1Fn>(&LobbyClient_CPrivateChat_Copy),
-             test::AnyFunction(&LobbyClient_CPrivateChat_Destroy), test::AnyFunction(&LobbyClient_CPrivateChat_Assign)},
-            3000);
-}
-
-S3RE_TEST(LobbyPrivateChat_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe,
-            {test::AnyFunction(&LobbyClient_CPrivateChat_Construct), test::AnyFunction(&LobbyClient_CPrivateChat_ConstructFrom),
-             test::AnyFunction(&LobbyClient_CPrivateChat_ConstructWithId), test::AnyFunction(&WrongCopy), test::AnyFunction(&LobbyClient_CPrivateChat_Destroy),
-             test::AnyFunction(&LobbyClient_CPrivateChat_Assign)},
-            1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

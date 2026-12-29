@@ -165,7 +165,6 @@
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -191,7 +190,6 @@ constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateVideo = 10;
 constexpr std::uint32_t kStateLobby = 7;
-
 
 // CLobbyManager::state in a channel.
 constexpr std::uint32_t kManagerStateChat = 3;
@@ -668,51 +666,3 @@ namespace s3re::game::config_registry {
 S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, decltype(&GameConfig_ReadSettings), Original_GameConfig_ReadSettings,
                  ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
 }  // namespace s3re::game::config_registry
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test: ReplaceIndexServers on a vector made by the game's own constructor.
-// ---------------------------------------------------------------------------
-
-namespace s3re::tooling {
-
-namespace {
-
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
-constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
-
-std::string EntryText(const watcom::VectorBase& v, std::uint32_t i) {
-    const auto* entries = static_cast<const String*>(v.data);
-    return entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len) : std::string();
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
-    watcom::VectorBase servers{};
-    using ConstructFn = void*(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t capacity, std::uint32_t grow);
-    reinterpret_cast<ConstructFn>(kStringVectorConstruct)(&servers, nullptr, 10, 5);
-    servers.vtable = game::vtables::kWCValOrderedVector_String;
-    for (const char* text : {"siedler3svr.bluebyte.de:3344", "10.0.0.1:1", "x:2"}) {
-        reinterpret_cast<InsertAtFn>(kVectorInsertAt)(&servers, nullptr, servers.length, GameText(text).get());
-    }
-    S3RE_EXPECT_EQ(servers.length, 3u);
-    ReplaceIndexServers(&servers, "127.0.0.1:3344");
-    S3RE_EXPECT_EQ(servers.length, 1u);
-    if (servers.length == 1) {
-        S3RE_EXPECT(EntryText(servers, 0) == "127.0.0.1:3344");
-    }
-    // A second replacement (the list is read once per start; this checks the
-    // old entry is released, not leaked into a longer list).
-    ReplaceIndexServers(&servers, "lobby.example:4000");
-    S3RE_EXPECT_EQ(servers.length, 1u);
-    if (servers.length == 1) {
-        S3RE_EXPECT(EntryText(servers, 0) == "lobby.example:4000");
-    }
-    servers.vtable = game::vtables::kWCVectorBase_String;
-    using DestructFn = void(__fastcall*)(watcom::VectorBase*, void*);
-    reinterpret_cast<DestructFn>(kStringVectorDestruct)(&servers, nullptr);
-}
-
-}  // namespace s3re::tooling
-#endif  // S3RE_WITH_TESTS

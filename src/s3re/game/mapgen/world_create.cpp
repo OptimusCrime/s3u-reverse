@@ -61,12 +61,6 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
@@ -89,7 +83,6 @@ using layout::Tile;
 constexpr std::uint8_t kRidge = 0x70;
 constexpr std::uint8_t kRidgeLow = 0xf0;  // ridge tile that ends up lower (MarkRidgeHeights)
 constexpr std::uint8_t kStream = 0x60;
-
 
 // The six directions of the hex grid, 1..6 (index 0 unused), as in the
 // original's local table: (1,0), (1,1), (0,1), (-1,0), (-1,-1), (0,-1).
@@ -1164,150 +1157,5 @@ void __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32
 }
 
 S3RE_HOOK(0x005166d0, CGameData_GenerateRandomMap, decltype(&CGameData_GenerateRandomMap), Original_CGameData_GenerateRandomMap, CGameData_GenerateRandomMap);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kWorldSize = sizeof(CGameData);
-// The three id tables with their marks (walk_region_high_water up to the
-// area records; includes area_high_water).
-constexpr std::size_t kIdTables = offsetof(CGameData, walk_region_high_water);
-constexpr std::size_t kIdTablesEnd = offsetof(CGameData, areas);
-constexpr std::uint32_t kAreaCount = 4096;
-
-// The writable sections of S3.EXE (its globals), for checking that GenerateRandomMap
-// writes none of them.
-std::vector<std::uint8_t> SnapshotGlobals() {
-    std::vector<std::uint8_t> bytes;
-    auto* base = reinterpret_cast<std::uint8_t*>(0x400000);
-    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
-    const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
-    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
-        if ((section->Characteristics & IMAGE_SCN_MEM_WRITE) == 0) {
-            continue;
-        }
-        const std::uint8_t* start = base + section->VirtualAddress;
-        bytes.insert(bytes.end(), start, start + section->Misc.VirtualSize);
-    }
-    return bytes;
-}
-
-void BuildOffsetTable(CGameData* world) {
-    world->BuildOffsetTable();
-}
-
-// The state a freshly constructed world has where GenerateRandomMap and its callees
-// depend on it: the offset table, empty tile ring, empty id tables, free
-// areas. With `zeroed` everything else is zero as well (as after the world
-// constructor), otherwise it keeps the random fill (garbage outside the map
-// and in the tile fields GenerateRandomMap doesn't write).
-void PrepareWorld(test::WorldPair& worlds, bool zeroed) {
-    worlds.Both([&](CGameData* w) {
-        auto* bytes = reinterpret_cast<std::uint8_t*>(w);  // raw-ok: whole test buffer
-        if (zeroed) {
-            std::memset(bytes, 0, kWorldSize);
-        }
-        w->tile_ring_index = {};      // tile ring read/write index
-        w->pending_event_index = {};  // pending-event ring read/write index
-        w->event_index.write = 0;     // event ring write index
-        std::memset(bytes + kIdTables, 0, kIdTablesEnd - kIdTables);
-        for (std::uint32_t area = 0; area < kAreaCount; ++area) {
-            w->areas[area].player = 0xff;
-        }
-    });
-    BuildOffsetTable(worlds.original());
-    BuildOffsetTable(worlds.ours());
-}
-
-struct GenerateRandomMapCase {
-    std::uint32_t seed;
-    std::int32_t size;
-    std::uint32_t symmetry;
-};
-
-// Runs GenerateRandomMap on both worlds for every case (each on a freshly prepared
-// world) and compares EAX, the whole world, the DebugLog calls and the
-// S3.EXE globals.
-void CompareGenerateRandomMap(test::Context& ctx, GenerateRandomMapFn candidate, const GenerateRandomMapCase* cases, int count, bool zeroed) {
-    test::WorldPair worlds(ctx, kWorldSize);
-    for (int i = 0; i < count; ++i) {
-        const GenerateRandomMapCase& c = cases[i];
-        PrepareWorld(worlds, zeroed);
-        DebugLogRecorder log;
-        const std::vector<std::uint8_t> before = SnapshotGlobals();
-        Original_CGameData_GenerateRandomMap(worlds.original(), nullptr, c.seed, c.size, c.symmetry);
-        const std::uint32_t expected = 0;
-        const std::vector<DebugLogCall> expectedLog = log.Take();
-        const std::vector<std::uint8_t> afterOriginal = SnapshotGlobals();
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, c.seed, c.size, c.symmetry);
-        const std::vector<DebugLogCall> actualLog = log.Take();
-        const std::vector<std::uint8_t> afterOurs = SnapshotGlobals();
-        bool same = S3RE_EXPECT_EQ(expected, actual) && worlds.Checkpoint(ctx);
-        same = S3RE_EXPECT_EQ(expectedLog.size(), actualLog.size()) && same;
-        for (std::size_t k = 0; same && k < expectedLog.size(); ++k) {
-            same = S3RE_EXPECT(expectedLog[k] == actualLog[k]);
-        }
-        same = S3RE_EXPECT(before == afterOriginal) && S3RE_EXPECT(afterOriginal == afterOurs) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: seed %u, size %d, symmetry %u, %s world", i, c.seed, c.size,
-                     c.symmetry, zeroed ? "zeroed" : "random");
-            return;
-        }
-    }
-}
-
-// Map sizes of the game's random maps are multiples of 64 (probably 128 ..
-// 768); odd sizes and the symmetry bits cover the remaining paths.
-constexpr GenerateRandomMapCase kRealCases[] = {
-    {1234, 384, 0}, {7, 256, 1}, {65535, 256, 2}, {42, 192, 3}, {31337, 768, 0}, {99, 128, 0},
-};
-constexpr GenerateRandomMapCase kOddCases[] = {
-    {5, 100, 0}, {6, 64, 3}, {77, 200, 2}, {123, 13, 0}, {9, 0, 0}, {11, 70, 1},
-};
-
-// Wrong: one tile's height off by one.
-std::uint32_t __fastcall WrongGenerateRandomMapHeight(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
-                                           std::uint32_t symmetry) {
-    CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
-    const std::uint32_t result = 0;
-    Height(world, mapSize / 2, mapSize / 3) ^= 1;
-    return result;
-}
-
-// Wrong: an extra DebugLog call.
-std::uint32_t __fastcall WrongGenerateRandomMapLog(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
-                                        std::uint32_t symmetry) {
-    GameDebugLog(texts::kErrorTop, 0, 0, 0u);
-    CGameData_GenerateRandomMap(world, edx, seed, mapSize, symmetry);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_GenerateRandomMap_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kRealCases, static_cast<int>(std::size(kRealCases)), /*zeroed=*/true);
-}
-// Odd sizes on a zeroed world; on a world full of garbage only real sizes
-// (with odd sizes the height refinement writes past the map, and a ridge
-// walk may then wander over garbage heights out of the tile array).
-S3RE_TEST(CGameData_GenerateRandomMap_OddSizes_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kOddCases, static_cast<int>(std::size(kOddCases)), /*zeroed=*/true);
-}
-S3RE_TEST(CGameData_GenerateRandomMap_GarbageWorld_MatchesOriginal) {
-    CompareGenerateRandomMap(ctx, test::AnyFunction(&CGameData_GenerateRandomMap), kRealCases, 4, /*zeroed=*/false);
-}
-S3RE_TEST(CGameData_GenerateRandomMap_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGenerateRandomMap(probe, &WrongGenerateRandomMapHeight, kRealCases + 5, 1, true);
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context probeLog(ctx.name(), 1, /*quiet=*/true);
-    CompareGenerateRandomMap(probeLog, &WrongGenerateRandomMapLog, kRealCases + 5, 1, true);
-    S3RE_EXPECT(probeLog.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

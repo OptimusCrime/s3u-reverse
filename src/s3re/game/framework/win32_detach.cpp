@@ -38,7 +38,6 @@
 #include "hooks.h"
 #include "system/memory.h"
 #include "system/program.h"
-#include "test/difftest.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 
@@ -204,58 +203,5 @@ std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
 using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
 S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
           Win32_GetSectionDetachFlag);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Random section headers and NT headers (the flags' bits mostly from the
-// four that matter, the addresses sometimes equal). Compared: EAX.
-int CompareSectionFlags(test::Context& ctx, SectionFlagFn candidate, int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t section[0x28];
-        std::uint8_t nt[0x90];
-        ctx.rng().Fill(section, sizeof(section));
-        ctx.rng().Fill(nt, sizeof(nt));
-        std::uint32_t flags = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : (ctx.rng().Below(16) << 28);
-        if (ctx.rng().Chance(1, 4)) {
-            flags |= kSectionDiscardable;
-        }
-        std::memcpy(section + kSectionCharacteristics, &flags, 4);
-        if (ctx.rng().Chance(1, 3)) {
-            std::memcpy(nt + kResourceDirectoryAddress, section + kSectionVirtualAddress, 4);
-        }
-        const std::uint32_t expected = Original_Win32_GetSectionDetachFlag(section, nt);
-        if (!S3RE_EXPECT_EQ(expected, candidate(section, nt))) {
-            ctx.Fail(__FILE__, __LINE__, "  flags 0x%x", flags);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: tests writable before discardable.
-std::uint32_t __fastcall WrongSectionFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
-    const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
-    if ((flags & kSectionCode) == 0 && (flags & kSectionWritable) != 0 &&
-        ReadDword(ntHeaders, kResourceDirectoryAddress) != ReadDword(section, kSectionVirtualAddress)) {
-        return kDetachWritable;
-    }
-    return Win32_GetSectionDetachFlag(section, ntHeaders);
-}
-
-}  // namespace
-
-S3RE_TEST(Win32SectionDetachFlag_MatchOriginal) {
-    CompareSectionFlags(ctx, &Win32_GetSectionDetachFlag, 5000);
-}
-
-S3RE_TEST(Win32SectionDetachFlag_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareSectionFlags(probe, &WrongSectionFlag, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

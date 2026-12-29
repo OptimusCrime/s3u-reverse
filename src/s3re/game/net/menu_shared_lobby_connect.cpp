@@ -27,14 +27,11 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -77,14 +74,6 @@ constexpr std::uintptr_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup:
 constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-#endif  // S3RE_WITH_TESTS
 using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // 0x467761..0x4677b4: the inlined operator=.
@@ -140,129 +129,5 @@ void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     ServerVector servers;
     LogOnToLobby(self, servers);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kServers = 0x3000;  // the configuration's server list (a vector)
-constexpr std::size_t kBlock = 0x3100;    // its strings (up to 8)
-constexpr std::size_t kChars = 0x3200;    // their characters (0x40 each, the count byte first)
-
-// GameConfig::Object3C: the list in the buffer.
-std::uint32_t __fastcall ServersStub(std::uint32_t self, void*) {
-    const std::uint32_t none[1] = {0};
-    kit::Record(static_cast<std::uint32_t>(kConfigServers), self, none, 0, false);
-    return static_cast<std::uint32_t>(kit::Current().base + kServers);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const bool none = r.Chance(1, 8);  // no block: nothing filled
-    const std::uint32_t capacity = r.Below(9);
-    const std::uint32_t filled = none || capacity == 0 ? 0 : r.Below(capacity + 1);
-    if (none) {
-        kit::Put(b, kServers + 8, 0);
-    } else {
-        kit::Link(b, kServers + 8, kBlock);
-    }
-    kit::Put(b, kServers + 0xc, capacity);
-    kit::Put(b, kServers + 0x10, filled);
-    kit::Put(b, kServers + 0x14, r.Below(12));
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        const std::size_t s = kBlock + kStringBytes * i;
-        const std::size_t chars = kChars + 0x40 * i;
-        if (r.Chance(1, 5)) {
-            kit::Put(b, s + 4, 0);
-            kit::Put(b, s + 8, 0);
-            kit::Put(b, s + 12, 0);
-            continue;
-        }
-        const std::uint32_t len = r.Below(30);
-        b[chars] = r.Chance(1, 6) ? 0xff : static_cast<std::uint8_t>(r.Below(5));
-        for (std::uint32_t c = 0; c < len; ++c) {
-            b[chars + 1 + c] = static_cast<std::uint8_t>('a' + r.Below(26));
-        }
-        b[chars + 1 + len] = 0;
-        kit::Link(b, s + 4, chars + 1);
-        kit::Put(b, s + 8, len);
-        kit::Put(b, s + 12, len + r.Below(8));
-    }
-}
-
-int CompareAll(test::Context& ctx, ConnectToLobbyFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kGetLock, 0>()
-        .ThisOut<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kConfigDword28, 0>()
-        .This<kNewSession, 0>()
-        .This<kManagerLogon, 3>()
-        .This<kGroupClear, 0>();
-    test::ScopedJump servers(kConfigServers, reinterpret_cast<const void*>(&ServersStub));
-    kit::Compare(
-        ctx, "ConnectToLobby", cases, [](test::Rng& r, std::uint8_t* b) { Setup(r, b); },
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CMenuSharedData_ConnectToLobby(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr); },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: no new lobby session.
-std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
-    ServerVector servers;
-    framework::CLock lock{};
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
-    AssignLocal(servers, ConfigServers());
-    const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
-                                                            value, 1);
-    shared->online = 1;
-    Call0(kGroupClear, Word(shared->lobby_group.get()));
-    lock.Unlock();
-    return 0;
-}
-
-// Wrong: the strings are not destroyed (shared counts stay raised).
-std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
-    ServerVector servers;
-    framework::CLock lock{};
-    lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
-    AssignLocal(servers, ConfigServers());
-    Call0(kNewSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(shared->lobby_client)));
-    const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    S3RE_CALL(kManagerLogon, game::ui::CLobbyManager_Start)(reinterpret_cast<CLobbyManager*>(shared->lobby_manager), nullptr, &shared->player_name,
-                                                            value, 1);
-    shared->online = 1;
-    Call0(kGroupClear, Word(shared->lobby_group.get()));
-    lock.Unlock();
-    (void)edx;
-    servers.filled = 0;
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuSharedConnectToLobby_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CMenuSharedData_ConnectToLobby), 1000), 0);
-}
-
-S3RE_TEST(MenuSharedConnectToLobby_ComparisonDetectsWrongImplementation) {
-    for (ConnectToLobbyFn wrong : {test::AnyFunction(&WrongSkipsSession), test::AnyFunction(&WrongLeaks)}) {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        S3RE_EXPECT(CompareAll(probe, wrong, 1000) > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

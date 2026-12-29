@@ -23,8 +23,6 @@
 
 #include "game/world.h"
 #include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstdint>
 #include <cstring>
@@ -110,97 +108,5 @@ S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, decltype(&CGameData_Clea
           Original_CGameData_ClearDiagonalTileByteB, CGameData_ClearDiagonalTileByteB);
 S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, decltype(&CGameData_ClearSightSlice),
           Original_CGameData_ClearSightSlice, CGameData_ClearSightSlice);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestMapSize = 384;
-constexpr std::size_t kMapTilesOffset = offsetof(CGameData, tiles);
-constexpr std::size_t kMapWorld = kMapTilesOffset + (kTestMapSize + 1) * kTileRowBytes;
-
-std::uint32_t TestMapSize(test::Context& ctx) {
-    // Never 0: the anti-diagonal loop would then run 2^32 times (in both).
-    return ctx.rng().Chance(1, 4) ? 1 + ctx.rng().Below(3) : 1 + ctx.rng().Below(kTestMapSize);
-}
-
-// The whole world is compared after every case (the writes spread over the
-// map).
-void CompareDiagonals(test::Context& ctx, FlagsFn original, FlagsFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kMapWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = TestMapSize(ctx);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        const std::uint32_t flags = ctx.rng().Next32();
-        original(worlds.original(), nullptr, flags);
-        candidate(worlds.ours(), nullptr, flags);
-        if (!worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: size %u, flags %#x", i, size, flags);
-            return;
-        }
-        // Undo the marks now and then so both values keep being visible.
-        if (i % 8 == 7) {
-            ctx.rng().Fill(worlds.originalBytes() + kMapTilesOffset, kMapWorld - kMapTilesOffset);
-            std::memcpy(worlds.oursBytes(), worlds.originalBytes(), kMapWorld);
-        }
-    }
-}
-
-void CompareSlice(test::Context& ctx, SliceFn original, SliceFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kMapWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = TestMapSize(ctx);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        const std::uint32_t first =
-            ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(size + 9);
-        const std::uint32_t expected = original(worlds.original(), nullptr, first);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, first);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: size %u, first %u", i, size, first);
-            return;
-        }
-        if (i % 8 == 7) {
-            ctx.rng().Fill(worlds.originalBytes() + kMapTilesOffset, kMapWorld - kMapTilesOffset);
-            std::memcpy(worlds.oursBytes(), worlds.originalBytes(), kMapWorld);
-        }
-    }
-}
-
-// Wrong: the lines next to the anti-diagonal stop one tile early.
-void __fastcall WrongSetDiagonalTileByteB(CGameData* world, void*, std::uint32_t flags) {
-    if ((flags & 2) != 0 && MapSize(world) > 1) {
-        const std::uint32_t last = MapSize(world) - 2;
-        const std::uint8_t keepA = AntiDiagonal(world, last, 0, 1).object;
-        CGameData_SetDiagonalTileByteB(world, nullptr, flags);
-        AntiDiagonal(world, last, 0, 1).object = keepA;
-        return;
-    }
-    CGameData_SetDiagonalTileByteB(world, nullptr, flags);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SetDiagonalTileByteB_MatchesOriginal) {
-    CompareDiagonals(ctx, Original_CGameData_SetDiagonalTileByteB, &CGameData_SetDiagonalTileByteB,
-                     200);
-}
-S3RE_TEST(CGameData_SetDiagonalTileByteB_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDiagonals(probe, Original_CGameData_SetDiagonalTileByteB, &WrongSetDiagonalTileByteB,
-                     100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_ClearDiagonalTileByteB_MatchesOriginal) {
-    CompareDiagonals(ctx, Original_CGameData_ClearDiagonalTileByteB,
-                     &CGameData_ClearDiagonalTileByteB, 200);
-}
-S3RE_TEST(CGameData_ClearSightSlice_MatchesOriginal) {
-    CompareSlice(ctx, test::AnyFunction(Original_CGameData_ClearSightSlice), test::AnyFunction(&CGameData_ClearSightSlice),
-                 200);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

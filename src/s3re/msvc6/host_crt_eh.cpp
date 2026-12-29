@@ -85,21 +85,8 @@
 #include <cstdint>
 #include <mutex>
 
-#if !S3RE_64BIT()
-// vcruntime's frame handler for x86 (EAX = funcinfo).
-extern "C" void __cdecl __CxxFrameHandler();
-
-// host_crt_eh_safeseh.asm
-extern "C" {
-void HostGlobalUnwind2();
-void HostLocalUnwind2();
-void HostNlgNotify();
-}
-#endif
-
 namespace s3re::msvc6 {
 
-#if S3RE_64BIT()
 // Only frames with the original's tables and MSVC 6.0's longjmp need these.
 extern "C" {
 void HostCxxFrameHandler() { NotIn64Bit("HostCxxFrameHandler"); }
@@ -107,29 +94,6 @@ void HostGlobalUnwind2() { NotIn64Bit("HostGlobalUnwind2"); }
 void HostLocalUnwind2() { NotIn64Bit("HostLocalUnwind2"); }
 void HostNlgNotify() { NotIn64Bit("HostNlgNotify"); }
 }
-#else
-// Purpose: Hands the game's SE translator (set through the game's
-// _set_se_translator) to today's C++ runtime before it handles an
-// exception for a frame with the original's tables.
-extern "C" void __cdecl HostEh_SyncSeTranslator() {
-    // (C4535 asks for /EHa: the translator runs for the original's frames,
-    // whose tables are handled by __CxxFrameHandler whatever /EH says.)
-#pragma warning(suppress : 4535)
-    _set_se_translator(SystemTranslator<_se_translator_function>(CrtGetPtd()->translator));
-}
-
-// Purpose: The C++ exception handler of frames laid out by MSVC 6.0 (catch
-// clauses, unwinding of constructed objects): today's runtime with the
-// game's SE translator.
-extern "C" __declspec(naked) void HostCxxFrameHandler() {
-    __asm {
-        push eax                         // the funcinfo
-        call HostEh_SyncSeTranslator
-        pop eax
-        jmp __CxxFrameHandler
-    }
-}
-#endif
 
 // Purpose: Tells whether a pointer can be read (the C runtime's check of a
 // jump buffer before longjmp trusts it).
@@ -156,9 +120,6 @@ void __fastcall Exception_Destroy(Exception* self, void* edx);  // msvc6/excepti
 namespace {
 
 constexpr std::uintptr_t kFree = 0x00621b7e;  // free (heap; the host's own in host mode)
-#if !S3RE_64BIT()
-const std::uint32_t kUnknownExceptionText = static_cast<std::uint32_t>(game::texts::kCrtUnknownException.address());
-#endif
 constexpr std::uint32_t kDeleteSelf = 1;       // the deleting destructors' flag: free the memory too
 
 std::mutex& TypeInfoLock() {
@@ -254,22 +215,9 @@ Exception* __fastcall HostExceptionDeletingDestructor(Exception* self, void* /*e
 // exception" when it has none. Exception::What with the original's
 // registers: ECX and EDX are kept and the flags are those of `test`, which
 // the test compares.
-#if S3RE_64BIT()
 const char* __fastcall HostExceptionWhat(const Exception* self, void* /*edx*/) {
     return self->Exception::What();
 }
-#else
-__declspec(naked) const char* __fastcall HostExceptionWhat(const Exception* /*self*/, void* /*edx*/) {
-    __asm {
-        mov eax, dword ptr [ecx]Exception.what
-        test eax, eax
-        jne done
-        mov eax, dword ptr [kUnknownExceptionText]
-    done:
-        ret
-    }
-}
-#endif
 
 S3RE_HOST_CRT(0x0061ec26, __CxxFrameHandler, HostCxxFrameHandler);
 S3RE_HOST_CRT(0x0061ee7c, __global_unwind2, HostGlobalUnwind2);
@@ -287,4 +235,3 @@ S3RE_HOST_CRT(0x006215a7, exception_deleting_destructor, HostExceptionDeletingDe
 S3RE_HOST_CRT(0x00621660, exception_what, HostExceptionWhat);
 
 }  // namespace s3re::msvc6
-

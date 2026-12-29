@@ -26,15 +26,10 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "game/net/lobby_group_access.h"
 #include "msvc6/virtual_class.h"
 
@@ -160,92 +155,5 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         lock.Unlock();
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random session in the scene kit's scene; group and parent
-// objects over the scene (their ids read for real); stubs for the lock,
-// IsConnectionLost (lost one time in eight), the info (a random host
-// string over a scene buffer), the message's constructor and destructors,
-// SendMessage. The string members run for real. Any stub may throw (one
-// throw per run). Compared: EAX, the exception, the stub calls, the heap
-// log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using namespace lobby_handlers::testing;
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<1, kLockConstruct>(plain);
-    stubs.Install<0, kLockDestroy>(plain);
-    stubs.Install<0, kIsConnectionLost>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        return (rng.Next32() & ~0xFFu) | (rng.Chance(1, 8) ? 1u + rng.Below(255) : 0u);
-    });
-    stubs.Install<0, kInfoConstruct>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        const std::uint32_t info = Address(w) + s;
-        PutRandomString(static_cast<String*>(Pointer(info + kInfoHostOffset)), 0x3200);
-        return info;
-    });
-    stubs.Install<0, kInfoDestroy>(plain);
-    stubs.Install<8, kAddGroupConstruct>(plain);
-    stubs.Install<0, kMessageUnwind>(plain);
-    stubs.Install<0, kMessageDestroy>(plain);
-    stubs.Install<3, kSendMessage>(plain);
-}
-
-void Compare(test::Context& ctx, CreateGroupFn original, CreateGroupFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(14) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](CreateGroupFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         test::scene::SceneAt(0x2000), test::scene::SceneAt(0x2100));
-            }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "create group", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: group and parent swapped.
-std::uint32_t __fastcall WrongCreateGroup(LobbySession* self, void* edx, std::uint32_t group, std::uint32_t parent) {
-    LobbyClient_CLobbySession_CreateGroup(self, edx, reinterpret_cast<lobby::Group*>(parent), reinterpret_cast<lobby::Group*>(group));
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyCreateGroup_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_CreateGroup), test::AnyFunction(&LobbyClient_CLobbySession_CreateGroup), 3000);
-}
-
-S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_CreateGroup), &WrongCreateGroup, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

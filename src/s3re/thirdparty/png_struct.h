@@ -14,9 +14,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#if S3RE_64BIT()
 #include <csetjmp>
-#endif
 
 namespace s3re::thirdparty {
 
@@ -97,11 +95,7 @@ using PngRowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber,
 
 // png_struct (png.h 1.0.2), 0x20c bytes (png_create_struct 0x5aa000).
 struct PngStruct {
-#if S3RE_64BIT()
     jmp_buf jmpbuf;                     // the compiler's own
-#else
-    std::uint8_t jmpbuf[0x40];          // 0x000 MSVC 6 jmp_buf (png_error longjmps here)
-#endif
     PngMessageFn error_fn;              // 0x040 png_error 0x5a9e20
     PngMessageFn warning_fn;            // 0x044 png_warning 0x5a9e60
     void* error_ptr;                    // 0x048 png_set_error_fn 0x5a9fe0

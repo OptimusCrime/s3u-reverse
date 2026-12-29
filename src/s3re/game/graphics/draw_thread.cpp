@@ -9,8 +9,6 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/virtual_class.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -27,7 +25,6 @@ constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (thiscal
 
 using gfx::CDrawThread;
 
-
 }  // namespace
 
 void __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* edx);
@@ -41,61 +38,5 @@ S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, decltype(&CDrawThread_SignalF
 void __fastcall CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* /*edx*/) {
     self->frame_done->Set();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: CEvent::Set stubbed (records its ECX, returns a value of it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct SetCall {
-    std::uint32_t eax;
-    std::vector<test::StubCall> calls;
-};
-
-SetCall RunSignal(SignalFrameDoneFn fn, CDrawThread* thread) {
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<0, kEventSet>([](game::CGameData*, std::uint32_t self, const std::uint32_t*) {
-        return self ^ 0x5e7u;
-    });
-    SetCall out;
-    out.eax = (fn(thread, nullptr), 0u);
-    out.calls = stubs.Take();
-    return out;
-}
-
-void CompareSignal(test::Context& ctx, SignalFrameDoneFn candidate, int cases) {
-    msvc6::ObjectBytes<CDrawThread> thread{};
-    for (int n = 0; n < cases; ++n) {
-        ctx.rng().Fill(thread.get(), sizeof(thread));
-        const SetCall a = RunSignal(Original_CDrawThread_SignalFrameDone, thread.get());
-        const SetCall b = RunSignal(candidate, thread.get());
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", n);
-            break;
-        }
-    }
-}
-
-// Wrong: sets the event at +0x60.
-std::uint32_t __fastcall WrongSignalFrameDone(void* self, void* /*edx*/) {
-    void* const event = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(self) + 0x60);  // raw-ok: deliberately wrong
-    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(reinterpret_cast<framework::CEvent*>(event), nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(DrawThreadSignal_MatchesOriginal) {
-    CompareSignal(ctx, test::AnyFunction(&CDrawThread_SignalFrameDone), 200);
-}
-
-S3RE_TEST(DrawThreadSignal_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSignal(probe, reinterpret_cast<SignalFrameDoneFn>(&WrongSignalFrameDone), 50);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

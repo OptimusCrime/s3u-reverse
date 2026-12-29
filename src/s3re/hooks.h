@@ -96,58 +96,6 @@ inline void CountCall(CallStats& stats) {
     }
 }
 
-#if !S3RE_64BIT()
-// Installed in place of the replacement: counts the call, then calls it.
-// One specialization per calling convention; the thunk has exactly the
-// replacement's signature, so registers and stack are passed through.
-template <typename Fn, Fn Target>
-struct Counting;
-
-template <typename R, typename... A, R(__fastcall* Target)(A...)>
-struct Counting<R(__fastcall*)(A...), Target> {
-    static inline CallStats stats;
-    static R __fastcall Call(A... args) {
-        CountCall(stats);
-        return Target(args...);
-    }
-};
-
-template <typename R, typename... A, R(__stdcall* Target)(A...)>
-struct Counting<R(__stdcall*)(A...), Target> {
-    static inline CallStats stats;
-    static R __stdcall Call(A... args) {
-        CountCall(stats);
-        return Target(args...);
-    }
-};
-
-template <typename R, typename... A, R(__cdecl* Target)(A...)>
-struct Counting<R(__cdecl*)(A...), Target> {
-    static inline CallStats stats;
-    static R __cdecl Call(A... args) {
-        CountCall(stats);
-        return Target(args...);
-    }
-};
-
-// A variadic cdecl replacement (e.g. CTextSurface::DrawTextF 0x4a87d0):
-// the thunk can't know how many variable arguments there are, so it passes
-// on the first 16 dwords after the fixed ones. The caller pops its
-// arguments (cdecl), and dwords past the real ones are only read from the
-// caller's frame, so the replacement's va_list sees exactly the values the
-// caller pushed.
-template <typename R, typename... A, R(__cdecl* Target)(A..., ...)>
-struct Counting<R(__cdecl*)(A..., ...), Target> {
-    static inline CallStats stats;
-    using W = std::uint32_t;
-    static R __cdecl Call(A... args, W v0, W v1, W v2, W v3, W v4, W v5, W v6, W v7, W v8, W v9, W v10, W v11,
-                          W v12, W v13, W v14, W v15) {
-        CountCall(stats);
-        return Target(args..., v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
-    }
-};
-#endif  // !S3RE_64BIT()
-
 }  // namespace detail
 
 // Installs every registered hook. Returns false if any of them failed, in which
@@ -187,15 +135,9 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // only run by the host) has no original code, so there it is our
 // replacement (tooling calls a few functions through this pointer), and
 // null for a tooling hook, which calls it only in original mode.
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_DETAIL_ORIGINAL(FnType, address, replacement) reinterpret_cast<FnType>(&replacement)
 #define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) nullptr
-#else
-#define S3RE_DETAIL_ORIGINAL(FnType, address, replacement) reinterpret_cast<FnType>(address)
-#define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) reinterpret_cast<FnType>(address)
-#endif
 
-#if S3RE_64BIT()
 // The 64-bit build has no original code to hook and registers nothing: each of
 // these only defines the variables that say which function stands for S3.EXE's
 // address (S3RE_CODE, and host/code_targets.cpp for the function pointers in the
@@ -211,36 +153,6 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
     S3RE_EXPORT_CODE(address, installed);                                           \
     [[maybe_unused]] FnType original = initial;                                     \
     static_assert(true)
-#else
-// Registers `installed` (the function Detours redirects to) for the hook;
-// `stats` is its call statistics or nullptr.
-#define S3RE_DETAIL_HOOK(address, name, kind, FnType, original, installed, stats)  \
-    FnType original = S3RE_DETAIL_ORIGINAL_ONLY(FnType, address);                   \
-    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                 \
-        #name, address, kind, reinterpret_cast<void**>(&original),                  \
-        reinterpret_cast<void*>(installed), stats}
-
-// Same, behind the counting thunk: `replacement` is registered too, for the
-// entry stub that also counts direct calls (CallStats::ran).
-#define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
-    S3RE_EXPORT_CODE(address, &replacement);                                         \
-    FnType original = S3RE_DETAIL_ORIGINAL(FnType, address, replacement);            \
-    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                  \
-        #name, address, kind, reinterpret_cast<void**>(&original),                   \
-        reinterpret_cast<void*>(&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
-        &::s3re::hooks::detail::Counting<FnType, &replacement>::stats,               \
-        ::s3re::hooks::Counted::Thunk, reinterpret_cast<void*>(&replacement)}
-
-// Same, for a hook counted by a stub (Counted::Stub: whether it was called).
-#define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, initial, installed) \
-    S3RE_EXPORT_CODE(address, installed);                                           \
-    static ::s3re::hooks::CallStats s3re_hook_stats_##name;                         \
-    FnType original = initial;                                                      \
-    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                 \
-        #name, address, kind, reinterpret_cast<void**>(&original),                  \
-        reinterpret_cast<void*>(installed), &s3re_hook_stats_##name,                \
-        ::s3re::hooks::Counted::Stub}
-#endif  // S3RE_64BIT()
 
 // Declares `original` as a pointer to the original function at `address` and
 // registers our `replacement` to run instead of it, behind a counting thunk

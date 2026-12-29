@@ -37,7 +37,6 @@
 // part and, most derived, the element, as the C++ compiler does for ours.
 
 #include "game/call.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -45,7 +44,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -129,54 +127,5 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
 
 S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, decltype(&CCreatePlayerDialog_Construct), Original_CCreatePlayerDialog_Construct,
           CCreatePlayerDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CCreatePlayerDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CCreatePlayerDialog_Construct) fn) {
-        return [fn](CCreatePlayerDialog* dialog, test::Rng&, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCreatePlayerDialog>(
-        ctx, "CCreatePlayerDialog", cases, 50, vbtables::kCCreatePlayerDialog, vbtables::kCCreatePlayerDialog_group,
-        with(Original_CCreatePlayerDialog_Construct), with(ours),
-        [](CCreatePlayerDialog* dialog) {
-            for (CStaticText* const caption :
-                 {&dialog->name_caption, &dialog->password_caption, &dialog->repeat_caption}) {
-                caption->text.allocator = 0;  // a stack byte, see above
-            }
-        });
-}
-
-// Wrong: the Cancel button is also the default button.
-CCreatePlayerDialog* __fastcall WrongConstruct(CCreatePlayerDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                               menus::CDrawThread* owner, std::uint32_t mostDerived) {
-    CCreatePlayerDialog* const result = CCreatePlayerDialog_Construct(self, edx, graphics, owner, mostDerived);
-    self->SetDefaultButton(&self->cancel_button);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyCreatePlayerDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCreatePlayerDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LobbyCreatePlayerDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

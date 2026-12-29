@@ -36,10 +36,8 @@
 #include "game/fileformats/map_file.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -80,7 +78,6 @@ constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadP
 constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
-
 
 std::uint32_t At(PtrVector* v, std::int32_t index) {
     const std::uint32_t i = v->Index(index);
@@ -260,110 +257,5 @@ void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
         b->Words()[ib] = a->Words()[ia];
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's team
-// fields and the two vectors in the scene (their blocks in the scene or
-// empty; lengths, capacities, steps at random; the vtable the scene's fake
-// one, slot 1 recording the "length changed" call); ReadPartySetup a
-// recording stub; the vector functions run for real on the fake heap, some
-// allocations failing.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
-
-constexpr std::size_t kMapFile = 0x32c8;
-
-constexpr std::size_t kVectorB = 0x3204;
-
-constexpr std::size_t kVectorA = 0x31e8;
-
-constexpr std::size_t kTeamCount = 0x31c8;
-
-constexpr std::size_t kTeamVariant = 0x31bc;
-
-constexpr std::size_t kTeamSetup = 0x31b8;
-
-constexpr std::size_t kTeamFlag = 0x31b7;
-
-constexpr std::size_t kMapTeamsLocked = 0x31b4;
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;  // the fields from +0x31b0 to +0x32cc: scene 0x32b0..0x33cc
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-
-// A "negative" length only for A (B's length bounds the final copy loop).
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block, bool oddLength) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Below(6);
-    scene::Put32(at + 8, scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Chance(1, 8) ? fill.Next32() : fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, oddLength && fill.Chance(1, 10) ? 0x80000000u + fill.Below(4) : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Below(4));
-}
-
-void Compare(test::Context& ctx, ApplyTeamsFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadPartySetup, 4>();
-    scene::ThisSlot(4, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + kTeamSetup, fill.Below(4));
-        scene::Put32(kThis + kTeamVariant, fill.Chance(1, 8) ? fill.Next32() : fill.Below(5));
-        scene::Put32(kThis + kMapFile, fill.Chance(1, 2) ? 0 : fill.Next32() | 1);
-        scene::Put32(kThis + kTeamCount, fill.Chance(1, 4) ? 0 : fill.Below(5) - 1);
-        s[kThis + kMapTeamsLocked] = fill.Chance(1, 2) ? 0 : 1;
-        s[kThis + kTeamFlag] = fill.Chance(1, 2) ? 0 : 1;
-        PutVector(fill, kThis + kVectorA, kBlockA, true);
-        PutVector(fill, kThis + kVectorB, kBlockB, false);
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 6) ? static_cast<int>(fill.Below(4)) : -1;
-        const scene::Result a =
-            dt::RunCase(initial, options, -1, [&] { return Original_CGameSetupDialog_ApplyTeamSetup(self, nullptr); });
-        const scene::Result b = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr); });
-        if (!scene::Same(ctx, a, b, 0, "ApplyTeamSetup", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
-}
-
-// Wrong: B[0] is A[0] itself.
-std::uint32_t __fastcall WrongApplyTeams(std::uintptr_t self, void* edx) {
-    CGameSetupDialog_ApplyTeamSetup(reinterpret_cast<CGameSetupDialog*>(self), edx);
-    const std::uint32_t result = 0;
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
-    if (Byte(self, kTeamFlag) != 0 && a->length != 0 && b->length != 0 && a->data != 0 && b->data != 0) {
-        b->Words()[0] = a->Words()[0];
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupApplyTeams_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CGameSetupDialog_ApplyTeamSetup), 4000);
-}
-
-S3RE_TEST(GameSetupApplyTeams_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<ApplyTeamsFn>(&WrongApplyTeams), 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

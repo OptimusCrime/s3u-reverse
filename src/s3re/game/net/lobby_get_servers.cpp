@@ -37,9 +37,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -137,16 +134,10 @@ struct GetServersArgs {
 VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
                                       const GetServersArgs* args);
 
-#if S3RE_64BIT()
 VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message, void*,
                                                            VectorBase* result) {
     return RunInFrame(&GetServersBody, message, GetServersArgs{result});
 }
-#else
-__declspec(naked) VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* /*message*/,
-                                                                           void* /*edx*/, VectorBase* /*result*/)
-    S3RE_FRAME_THUNK(GetServersBody, 0xe4, 4)
-#endif  // S3RE_64BIT()
 
 using GetServersFn = decltype(&Lobby_CLMLobbyServerList_GetServers);
 S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
@@ -201,89 +192,5 @@ VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message
     });
     return result->Plain();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap; everything real): a message at scene 0x100
-// whose block holds the header and 0..5 pairs of texts (an odd text count
-// now and then, so the check fails; the size word sometimes 0..6 or cut;
-// the block sometimes shorter, so CheckedAt throws). The stack below is
-// zeroed before each run (the original's uninitialized allocator bytes
-// read 0 like ours). Compared: EAX (relative), the exception, the scene,
-// the heap and the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, GetServersFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        const std::uint32_t texts = 2 * rng.Below(6) + (rng.Chance(1, 10) ? 1 : 0);
-        for (std::uint32_t i = 0; i < texts; ++i) {
-            const std::uint32_t length = rng.Chance(1, 5) ? 0 : rng.Below(12);
-            for (std::uint32_t k = 0; k < length; ++k) {
-                bytes.push_back(static_cast<std::uint8_t>(1 + rng.Below(255)));
-            }
-            bytes.push_back(0);
-        }
-        std::uint32_t size = static_cast<std::uint32_t>(bytes.size());
-        if (rng.Chance(1, 10)) {
-            size = rng.Below(7);
-        } else if (size > 4 && rng.Chance(1, 8)) {
-            size -= 1 + rng.Below(size - 4);
-        }
-        bytes[2] = static_cast<std::uint8_t>(size);
-        bytes[3] = static_cast<std::uint8_t>(size >> 8);
-        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (used > 5 && rng.Chance(1, 10)) {
-            used -= 1 + rng.Below(4);
-        }
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](GetServersFn f) {
-            return test::scene::Run(initial.data(), test::scene::RunOptions{}, [&] {
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, used);
-                test::scene::Put32(kMessage + 0x10, used);
-                test::ZeroStackBelow();
-                return Address(f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr,
-                                 reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMLobbyServerList_GetServers);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetServers", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the local vector's +4 left at 0 (it is copied into the result).
-VectorBase* __fastcall WrongGetServers(s3re::game::framework::CLMGeneric* message, void* edx, VectorBase* result) {
-    Lobby_CLMLobbyServerList_GetServers(message, edx, result);
-    result->capacity += 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyGetServers_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMLobbyServerList_GetServers, 2000);
-}
-
-S3RE_TEST(LobbyGetServers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGetServers, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

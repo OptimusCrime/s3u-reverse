@@ -46,10 +46,8 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -83,7 +81,6 @@ constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMem
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace cg
-
 
 }  // namespace
 
@@ -172,190 +169,5 @@ using CreateGroupFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, 
 
 S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, decltype(&CLobbyDialog_CreateGroup), Original_LobbyDialog_CreateGroup,
           CLobbyDialog_CreateGroup);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace cg {
-constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
-constexpr std::int32_t kDialogVbPtr = 0x4;
-S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // LobbyClient::CGroup::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);    // Lobby_HasField4_5da3a0
-S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);   // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uintptr_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateChatGroup);     // the lobby manager's 0x4542c0 (three strings)
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);         // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);   // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);        // Menus::CDrawThread::RunModalDialog
-S3RE_CODE_CONSTANT std::uintptr_t kDialogConstruct = S3RE_CODE(0x0043d9a0, CCreateGroupDialog_Construct);  // CCreateGroupDialog::CCreateGroupDialog
-S3RE_CODE_CONSTANT std::uintptr_t kDialogGetTexts = S3RE_CODE(0x0043e2c0, CCreateGroupDialog_GetTexts);   // CCreateGroupDialog::GetTexts
-}  // namespace cg
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog and shared-data fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-using kit::kThis;
-
-constexpr std::size_t kShared = 0x2000;      // the menu shared data
-constexpr std::size_t kSourceText = 0x2800;  // the text TextAddress returns
-constexpr std::size_t kArena = 0x2a00;       // the fake heap (up to kit::kVtable)
-constexpr std::int32_t kDisplacement = 0x40;
-
-std::size_t g_arenaUsed = 0;
-
-std::uint32_t __cdecl FakeNew(std::uint32_t size) {
-    const std::uint32_t at = static_cast<std::uint32_t>(kit::Current().base + kArena + g_arenaUsed);
-    kit::Record(cg::kOperatorNew, 0, &size, 1, false);
-    g_arenaUsed += (size + 15) & ~15u;
-    return at;
-}
-
-void __cdecl FakeDelete(std::uint32_t block) {
-    kit::Record(cg::kOperatorDelete, 0, &block, 1, false);
-}
-
-// A string recorded without its allocator byte and padding.
-void PutString(std::uint32_t* out, std::uint32_t address) {
-    const auto* s = reinterpret_cast<const msvc6::String*>(address);
-    std::uint32_t chars = 0;
-    for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
-        chars = chars * 31 + static_cast<std::uint8_t>(s->ptr[k]);
-    }
-    out[0] = reinterpret_cast<std::uint32_t>(s->ptr);
-    out[1] = s->len ^ (s->res << 8) ^ (chars << 1);
-}
-
-std::uint32_t __fastcall FakeShowMessageBox(std::uintptr_t self, void*, std::uint32_t textAddress, std::uint32_t flag) {
-    std::uint32_t args[3] = {flag};
-    PutString(args + 1, textAddress);
-    return kit::Record(cg::kShowMessageBox, static_cast<std::uint32_t>(self), args, 3, false);
-}
-
-// GetTexts and the manager's call: the three strings field by field.
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeThreeStrings(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
-                                          std::uint32_t c) {
-    std::uint32_t args[6];
-    PutString(args, a);
-    PutString(args + 2, b);
-    PutString(args + 4, c);
-    return kit::Record(Id, static_cast<std::uint32_t>(self), args, 6, false);
-}
-
-// GetStateGroup: its result is an uninitialized local of both frames.
-std::uint32_t __fastcall FakeGetStateGroup(std::uintptr_t self, void*, std::uint32_t result, std::uint32_t which) {
-    const std::uint32_t args[2] = {result, which};
-    return kit::Record(cg::kGetStateGroup, static_cast<std::uint32_t>(self), args, 2, false);
-}
-
-// The dialog's constructor: recorded; gives the block a vbptr whose
-// virtual base has the fake vtable (or returns 0 now and then).
-std::uint32_t __fastcall FakeDialogConstruct(std::uintptr_t self, void*, std::uint32_t graphics, std::uint32_t draw,
-                                             std::uint32_t flag) {
-    const std::uint32_t args[3] = {graphics, draw, flag};
-    const std::uint32_t h = kit::Record(cg::kDialogConstruct, static_cast<std::uint32_t>(self), args, 3, false);
-    if (h % 5 == 0) {
-        return 0;
-    }
-    auto* buffer = reinterpret_cast<std::uint8_t*>(kit::Current().base);
-    kit::VbPtr(buffer, self - kit::Current().base + cg::kDialogVbPtr, kDisplacement, 0);
-    return static_cast<std::uint32_t>(self);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
-    hash = hash * 31 + call.self;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = hash * 31 + call.args[i];
-    }
-    hash ^= hash >> 13;
-    switch (call.callee) {
-    case cg::kGroupIsValid: return hash % 2;
-    case cg::kRunModal: return hash % 2 == 0 ? cg::kModalCreate : hash % 4;
-    case cg::kTextAddress:
-        return hash % 4 == 0 ? 0u : static_cast<std::uint32_t>(kit::Current().base + kSourceText);
-    case cg::kDialogConstruct: return hash;
-    default: return hash;
-    }
-}
-
-void CreateSetup(test::Rng& rng, std::uint8_t* b) {
-    kit::Link(b, kThis + cg::kSharedData, kShared);
-    const std::uint32_t length = rng.Below(3) == 0 ? 0 : rng.Below(40);
-    for (std::uint32_t k = 0; k < length; ++k) {
-        b[kSourceText + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
-    }
-    b[kSourceText + length] = 0;
-}
-
-int CompareCreateGroup(test::Context& ctx, CreateGroupFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<cg::kGroupConstruct, 0>()
-        .This<cg::kGroupDestroy, 0>()
-        .This<cg::kGroupAssign, 1>()
-        .This<cg::kGroupIsValid, 0>()
-        .This<cg::kGetLock, 0>()
-        .This<cg::kLockConstruct, 1>()
-        .This<cg::kLockDestroy, 0>()
-        .This<cg::kTextAddress, 2>()
-        .This<cg::kRunModal, 1>()
-        .Fast<cg::kThrowOutOfMemory, 1>();
-    struct Patch {
-        std::uint32_t address;
-        const void* fake;
-    };
-    const Patch patches[] = {
-        {cg::kShowMessageBox, reinterpret_cast<const void*>(&FakeShowMessageBox)},
-        {cg::kDialogGetTexts, reinterpret_cast<const void*>(&FakeThreeStrings<cg::kDialogGetTexts>)},
-        {cg::kCreateGroup, reinterpret_cast<const void*>(&FakeThreeStrings<cg::kCreateGroup>)},
-        {cg::kGetStateGroup, reinterpret_cast<const void*>(&FakeGetStateGroup)},
-        {cg::kDialogConstruct, reinterpret_cast<const void*>(&FakeDialogConstruct)},
-        {cg::kOperatorNew, reinterpret_cast<const void*>(&FakeNew)},
-        {cg::kOperatorDelete, reinterpret_cast<const void*>(&FakeDelete)},
-    };
-    for (const Patch& p : patches) {
-        test::PatchJump(p.address, p.fake);
-    }
-    auto run = [](CreateGroupFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            g_arenaUsed = 0;
-            fn(reinterpret_cast<CLobbyDialog*>(base + kThis), nullptr, r.Next32());
-            return 0u;  // EAX: a _Tidy's leftover (no direct callers)
-        };
-    };
-    const bool ok = kit::Compare(ctx, "CreateGroup", cases, CreateSetup, run(test::AnyFunction(Original_LobbyDialog_CreateGroup)),
-                                 run(ours), 0xffffffffu, &Effect);
-    for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
-        test::UnpatchJump(it->address);
-    }
-    return ok ? 0 : 1;
-}
-
-// Wrong: also changes a byte of the dialog.
-std::uint32_t __fastcall WrongCreateGroup(CLobbyDialog* self, void* edx, std::uint32_t unused) {
-    const std::uint32_t eax = (CLobbyDialog_CreateGroup(self, edx, unused), 0u);
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), cg::kDialogVbPtr + 0x10) ^= 1;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyCreateGroup_MatchOriginal) {
-    CompareCreateGroup(ctx, test::AnyFunction(&CLobbyDialog_CreateGroup), 3000);
-}
-
-S3RE_TEST(LobbyCreateGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareCreateGroup(probe, &WrongCreateGroup, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui

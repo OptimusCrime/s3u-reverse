@@ -26,8 +26,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/try_finally.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_lifetime.h"
@@ -69,12 +67,6 @@ constexpr std::uint32_t kSortedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
 constexpr std::uint32_t kFindMode = 3;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 std::uint32_t GetSize(framework::CLMGeneric* message) {
     return (message)->GetSize();
@@ -128,82 +120,5 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
 
 S3RE_HOOK(0x00603580, Lobby_CLMGeneric_ReadDwordList, decltype(&Lobby_CLMGeneric_ReadDwordList), Original_Lobby_CLMGeneric_ReadDwordList,
           Lobby_CLMGeneric_ReadDwordList);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLMGeneric message at scene 0x100 whose block
-// (+4: CMemoryBlock {vtable, data, reserved, used}) holds a buffer at 0x400:
-// the header (id, 0, the size word) and 0..12 dwords (often small and
-// repeated, so the sorted insert sees equal values); sometimes the block is
-// shorter than the header's size (CheckedAt throws). Compared: EAX
-// (relative), the scene and heap (the result at 0x200), the heap log and a
-// thrown exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, ReadDwordListFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        const std::uint32_t count = rng.Below(13);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const std::uint32_t v = rng.Chance(1, 2) ? rng.Below(5) : rng.Next32();
-            for (int k = 0; k < 4; ++k) {
-                bytes.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
-            }
-        }
-        bytes[2] = static_cast<std::uint8_t>(bytes.size());
-        bytes[3] = static_cast<std::uint8_t>(bytes.size() >> 8);
-        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (count > 0 && rng.Chance(1, 8)) {
-            used -= 1 + rng.Below(4);  // the last dword runs past the block
-        }
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](ReadDwordListFn f) {
-            test::scene::RunOptions options;
-            return test::scene::Run(initial.data(), options, [&] {
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, used);
-                test::scene::Put32(kMessage + 0x10, used);
-                return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMGeneric_ReadDwordList);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "ReadDwordList", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongReadDwordList(framework::CLMGeneric* self, void* edx, VectorBase* result) {
-    Lobby_CLMGeneric_ReadDwordList(self, edx, result);
-    result->unk04 ^= 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyReadDwordList_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMGeneric_ReadDwordList, 2000);
-}
-
-S3RE_TEST(LobbyReadDwordList_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadDwordList, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

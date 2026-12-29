@@ -33,12 +33,9 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -148,141 +145,5 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdSource = 0x3200;  // count byte, then up to 12 id bytes for the stub
-constexpr std::size_t kPendingData = 0x3300;
-constexpr std::size_t kPendingCell = 0x3310;
-constexpr std::size_t kPendingRecord = 0x3320;
-
-std::uint32_t Hash(std::uint32_t address, std::uint32_t bytes) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < bytes; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(address))[i]) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t resultAddress) {
-    const std::uint32_t args[2] = {resultAddress, 0};
-    kit::Record(static_cast<std::uint32_t>(kSortedIds), self, args, 1, false);
-    const auto* const source = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kIdSource);
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(resultAddress));
-    const std::uint32_t count = source[0] % 13;
-    int values[12] = {};
-    for (std::uint32_t i = 0; i < count; ++i) {
-        values[i] = source[1 + i] % 20;
-    }
-    std::sort(values, values + count);
-    v.vtable = vtables::kWCValSortedVector_int;
-    v.unk04 = 0;
-    v.capacity = 12;
-    v.filled = static_cast<std::int32_t>(count);
-    v.length = count;
-    v.grow = 5;
-    v.data = msvc6::GameOperatorNew(12 * 4);
-    std::memcpy(v.data, values, sizeof(values));
-    return resultAddress;
-}
-
-// Net_sub_46d370(message): the message's 8 bytes and the flag's low byte.
-std::uint32_t __fastcall MessageStub(std::uint32_t self, void*, std::uint32_t message) {
-    const std::uint32_t args[3] = {Hash(message, 8),
-                                   *reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(message + 8)), 0};
-    return kit::Record(static_cast<std::uint32_t>(kSendMessage46d370), self, args, 2, false);
-}
-// CNetThread::BundleNetDataServer(id, message, flag, buffer): the flag's low byte only.
-std::uint32_t __fastcall SendToPlayerStub(std::uint32_t self, void*, std::uint32_t id, std::uint32_t message,
-                                          std::uint32_t flag, std::uint32_t buffer) {
-    const std::uint32_t args[5] = {id, Hash(message, 8), flag & 0xff, kit::Normalize(buffer), 0};
-    return kit::Record(static_cast<std::uint32_t>(kSendToPlayer), self, args, 4, false);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kThis + 0x224, r.Below(400));
-    kit::Put(b, kThis + 0x228, r.Below(200));
-    kit::Put(b, kThis + 0x9c, r.Below(20));
-    kit::Put(b, kThis + 0x198 + 0x14, r.Chance(1, 2) ? 0 : 1 + r.Below(3));
-    kit::Put(b, kThis + 0x198 + 0x10, 4);
-    kit::Put(b, kThis + 0x198 + 0xc, 4);
-    kit::Link(b, kThis + 0x198 + 8, kPendingData);
-    kit::Link(b, kPendingData, kPendingCell);
-    kit::Link(b, kPendingCell, kPendingRecord);
-    kit::Put(b, kPendingRecord + 6, r.Below(500));
-    for (std::uint32_t i = 0; i < 20; ++i) {
-        if (r.Chance(1, 3)) {
-            b[kThis + 0x23d + i] = 0;
-        }
-        if (r.Chance(2, 3)) {
-            b[kThis + 0x251 + i] = 0;
-        }
-    }
-    for (const std::size_t flag : {kThis + 0xa4, kThis + 0x30c}) {
-        if (r.Chance(1, 2)) {
-            b[flag] = 0;
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, SendStepMessagesFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kCheckOverdue, 0>()
-        .This<kStepBase, 0>()
-        .ThisOut<kFillPingInfo, 1>()
-        .ThisOut<kPostStatus, 1>()
-        .ThisOut<kSendClient, 2>();
-    test::ScopedJump ids(kSortedIds, reinterpret_cast<const void*>(&SortedIdsStub));
-    test::ScopedJump message(kSendMessage46d370, reinterpret_cast<const void*>(&MessageStub));
-    test::ScopedJump send(kSendToPlayer, reinterpret_cast<const void*>(&SendToPlayerStub));
-    kit::Compare(
-        ctx, "SendStepMessages", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_SendStepMessages(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr); },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: the pending clamp is off by one.
-std::uint32_t __fastcall WrongClamp(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    if (thread->pending.length != 0) {
-        std::uint8_t* const record = thread->pending.At(0)->data;
-        std::uint32_t value = 0;
-        std::memcpy(&value, record + 6, 4);
-        ++value;
-        std::memcpy(record + 6, &value, 4);
-        CNetThread_SendStepMessages(self, edx);
-        const std::uint32_t result = 0;
-        --value;
-        std::memcpy(record + 6, &value, 4);
-        return result;
-    }
-    CNetThread_SendStepMessages(self, edx);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSendStepMessages_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_SendStepMessages), 3000), 0);
-}
-
-S3RE_TEST(NetSendStepMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongClamp, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -27,9 +27,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -166,107 +163,5 @@ S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, decltype(&Lob
           Original_Lobby_CLMUpdateGroup_GetUserDescriptionData, Lobby_CLMUpdateGroup_GetUserDescriptionData);
 S3RE_HOOK(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData, decltype(&Lobby_CLMMessage33_GetUserDescriptionData),
           Original_Lobby_CLMMessage33_GetUserDescriptionData, Lobby_CLMMessage33_GetUserDescriptionData);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the message at scene 0x100; the three text getters
-// are stubs that fill their result with a string of random length whose
-// buffer is in the scene (count byte 0, shared or frozen); the size, GetSize,
-// GetData and CheckedAt are stubs with random results (the check fails in
-// about a third of the cases); ThrowDataError is the real one. Compared:
-// EAX, the scene, the heap, the logs and the exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kBuffers = 0x800;
-
-struct Plan {
-    std::uint32_t lengths[3];
-    std::uint8_t counts[3];
-    std::uint32_t size;
-    std::uint32_t total;
-    std::uint32_t checked;
-};
-Plan g_plan{};
-
-template <int I>
-std::uint32_t FillText(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    auto* result = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-    const std::size_t at = kBuffers + I * 0x80;
-    test::scene::ScenePtr(at)[0] = g_plan.counts[I];
-    result->allocator = 0;
-    result->ptr = reinterpret_cast<char*>(test::scene::ScenePtr(at + 1));
-    result->len = g_plan.lengths[I];
-    result->res = g_plan.lengths[I] | 31;
-    return args[0];
-}
-
-template <std::uintptr_t Text1, std::uintptr_t Text2, std::uintptr_t Text3, std::uintptr_t Size>
-void Compare(test::Context& ctx, std::uint32_t fixedBytes, GetterFn original, GetterFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(initial.data(), 0xc00);
-        for (int i = 0; i < 3; ++i) {
-            g_plan.lengths[i] = rng.Below(40);
-            g_plan.counts[i] = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0xFF : 1);
-        }
-        g_plan.size = rng.Chance(1, 4) ? 0 : rng.Below(64);
-        const std::uint32_t pos = g_plan.lengths[0] + g_plan.lengths[1] + g_plan.lengths[2] + fixedBytes;
-        g_plan.total = rng.Chance(1, 3) ? rng.Below(pos + g_plan.size + 1) : pos + g_plan.size + rng.Below(8);
-        g_plan.checked = rng.Next32();
-        auto run = [&](GetterFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, Text1>(&FillText<0>);
-            stubs.Install<1, Text2>(&FillText<1>);
-            stubs.Install<1, Text3>(&FillText<2>);
-            stubs.Install<0, Size>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_plan.size; });
-            stubs.Install<0, kGetSize>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_plan.total; });
-            stubs.Install<0, kGetData>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return test::scene::SceneAt(0x40);
-            });
-            stubs.Install<1, kCheckedAt>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_plan.checked; });
-            return test::scene::Run(
-                initial.data(), test::scene::RunOptions{},
-                [&] { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    f(reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), nullptr))); }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetUserDescriptionData", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the fixed part is one byte longer.
-const void* __fastcall WrongGet(framework::CLMGeneric* self, void* /*edx*/) {
-    Layout layout = UpdateGroupLayout();
-    ++layout.fixedBytes;
-    return GetUserDescriptionData(self, layout);
-}
-
-void CompareBoth(test::Context& ctx, GetterFn updateGroup, int cases) {
-    Compare<0x005ea450, 0x005ea580, 0x005ea720, 0x005eac10>(
-        ctx, UpdateGroupLayout().fixedBytes, test::AnyFunction(Original_Lobby_CLMUpdateGroup_GetUserDescriptionData), updateGroup, cases);
-    Compare<0x005eb1c0, 0x005eb2f0, 0x005eb490, 0x005eb9c0>(ctx, Message33Layout().fixedBytes,
-                                                            test::AnyFunction(Original_Lobby_CLMMessage33_GetUserDescriptionData),
-                                                            test::AnyFunction(&Lobby_CLMMessage33_GetUserDescriptionData), cases);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyUserDescriptionData_MatchOriginal) {
-    CompareBoth(ctx, test::AnyFunction(&Lobby_CLMUpdateGroup_GetUserDescriptionData), 2000);
-}
-
-S3RE_TEST(LobbyUserDescriptionData_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBoth(probe, &WrongGet, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

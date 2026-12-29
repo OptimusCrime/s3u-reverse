@@ -243,13 +243,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_view) == 0x5f6e8
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_blit) == 0x5f6fc);
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
 
-#if S3RE_WITH_TESTS
-template <typename T>
-CDrawer* DrawerOf(T* self) {
-    return reinterpret_cast<CDrawer*>(self);
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace s3re::game
 
 #include "game/graphics/drawer_methods.h"

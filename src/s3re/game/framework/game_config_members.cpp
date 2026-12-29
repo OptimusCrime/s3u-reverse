@@ -42,7 +42,6 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
 #include "watcom/value_vectors.h"
@@ -233,154 +232,12 @@ S3RE_HOOK(0x00413f20, GameConfig_SetCampaignId, SetIdFn, Original_GameConfig_Set
 
 namespace {
 
-#if S3RE_WITH_TESTS
-constexpr std::size_t kConfigBytes = sizeof(GameConfig);
-constexpr std::uint32_t kStringOffsets[] = {0x04, 0x14, 0x9c, 0xac, 0xc0, 0xd0, 0xe0, 0xf0, 0x100, 0x110, 0x134, 0x15c};
-constexpr std::uint32_t kVectorOffsets[] = {0x3c, 0x16c};
-
-std::string Text(const msvc6::String& s) {
-    return s.ptr != nullptr ? std::string(s.ptr, s.len) : std::string();
-}
-
-// Two configurations: strings by text and capacity (not their allocator
-// bytes or buffers), vectors without their block address, the rest byte
-// for byte.
-bool SameConfig(test::Context& ctx, const std::uint8_t* a, const std::uint8_t* b) {
-    std::uint8_t maskedA[kConfigBytes];
-    std::uint8_t maskedB[kConfigBytes];
-    std::memcpy(maskedA, a, kConfigBytes);
-    std::memcpy(maskedB, b, kConfigBytes);
-    for (const std::uint32_t offset : kStringOffsets) {
-        const auto& sa = *reinterpret_cast<const msvc6::String*>(a + offset);
-        const auto& sb = *reinterpret_cast<const msvc6::String*>(b + offset);
-        if (!S3RE_EXPECT(Text(sa) == Text(sb) && sa.res == sb.res && (sa.ptr == nullptr) == (sb.ptr == nullptr))) {
-            ctx.Fail(__FILE__, __LINE__, "  string +0x%x", offset);
-            return false;
-        }
-        std::memset(maskedA + offset, 0, sizeof(msvc6::String));
-        std::memset(maskedB + offset, 0, sizeof(msvc6::String));
-    }
-    for (const std::uint32_t offset : kVectorOffsets) {
-        auto* va = reinterpret_cast<watcom::VectorBase*>(maskedA + offset);
-        auto* vb = reinterpret_cast<watcom::VectorBase*>(maskedB + offset);
-        if (!S3RE_EXPECT((va->data == 0) == (vb->data == 0))) {
-            return false;
-        }
-        va->data = 0;
-        vb->data = 0;
-    }
-    return S3RE_EXPECT_MEM_EQ(maskedA, maskedB, kConfigBytes);
-}
-#endif  // S3RE_WITH_TESTS
-
 using ConstructFn = GameConfig*(__fastcall*)(GameConfig* self, void* edx);
 using DestructFn = void(__fastcall*)(GameConfig* self, void* edx);
 using FontNameFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
 using HasIdFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t id);
 using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
 
-#if S3RE_WITH_TESTS
-struct ConfigMembers {
-    ConstructFn construct;
-    DestructFn destruct;
-    FontNameFn fontName;
-    HasIdFn hasId;
-    SetIdFn setId;
-};
-
-// Constructs a configuration on random memory with the original and the
-// candidate, compares them, copies the font name out, runs a random
-// sequence of campaign id changes and queries, compares again and destroys
-// both.
-void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        alignas(8) std::uint8_t bytesA[kConfigBytes];
-        ctx.rng().Fill(bytesA, sizeof(bytesA));
-        alignas(8) std::uint8_t bytesB[kConfigBytes];
-        std::memcpy(bytesB, bytesA, sizeof(bytesA));
-        auto* a = reinterpret_cast<GameConfig*>(bytesA);
-        auto* b = reinterpret_cast<GameConfig*>(bytesB);
-        if (!S3RE_EXPECT(Original_GameConfig_Construct(a, nullptr) == a && candidate.construct(b, nullptr) == b) ||
-            !SameConfig(ctx, bytesA, bytesB)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: after the constructor", i);
-            return;
-        }
-        msvc6::String outA;
-        msvc6::String outB;
-        Original_GameConfig_FontName(a, nullptr, &outA);
-        candidate.fontName(b, nullptr, &outB);
-        const bool sameFont = S3RE_EXPECT(Text(outA) == Text(outB) && outA.res == outB.res &&
-                                          outA.allocator == static_cast<std::uint8_t>(
-                                              reinterpret_cast<std::uintptr_t>(&outA)) &&
-                                          outB.allocator == static_cast<std::uint8_t>(
-                                              reinterpret_cast<std::uintptr_t>(&outB)));
-        msvc6::String_Destroy(&outA, nullptr);
-        msvc6::String_Destroy(&outB, nullptr);
-        if (!sameFont) {
-            return;
-        }
-        const std::uint32_t steps = ctx.rng().Below(40);
-        for (std::uint32_t k = 0; k < steps; ++k) {
-            const auto id = static_cast<std::int32_t>(ctx.rng().Below(16)) - 3;
-            if (ctx.rng().Chance(1, 3)) {
-                if (!S3RE_EXPECT_EQ(Original_GameConfig_HasCampaignId(a, nullptr, id) & 0xff,
-                                    candidate.hasId(b, nullptr, id) & 0xff)) {
-                    return;
-                }
-            } else {
-                const std::uint32_t add = ctx.rng().Chance(2, 3) ? 1 : 0x100;
-                Original_GameConfig_SetCampaignId(a, nullptr, id, add);
-                candidate.setId(b, nullptr, id, add);
-            }
-        }
-        const auto* ia = &a->campaign_ids;
-        const auto* ib = &b->campaign_ids;
-        const bool sameIds = SameConfig(ctx, bytesA, bytesB) &&
-                             S3RE_EXPECT(ia->length == 0 || std::memcmp(ia->data, ib->data, ia->length * 4) == 0);
-        Original_GameConfig_Destruct(a, nullptr);
-        candidate.destruct(b, nullptr);
-        if (!sameIds) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: after %u id steps", i, steps);
-            return;
-        }
-        if (!S3RE_EXPECT(a->serial.ptr == nullptr && b->serial.ptr == nullptr && a->font_name.ptr == nullptr &&
-                         b->font_name.ptr == nullptr && a->index_servers.vtable == b->index_servers.vtable &&
-                         ia->vtable == ib->vtable)) {
-            return;
-        }
-    }
-}
-
-// Wrong: appends a new id instead of inserting it in order.
-void __fastcall WrongSetCampaignId(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add) {
-    watcom::VectorBase* ids = &self->campaign_ids;
-    if ((add & 0xff) != 0 && GameConfig_HasCampaignId(self, edx, id) == 0) {
-        watcom::IntVectorOf(ids)->InsertAt(ids->length, &id);
-        self->campaign_ids_changed = 1;
-        return;
-    }
-    GameConfig_SetCampaignId(self, edx, id, add);
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(GameConfigMembers_MatchOriginal) {
-    CompareMembers(ctx,
-                   {&GameConfig_Construct, &GameConfig_Destruct, &GameConfig_FontName, &GameConfig_HasCampaignId,
-                    &GameConfig_SetCampaignId},
-                   300);
-}
-
-S3RE_TEST(GameConfigMembers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMembers(probe,
-                   {&GameConfig_Construct, &GameConfig_Destruct, &GameConfig_FontName, &GameConfig_HasCampaignId,
-                    &WrongSetCampaignId},
-                   100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

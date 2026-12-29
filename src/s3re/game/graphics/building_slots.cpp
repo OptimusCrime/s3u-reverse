@@ -9,7 +9,6 @@
 // 29.
 
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -46,46 +45,5 @@ std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(CDrawer* /*self*/, void* 
     }
     return kSlots[type - kFirstType];
 }
-
-#if S3RE_WITH_TESTS
-namespace {
-
-std::uint32_t __fastcall WrongBuildingAnimationSlot(CDrawer* self, void* edx, std::uint32_t type) {
-    const std::uint32_t slot = CDrawer_BuildingAnimationSlot(self, edx, type);
-    return type == 34 ? 0 : slot;
-}
-
-int CompareSlots(test::Context& ctx, BuildingAnimationSlotFn candidate, bool quiet) {
-    int failures = 0;
-    auto check = [&](std::uint32_t type) {
-        const std::uint32_t expected = Original_CDrawer_BuildingAnimationSlot(nullptr, nullptr, type);
-        const std::uint32_t actual = candidate(nullptr, nullptr, type);
-        if (expected != actual) {
-            ++failures;
-            if (!quiet) {
-                S3RE_EXPECT_EQ(expected, actual);
-            }
-        }
-    };
-    for (std::uint32_t type = 0; type < 300; ++type) {
-        check(type);
-    }
-    for (int i = 0; i < 2000; ++i) {
-        check(ctx.rng().Next32());
-    }
-    check(0xffffffffu);
-    return failures;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_BuildingAnimationSlot_MatchesOriginal) {
-    CompareSlots(ctx, CDrawer_BuildingAnimationSlot, false);
-}
-
-S3RE_TEST(CDrawer_BuildingAnimationSlot_ComparisonDetectsWrongImplementation) {
-    S3RE_EXPECT(CompareSlots(ctx, WrongBuildingAnimationSlot, true) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

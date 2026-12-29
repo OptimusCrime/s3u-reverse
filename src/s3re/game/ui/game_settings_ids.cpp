@@ -24,13 +24,8 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
@@ -112,95 +107,5 @@ watcom::WCValSortedVector<int>* __fastcall GameSettings_SortedPlayerIdsOfType1(
 using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
 S3RE_HOOK(0x00434cd0, GameSettings_SortedPlayerIdsOfType1, SortedIdsFn, Original_GameSettings_SortedPlayerIdsOfType1,
           GameSettings_SortedPlayerIdsOfType1);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Settings with a player-setup vector of 0..6 setups of random types and
-// ids (the plain fields only: the getters read nothing else).
-struct IdsSettings {
-    alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<DirkPlayer> setups;
-    explicit IdsSettings(const std::vector<DirkPlayer>& from) : setups(from) {
-        std::memset(bytes, 0, sizeof(bytes));
-        InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        PlayerSetupVector& v = *get()->player_setups;
-        v.Plain()->vtable = 0;  // not called: every index is in range
-        v.SetElements(setups.empty() ? nullptr : setups.data());
-        v.capacity = static_cast<std::uint32_t>(setups.size());
-        v.filled = static_cast<std::int32_t>(setups.size());
-        v.length = static_cast<std::uint32_t>(setups.size());
-    }
-    ~IdsSettings() { DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes)); }
-    IdsSettings(const IdsSettings&) = delete;
-    IdsSettings& operator=(const IdsSettings&) = delete;
-    GameSettings* get() { return reinterpret_cast<GameSettings*>(bytes); }
-};
-
-struct IdsOutcome {
-    std::uint32_t vtable, unk04, capacity, length, grow;
-    std::int32_t filled;
-    std::vector<std::uint32_t> ids;
-    bool operator==(const IdsOutcome& o) const {
-        return vtable == o.vtable && unk04 == o.unk04 && capacity == o.capacity && length == o.length &&
-               grow == o.grow && filled == o.filled && ids == o.ids;
-    }
-};
-
-IdsOutcome RunIds(SortedIdsFn fn, const std::vector<DirkPlayer>& setups) {
-    IdsSettings settings(setups);
-    watcom::VectorBase result;
-    std::memset(&result, 0xcd, sizeof(result));
-    fn(settings.get(), nullptr, watcom::VectorOf<watcom::WCValSortedVector<int>>(&result));
-    IdsOutcome out{result.vtable, result.unk04, result.capacity, result.length, result.grow, result.filled, {}};
-    const auto* data = static_cast<const std::uint32_t*>(result.data);
-    for (std::int32_t i = 0; data != nullptr && i < result.filled; ++i) {
-        out.ids.push_back(data[i]);
-    }
-    msvc6::GameOperatorDelete(result.data);
-    return out;
-}
-
-void CompareIds(test::Context& ctx, SortedIdsFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::vector<DirkPlayer> setups(ctx.rng().Below(7));
-        for (DirkPlayer& setup : setups) {
-            std::memset(&setup, 0, sizeof(setup));
-            setup.type = ctx.rng().Chance(1, 2) ? kTypeLocal : ctx.rng().Below(4);
-            setup.value10 = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(8);
-        }
-        const IdsOutcome a = RunIds(Original_GameSettings_SortedPlayerIdsOfType1, setups);
-        const IdsOutcome b = RunIds(candidate, setups);
-        if (!S3RE_EXPECT(a == b)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: %u setups, %u / %u ids", i,
-                     static_cast<unsigned>(setups.size()), static_cast<unsigned>(a.ids.size()),
-                     static_cast<unsigned>(b.ids.size()));
-            return;
-        }
-    }
-}
-
-// Wrong: keeps the ids in setup order.
-watcom::WCValSortedVector<int>* __fastcall WrongSortedIds(GameSettings* self, void* edx, watcom::WCValSortedVector<int>* result) {
-    GameSettings_SortedPlayerIdsOfType1(self, edx, result);
-    int* const data = result->data;
-    if (result->length >= 2 && data[0] != data[1]) {
-        std::swap(data[0], data[1]);
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsIds_MatchesOriginal) {
-    CompareIds(ctx, &GameSettings_SortedPlayerIdsOfType1, 2000);
-}
-
-S3RE_TEST(GameSettingsIds_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareIds(probe, &WrongSortedIds, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

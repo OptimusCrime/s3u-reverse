@@ -12,7 +12,6 @@
 
 #include "game/globals.h"
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -45,38 +44,5 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind) {
 
 using WaitTimeFn = decltype(&App_WaitTime);
 S3RE_HOOK(0x0040d0e0, App_WaitTime, WaitTimeFn, Original_App_WaitTime, App_WaitTime);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-std::uint32_t __fastcall WrongWaitTime(std::uint32_t kind) {
-    return kind == 7 ? 30000 : App_WaitTime(kind);
-}
-
-void CompareWaitTimes(test::Context& ctx, WaitTimeFn candidate) {
-    const std::uint32_t saved = g_debugSwitch;
-    for (const std::uint32_t debug : {0u, 1u, 0x100u}) {
-        g_debugSwitch = debug;
-        for (std::uint32_t kind = 0; kind < kWaitKinds; ++kind) {
-            if (!S3RE_EXPECT_EQ(Original_App_WaitTime(kind), candidate(kind))) {
-                ctx.Fail(__FILE__, __LINE__, "  kind %u, debug %u", kind, debug);
-            }
-        }
-    }
-    g_debugSwitch = saved;
-}
-
-}  // namespace
-
-S3RE_TEST(App_WaitTime_MatchesOriginal) {
-    CompareWaitTimes(ctx, &App_WaitTime);
-}
-
-S3RE_TEST(App_WaitTime_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareWaitTimes(probe, &WrongWaitTime);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

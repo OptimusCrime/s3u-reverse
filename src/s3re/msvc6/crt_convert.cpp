@@ -11,7 +11,6 @@
 //   and the lobby call it).
 
 #include "hooks.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -81,64 +80,5 @@ char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix) {
     Crt_xtoa(value, buffer, radix, negative);
     return buffer;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random and edge values (0, 1, -1, INT_MIN, UINT_MAX), radix 2..36
-// (mostly 10 and 16); compared: EAX and the buffer with guard bytes.
-
-namespace {
-
-struct ConvertOps {
-    XtoaFn xtoa;
-    ItoaFn itoa, ultoa, ltoa;
-};
-
-void CompareConversions(test::Context& ctx, const ConvertOps& candidate, int cases) {
-    const ConvertOps original{Original_Crt_xtoa, Original_Crt_itoa, Original_Crt_ultoa, Original_Crt_ltoa};
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t edges[] = {0, 1, 0xffffffffu, 0x80000000u, 0x7fffffffu, 9, 10, 35, 36};
-        const std::uint32_t value = rng.Chance(1, 4) ? edges[rng.Below(9)] : rng.Next32() >> rng.Below(32);
-        const std::uint32_t radix = rng.Chance(1, 2) ? (rng.Chance(1, 2) ? 10 : 16) : 2 + rng.Below(35);
-        const int op = static_cast<int>(rng.Below(4));
-        const int negative = static_cast<int>(rng.Below(2));
-        char a[48], b[48];
-        rng.Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
-        std::uint32_t ra, rb;
-        if (op == 0) {
-            ra = original.xtoa(value, a + 2, radix, negative);
-            rb = candidate.xtoa(value, b + 2, radix, negative);
-        } else {
-            const ItoaFn fo = op == 1 ? original.itoa : op == 2 ? original.ultoa : original.ltoa;
-            const ItoaFn fc = op == 1 ? candidate.itoa : op == 2 ? candidate.ultoa : candidate.ltoa;
-            ra = static_cast<std::uint32_t>(fo(value, a + 2, radix) - a);
-            rb = static_cast<std::uint32_t>(fc(value, b + 2, radix) - b);
-        }
-        if (!S3RE_EXPECT_EQ(ra, rb) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d value %u radix %u", i, op, value, radix);
-            return;
-        }
-    }
-}
-
-char* __cdecl WrongItoa(std::uint32_t value, char* buffer, std::uint32_t radix) {
-    Crt_xtoa(value, buffer, radix, static_cast<std::int32_t>(value) < 0 ? 1 : 0);  // wrong: every radix
-    return buffer;
-}
-
-}  // namespace
-
-S3RE_TEST(CrtConvert_MatchOriginal) {
-    CompareConversions(ctx, {&Crt_xtoa, &Crt_itoa, &Crt_ultoa, &Crt_ltoa}, 20000);
-}
-
-S3RE_TEST(CrtConvert_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConversions(probe, {&Crt_xtoa, &WrongItoa, &Crt_ultoa, &Crt_ltoa}, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

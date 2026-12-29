@@ -42,7 +42,6 @@
 
 #include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -50,8 +49,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 
@@ -129,57 +126,5 @@ CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialog* dialog, v
 
 S3RE_HOOK(0x0047a320, CLoadGameDialog_Construct, decltype(&CLoadGameDialog_Construct), Original_CLoadGameDialog_Construct,
           CLoadGameDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CLoadGameDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00423d30, 5>()   // CListView::AddColumnWithTextId
-        .This<0x0047a7b0, 0>();   // CLoadGameDialog::FillList
-    const auto with = [](decltype(&CLoadGameDialog_Construct) fn) {
-        return [fn](CLoadGameDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            // Now and then no memory for the block of one of the vectors.
-            static constexpr std::uint32_t kBlocks[] = {10 * sizeof(msvc6::String), 10 * sizeof(int),
-                                                        10 * sizeof(fileformats::SaveHeaderChunk)};
-            if (r.Chance(1, 3)) {
-                kit::g_dialogRun.failingSize = kBlocks[r.Below(3)];
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CLoadGameDialog>(
-        ctx, "CLoadGameDialog", cases, 40, vbtables::kCLoadGameDialog, vbtables::kCLoadGameDialog_group,
-        with(Original_CLoadGameDialog_Construct), with(ours),
-        [](CLoadGameDialog* dialog) { dialog->title.text.allocator = 0; });  // the low byte of a stack address
-}
-
-// Wrong: the load button's result 2 instead of 1.
-CLoadGameDialog* __fastcall WrongConstruct(CLoadGameDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                           menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    CLoadGameDialog* const result = CLoadGameDialog_Construct(self, edx, graphicsData, drawThread, mostDerived);
-    self->load_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LoadGameDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CLoadGameDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LoadGameDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

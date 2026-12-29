@@ -2,8 +2,6 @@
 
 #include "host/components.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include "game/globals.h"
 #include "host/direct_play.h"
 #include "host/display.h"
@@ -59,5 +57,3 @@ void InstallOwnObjects() {
 }
 
 }  // namespace s3re::host
-
-#endif

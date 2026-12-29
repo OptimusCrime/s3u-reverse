@@ -49,7 +49,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -58,8 +57,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <algorithm>
 #include <array>
@@ -203,112 +200,5 @@ CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog
 
 S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, decltype(&CGameStatsDialog_Construct), Original_CGameStatsDialog_Construct,
           CGameStatsDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases and members are built
-// for real; the list's columns, lines and cells are recording stubs
-// (GetLineCount counts the lines the stub AddLine added, the cells' texts by
-// contents). g_playerInfo and g_gameOutcome are set per case.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kNames = 0x0100;     // the players' names, 0x40 bytes each
-constexpr std::size_t kGraphics = 0x0800;  // the graphics data (only passed on)
-
-std::uint32_t g_lines = 0;
-
-std::uint32_t __fastcall LineCountStub(std::uint32_t self, void*) {
-    kit::Record(0x00424580, self, nullptr, 0);
-    return g_lines;
-}
-std::uint32_t __fastcall AddLineStub(std::uint32_t self, void*, std::uint32_t height, std::uint32_t b) {
-    ++g_lines;
-    const std::uint32_t values[2] = {height, b};
-    return kit::Record(0x004240f0, self, values, 2);
-}
-std::uint32_t __fastcall CellTextStub(std::uint32_t self, void*, std::uint32_t line, std::uint32_t column,
-                                      const msvc6::String* text) {
-    const std::uint32_t values[2] = {line, column};
-    kit::Record(0x004245c0, self, values, 2);
-    return kit::RecordText(0x004245c0, self, *text);
-}
-
-// The players of one case: names in the test's buffer or none.
-void MakePlayers(test::Rng& r, PlayerInfo* players) {
-    std::uint8_t* const names = reinterpret_cast<std::uint8_t*>(kit::Current().base + kNames);
-    for (std::int32_t p = 0; p < kPlayers; ++p) {
-        PlayerInfo& info = players[p];
-        std::memset(&info, 0, sizeof(info));
-        info.rank = r.Chance(1, 3) ? 0 : static_cast<std::int32_t>(1 + r.Below(r.Chance(1, 8) ? 30 : 8));
-        if (r.Chance(1, 2)) {
-            std::uint8_t* const block = names + 0x40 * p;
-            block[0] = 0;  // the reference count
-            info.name.ptr = reinterpret_cast<char*>(block + 1);
-            info.name.len = 1 + r.Below(20);
-            info.name.res = info.name.len;
-        }
-        for (std::int32_t* field = info.stats.words(); field != info.stats.words() + 11; ++field) {
-            *field = static_cast<std::int32_t>(r.Chance(1, 4) ? r.Next32() : r.Below(50));
-        }
-    }
-}
-
-void Compare(test::Context& ctx, decltype(&CGameStatsDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00423ab0, 4>()   // CListView::AddColumn
-        .This<0x00423d30, 5>()    // CListView::AddColumnWithTextId
-        .This<0x00424ab0, 5>()    // CListView::SetCellFrame
-        .This<0x00424d70, 4>();   // CListView::SetCellProgress
-    const test::ScopedJump lineCount(0x00424580, reinterpret_cast<const void*>(&LineCountStub));
-    const test::ScopedJump addLine(0x004240f0, reinterpret_cast<const void*>(&AddLineStub));
-    const test::ScopedJump cellText(0x004245c0, reinterpret_cast<const void*>(&CellTextStub));
-    PlayerInfo saved[kPlayers];
-    std::memcpy(saved, &g_playerInfo.get(), sizeof(saved));
-    const std::int32_t savedOutcome = g_gameOutcome;
-    const auto with = [](decltype(&CGameStatsDialog_Construct) fn) {
-        return [fn](CGameStatsDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            static constexpr std::int32_t kOutcomes[] = {0, 1, 2, -1};
-            g_gameOutcome = kOutcomes[r.Below(4)];
-            MakePlayers(r, &g_playerInfo[0]);
-            g_lines = r.Below(4);
-            kit::g_dialogRun.extraLineHeight = r.Below(20);  // (the minimum is 16 + the padding)
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CGameStatsDialog>(
-        ctx, "CGameStatsDialog", cases, 150, vbtables::kCGameStatsDialog, vbtables::kCGameStatsDialog_group,
-        with(Original_CGameStatsDialog_Construct), with(ours),
-        [](CGameStatsDialog* dialog) { dialog->title.text.allocator = 0; });
-    std::memcpy(&g_playerInfo.get(), saved, sizeof(saved));
-    g_gameOutcome = savedOutcome;
-}
-
-// Wrong: the button's result 1.
-CGameStatsDialog* __fastcall WrongConstruct(CGameStatsDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                            std::uint32_t mostDerived) {
-    CGameStatsDialog* const result = CGameStatsDialog_Construct(self, edx, graphicsData, mostDerived);
-    self->close_button.command_id = 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameStatsDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CGameStatsDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(GameStatsDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

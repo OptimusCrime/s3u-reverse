@@ -13,11 +13,7 @@
 
 #include <cstdint>
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_VISIT_UNUSED(function) static_cast<void>(0)
-#else
-#define S3RE_VISIT_UNUSED(function) visit(function)
-#endif
 
 namespace s3re::msvc6 {
 
