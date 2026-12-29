@@ -75,7 +75,6 @@ using namespace s3re::game;
 
 constexpr std::uint32_t kConsoleQueueDwords = 0x2000;
 constexpr std::uint32_t kNetQueueDwords = 0x1000;
-constexpr std::size_t kBounceMessageBytes = 0x4000;
 constexpr std::uint32_t kRgb = 0x40;  // DDPF_RGB
 constexpr std::uint32_t kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
 constexpr int kExitNoGame = 4;

@@ -146,8 +146,6 @@ using framework::MakeEmpty;
 using msvc6::String;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kEventLine = 257;  // dinput.cpp line of the lpEvent allocation
 constexpr std::uint32_t kAllItems = 0xFFFFFFFF;  // DirectInput: as many as there are  // as many events as there are
 constexpr std::int32_t kHexRadix = 16;
 constexpr std::uint32_t kItoaBufferBytes = 16;
@@ -226,7 +224,6 @@ String* framework::CDirectInputException::Describe(String* result) {
                                    &DirectX_CDirectInputException_ErrorCodeToString);
 }
 
-
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
@@ -245,7 +242,6 @@ String* framework::CDirectPlayException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectPlayError.c_str(),
                                    &DirectX_CDirectPlayException_ErrorCodeToString);
 }
-
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),

@@ -89,15 +89,12 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kPlayerActive = 1;
 constexpr std::int32_t kPlayerDropped = 2;
-constexpr std::uint32_t kComputerPlayerBytes = sizeof(ai::ComputerPlayer);  // 0x780
 constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
 constexpr std::uint32_t kQuitMessage = 0x12;         // posted to the application window (FilmEnd)
 constexpr std::uint32_t kSyncKinds = 7;
 constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
-constexpr std::uint32_t kDropAssertLine = 2448;
-constexpr std::uint32_t kLeftAssertLine = 2485;
 
 std::uint32_t ColourOf(std::uint32_t player) {
     return g_playerColourIndex[player];
@@ -198,7 +195,6 @@ bool IsBigTemple(BuildingType type) {
 enum class Departure { Dropped, Left };
 
 void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
-    const std::uint32_t assertLine = departure == Departure::Dropped ? kDropAssertLine : kLeftAssertLine;
     CGameData* world = run.world();
     Player& p = PlayerAt(world, player);
     if (p.active != kPlayerActive) {

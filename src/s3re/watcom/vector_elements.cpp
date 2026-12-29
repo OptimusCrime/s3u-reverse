@@ -236,11 +236,11 @@ std::uint32_t ClassElement<game::ddraw::SurfaceDesc>::Equal(const game::ddraw::S
 template <>
 void ClassElement<game::framework::CRunningSession>::Construct(game::framework::CRunningSession* element,
                                                                std::int32_t) {
-    element->ConstructEmpty();
+    ::new (element) game::framework::CRunningSession();
 }
 template <>
 void ClassElement<game::framework::CRunningSession>::Destroy(game::framework::CRunningSession* element) {
-    element->name.Destroy();
+    element->~CRunningSession();
 }
 template <>
 std::uint32_t ClassElement<game::framework::CRunningSession>::Equal(const game::framework::CRunningSession* a,
@@ -253,11 +253,22 @@ std::uint32_t ClassElement<game::framework::CRunningSession>::Less(const game::f
     return Compare(&VectorCallback_462980, a, b);
 }
 
+template <>
+void ClassElement<game::framework::CRunningSession>::Copy(game::framework::CRunningSession* to,
+                                                          const game::framework::CRunningSession& from) {
+    ::new (to) game::framework::CRunningSession(from);
+}
+
 // DirectX::CConnectionShortcut
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Construct(game::framework::CConnectionShortcut* element,
                                                                    std::int32_t) {
     ::new (element) game::framework::CConnectionShortcut();
+}
+template <>
+void ClassElement<game::framework::CConnectionShortcut>::Copy(game::framework::CConnectionShortcut* to,
+                                                              const game::framework::CConnectionShortcut& from) {
+    ::new (to) game::framework::CConnectionShortcut(from);
 }
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework::CConnectionShortcut* element) {
@@ -273,7 +284,7 @@ std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Construct(game::framework::SessionPlayerIndex* element,
                                                                   std::int32_t) {
-    element->ConstructFromId(0, nullptr);
+    ::new (element) game::framework::SessionPlayerIndex{};
 }
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::SessionPlayerIndex* to,

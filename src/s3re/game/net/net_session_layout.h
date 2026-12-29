@@ -74,7 +74,7 @@ struct NetSession : framework::CGameNetSession {
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
-    watcom::VectorBase* GetUsableConnections(watcom::VectorBase* result);
+    watcom::WCValOrderedVector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
                            const msvc6::String* password, std::uint32_t isPrivate);

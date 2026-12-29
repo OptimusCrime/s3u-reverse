@@ -287,16 +287,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
     *target = text;
 }
 
-// `target` = string(string(text, alloc), 0, npos, alloc) through the
-// out-of-line constructors (InitPanelFonts).
-void AssignThroughConstructors(String* target, const char* text) {
-    String fromText;
-    String copy;
-    fromText.FromText(text);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    *target = copy;
-}
-
 // AddFont(font, face, height, 0, 0) with a face string as InitPanelFonts
 // builds and drops it: `face` starts empty (_Tidy(false), or string(alloc)
 // for the sound set 4), gets the text, and is erased and freed afterwards.

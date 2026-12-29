@@ -60,9 +60,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kLineSigActive = 330;     // Gamebase.cpp
-constexpr std::uint32_t kLineSignalGuard = 337;
 constexpr std::uint32_t kLineDetach = 290;        // Classes.cpp
 constexpr std::uint32_t kTimeoutStart = 0;        // GetTimeout's kind for the thread start
 constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags

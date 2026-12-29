@@ -44,7 +44,7 @@
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
 #include "game/ui/controls_layout.h"
-#include "game/net/session_lists.h"
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -117,303 +117,97 @@ constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;
-constexpr std::uint32_t kPulseEventLine = 289;
 constexpr std::uint32_t kScrollTo = 0;
 constexpr std::uint32_t kSelect = 1;
 
-struct Frame {
-    std::uint32_t flag;               // +0x14 (also the loop counter there)
-    framework::CLock lockA{};  // +0x1c
-    String cat;                       // +0x20 (also C and the text's first copy)
-    String line;                      // +0x34
-    String err;                       // +0x44 (also the build note)
-    framework::CLock lockB{};  // +0x54
-    String message;                   // +0x58
-    String t68, t78, t88, t98, tA8, tB8, tC8, tD8, tE8, tF8;
-    String* argument;                 // the string built in SetText's argument area
-    String argumentStorage;
-};
-
-enum Slot : std::uint8_t {
-    kMessage, kLine, kErr, kCat, kLockA, kLockB, kT68, kT78, kT88, kT98, kTA8, kTB8, kTC8, kTD8, kTE8, kTF8, kArg
-};
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;  // (a lock is just unlocked)
-};
-constexpr StringUndo D = StringUndo::kDestroy;
-constexpr StringUndo T = StringUndo::kTidyFree;
-constexpr FrameUnwind kUnwind[] = {
-    {-1, kMessage, D}, {0, kLine, D}, {1, kErr, D}, {2, kCat, D}, {2, kCat, T},          // 0..4
-    {1, kErr, T}, {1, kLockA}, {6, kCat, D}, {6, kCat, T}, {1, kLockB},           // 5..9
-    {9, kT78, D}, {9, kT78, T}, {9, kCat, T}, {12, kT68, T}, {13, kTF8, T},             // 10..14
-    {9, kCat, D}, {15, kTA8, D}, {16, kT88, D}, {17, kTB8, D}, {18, kTC8, D},           // 15..19
-    {18, kTC8, T}, {17, kTB8, T}, {16, kT88, T}, {15, kTA8, T}, {9, kCat, T},           // 20..24
-    {9, kErr, T}, {25, kTE8, T}, {26, kTD8, T}, {9, kErr, D}, {28, kT98, D},            // 25..29
-    {28, kT98, T}, {9, kErr, T}, {9, kArg, T}, {32, kCat, T}, {33, kT68, T},            // 30..34
-    {0, kLine, T}, {-1, kMessage, T},                                                    // 35, 36
-};
-
-String* StringIn(Frame& f, Slot slot) {
-    switch (slot) {
-        case kMessage: return &f.message;
-        case kLine: return &f.line;
-        case kErr: return &f.err;
-        case kCat: return &f.cat;
-        case kT68: return &f.t68;
-        case kT78: return &f.t78;
-        case kT88: return &f.t88;
-        case kT98: return &f.t98;
-        case kTA8: return &f.tA8;
-        case kTB8: return &f.tB8;
-        case kTC8: return &f.tC8;
-        case kTD8: return &f.tD8;
-        case kTE8: return &f.tE8;
-        case kTF8: return &f.tF8;
-        default: return f.argument;
-    }
-}
-
-void UnwindFrame(Frame& f, int state) {
-    while (state >= 0) {
-        const FrameUnwind& e = kUnwind[state];
-        // State 7: the error message only when its flag is set (always, there).
-        if (state != 7 || (f.flag & 1) != 0) {
-            switch (e.slot) {
-                case kLockA: f.lockA.Unlock(); break;
-                case kLockB: f.lockB.Unlock(); break;
-                default: Undo(*StringIn(f, e.slot), e.undo); break;
-            }
-        }
-        state = e.toState;
-    }
-}
-
-void Lock(CConnectionDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
-
-void Empty(String* s) {
-    s->Tidy(0);
-}
-
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-// 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
-void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t code) {
+// 0x47e2fc: the connection error, then the flag cleared and the thread woken.
+void ReportError(CConnectionDialog* self, std::uint32_t code) {
     if (code != kUserCancelled && code != kSessionLost) {
-        const String* text =
-            DirectX_CDirectPlayException_ErrorCodeToString(&f.err, code);
-        state = 2;
-        const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
-        state = 3;
-        f.message = *joined;
-        state = 4;
-        EraseAndFree(&f.cat);
-        state = 5;
-        f.err.Erase(0, msvc6::detail::Npos());
-        state = 1;
-        f.err.Tidy(1);
-        self->draw_thread->ShowMessageBox(&f.message, kButtonsOk);
+        String name;
+        DirectX_CDirectPlayException_ErrorCodeToString(&name, static_cast<std::int32_t>(code));
+        const String message = String(texts::kDirectPlayErrorPrefix.c_str()) + name;
+        self->draw_thread->ShowMessageBox(&message, kButtonsOk);
     }
-    // 0x47e3b1
-    Lock(self, &f.lockA);
-    state = 6;
+    const GameLock locked(self->shared->GetLock());
     self->shared->error_flag = 0;
     self->shared->requested_state = self->shared->net_state;
-    void* const handle = self->shared->net_to_event->handle;
-    if (PulseSignal(handle) == 0) {
-        f.cat.FromChars(texts::kEmpty.c_str(), kAll);
-        f.flag = 1;
-        state = 7;
-        const std::uint32_t lastError = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError, &f.cat);
-    }
-    state = 6;
-    if ((f.flag & 1) != 0) {
-        state = 8;
-        EraseAndFree(&f.cat);
-    }
-    state = 1;
-    f.lockA.Unlock();
+    self->shared->net_to_event->Pulse();
 }
 
 bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
     return std::memcmp(shortcut.GetServiceProvider(), &g_dpspGuidTcpip.get()[0], sizeof(framework::Guid)) == 0;
 }
 
-// The vector's find(value, 1, &index): the index, or -1.
-std::uint32_t Find(watcom::VectorBase& list, const void* value, Frame& f) {
-    f.flag = 0;
-    if (list.length != 0 && list.Virtual().Find(value, 1, &f.flag) != 0) {
-        return f.flag;
-    }
-    return kNone;
+// The place of `value` in a list, or kNone.
+template <typename Vector, typename Value>
+std::uint32_t Find(Vector& list, const Value& value) {
+    std::int32_t index = 0;
+    return list.length != 0 && list.Find(&value, watcom::FindMode::Any, &index) != 0 ? static_cast<std::uint32_t>(index)
+                                                                                    : kNone;
 }
 
 // 0x47e4b3: an empty connection list filled.
-void FillConnections(CConnectionDialog* self, Frame& f) {
-    for (std::uint32_t i = 0; i < self->shared->shortcuts.length; ++i) {
-        const String* const name = ShortcutAt(self->shared->shortcuts, i).GetShortName();
-        self->provider_list->AddItem(name, kScrollTo);
+void FillConnections(CConnectionDialog* self) {
+    MenuSharedData* const shared = self->shared;
+    for (framework::CConnectionShortcut& connection : shared->shortcuts) {
+        self->provider_list->AddItem(connection.GetShortName(), kScrollTo);
     }
-    if (IsTcpIp(self->shared->shortcut)) {
-        // 0x47e524: the address controls, then the first TCP/IP shortcut.
-        ui::CEditControl* const edit = self->address_edit;
-        self->AddChild(edit == nullptr ? nullptr : edit->Element());
-        self->AddChild(self->address_label);
-        self->provider_list->SetSelection(kNone, kSelect);
-        for (std::uint32_t j = 0; j < self->shared->shortcuts.length; ++j) {
-            if (IsTcpIp(ShortcutAt(self->shared->shortcuts, j))) {
-                self->provider_list->SetSelection(j, kSelect);
-                return;
-            }
-        }
+    if (!IsTcpIp(shared->shortcut)) {
+        self->provider_list->SetSelection(Find(shared->shortcuts, shared->shortcut), kSelect);
         return;
     }
-    // 0x47e5b1
-    MenuSharedData* const shared = self->shared;
-    self->provider_list->SetSelection(Find(*shared->shortcuts.Plain(), &shared->shortcut, f), kSelect);
+    // 0x47e524: the address controls, then the first TCP/IP connection.
+    self->AddChild(ElementOf(self->address_edit));
+    self->AddChild(self->address_label);
+    self->provider_list->SetSelection(kNone, kSelect);
+    for (std::uint32_t i = 0; i < shared->shortcuts.length; ++i) {
+        if (IsTcpIp(shared->shortcuts[i])) {
+            self->provider_list->SetSelection(i, kSelect);
+            return;
+        }
+    }
 }
 
-// A listed session's DirectPlay description (through a folded getter of the
-// object itself).
-const framework::SessionDescription& Description(framework::CRunningSession& session) {
-    return static_cast<framework::CRunningSession*>(ReturnThis(&session))->desc;
-}
-const framework::SessionDescription& Description(CConnectionDialog* self, std::uint32_t k) {
-    return Description(SessionAt(*self->sessions.Plain(), k));
-}
-
-// 0x47e70f: " " + the "other build" note appended.
-void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
-    Empty(&f.err);
-    state = 25;
-    f.tE8.FromText(texts::kSpace.c_str());
-    state = 26;
-    f.tD8.FromSubstr(&f.tE8, 0, kAll);
-    state = 27;
-    f.err = f.tD8;
-    f.tD8.Tidy(1);
-    f.tE8.Tidy(1);
-    state = 28;
-    const auto* text = self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
-    const String* joined = msvc6::String_ConcatChars2(&f.t98, &f.err, text);
-    state = 29;
-    f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
-    state = 30;
-    EraseAndFree(&f.t98);
-    state = 31;
-    f.err.Erase(0, msvc6::detail::Npos());
-    state = 9;
-    f.err.Tidy(1);
-}
-
-// 0x47e83c: " (" + major + "." + minor + ")" appended.
-void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t k) {
-    framework::CRunningSession& minorSession = SessionAt(*self->sessions.Plain(), k);
-    framework::CRunningSession& majorSession = SessionAt(*self->sessions.Plain(), k);
-    Empty(&f.cat);
-    state = 12;
-    f.t68.FromText(texts::kOpenParenthesis.c_str());
-    state = 13;
-    f.tF8.FromSubstr(&f.t68, 0, kAll);
-    state = 14;
-    f.cat = f.tF8;
-    f.tF8.Tidy(1);
-    f.t68.Tidy(1);
-    state = 15;
-    char major[36];
-    char minor[36];
-    const std::uint32_t majorValue = Description(majorSession).version / 100;
-    const auto* majorText =
-        msvc6::Crt_itoa(majorValue, major, 10u);
-    const String* a = msvc6::Join(&f.tA8, &f.cat, majorText);
-    const String* b = msvc6::Join(&f.t88, a, texts::kFullStop.c_str());
-    state = 16;
-    state = 17;
-    const std::uint32_t minorValue = Description(minorSession).version % 100;
-    const auto* minorText =
-        msvc6::Crt_itoa(minorValue, minor, 10u);
-    const String* c = msvc6::Join(&f.tB8, b, minorText);
-    const String* d = msvc6::Join(&f.tC8, c, texts::kCloseParenthesis.c_str());
-    state = 18;
-    state = 19;
-    f.line.AppendSubstr(d, 0, msvc6::detail::Npos());
-    state = 20;
-    EraseAndFree(&f.tC8);
-    state = 21;
-    EraseAndFree(&f.tB8);
-    state = 22;
-    EraseAndFree(&f.t88);
-    state = 23;
-    EraseAndFree(&f.tA8);
-    state = 24;
-    f.cat.Erase(0, msvc6::detail::Npos());
-    state = 9;
-    f.cat.Tidy(1);
+// What the game list shows for a session: its name, for an Amazons game of
+// the same build a note, for another build its version " (1.60)".
+String GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
+    String line = session.name;
+    const std::uint32_t* const build = g_buildInfo.get();
+    if (session.desc.build[0] == build[0] && session.desc.build[1] == build[1]) {
+        if ((session.desc.options & 1) != 0) {
+            line += texts::kSpace.c_str();
+            line += self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
+        }
+        return line;
+    }
+    char number[36];
+    line += texts::kOpenParenthesis.c_str();
+    line += msvc6::Crt_itoa(session.desc.version / 100, number, 10u);
+    line += texts::kFullStop.c_str();
+    line += msvc6::Crt_itoa(session.desc.version % 100, number, 10u);
+    line += texts::kCloseParenthesis.c_str();
+    return line;
 }
 
 // 0x47e5f4: the session copy and the game list.
-void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
-    AssignSessions(self->sessions.Plain(), self->shared->sessions.Plain());
+void FillGames(CConnectionDialog* self) {
+    self->sessions = self->shared->sessions;
     self->game_list->Clear();
-    for (std::uint32_t k = 0; k < self->sessions.length; ++k) {
-        f.flag = k;
-        const String* const name = SessionAt(*self->sessions.Plain(), k).GetName(&f.t78);
-        state = 10;
-        f.line = *name;
-        state = 11;
-        f.t78.Erase(0, msvc6::detail::Npos());
-        state = 9;
-        f.t78.Tidy(1);
-        const std::uint32_t* build = g_buildInfo.get();
-        if (Description(self, k).build[0] == build[0] && Description(self, k).build[1] == build[1]) {
-            if ((Description(self, k).options & 1) != 0) {
-                AppendBuildNote(self, f, state);
-            }
-        } else {
-            AppendVersion(self, f, state, k);
-        }
-        self->game_list->AddItem(&f.line, kScrollTo);
+    for (framework::CRunningSession& session : self->sessions) {
+        const String line = GameLine(self, session);
+        self->game_list->AddItem(&line, kScrollTo);
     }
-    // 0x47eab7
-    self->game_list->SetSelection(Find(*self->sessions.Plain(), &self->shared->session, f), kSelect);
+    self->game_list->SetSelection(Find(self->sessions, self->shared->session), kSelect);
 }
 
 // 0x47eafb: the players and the status text.
-void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
+void FillPlayers(CConnectionDialog* self) {
     self->player_list->Clear();
-    for (std::uint32_t p = 0; p < self->shared->players.length; ++p) {
-        self->player_list->AddItem(
-            PlayerAt(self->shared->players, p)->GetName(), kScrollTo);
+    for (std::uint32_t i = 0; i < self->shared->players.length; ++i) {
+        self->player_list->AddItem(self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
-    f.argument = &f.argumentStorage;
-    Empty(f.argument);
-    state = 32;
-    if (text != nullptr) {
-        Empty(&f.cat);
-        f.cat = text;
-        state = 33;
-        f.t68.FromSubstr(&f.cat, 0, kAll);
-        state = 34;
-        *f.argument = f.t68;
-        f.t68.Tidy(1);
-        f.cat.Tidy(1);
-    }
-    // The callee owns the argument: state 9 before the call.
-    state = 9;
-    CStaticText_SetText(self->status_text,
-                        *f.argument);
-}
-
-void ReleaseInline(String& s) {
-    s.TidyFree();
+    CStaticText_SetText(self->status_text, text != nullptr ? String(text) : String());
 }
 
 }  // namespace
@@ -425,45 +219,23 @@ S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
 std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
-    Frame f;
-    std::memset(static_cast<void*>(&f), 0, sizeof(f));
-    volatile int state = -1;
-    S3RE_TRY {
-        Empty(&f.message);
-        state = 0;
-        Empty(&f.line);
-        state = 1;
-        Lock(this, &f.lockA);
-        const bool failed = shared->error_flag != 0;
-        const auto code = static_cast<std::uint32_t>(shared->last_error);
-        f.lockA.Unlock();
-        if (failed) {
-            ReportError(this, f, state, code);
-        }
-        // 0x47e482
-        Lock(this, &f.lockB);
-        state = 9;
-        const watcom::VectorBase* const items = provider_list->GetItems();
-        if (items->length == 0 && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
-            FillConnections(this, f);
-        }
-        FillGames(this, f, state);
-        FillPlayers(this, f, state);
-        state = 1;
-        f.lockB.Unlock();
-        state = 35;
-        f.line.Erase(0, msvc6::detail::Npos());
-        ReleaseInline(f.line);
-        f.line.ptr = nullptr;
-        f.line.len = 0;
-        f.line.res = 0;
-        state = 36;
-        EraseAndFree(&f.message);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(f, state);
-        }
-    } S3RE_END;
+    bool failed = false;
+    std::uint32_t code = 0;
+    {
+        const GameLock locked(shared->GetLock());
+        failed = shared->error_flag != 0;
+        code = static_cast<std::uint32_t>(shared->last_error);
+    }
+    if (failed) {
+        ReportError(this, code);
+    }
+    const GameLock locked(shared->GetLock());
+    if (provider_list->GetItems()->length == 0 &&
+        shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
+        FillConnections(this);
+    }
+    FillGames(this);
+    FillPlayers(this);
     return 0;
 }
 

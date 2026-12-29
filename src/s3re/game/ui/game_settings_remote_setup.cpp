@@ -125,9 +125,6 @@ namespace {
 using fileformats::CMapFile;
 using msvc6::String;
 
-constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);  // 0x134
-constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
-
 constexpr std::uint32_t kChunkGame = 0x1a;     // the savegame's game values (fileformats/savegame_chunks.h)
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkRandomMap = 5;
@@ -145,8 +142,6 @@ std::uint32_t Npos() {
     return static_cast<std::uint32_t>(g_stringNpos);
 }
 
-// The unwind actions of the EH map 0x66efb0.
-void TidyFreeOnUnwind(String* s) { s->TidyFree(); }
 void DestroyOnUnwind(String* s) { s->Destroy(); }
 
 // `body`, with the complete string `s` destroyed while an exception from it

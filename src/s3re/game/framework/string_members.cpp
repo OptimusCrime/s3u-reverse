@@ -84,7 +84,6 @@ void AssignTextViaTemporaries(String* member, const char* text) {
 
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);
-void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
 framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
@@ -113,16 +112,6 @@ void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self) {
 }
 
 
-
-S3RE_FUNCTION(0x0045f060, DestroyStringMember50_45f060);
-
-// Purpose: Destructor of a game object whose only member that needs cleaning
-// up is a string at +0x50 (also run by exception cleanup); probably the
-// session description (CRunningSession, whose only class-type member is its
-// name at +0x50; Dirk\MenuNetThread.cpp handles network sessions).
-void DestroyStringMember50_45f060(CRunningSession* self) {
-    self->name.Destroy();
-}
 
 S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
 
@@ -159,17 +148,6 @@ void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
 // ---------------------------------------------------------------------------
 
 
-S3RE_METHOD(0x005be000, framework::CRunningSession::Assign);
-
-// Purpose: Copies a network session description (operator=): the 80-byte
-// DirectPlay record and the session name string.
-s3re::game::framework::CRunningSession* framework::CRunningSession::Assign(const s3re::game::framework::CRunningSession* x) {
-    const CRunningSession* const from = x;
-    desc = from->desc;
-    AssignMember(&name, &from->name);
-    return this;
-}
-
 S3RE_METHOD(0x005ed590, lobby::SocketAddress::Assign);
 
 // Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
@@ -186,29 +164,6 @@ s3re::game::lobby::SocketAddress* lobby::SocketAddress::Assign(const s3re::game:
 // ---------------------------------------------------------------------------
 // Constructors
 // ---------------------------------------------------------------------------
-
-S3RE_METHOD(0x005bb0b0, framework::CRunningSession::ConstructFromDescription);
-
-// Purpose: Builds a network session description from a DirectPlay one
-// (probably DPSESSIONDESC2): copies the record and keeps its session name as
-// a string. Without a record, only the first field is set to 0.
-s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFromDescription(const s3re::game::framework::SessionDescription* desc) {
-    String* name = &this->name;
-    sd::Clear(name);
-    if (desc == nullptr) {
-        this->desc.size = 0;
-        return this;
-    }
-    this->desc = *desc;
-    const char* text = this->desc.name;
-    if (text != nullptr) {
-        *name = text;
-    } else {
-        const char* empty = texts::kEmpty;
-        *name = empty;
-    }
-    return this;
-}
 
 S3RE_FUNCTION(0x005b6790, CDirectDrawDevice_Construct);
 

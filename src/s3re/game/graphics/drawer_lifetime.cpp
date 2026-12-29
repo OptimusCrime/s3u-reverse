@@ -58,8 +58,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 
 namespace {
 
-constexpr std::uint32_t kGraphicsLine = 204;        // Draw.cpp, the lpGraphicsData check
-constexpr std::uint32_t kSoundLine = 207;           // Draw.cpp, the lpSoundData check
 constexpr std::int32_t kNoCursor = -1;
 
 }  // namespace

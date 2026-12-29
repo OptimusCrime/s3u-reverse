@@ -108,15 +108,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
     *target = text;
 }
 
-// The same with the out-of-line constructors (0x407a50, 0x4078a0).
-void AssignThroughConstructors(String* target, const char* text) {
-    String fromText;
-    String copy;
-    fromText.FromText(text);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    *target = copy;
-}
-
 // The inlined destruction of a string: split, erase(0, npos), free.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());

@@ -90,7 +90,6 @@ namespace {
 using framework::CTimer;
 using msvc6::String;
 
-constexpr std::uint32_t kEventSize = sizeof(framework::CEvent);  // 0x14
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
 constexpr std::uint32_t kTimeOneShot = 0;   // TIME_ONESHOT
@@ -99,7 +98,6 @@ constexpr std::uint32_t kTimePeriodic = 1;  // TIME_PERIODIC
 // Source lines (Win32\Synchronize.cpp).
 constexpr std::uint32_t kLineKernel = 261;
 constexpr std::uint32_t kLineBeginPeriod = 282;
-constexpr std::uint32_t kLineEvent = 286;
 constexpr std::uint32_t kLineEndPeriod = 308;
 constexpr std::uint32_t kLineSetTimer = 362;
 constexpr std::uint32_t kLineDueTime = 375;
@@ -143,10 +141,6 @@ S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
 S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
 S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
 S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
-
-namespace {
-
-}  // namespace
 
 // (When a check throws, the CWin32Waitable built so far is destroyed, as in the
 // original's unwind map.)

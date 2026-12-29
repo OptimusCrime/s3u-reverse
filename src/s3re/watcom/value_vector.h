@@ -239,8 +239,14 @@ struct WCPtrOrderedVector : WCPtrVectorBase<T, WCOrderedVectorBase<void*>> {
     explicit WCPtrOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(initialCapacity, growBy) {
     }
-    explicit WCPtrOrderedVector(const WCPtrOrderedVector& from)
+    WCPtrOrderedVector(const WCPtrOrderedVector& from)
         : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(from) {
+    }
+    WCPtrOrderedVector(WCPtrOrderedVector&& from) : WCPtrOrderedVector(0, 0) { this->Swap(from); }
+    WCPtrOrderedVector& operator=(const WCPtrOrderedVector& from) {
+        WCPtrOrderedVector copy(from);
+        this->Swap(copy);
+        return *this;
     }
     ~WCPtrOrderedVector() noexcept(false) override {}
     // slot 2: 0x472220, 0x472340
@@ -254,8 +260,14 @@ struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
     explicit WCPtrSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(initialCapacity, growBy) {
     }
-    explicit WCPtrSortedVector(const WCPtrSortedVector& from)
+    WCPtrSortedVector(const WCPtrSortedVector& from)
         : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(from) {
+    }
+    WCPtrSortedVector(WCPtrSortedVector&& from) : WCPtrSortedVector(0, 0) { this->Swap(from); }
+    WCPtrSortedVector& operator=(const WCPtrSortedVector& from) {
+        WCPtrSortedVector copy(from);
+        this->Swap(copy);
+        return *this;
     }
     ~WCPtrSortedVector() noexcept(false) override {}
     // slot 2: 0x462ac0, 0x472180, 0x4722a0, 0x5f3da0

@@ -67,23 +67,6 @@ namespace {
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
 constexpr std::uint32_t kEnterCountdown = 5;
 
-// string("") as the compiler inlined it (0x460eb8..0x460f66).
-void MakeEmptyString(msvc6::String& result) {
-    ::new (&result) msvc6::String{};
-    result.Tidy(0);
-    const char* const empty = texts::kEmpty.c_str();
-    msvc6::String chars = empty;
-    msvc6::String copy;
-    const msvc6::String* const made =
-        copy.FromSubstr(&chars, 0, 0xffffffffu);
-    result = *made;
-}
-
-void DestroyString(msvc6::String& s) {
-    s.Erase(0, g_stringNpos.get());
-    s.Tidy(1);
-}
-
 }  // namespace
 
 S3RE_METHOD(0x00460e80, menus::CNetThread::EnterSession);
@@ -95,13 +78,9 @@ void menus::CNetThread::EnterSession() {
     this->shared->BeginNetOperation(0);
     RefreshConnectionShortcuts();
     Net_CallSession5bb910(session);
-    msvc6::String first;
-    MakeEmptyString(first);
-    msvc6::String second;
-    MakeEmptyString(second);
-    local_player = session->CreateLocalPlayer(&second, 0, &first);
-    DestroyString(second);
-    DestroyString(first);
+    msvc6::String empty(texts::kEmpty.c_str());
+    msvc6::String name(empty);
+    local_player = session->CreateLocalPlayer(&name, 0, &empty);
 
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(local_player);
@@ -116,19 +95,7 @@ void menus::CNetThread::EnterSession() {
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        watcom::RunningSessionVector_BareResize(shared->sessions.Plain(), 0);
-        shared->sessions.length = 0;
-        watcom::WCPtrSortedVector<framework::CPlayer>& pointers = shared->players;
-        for (std::uint32_t i = 0; i < pointers.length; ++i) {
-            framework::CPlayer* const object = pointers.At(i);
-            delete object;
-        }
-        const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;
-        msvc6::GameOperatorDelete(pointers.data);
-        pointers.filled = filled;
-        pointers.data = nullptr;
-        pointers.capacity = 0;
-        pointers.length = 0;
+        shared->ForgetSessions();
         shared->unk074 = local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;

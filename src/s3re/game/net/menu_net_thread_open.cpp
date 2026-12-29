@@ -49,6 +49,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
+#include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -108,37 +109,7 @@ bool Superseded(const menus::CNetThread* thread) {
             0xff) != 0;
 }
 
-void MakeString(String* s) {
-    ::new (s) String{};
-    s->Tidy(0);
-}
-void Assign(String* target, const msvc6::String* source) {
-    *target = *source;
-}
-void DestroyString(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
-// A string made from the C string `text` (the inlined string(const char*):
-// _Tidy(false), assign(text, strlen)).
-void MakeFromText(String* s, const char* text) {
-    MakeString(s);
-    *s = text;
-}
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
-
-class SharedLock {
-public:
-    explicit SharedLock(const menus::CNetThread* thread) {
-        lock_.Lock(thread->shared->GetLock());
-    }
-    ~SharedLock() { lock_.Unlock(); }
-    SharedLock(const SharedLock&) = delete;
-    SharedLock& operator=(const SharedLock&) = delete;
-
-private:
-    framework::CLock lock_{};
-};
 
 std::int32_t TakeHResult(framework::CException* caught) {
     const auto hr = static_cast<std::int32_t>(caught->GetCode());
@@ -182,21 +153,10 @@ std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
 
 // 0x46082d..0x46098a: the session taken over and opened.
 std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
-    thread->chosen.desc = session->desc;
-    Assign(&thread->chosen.name, &session->name);
-    String empty;
-    MakeFromText(&empty, texts::kEmpty.c_str());
-    Assign(&thread->game_name, &empty);
-
-    String name;
-    MakeString(&name);
-    String text(texts::kEmpty.c_str());
-    String copy;
-    const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu);
-    Assign(&name, made);
-    const std::int32_t hr = OpenGame(thread, &name);
-    DestroyString(&name);
-    return hr;
+    thread->chosen = *session;
+    thread->game_name = texts::kEmpty.c_str();
+    const String name(texts::kEmpty.c_str());
+    return OpenGame(thread, &name);
 }
 
 // 0x4609d8..0x460b06: the local player (the second try block).
@@ -226,74 +186,53 @@ std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* play
 
 // 0x460b49..0x460cc7: the shared state under the lock.
 void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
-    SharedLock lock(thread);
+    const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-    watcom::RunningSessionVector_BareResize(shared->sessions.Plain(), 0);
-    shared->sessions.length = 0;
-    watcom::WCPtrSortedVector<framework::CPlayer>* const players = &thread->shared->players;
-    for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = players->At(i);
-        delete entry;
-    }
-    players->Plain()->Resize(0);
-    players->length = 0;
+    shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
-        String text;
-        MakeString(&text);
-        String chars;
-        MakeFromText(&chars, texts::kEmpty.c_str());
-        String copy;
-        const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
-        Assign(&text, made);
+        String text(texts::kEmpty.c_str());
         thread->shared->lobby_manager
             ->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
-        DestroyString(&text);
     }
     DebugLog(texts::kNetOpenSessionStep7);
 }
 
 }  // namespace
 
-void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession session,
-                                                    const msvc6::String* playerName, const String* password,
-                                                    std::uint32_t lobby);
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
+                                const String* password, std::uint32_t lobby);
 
 S3RE_FUNCTION(0x004605f0, MenuCNetThread_OpenSession);
 
-namespace {
-
-// OpenSession but for its by-value argument's destructor: the original's
-// local session list is destroyed before the argument is.
-void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::String* playerName,
-                 const String* password, std::uint32_t lobby) {
+// Purpose: In the network game menu, joins the chosen multiplayer session
+// (checking it first when it comes from the lobby), adds the local player
+// and tells the dialogs and the lobby the outcome.
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
+                                const String* password, std::uint32_t lobby) {
     const bool viaLobby = (lobby & 0xff) != 0;
 
-    watcom::WCValSortedVector<framework::CRunningSession> list;  // (never filled)
     String lobbyName;
-    MakeString(&lobbyName);
     std::int32_t hr = 0;
     DebugLog(texts::kNetOpenSessionBegin);
     DebugLog(texts::kNetOpenSessionStep1);
     self->shared->BeginNetOperation(0);
     DebugLog(texts::kNetOpenSessionStep2);
     if (viaLobby) {
-        String text;
-        MakeFromText(&text, texts::kNetLobbyGamePassword.c_str());
-        Assign(&self->password, &text);
+        self->password = texts::kNetLobbyGamePassword.c_str();
     } else {
-        Assign(&self->password, password);
+        self->password = *password;
     }
     DebugLog(texts::kNetOpenSessionStep3);
     if (viaLobby) {
-        hr = CheckLobbySession(self, session);
+        hr = CheckLobbySession(self, &session);
     }
     DebugLog(texts::kNetOpenSessionStep4);
     if (hr >= 0 && !Superseded(self)) {
-        hr = OpenTheSession(self, session);
+        hr = OpenTheSession(self, &session);
     }
     DebugLog(texts::kNetOpenSessionStep5);
     if (hr >= 0 && !Superseded(self)) {
@@ -312,20 +251,6 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     String result;
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, hr);
     DebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
-    DestroyString(&result);
-    DestroyString(&lobbyName);
-}
-
-}  // namespace
-
-// Purpose: In the network game menu, joins the chosen multiplayer session
-// (checking it first when it comes from the lobby), adds the local player
-// and tells the dialogs and the lobby the outcome.
-void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession session,
-                                                    const msvc6::String* playerName, const String* password,
-                                                    std::uint32_t lobby) {
-    JoinSession(self, &session, playerName, password, lobby);
-    DestroyString(&session.name);
 }
 
 }  // namespace s3re::game

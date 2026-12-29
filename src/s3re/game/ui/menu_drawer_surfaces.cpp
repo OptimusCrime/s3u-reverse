@@ -109,11 +109,6 @@ namespace {
 using menus::CDrawer;
 using msvc6::String;
 
-constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
-constexpr std::uint32_t kOffscreenBytes = sizeof(framework::COffscreenSurface);  // 0x50
-constexpr std::uint32_t kLinePrimary = 6409;     // netdialogs.cpp
-constexpr std::uint32_t kLineBack = 6420;
-constexpr std::uint32_t kLineMouse = 6451;
 constexpr std::uint32_t kLineGetCursorPos = 6471;
 constexpr std::uint32_t kColorFill = 0x400;      // DDBLT_COLORFILL
 constexpr std::uint32_t kNoLanguage = 0xffffffffu;
@@ -214,7 +209,6 @@ void DeleteMouseSurface(CDrawer* self) {
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
 }
-
 
 // try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
 // delete the surface } (0x498557). True when the surface stays.

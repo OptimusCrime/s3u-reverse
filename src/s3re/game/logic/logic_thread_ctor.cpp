@@ -86,7 +86,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 
 namespace {
 
-constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
 
 void DestroyMessages(CLogicThread* self) {
@@ -96,7 +95,6 @@ void DestroyMessages(CLogicThread* self) {
 }
 
 }  // namespace
-
 
 S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 

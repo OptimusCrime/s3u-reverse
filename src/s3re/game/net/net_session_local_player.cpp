@@ -46,8 +46,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLocalPlayerBytes = sizeof(framework::CGameLocalPlayer);  // 0x48
-constexpr std::uint32_t kLineLocalPlayer = 2418;
 constexpr std::uint32_t kDpNameBytes = sizeof(framework::DirectPlayName);  // 0x10
 constexpr std::uint32_t kNoParty = 0xffffffffu;
 

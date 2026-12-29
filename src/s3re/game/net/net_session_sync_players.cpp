@@ -84,7 +84,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
-constexpr std::uint32_t kModeAny = 0;
 constexpr auto kModeExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSyncAdd = 1;
 constexpr std::uint32_t kSyncDelete = 2;
@@ -96,10 +95,6 @@ using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
-
-std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, std::uint32_t* pos) {
-    return vector->Find(value, mode, pos);
-}
 
 // find (mode 3) on a non-empty vector, then insertAt.
 void InsertSorted(IdVector* vector, watcom::UnsignedLong value) {
@@ -150,10 +145,8 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
     IdVector gone(kCapacity, kGrow);
     IdVector seen(kCapacity, kGrow);
     ClearSyncList(this);
-    for (std::uint32_t i = 0; i < playerIndex.length; ++i) {
-        const std::uint32_t at = watcom::Record8Vector_FixIndex(
-            &playerIndex, i);
-        InsertSorted(&gone, playerIndex[at].id);
+    for (const framework::SessionPlayerIndex& entry : playerIndex) {
+        InsertSorted(&gone, entry.id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -165,11 +158,8 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         framework::CPlayer* player = nullptr;
         if (id != 0) {
             InsertSorted(&seen, id);
-            framework::SessionPlayerIndex pair;
-            pair.ConstructFromId(id, nullptr);
-            std::uint32_t pos = 0;
-            const bool known = playerIndex.length != 0 && Find(&playerIndex, &pair, kModeAny, &pos) != 0;
-            if (known) {
+            std::int32_t at = 0;
+            if (FindIndex(id, &at)) {
                 std::int32_t goneAt = 0;
                 const watcom::UnsignedLong left = id;
                 IdVector* const ids = &gone;

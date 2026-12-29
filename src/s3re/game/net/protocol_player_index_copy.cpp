@@ -67,10 +67,6 @@ namespace {
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::uint32_t kProtocolSize = sizeof(PlayerProtocol);
-constexpr std::int32_t kLineProtocol = 1573;
-constexpr std::int32_t kLineAssignProtocol = 1620;
-
 }  // namespace
 
 namespace {

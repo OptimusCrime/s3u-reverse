@@ -48,24 +48,20 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::HeldBy;
-using ui::message::MessageForm;
 
 constexpr std::uint32_t kNoMap = 0xffffffffu;
 constexpr std::uint32_t kOpenUnreadable = 1;
 constexpr std::uint32_t kOpenRefused = 2;
 constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
 constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 
 // The name = "" through a temporary;
 void ClearName(CMapSelectDialog* self) {
     self->map_name = texts::kEmpty.c_str();
 }
 
-void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form) {
-    ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, form);
+void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
+    ui::message::ShowTextMessage(self->graphics, self->owner, textId);
     ClearName(self);
 }
 
@@ -84,14 +80,9 @@ void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     }
     const std::uint32_t result = OpenSelectedMap();
     if (result == kOpenUnreadable) {
-        MessageForm form;
-        form.copy = CopyBy::kConstruct;
-        Refuse(this, kTextUnreadable, form);
+        Refuse(this, kTextUnreadable);
     } else if (result == kOpenRefused) {
-        MessageForm form;
-        form.held = HeldBy::kConstruct;
-        form.copy = CopyBy::kConstruct;
-        Refuse(this, kTextRefused, form);
+        Refuse(this, kTextRefused);
     }
 }
 

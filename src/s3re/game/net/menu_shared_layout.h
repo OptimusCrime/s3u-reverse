@@ -47,6 +47,11 @@ struct MenuSharedData {
     MenuSharedData(const MenuSharedData&) = delete;
     MenuSharedData& operator=(const MenuSharedData&) = delete;
 
+    // The listed sessions and players forgotten (the player records are the
+    // list's own).
+    void ForgetPlayers();
+    void ForgetSessions();
+
     s3re::game::framework::CEvent* net_to_event = nullptr;        // +0x000 CEvent* lpNetToEvent
     s3re::game::framework::CEvent* net_from_event = nullptr;      // +0x004 CEvent* lpNetFromEvent
     std::int32_t net_state = 0;            // +0x008 written by the net thread (MenuNetState)

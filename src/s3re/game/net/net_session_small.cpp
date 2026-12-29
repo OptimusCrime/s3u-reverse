@@ -108,7 +108,6 @@ constexpr std::uint32_t kConnectionBytes = 0x400;
 constexpr std::uint32_t kSessionFlagsClosed = 0x21;  // DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED
 constexpr std::uint32_t kSessionFlagsLobby = 0x44;   // DPSESSION_KEEPALIVE | DPSESSION_MIGRATEHOST
 constexpr std::uint32_t kLobbyMaxPlayers = 20;
-constexpr std::uint32_t kRemotePlayerBytes = sizeof(framework::CGameRemotePlayer);  // 0x2c
 constexpr std::uint32_t kLineRemotePlayer = 2722;
 
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);

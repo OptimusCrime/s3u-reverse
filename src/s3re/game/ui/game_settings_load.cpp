@@ -134,7 +134,6 @@ constexpr std::uint32_t kLoaded = 0;
 constexpr std::uint32_t kUnreadable = 1;
 constexpr std::uint32_t kNeedsAmazons = 2;
 
-constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);
 constexpr std::uint32_t kOutOfMemoryLine = 442;  // 0x1ba
 constexpr std::uint32_t kGuidErrorLine = 495;    // 0x1ef
 constexpr std::uint32_t kNoValue = 0xffffffff;

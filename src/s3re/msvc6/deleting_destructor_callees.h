@@ -144,7 +144,6 @@ struct VectorBase;
 
 namespace s3re::game {
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);  // 0x441740 game/framework/string_members.cpp
-void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);  // 0x45f060 game/framework/string_members.cpp
 std::uint32_t CExecuteType_Destroy(s3re::game::net::OwnedBlock* self);  // 0x49d980 game/net/net_help_types.cpp
 void CTeam_Destroy(s3re::game::CTeam* self);  // 0x4a04d0 game/ui/game_teams.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980 game/framework/string_members.cpp

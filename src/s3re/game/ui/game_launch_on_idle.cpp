@@ -59,6 +59,7 @@
 
 #include "game/debug_log.h"
 #include "game/call.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -131,10 +132,8 @@ using namespace ui::dialog;
 // The shared data (CMenuSharedData).
 
 constexpr std::int32_t kStateSetup = 4;  // requested states below this end the launch screen
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
-constexpr std::uint32_t kPulseEventLine = 289;
 constexpr std::uint32_t kInvalidGoodsLine = 4508;
 
 // DirectPlay results (0x88770000 | code) and the game's own net errors.
@@ -176,36 +175,12 @@ const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) {
     return self->graphics->TextAddress(id, kAnyVariant);
 }
 
-void Lock(CGameLaunchDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
-
-void AssignText(String* out, const char* text) {
-    out->Tidy(0u);
-    if (text == nullptr) {
-        return;
-    }
-    String whole;
-    String part;
-    whole.FromText(text);
-    part.FromSubstr(&whole, 0u, kAll);
-    *out = part;
-}
+String TextOrNone(const char* text) { return text != nullptr ? String(text) : String(); }
 
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
 void SetLabel(ui::CStaticText& label, const String& argument) {
     CStaticText_SetText(&label, argument);
-}
-
-// How a label's argument is built from the joined text.
-enum class Build { kSubstrConstructor, kTidyAssign };
-
-void BuildArgument(String* argument, const String* text, Build build) {
-    if (build == Build::kSubstrConstructor) {
-        argument->FromSubstr(text, 0u, kAll);
-    } else {
-        argument->Tidy(0u);
-        *argument = *text;
-    }
 }
 
 // --- 0x48e212: the net status under the lock ----------------------------
@@ -227,25 +202,11 @@ void ShowHostButtons(CGameLaunchDialog* self) {
 }
 
 NetStatus ShowNetStatus(CGameLaunchDialog* self) {
-    framework::CLock lock{};
-    Lock(self, &lock);
-    NetStatus status;
-    S3RE_TRY {
-        ShowHostButtons(self);
-        const MenuSharedData& shared = *self->shared;
-        status.state = shared.net_state;
-        status.errorFlag = shared.error_flag;
-        status.errorCode = static_cast<std::uint32_t>(shared.last_error);
-        const char* text = TextOf(self, shared.status_text);
-        String argument;
-        AssignText(&argument, text);
-        SetLabel(self->status_text, argument);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(self->shared->GetLock());
+    ShowHostButtons(self);
+    const MenuSharedData& shared = *self->shared;
+    const NetStatus status{shared.net_state, shared.error_flag, static_cast<std::uint32_t>(shared.last_error)};
+    SetLabel(self->status_text, TextOrNone(TextOf(self, shared.status_text)));
     return status;
 }
 
@@ -267,72 +228,38 @@ std::uint32_t ErrorTextId(std::uint32_t code) {
     }
 }
 
-void ShowBox(CGameLaunchDialog* self, const String* text) {
-    self->draw_thread->ShowMessageBox(text, kButtonsOk);
+void ShowBox(CGameLaunchDialog* self, const String& text) {
+    self->draw_thread->ShowMessageBox(&text, kButtonsOk);
 }
 
-void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
-    const char* text = TextOf(self, id);
-    String box;
-    AssignText(&box, text);
-    ShowBox(self, &box);
-}
-
-// 0x48eb87: "DirectPlay error: " + the code's name, kept in `message`.
-void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
-    String name;
-    String joined;
-    const String* text = DirectX_CDirectPlayException_ErrorCodeToString(&name, code);
-    const String* full = msvc6::Join(&joined, texts::kDirectPlayErrorPrefix.c_str(), text);
-    *message = *full;
-    ShowBox(self, message);
-}
-
-void ReportError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
+void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
     if (code == kUserCancelled) {
         return;
     }
     const std::uint32_t id = ErrorTextId(code);
     if (id != 0) {
-        ShowTextMessage(self, id);
-    } else {
-        ShowDirectPlayError(self, code, message);
+        ShowBox(self, TextOrNone(TextOf(self, id)));
+        return;
     }
+    // 0x48eb87: "DirectPlay error: " + the code's name.
+    String name;
+    DirectX_CDirectPlayException_ErrorCodeToString(&name, static_cast<std::int32_t>(code));
+    ShowBox(self, String(texts::kDirectPlayErrorPrefix.c_str()) + name);
 }
 
 // 0x48ec27: under the lock the error is acknowledged: the flag cleared, the
 // net state set to the requested one (the screen closed below state 4) and
 // the shared event pulsed.
 void AcknowledgeError(CGameLaunchDialog* self) {
-    framework::CLock lock{};
-    Lock(self, &lock);
-    S3RE_TRY {
-        MenuSharedData& shared = *self->shared;
-        shared.error_flag = 0;
-        DebugLog(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
-        shared.requested_state = shared.net_state;
-        if (shared.net_state < kStateSetup) {
-            self->OnCancel(self->Element());
-        }
-        void* const handle = self->shared->net_to_event->handle;
-        String location;
-        bool built = false;
-        if (PulseSignal(handle) == 0) {
-            location.FromChars(texts::kEmpty.c_str(), kAll);
-            built = true;
-            const std::uint32_t lastError = LastSystemError();
-            Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(),
-                                  texts::kSynchronizeIpp.c_str(), kPulseEventLine,
-                                  lastError, &location);
-        }
-        if (built) {
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 54
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(self->shared->GetLock());
+    MenuSharedData& shared = *self->shared;
+    shared.error_flag = 0;
+    DebugLog(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
+    shared.requested_state = shared.net_state;
+    if (shared.net_state < kStateSetup) {
+        self->OnCancel(self->Element());
+    }
+    shared.net_to_event->Pulse();
 }
 
 // --- 0x48ed37: the labels -----------------------------------------------
@@ -348,24 +275,14 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
     const char* title = TextOf(self, kTextMap);
     char buffer[kLabelBufferSize];
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
-    String argument;
-    AssignText(&argument, buffer);
-    SetLabel(self->map_text, argument);
+    SetLabel(self->map_text, buffer);
 }
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
     String map;
-    String title;
-    String spaced;
-    String joined;
-    String argument;
-    const String* const name = Settings()->MapName(&map);
-    title.FromChars(TextOf(self, kTextMap), kAll);
-    const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
-    const String* text = msvc6::Join(&joined, left, name);
-    BuildArgument(&argument, text, Build::kSubstrConstructor);
-    SetLabel(self->map_text, argument);
+    Settings()->MapName(&map);
+    SetLabel(self->map_text, String(TextOf(self, kTextMap)) + texts::kSpace.c_str() + map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
@@ -380,23 +297,9 @@ void ShowMapLabel(CGameLaunchDialog* self) {
     }
 }
 
-// "<title> <value>" (TextAddress, string(text, npos) 0x401a10, + " "
-// 0x401c70, + value 0x437480) on a label.
-void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId,
-                     Build build, bool eraseInline) {
-    String title;
-    String spaced;
-    String joined;
-    String argument;
-    title.FromChars(TextOf(self, titleId), kAll);
-    const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
-    const char* value = TextOf(self, valueId);
-    const String* text = msvc6::String_ConcatChars2(&joined, left, value);
-    BuildArgument(&argument, text, build);
-    SetLabel(label, argument);
-    if (eraseInline) {
-    } else {
-    }
+// "<title> <value>" on a label.
+void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId) {
+    SetLabel(label, String(TextOf(self, titleId)) + texts::kSpace.c_str() + TextOf(self, valueId));
 }
 
 // 0x48f02a: the start goods.
@@ -407,41 +310,28 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
             texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
         return;
     }
-    ShowTitledLabel(self, self->goods_text, kTextGoods, kGoodsTexts[goods], Build::kSubstrConstructor, false);
+    ShowTitledLabel(self, self->goods_text, kTextGoods, kGoodsTexts[goods]);
 }
 
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
     msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), Settings()->NgoTimeout());
-    String title;
-    String spaced;
-    String joined;
-    String opened;
-    String counted;
-    String closed;
-    String argument;
-    title.FromChars(TextOf(self, kTextObjective), kAll);
-    const String* a = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
-    const char* value = TextOf(self, kTextGoodsObjective);
-    const String* b = msvc6::String_ConcatChars2(&joined, a, value);
-    const String* c = msvc6::Join(&opened, b, texts::kOpenParenthesis.c_str());
-    const String* d = msvc6::Join(&counted, c, minutes);
-    const String* e = msvc6::Join(&closed, d, texts::kMinutesClose.c_str());
-    BuildArgument(&argument, e, Build::kTidyAssign);
-    SetLabel(self->objective_text, argument);
+    SetLabel(self->objective_text, String(TextOf(self, kTextObjective)) + texts::kSpace.c_str() +
+                                       TextOf(self, kTextGoodsObjective) + texts::kOpenParenthesis.c_str() + minutes +
+                                       texts::kMinutesClose.c_str());
 }
 
 // 0x48f487: the game's objective.
 void ShowObjectiveLabel(CGameLaunchDialog* self) {
     if (Settings()->ByClan() != 0) {
-        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextByClan, Build::kSubstrConstructor, false);
+        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextByClan);
     } else if (Settings()->Option2A() != 0) {
-        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOption2A, Build::kTidyAssign, false);
+        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOption2A);
     } else if (Settings()->GoodsObjective() != 0) {
         ShowTimedObjectiveLabel(self);
     } else {
-        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOtherObjective, Build::kTidyAssign, true);
+        ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOtherObjective);
     }
 }
 
@@ -454,7 +344,6 @@ S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
-    String message;
     CheckLobbyConnection();
     ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());
 
@@ -462,7 +351,7 @@ void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     if (in_lobby == 0) {
         const NetStatus status = ShowNetStatus(this);
         if (status.errorFlag != 0) {
-            ReportError(this, status.errorCode, &message);
+            ReportError(this, status.errorCode);
             AcknowledgeError(this);
             refresh = false;
         } else if (status.state < kStateSetup) {

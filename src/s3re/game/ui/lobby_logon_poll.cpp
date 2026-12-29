@@ -62,17 +62,13 @@ using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uint32_t kTextAskLogOn = 0x9010d;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kMessageBoxQuestion = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCommandNameChanged = 2;  // PostCommand's command
 
 void AskLogOn(CLogonDialog* self) {
-    std::uint32_t answer = 0;
-    ui::message::MessageForm form;
-    form.mode = kMessageBoxQuestion;
-    form.answer = &answer;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, form);
+    const std::uint32_t answer =
+        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kMessageBoxQuestion);
     if (answer == kAnswerYes) {
         self->LogOn(self->log_on_button.Element());
     }

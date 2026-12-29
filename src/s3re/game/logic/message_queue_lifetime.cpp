@@ -40,15 +40,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-namespace {
-
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kLineBuffer = 14;
-constexpr std::uint32_t kLineEvent = 17;
-constexpr std::uint32_t kLineLock = 23;
-
-}  // namespace
-
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
 MessageQueue::MessageQueue(std::uint32_t capacity_)

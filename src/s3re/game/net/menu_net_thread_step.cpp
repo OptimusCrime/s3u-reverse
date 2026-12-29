@@ -89,15 +89,13 @@ namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::game {
 void MenuCNetThread_OpenConnection(
-    menus::CNetThread* self, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);  // game/net/menu_net_thread_requests.cpp
+    menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);  // game/net/menu_net_thread_requests.cpp
 void MenuCNetThread_SelectSession(menus::CNetThread* self,
-                                                      framework::CRunningSession session);  // menu_net_thread_requests.cpp
-void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession session,
+                                  const framework::CRunningSession& session);  // menu_net_thread_requests.cpp
+void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession& session,
                                                     const msvc6::String* playerName, const msvc6::String* password,
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
-s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
-    s3re::game::framework::CConnectionShortcut* self, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
@@ -107,14 +105,12 @@ namespace s3re::game {
 
 namespace {
 
-using framework::MakeEmpty;
 using msvc6::String;
 
 constexpr std::uint32_t kWaitMs = 500;
 constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
 constexpr std::uint32_t kLineJoinBelow = 272;        // "was soll das?" (request kJoin below the state)
 constexpr std::uint32_t kLineCreateBelow = 275;      // (request kCreate below the state)
-constexpr std::uint32_t kLinePulseEvent = 289;       // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kStatusConnected = 0x900aa;  // raw-ok: text id
 constexpr std::uint32_t kSessionLost = 0x88770136;    // DPERR_SESSIONLOST (setup message 2)
 constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_CANTCREATEPLAYER (setup message 7)
@@ -131,11 +127,6 @@ enum SetupMessage : std::uint32_t {
     kSetupError8 = 8,
 };
 
-// DirectX::CConnectionShortcut and DirectX::CRunningSession, as passed by
-// value (no member points into the object, so a bitwise move is a move).
-using Shortcut = msvc6::ObjectBytes<framework::CConnectionShortcut>;
-using RunningSession = framework::CRunningSession;
-
 void Assert(const GameText& text, std::uint32_t line) {
     Win32_ThrowAssertmentFailed(text.c_str(), texts::kMenuNetThreadFile.c_str(),
                                 line);
@@ -151,8 +142,8 @@ struct Snapshot {
 
 // The step's locals.
 struct Locals {
-    Shortcut shortcut;
-    RunningSession session;
+    framework::CConnectionShortcut shortcut;
+    framework::CRunningSession session;
     String game_name;    // shared +0x12c
     String player_name;  // shared +0x13c
     String password;     // shared +0x14c
@@ -195,9 +186,8 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     MenuSharedData& shared = (*thread.shared);
     s.state = shared.net_state;
     s.requested = shared.requested_state;
-    l.shortcut->Assign(&shared.shortcut);
-    l.session.desc = shared.session.desc;
-    l.session.name = shared.session.name;
+    l.shortcut = shared.shortcut;
+    l.session = shared.session;
     s.error_flag = shared.error_flag;
     s.online = shared.online;
     l.game_name = shared.game_name;
@@ -209,17 +199,8 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     return s;
 }
 
-void OpenConnection(menus::CNetThread& thread, const framework::CConnectionShortcut& from) {
-    Shortcut copy;
-    ::new (copy.get()) framework::CConnectionShortcut(from);
-    MenuCNetThread_OpenConnection(&thread, copy);
-}
-
 void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
-    RunningSession copy;
-    copy.CopyConstruct(&l.session);
-    MenuCNetThread_OpenSession(&thread, copy, &l.player_name,
-                               &l.password, lobby);
+    MenuCNetThread_OpenSession(&thread, l.session, &l.player_name, &l.password, lobby);
 }
 
 // 0x45f729..0x45f8e8: one step up toward the request.
@@ -229,36 +210,27 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         thread.RefreshConnectionShortcuts();
         break;
     case static_cast<std::int32_t>(MenuNetState::kConnectionOpen):
-        OpenConnection(thread, *l.shortcut);
+        MenuCNetThread_OpenConnection(&thread, l.shortcut);
         break;
-    case static_cast<std::int32_t>(MenuNetState::kSessionSelected): {
-        RunningSession copy;
-        copy.desc = l.session.desc;
-        MakeEmpty(&copy.name);
-        copy.name = l.session.name;
-        MenuCNetThread_SelectSession(&thread, copy);
+    case static_cast<std::int32_t>(MenuNetState::kSessionSelected):
+        MenuCNetThread_SelectSession(&thread, l.session);
         break;
-    }
     case static_cast<std::int32_t>(MenuNetState::kJoin):
         if (s.online == 0) {
             OpenSession(thread, l, 0);
         } else {
-            OpenConnection(thread, *l.shortcut);
+            MenuCNetThread_OpenConnection(&thread, l.shortcut);
             OpenSession(thread, l, 1);
         }
         break;
     case static_cast<std::int32_t>(MenuNetState::kCreate):
         if (s.online == 0) {
             if (s.state < static_cast<std::int32_t>(MenuNetState::kConnectionOpen)) {
-                OpenConnection(thread, *l.shortcut);
+                MenuCNetThread_OpenConnection(&thread, l.shortcut);
             }
         } else {
             // A TCP/IP connection with an empty address.
-            String address(texts::kEmpty.c_str());
-            Shortcut tcp;
-            const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(tcp.get(), address);
-            OpenConnection(thread, *made);
-            tcp->Destroy();
+            MenuCNetThread_OpenConnection(&thread, framework::CTCPConnectionShortcut(texts::kEmpty.c_str()));
         }
         thread.CreateSession(&l.player_name, &l.game_name,
                             &l.password);
@@ -296,26 +268,6 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
     }
 }
 
-// VERIFY(PulseEvent(hHandle)) of the shared data's net_from_event (the
-// inlined CEvent::Pulse, 0x45f8ed..0x45fa2e and 0x45faa6..0x45fbe5): wakes
-// the menu dialogs waiting for the net thread.
-void PulseMenus(menus::CNetThread& thread) {
-    const framework::CEvent* const event = thread.shared->net_from_event;
-    bool built = false;
-    String location;
-    if (PulseSignal(event->handle) == 0) {
-        MakeEmpty(&location);
-        String text = texts::kEmpty.c_str();
-        location = text;
-        built = true;
-        const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
-    }
-    if (built) {  // only after ThrowWin32Error returned
-    }
-}
-
 // 0x45fbfb..0x45fc7c: the lobby, the session's keep-alive and typed keys.
 void UpdateSession(menus::CNetThread& thread) {
     {
@@ -340,11 +292,6 @@ void UpdateSession(menus::CNetThread& thread) {
 void menus::CNetThread::Step() {
     auto& thread = *this;
     Locals l;
-    ::new (l.shortcut.get()) framework::CConnectionShortcut();
-    l.session.ConstructEmpty();
-    MakeEmpty(&l.game_name);
-    MakeEmpty(&l.player_name);
-    MakeEmpty(&l.password);
     Win32_CWin32WaitableBag_WaitFor(thread.waits.get(), kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
@@ -355,18 +302,13 @@ void menus::CNetThread::Step() {
             } else {
                 StepDown(thread, s);
             }
-            PulseMenus(thread);
+            thread.shared->net_from_event->Pulse();  // wakes the menu dialogs waiting for the net thread
         }
         if (thread.shared->error_flag == 0) {
             thread.RefreshSessionLists();
         }
     }
     UpdateSession(thread);
-    framework::EraseAndFree(&l.password);
-    framework::EraseAndFree(&l.player_name);
-    framework::EraseAndFree(&l.game_name);
-    framework::EraseAndFree(&l.session.name);
-    l.shortcut->Destroy();
 }
 
 }  // namespace s3re::game

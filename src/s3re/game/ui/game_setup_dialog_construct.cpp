@@ -88,7 +88,6 @@ constexpr std::uint32_t kTitleFont = 7;
 constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::int32_t kLineNewMapFile = 2708;
 constexpr std::uint32_t kNameMaxLength = 32;
 constexpr std::uint32_t kDefaultTimeout = 2;
 constexpr std::uint32_t kDefaultNgoMinutes = 60;

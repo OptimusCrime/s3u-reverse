@@ -180,8 +180,6 @@ framework::CGameDrawer* GameDrawer() {
 }
 
 // CStaticSurface's.
-constexpr std::uint32_t kOffscreenSurfaceBytes = sizeof(framework::COffscreenSurface);  // 0x50
-constexpr std::uint32_t kLineLpSurface = 0x844;
 constexpr std::uint32_t kBltFxBytes = sizeof(ddraw::BltFx);  // 100
 
 // CEditControl's.

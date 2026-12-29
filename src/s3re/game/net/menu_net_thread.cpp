@@ -118,8 +118,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
-constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
@@ -146,10 +144,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     local_player = nullptr;
     ::new (waits.get()) framework::CWaitableBag;
     this->timer = nullptr;
-    static_cast<framework::CRunningSession*>(&chosen)->ConstructEmpty();
-    game_name.ptr = nullptr;
-    game_name.len = 0;
-    game_name.res = 0;
     in_session = flagByte;
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
@@ -157,16 +151,10 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     framework::CTimer* const timer =
         new framework::CTimer(0);
     this->timer = timer;
-    if (timer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpTimer, texts::kMenuNetThreadFile,
-                               kLineTimer);
-    }
 }
 
 menus::CNetThread::~CNetThread() noexcept(false) {
-    if (timer != nullptr) {
-        delete timer;
-    }
+    delete timer;
     // (this copy of the bag's destructor takes the waitables out through the
     // out-of-line 0x462ff0; the rest of it finds the list empty)
     framework::CWaitableBag* const bag = waits.get();
@@ -209,19 +197,6 @@ void menus::CNetThread::PollSession() {
     session->SendAliveToPlayers();
 }
 
-// Purpose: Copies a running-session record (a session found in the
-// network: plain data and its name string).
-s3re::game::framework::CRunningSession* framework::CRunningSession::CopyConstruct(const s3re::game::framework::CRunningSession* other) {
-    desc = other->desc;
-    String* const name = &this->name;
-    name->ptr = nullptr;
-    name->len = 0;
-    name->res = 0;
-    // (the original inlines assign(other, 0, npos) with the literal -1)
-    *name = other->name;
-    return this;
-}
-
 // The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
 }
@@ -230,6 +205,5 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 // CThread, the hooked function its CWin32Handle part.
 S3RE_METHOD(0x0045eee0, menus::CNetThread::CNetThread);
 S3RE_METHOD(0x004625e0, menus::CNetThread::PollSession);
-S3RE_METHOD(0x0045ffd0, framework::CRunningSession::CopyConstruct);
 
 }  // namespace s3re::game

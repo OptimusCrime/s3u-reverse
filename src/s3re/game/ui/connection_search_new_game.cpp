@@ -73,20 +73,15 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::End;
-using ui::message::HeldBy;
-using ui::message::MessageForm;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
 constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
 constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
-void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, form);
+void ShowText(CConnectionDialog* self, std::uint32_t textId) {
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
 bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
@@ -95,16 +90,7 @@ std::uint32_t Selection(CConnectionDialog* self) {
     return self->provider_list->GetSelection();
 }
 
-// `body` while the edit's text is live (~string on unwinding), then the
-// text erased (_Tidy_free on unwinding).
-template <typename F>
-void WithText(ui::CEditControl* edit, String* text, F&& body) {
-    edit->GetText(text);
-    body();
-    text->Erase(0, g_stringNpos.get());
-}
-
-void OpenConnection(CConnectionDialog* self, String* address) {
+void OpenConnection(CConnectionDialog* self, const String* address) {
     self->shared->RequestOpenConnection(Selection(self), address);
 }
 
@@ -112,14 +98,12 @@ void OpenConnection(CConnectionDialog* self, String* address) {
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         String address;
-        WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
+        OpenConnection(self, self->address_edit->GetText(&address));
     }
     String name;
-    WithText(self->name_edit, &name,
-             [&] { g_config->SetPlayerName(&name); });
-    String again;
-    WithText(self->name_edit, &again,
-             [&] { self->shared->player_name = again; });
+    self->name_edit->GetText(&name);
+    g_config->SetPlayerName(&name);
+    self->shared->player_name = name;
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }
 
@@ -133,44 +117,35 @@ S3RE_METHOD(0x0047efd0, CConnectionDialog::OnNewGame);
 // listed; refused while another network task runs or without a connection.
 void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
     if (Busy(this)) {
-        MessageForm form;
-        form.end = End::kRelease;
-        ShowText(this, kTextBusy, kAnyRace, form);
+        ShowText(this, kTextBusy);
         return;
     }
     const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
-        MessageForm form;
-        form.copy = CopyBy::kConstruct;
-        ShowText(this, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection);
         return;
     }
     String address;
-    WithText(address_edit, &address, [&] { OpenConnection(this, &address); });
+    OpenConnection(this, address_edit->GetText(&address));
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
 void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
-    MessageForm form;
-    form.held = HeldBy::kConstruct;
-    form.copy = CopyBy::kConstruct;
     if (Busy(this)) {
-        ShowText(this, kTextBusy, kAnyRace, form);
+        ShowText(this, kTextBusy);
         return;
     }
     const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
-        ShowText(this, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection);
         return;
     }
     String name;
-    bool empty = false;
-    WithText(name_edit, &name,
-             [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
-    if (empty) {
-        ShowText(this, kTextNoName, kAnyRace, form);
+    name_edit->GetText(&name);
+    if (name.CompareText(texts::kEmpty.c_str()) == 0) {
+        ShowText(this, kTextNoName);
         return;
     }
     const GameLock locked(shared->GetLock());

@@ -85,10 +85,8 @@ void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.
 
 namespace {
 
-constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer
-
 
 using gfx::CDrawThread;
 

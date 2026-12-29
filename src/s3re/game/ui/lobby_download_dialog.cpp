@@ -95,9 +95,7 @@ namespace {
 using msvc6::String;
 
 namespace dld {
-constexpr std::uint32_t kFtpThreadBytes = sizeof(menus::CFTPThread);  // 0xd8  // the CFTPThread with its CThread virtual base
 constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::int32_t kOutOfMemoryLine = 0x2a0;
 constexpr std::uint32_t kButtonTextId = 0x90073;  // raw-ok: text id
 constexpr std::uint32_t kTextId = 0x90074;        // raw-ok: text id
 constexpr std::uint32_t kButtonGfx = 0x20001;

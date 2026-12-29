@@ -38,7 +38,7 @@
 
 #include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
-#include "game/net/session_lists.h"
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -85,39 +85,9 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::MessageForm;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kLinePulseEvent = 289;  // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
-
-watcom::VectorBase* Addr(watcom::VectorBase* p) { return p; }
-
-// The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
-// (0x47dd1a..0x47dd72): the element's index.
-std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
-    const auto lastIndex = static_cast<std::int32_t>(list.length - 1);
-    if (index >= 0 && index <= lastIndex) {
-        return static_cast<std::uint32_t>(index);
-    }
-    watcom::VectorBase* const self = Addr(&list);
-    if (list.length != 0) {
-        const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        watcom::ErrorHook(self);
-        return static_cast<std::uint32_t>(clamped);
-    }
-    watcom::ErrorHook(self);
-    watcom::ErrorHook(self);
-    if (list.capacity == 0 &&
-        WCValOrderedVector_CConnectionShortcut_resize(self, 1u) == 0) {
-        return 0;
-    }
-    self->Virtual().LengthChanged(0);
-    list.length = 1;
-    return 0;
-}
 
 bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
     return std::memcmp(shortcut.GetServiceProvider(), g_dpspGuidTcpip.get(), 16) == 0;
@@ -130,57 +100,17 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
     self->ShowChild(flag, self->address_label);
 }
 
-// The current shortcut = a default one (states 6 / 5).
-void ResetCurrentShortcut(MenuSharedData& shared) {
-    framework::CConnectionShortcut local;
-    auto* const made = &local;
-    S3RE_TRY {
-        shared.shortcut.Assign(made);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-        }
-    } S3RE_END;
-}
-
-// location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
-// and the copy by string(x, 0, -1) (states 8, 9).
-void BuildLocation(String* location) {
-    const char* const empty = texts::kEmpty.c_str();
-    if (empty == nullptr) {  // never (a static text)
-        return;
-    }
-    *location = empty;
-}
-
-// VERIFY(PulseEvent(lpNetToEvent->hHandle)) (0x47de22..0x47df3b).
-void PulseNetThread(MenuSharedData& shared) {
-    std::uint32_t flags = 0;  // bit 0: the location is built
-    String location;
-    void* const handle = shared.net_to_event->handle;
-    if (PulseSignal(handle) == 0) {
-        ui::message::StartEmpty(&location);
-        BuildLocation(&location);
-        flags = 1;
-        const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
-    }
-    if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
-    }
-}
-
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
-    const framework::CConnectionShortcut& chosen = ShortcutAt(shared.shortcuts, static_cast<std::uint32_t>(index));
-    if (shared.shortcut.SameConnection(&chosen)) {
+    framework::CConnectionShortcut chosen = shared.shortcuts.Nearest(index);
+    if (shared.shortcut.SameConnection(chosen)) {
         return;
     }
-    const std::uint32_t element = ShortcutIndex(*shared.shortcuts.Plain(), index);
-    ShowAddressControls(self, IsTcpIp((shared.shortcuts)[element]));
-    ResetCurrentShortcut(shared);
+    ShowAddressControls(self, IsTcpIp(chosen));
+    shared.shortcut = framework::CConnectionShortcut();
     shared.requested_state = kRequestedState;
-    PulseNetThread(shared);
+    shared.net_to_event->Pulse();
 }
 
 }  // namespace
@@ -191,9 +121,7 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // a network task runs).
 void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::int32_t index) {
     if (shared->busy != 0) {
-        MessageForm form;
-        form.copy = CopyBy::kConstruct;
-        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy, kAnyRace, form);
+        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
         return;
     }
     const GameLock locked(shared->GetLock());

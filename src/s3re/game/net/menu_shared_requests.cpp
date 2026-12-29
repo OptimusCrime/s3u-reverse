@@ -1,68 +1,7 @@
-// The connection requests of CMenuSharedData (Dirk\MenuShared.cpp; r20-part2).
-// All thiscall with two stack arguments (ret 8), EAX: CMenuSharedData::Unlock's.
-// Each holds the shared data's lock (Lock 0x467290 / Unlock 0x4672b0), sets
-// the requested net state (+0x0c) and wakes the menu net thread through its
-// event (net_to_event +0, the handle at +8): the framework's
-// VERIFY(PulseEvent(hHandle)) inlined; on failure an empty location string
-// is built from "" (0x7a7868) and Win32::ThrowWin32Error 0x610de0 gets
-// "PulseEvent (hHandle)", "Win32\synchronize.ipp", line 289,
-// GetLastError() and it; after its (impossible) return the location is
-// erased and freed.
-//
-// CMenuSharedData::RequestOpenConnection (0x00467390): (providerIndex,
-//   const string* address). The connection shortcut [IndexCheck 0x4684c0
-//   (providerIndex)] of the list +0x18 (0x40 bytes each); when its service
-//   provider (GetServiceProvider 0x5bac80) is DPSPGUID_TCPIP (0x65b4f8): a
-//   CTCPConnectionShortcut 0x5bacb0 built from a by-value copy of *address
-//   (_Tidy(false), assign(address, 0, -1)) becomes the current shortcut
-//   (+0x7c, operator= 0x5ba9c0; the local destroyed 0x5ba7b0) and +0xbc =
-//   *address; otherwise the list's element [providerIndex] (the inlined
-//   WCValOrderedVector::operator[]: an index outside 0..length-1 is clamped
-//   with the error hook 0x59f200; an empty list calls the hook twice, grows
-//   to one element (resize(1) 0x4685b0 when the capacity is 0; on failure
-//   element 0 is used as it is) through its vtable slot 1 (0) and sets
-//   length 1) becomes current. Then requested state 2 (open the
-//   connection); the session description +0xcc..+0x11b is copied from a
-//   default CRunningSession (0x5bb040) and its name +0x11c assigned from
-//   the local's, whose inlined destructor follows (_Split 0x4020a0, the
-//   inlined erase, _Tidy(true)). Then the pulse.
-// CMenuSharedData::RequestCreateSession (0x00467900): (const string*
-//   gameName, const string* password). Requested state 5 (host); when
-//   the current shortcut's provider is TCP/IP it is replaced by a
-//   CTCPConnectionShortcut made from an empty string (string(string(""),
-//   0, -1) inlined into the by-value argument); game name +0x12c =
-//   *gameName (assign 0x401d60), password +0x14c = *password (the
-//   same assign inlined), the lobby group +0x168 cleared (CGroup::Clear
-//   0x5dadf0). Then the pulse.
-// CMenuSharedData::RequestJoinLobbyGame (0x00467e00): (const CGroup* game,
-//   const string* password). Only while the net state (+8) is 0 or 1:
-//   requested state 4 (join); the game's host address text
-//   (CGroup::GetAddressText 0x5db390 into a local) makes a
-//   CTCPConnectionShortcut that becomes current (the text destroyed:
-//   erase(0, npos) 0x407b10, _Tidy(true)); the session description is a
-//   CRunningSession 0x5bb060 made from the game's GUID (CGroup::GetGuid
-//   0x5db4c0) (copied as above, its name destroyed by erase / _Tidy); game
-//   name = "" (through a local: _Tidy(false), assign(ptr, n) 0x4021c0,
-//   assign, _Tidy(true)), password = *password, lobby group = *game
-//   (CGroup::operator= 0x5db590). Then the pulse.
-//
-// Unwinding: each function's unwind map (funcinfo 0x675818 / 0x6758e8 /
-// 0x675990) is reproduced as a table (state -> parent, action) run by a
-// __finally block: the local shortcut, the session's name, the temporaries
-// and the location string, in the original's order.
-//
-// Known differences (uninitialized stack data, docs/reimplementation_notes.md):
-// - The by-value argument's first dword reaches the
-//   CTCPConnectionShortcut constructor, which never reads it; the others never leave the frame.
-// - RequestOpenConnection's default CRunningSession (0x5bb040) only sets
-//   its first dword and its name; the original copies the other 76 bytes of
-//   the description (+0xd0..+0x11b of the shared data) from its frame
-//   (the leftovers of the destroyed local shortcut and older calls), ours
-//   copies zeros. The menu net thread copies the description each step
-//   (0x45f655) but opens a session with it only when joining (state 4),
-//   which is requested after a session was chosen (0x4676e0's callers
-//   write the description first) or by RequestJoinLobbyGame, both of which
-//   overwrite it. The tests mask these bytes.
+// The requests the menu dialogs leave for the menus' network thread
+// (CMenuSharedData, Dirk\MenuShared.cpp): open a connection, create a
+// session, join a game found in the lobby. Each fills in the shared data
+// under its lock and wakes the thread.
 
 #include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
@@ -86,455 +25,14 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-// The functions called here.
-namespace s3re::game {
-void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);  // 0x45f060
-std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(s3re::watcom::VectorBase* self, std::int32_t index);  // 0x4684c0
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x4685b0
-void NoOp();  // 0x59f200
-}  // namespace s3re::game
-namespace s3re::game::framework {
-struct CRunningSession;
-}  // namespace s3re::game::framework
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
-
-namespace s3re::game {
-s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
-    s3re::game::framework::CConnectionShortcut* self, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // game/framework/win32_throwers.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
-constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
-
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
-void MakeEmpty(String* s) {
-    s->Tidy(0);
-}
-
 bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
     return std::memcmp(shortcut->GetServiceProvider(), g_dpspGuidTcpip.get(), sizeof(framework::Guid)) == 0;
-}
-
-// The TCP shortcut, later the session.
-struct LocalRecord {
-    framework::CConnectionShortcut shortcut;
-    framework::CRunningSession session{};
-};
-
-// The inlined erase(0, npos) of the session's name (0x467524..0x46758e:
-// _Split, memmove, _Grow, _Eos).
-void EraseInline(String* name) {
-    msvc6::detail::Erase(name, 0, msvc6::detail::Npos());
-}
-
-// The description of `session` (a CRunningSession) copied to the shared
-// data, its name assigned.
-void TakeSession(MenuSharedData& shared, const framework::CRunningSession& session) {
-    shared.session.desc = session.desc;
-    shared.session.name = session.name;
-}
-
-// The pulse's location string: string(""), then a copy, assigned (0x4675e0,
-// 0x467b7c: through string(const char*) 0x407a50; 0x46809f: through
-// _Tidy(false) and assign(ptr, n)).
-enum class FirstCopy { kFromText, kAssignChars };
-
-struct PulseFrame {
-    std::uint32_t flags;  // bit 0: the location is built
-    String location;
-    String text;  // tmpA
-    String copy;  // tmpB
-};
-
-void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textState) {
-    const char* const empty = texts::kEmpty.c_str();
-    if (empty != nullptr) {  // always (a static text)
-        if (how == FirstCopy::kFromText) {
-            f.text.FromText(empty);
-        } else {
-            MakeEmpty(&f.text);
-            f.text = empty;
-        }
-        state = textState;
-        f.copy.FromSubstr(&f.text, 0, kAllChars);
-        state = textState + 1;
-        f.location = f.copy;
-        state = textState;
-        f.copy.Tidy(1);
-        state = textState - 1;
-        f.text.Tidy(1);
-    }
-}
-
-// VERIFY(PulseEvent(event->hHandle)). `locationState` is the state of the
-// built location (its text and copy are the next two), `thrownState` the
-// one while ThrowWin32Error runs, `eraseState` the one of the erase after.
-void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volatile int& state, int locationState,
-                    int thrownState, int eraseState) {
-    if (PulseSignal(shared.net_to_event->handle) == 0) {
-        MakeEmpty(&f.location);
-        state = locationState;
-        BuildLocation(f, how, state, locationState + 1);
-        f.flags = 1;
-        state = thrownState;
-        const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(),
-                              texts::kSynchronizeIpp.c_str(),
-                              static_cast<std::int32_t>(kLinePulseEvent), error,
-                              &f.location);
-    }
-    state = -1;
-    if ((f.flags & 1) != 0) {  // only after ThrowWin32Error returned
-        state = eraseState;
-        f.location.Erase(0, msvc6::detail::Npos());
-        state = -1;
-        f.location.Tidy(1);
-    }
-}
-
-// The unwind actions shared by the three maps.
-enum class Undo { kShortcut, kSession, kTidyFree, kDestroy, kIfBuilt };
-struct UnwindEntry {
-    int parent;
-    Undo action;
-    int local;  // which local (per function)
-};
-
-void UndoString(Undo action, String* s, const PulseFrame& f) {
-    switch (action) {
-    case Undo::kTidyFree:
-        s->TidyFree();
-        break;
-    case Undo::kDestroy:
-        s->Destroy();
-        break;
-    case Undo::kIfBuilt:
-        if ((f.flags & 1) != 0) {
-            s->Destroy();
-        }
-        break;
-    default:
-        break;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// RequestOpenConnection (0x467390)
-// ---------------------------------------------------------------------------
-
-struct OpenFrame {
-    PulseFrame pulse;
-    LocalRecord local;  // the TCP shortcut, later the default session
-};
-
-enum OpenLocal { kOpenLocal, kOpenName, kOpenLocation, kOpenText, kOpenCopy };
-
-// The unwind map of funcinfo 0x675818.
-constexpr UnwindEntry kOpenUnwind[8] = {
-    {-1, Undo::kShortcut, kOpenLocal},      // 0
-    {-1, Undo::kSession, kOpenLocal},       // 1
-    {-1, Undo::kTidyFree, kOpenName},       // 2
-    {-1, Undo::kTidyFree, kOpenLocation},   // 3
-    {3, Undo::kTidyFree, kOpenText},        // 4
-    {4, Undo::kTidyFree, kOpenCopy},        // 5
-    {-1, Undo::kIfBuilt, kOpenLocation},    // 6
-    {-1, Undo::kTidyFree, kOpenLocation},   // 7
-};
-
-String* OpenString(OpenFrame& f, int local) {
-    switch (local) {
-    case kOpenName: return &f.local.session.name;
-    case kOpenLocation: return &f.pulse.location;
-    case kOpenText: return &f.pulse.text;
-    default: return &f.pulse.copy;
-    }
-}
-
-void UnwindOpen(OpenFrame& f, int state) {
-    for (int s = state; s >= 0; s = kOpenUnwind[s].parent) {
-        const UnwindEntry& e = kOpenUnwind[s];
-        if (e.action == Undo::kShortcut) {
-            f.local.shortcut.Destroy();
-        } else if (e.action == Undo::kSession) {
-            DestroyStringMember50_45f060(&f.local.session);
-        } else {
-            UndoString(e.action, OpenString(f, e.local), f.pulse);
-        }
-    }
-}
-
-// The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
-// (0x467463..0x4674c4): the element's index.
-std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
-    const auto lastIndex = static_cast<std::int32_t>(list.length - 1);
-    if (index >= 0 && index <= lastIndex) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (list.length != 0) {
-        const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        watcom::ErrorHook(&list);
-        return static_cast<std::uint32_t>(clamped);
-    }
-    watcom::ErrorHook(&list);
-    watcom::ErrorHook(&list);
-    if (list.capacity == 0 && WCValOrderedVector_CConnectionShortcut_resize(&list, 1) == 0) {
-        return 0;
-    }
-    list.LengthChanged();
-    list.length = 1;
-    return 0;
-}
-
-std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t providerIndex, const String* address) {
-    MenuSharedData& shared = *self;
-    OpenFrame f;
-    f.pulse.flags = 0;
-    volatile int state = -1;
-    S3RE_TRY {
-        self->Lock();
-        const std::uint32_t checked = WCValOrderedVector_CConnectionShortcut_IndexCheck(
-            shared.shortcuts.Plain(), static_cast<std::int32_t>(providerIndex));
-        if (IsTcpIp(shared.shortcuts.Elements() + checked)) {
-            String name = *address;
-            const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(&f.local.shortcut, name);
-            state = 0;
-            shared.shortcut.Assign(made);
-            state = -1;
-            f.local.shortcut.Destroy();
-            shared.text_bc = *address;
-        } else {
-            const std::uint32_t index =
-                ShortcutIndex(*shared.shortcuts.Plain(), static_cast<std::int32_t>(providerIndex));
-            shared.shortcut.Assign(shared.shortcuts.Elements() + index);
-        }
-        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-        f.local.session.ConstructEmpty();
-        state = 1;
-        TakeSession(shared, f.local.session);
-        state = 2;
-        EraseInline(&f.local.session.name);
-        state = -1;
-        f.local.session.name.Tidy(1);
-        PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 3, 6, 7);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindOpen(f, state);
-        }
-    } S3RE_END;
-    return self->Unlock();
-}
-
-// ---------------------------------------------------------------------------
-// RequestCreateSession (0x467900)
-// ---------------------------------------------------------------------------
-
-struct CreateFrame {
-    PulseFrame pulse;  // the pulse's text and copy also serve the empty name
-    String* argument;  // the by-value argument being built
-    framework::CConnectionShortcut local;
-};
-
-enum CreateLocal { kCreateArgument, kCreateText, kCreateCopy, kCreateLocal, kCreateLocation };
-
-// The unwind map of funcinfo 0x6758e8.
-constexpr UnwindEntry kCreateUnwind[9] = {
-    {-1, Undo::kTidyFree, kCreateArgument},  // 0
-    {0, Undo::kTidyFree, kCreateText},       // 1
-    {1, Undo::kTidyFree, kCreateCopy},       // 2
-    {-1, Undo::kShortcut, kCreateLocal},     // 3
-    {-1, Undo::kTidyFree, kCreateLocation},  // 4
-    {4, Undo::kTidyFree, kCreateText},       // 5
-    {5, Undo::kTidyFree, kCreateCopy},       // 6
-    {-1, Undo::kIfBuilt, kCreateLocation},   // 7
-    {-1, Undo::kTidyFree, kCreateLocation},  // 8
-};
-
-void UnwindCreate(CreateFrame& f, int state) {
-    for (int s = state; s >= 0; s = kCreateUnwind[s].parent) {
-        const UnwindEntry& e = kCreateUnwind[s];
-        if (e.action == Undo::kShortcut) {
-            f.local.Destroy();
-            continue;
-        }
-        String* const s2 = e.local == kCreateArgument ? f.argument
-                           : e.local == kCreateText   ? &f.pulse.text
-                           : e.local == kCreateCopy   ? &f.pulse.copy
-                                                      : &f.pulse.location;
-        UndoString(e.action, s2, f.pulse);
-    }
-}
-
-// The by-value argument = string(string(""), 0, -1) (0x467959..0x467a2c).
-void BuildEmptyArgument(CreateFrame& f, String* argument, volatile int& state) {
-    f.argument = argument;
-    MakeEmpty(argument);
-    state = 0;
-    const char* const empty = texts::kEmpty.c_str();
-    if (empty == nullptr) {  // never (a static text)
-        return;
-    }
-    MakeEmpty(&f.pulse.text);
-    f.pulse.text = empty;
-    state = 1;
-    MakeEmpty(&f.pulse.copy);
-    f.pulse.copy = f.pulse.text;
-    state = 2;
-    *argument = f.pulse.copy;
-    state = 1;
-    f.pulse.copy.Tidy(1);
-    state = 0;
-    f.pulse.text.Tidy(1);
-}
-
-std::uint32_t RequestCreateSessionBody(MenuSharedData* self, const String* gameName, const String* password) {
-    MenuSharedData& shared = *self;
-    CreateFrame f;
-    f.pulse.flags = 0;
-    f.argument = nullptr;
-    volatile int state = -1;
-    S3RE_TRY {
-        self->Lock();
-        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-        if (IsTcpIp(&shared.shortcut)) {
-            String name;
-            BuildEmptyArgument(f, &name, state);
-            state = -1;
-            const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(&f.local, name);
-            state = 3;
-            shared.shortcut.Assign(made);
-            state = -1;
-            f.local.Destroy();
-        }
-        shared.game_name = *gameName;
-        // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
-        shared.password = *password;
-        shared.lobby_group.Clear();
-        PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindCreate(f, state);
-        }
-    } S3RE_END;
-    return self->Unlock();
-}
-
-// ---------------------------------------------------------------------------
-// RequestJoinLobbyGame (0x467e00)
-// ---------------------------------------------------------------------------
-
-struct JoinFrame {
-    PulseFrame pulse;
-    String text;           // the host address, later the empty name
-    framework::Guid guid;  // the game's GUID
-    LocalRecord local;  // the TCP shortcut, then the session
-};
-
-enum JoinLocal { kJoinText, kJoinLocal, kJoinName, kJoinLocation, kJoinPulseText, kJoinPulseCopy };
-
-// The unwind map of funcinfo 0x675990.
-constexpr UnwindEntry kJoinUnwind[11] = {
-    {-1, Undo::kDestroy, kJoinText},        // 0
-    {0, Undo::kShortcut, kJoinLocal},       // 1
-    {-1, Undo::kTidyFree, kJoinText},       // 2
-    {-1, Undo::kSession, kJoinLocal},       // 3
-    {-1, Undo::kTidyFree, kJoinName},       // 4
-    {-1, Undo::kTidyFree, kJoinText},       // 5
-    {-1, Undo::kTidyFree, kJoinLocation},   // 6
-    {6, Undo::kTidyFree, kJoinPulseText},   // 7
-    {7, Undo::kTidyFree, kJoinPulseCopy},   // 8
-    {-1, Undo::kIfBuilt, kJoinLocation},    // 9
-    {-1, Undo::kTidyFree, kJoinLocation},   // 10
-};
-
-void UnwindJoin(JoinFrame& f, int state) {
-    for (int s = state; s >= 0; s = kJoinUnwind[s].parent) {
-        const UnwindEntry& e = kJoinUnwind[s];
-        if (e.action == Undo::kShortcut) {
-            f.local.shortcut.Destroy();
-            continue;
-        }
-        if (e.action == Undo::kSession) {
-            DestroyStringMember50_45f060(&f.local.session);
-            continue;
-        }
-        String* const s2 = e.local == kJoinText        ? &f.text
-                           : e.local == kJoinName      ? &f.local.session.name
-                           : e.local == kJoinLocation  ? &f.pulse.location
-                           : e.local == kJoinPulseText ? &f.pulse.text
-                                                       : &f.pulse.copy;
-        UndoString(e.action, s2, f.pulse);
-    }
-}
-
-std::uint32_t RequestJoinLobbyGameBody(MenuSharedData* self, lobby::Group* game, const String* password) {
-    MenuSharedData& shared = *self;
-    JoinFrame f;
-    f.pulse.flags = 0;
-    volatile int state = -1;
-    S3RE_TRY {
-        self->Lock();
-        if (shared.net_state != static_cast<std::int32_t>(MenuNetState::kNone) &&
-            shared.net_state != static_cast<std::int32_t>(MenuNetState::kIdle)) {
-            S3RE_LEAVE;
-        }
-        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-        const auto* host =
-            game->GetAddressText(&f.text);
-        state = 0;
-        String name = *host;
-        const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(&f.local.shortcut, name);
-        state = 1;
-        shared.shortcut.Assign(made);
-        state = 0;
-        f.local.shortcut.Destroy();
-        state = 2;
-        f.text.Erase(0, msvc6::detail::Npos());
-        state = -1;
-        f.text.Tidy(1);
-        // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const framework::Guid* const guid = game->GetGuid(&f.guid);
-        f.local.session.Construct(guid);
-        String* const sessionName = &f.local.session.name;
-        state = 3;
-        TakeSession(shared, f.local.session);
-        state = 4;
-        sessionName->Erase(0, msvc6::detail::Npos());
-        state = -1;
-        sessionName->Tidy(1);
-        // 0x467f72: game name = "".
-        const char* const empty = texts::kEmpty.c_str();
-        if (empty != nullptr) {  // always (a static text)
-            MakeEmpty(&f.text);
-            f.text = empty;
-            state = 5;
-            shared.game_name = f.text;
-            state = -1;
-            f.text.Tidy(1);
-        }
-        shared.password = *password;
-        shared.lobby_group.Assign(game);
-        PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindJoin(f, state);
-        }
-    } S3RE_END;
-    return self->Unlock();
 }
 
 }  // namespace
@@ -546,23 +44,54 @@ S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 // Purpose: Asks the menu net thread to open the connection the player
 // picked in the connection dialog (for TCP/IP with the typed address),
 // forgetting any chosen session.
-std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex,
-                                                    const String* address) {
-    return RequestOpenConnectionBody(this, providerIndex, address);
+std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex, const String* address) {
+    Lock();
+    framework::CConnectionShortcut chosen = shortcuts.Nearest(static_cast<std::int32_t>(providerIndex));
+    if (IsTcpIp(&chosen)) {
+        shortcut = framework::CTCPConnectionShortcut(*address);
+        text_bc = *address;
+    } else {
+        shortcut = chosen;
+    }
+    requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+    session = framework::CRunningSession();
+    net_to_event->Pulse();
+    return Unlock();
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
-void MenuSharedData::RequestCreateSession(const String* gameName,
-                                                              const String* password) {
-    RequestCreateSessionBody(this, gameName, password);
+void MenuSharedData::RequestCreateSession(const String* gameName, const String* newPassword) {
+    Lock();
+    requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
+    if (IsTcpIp(&shortcut)) {
+        shortcut = framework::CTCPConnectionShortcut(texts::kEmpty.c_str());
+    }
+    game_name = *gameName;
+    password = *newPassword;
+    lobby_group.Clear();
+    net_to_event->Pulse();
+    Unlock();
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game,
-                                                              const String* password) {
-    RequestJoinLobbyGameBody(this, game, password);
+void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const String* gamePassword) {
+    Lock();
+    if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||
+        net_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
+        requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
+        String host;
+        game->GetAddressText(&host);
+        shortcut = framework::CTCPConnectionShortcut(host);
+        framework::Guid guid;
+        session = framework::CRunningSession(*game->GetGuid(&guid));
+        game_name = texts::kEmpty.c_str();
+        password = *gamePassword;
+        lobby_group.Assign(game);
+        net_to_event->Pulse();
+    }
+    Unlock();
 }
 
 }  // namespace s3re::game

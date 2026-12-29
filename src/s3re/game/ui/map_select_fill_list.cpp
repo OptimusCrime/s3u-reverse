@@ -140,7 +140,6 @@ String* Concat(String* result, const String* left, const String* right) {
 }
 
 void Destroy(String* s) { s->Destroy(); }
-void TidyFree(String* s) { s->TidyFree(); }
 
 // The original's EH states (map 0x6786b0, handler 0x63db1e) as nested
 // unwinding: `undo` runs when `body` is left by an exception.

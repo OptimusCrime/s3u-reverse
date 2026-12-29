@@ -211,9 +211,6 @@ constexpr std::uint32_t kOriginNone = 0;
 constexpr std::uint32_t kOriginConnection = 2;
 constexpr std::uint32_t kOriginLobby = 7;
 
-// Dialog sizes (operator new).
-constexpr std::uint32_t kDrawerBytes = sizeof(menus::CDrawer);  // 0xa4
-
 // The first mission of each race's campaign (OnCampaignSelectResult, codes
 // 14..21).
 constexpr std::int32_t kFirstMission[8] = {0, 8, 16, 24, 32, 40, 48, 60};

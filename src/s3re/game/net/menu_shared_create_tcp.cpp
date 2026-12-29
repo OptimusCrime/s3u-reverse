@@ -35,62 +35,18 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
-    s3re::game::framework::CConnectionShortcut* self, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-namespace {
-
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-
-// An empty string object as the compiler lays it out before _Tidy.
-msvc6::String NewString() {
-    msvc6::String s;
-    return s;
-}
-
-}  // namespace
 
 S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
-
-namespace {
-
-std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String* gameName, const msvc6::String* playerName) {
-    (self)->Lock();
-    // 0x467ca2: string(""), built into the by-value argument.
-    msvc6::String name = NewString();
-    name.Tidy(0);
-    msvc6::String chars = NewString();
-    chars.Tidy(0);
-    const char* const empty = texts::kEmpty.c_str();
-    chars = empty;
-    msvc6::String copy = NewString();
-    copy.Tidy(0);
-    copy = chars;
-    name = copy;
-    // 0x467d9d: the shortcut made current.
-    framework::CConnectionShortcut shortcut;
-    const framework::CConnectionShortcut* const made =
-        DirectX_CTCPConnectionShortcut_Construct(
-            &shortcut, name);
-    self->shortcut.Assign(made);
-    (self)->RequestCreateSession(gameName, playerName);
-    return (self)->Unlock();
-}
-
-}  // namespace
 
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t MenuSharedData::RequestCreateSessionTCP(const s3re::msvc6::String* gameName,
-                                                      const s3re::msvc6::String* playerName) {
-    return RequestCreateSessionTcp(this, gameName, playerName);
+std::uint32_t MenuSharedData::RequestCreateSessionTCP(const msvc6::String* gameName, const msvc6::String* playerName) {
+    Lock();
+    shortcut = framework::CTCPConnectionShortcut(texts::kEmpty.c_str());
+    RequestCreateSession(gameName, playerName);
+    return Unlock();
 }
 
 }  // namespace s3re::game

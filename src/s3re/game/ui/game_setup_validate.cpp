@@ -128,10 +128,7 @@ std::int32_t Sum(watcom::PtrVector& v) {
 }
 
 void Show(CGameSetupDialog* self, std::uint32_t textId) {
-    msg::MessageForm form;
-    form.held = msg::HeldBy::kConstruct;
-    form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, form);
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
 std::int32_t CompareChars(const String& s, const char* text, std::uint32_t count) {
@@ -151,11 +148,6 @@ bool HasNoGameName(CGameSetupDialog* self) {
     return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
 }
 
-void EraseAndTidy(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
-
 // path = folder + "\" + file into `path` (its first part in `head`).
 String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
     String* left =
@@ -171,8 +163,6 @@ bool LadderMapRejected(CGameSetupDialog* self) {
     String* path = BuildPath(self, &second, &first);
     notRandom =
         path->CompareText(texts::kRandomMapPath.c_str()) != 0;
-    EraseAndTidy(&first);
-    EraseAndTidy(&second);
     if (!notRandom) {
         return false;
     }
@@ -189,8 +179,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
 // The ladder rules (see the header); false after a message.
 bool CheckLadder(CGameSetupDialog* self) {
     const String& saved = g_mapDirSavedMulti.get();
-    const char* savedText = saved.ptr != nullptr ? saved.ptr : g_stringNullBuffer.get();
-    if (CompareChars(self->map_folder, savedText, saved.len) == 0) {
+    if (CompareChars(self->map_folder, msvc6::detail::CStr(&saved), saved.len) == 0) {
         return true;
     }
     std::uint32_t text = 0;
@@ -243,15 +232,6 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
     return self->ladder == 0;
 }
 
-void ShowEconomicWar(CGameSetupDialog* self) {
-    const char* const text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
-    String message(text);
-    S3RE_TRY {
-        self->draw_thread->ShowMessageBox(&message, msg::kMessageBoxOk);
-    } S3RE_FINALLY {
-    } S3RE_END;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0048abd0, CGameSetupDialog::Validate);
@@ -296,7 +276,7 @@ std::uint32_t CGameSetupDialog::Validate() {
     if (goods_objective != 0 && single_player == 0) {
         if (!ok || !EconomicWarAllowed(this)) {
             ok = false;
-            ShowEconomicWar(this);
+            Show(this, kTextEconomicWar);
         }
     }
     return ok ? 1u : 0u;

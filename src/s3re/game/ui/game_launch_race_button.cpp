@@ -60,7 +60,6 @@ using msvc6::String;
 constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which races can change
 constexpr std::int32_t kStateSetupToo = 5;
 constexpr std::uint32_t kTextRaceLocked = 0x900ac;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;     // TextAddress's second argument
 constexpr std::uint32_t kRandomRace = 0xff;
 
 // The dialog's race buttons and the race each one chooses.
@@ -101,9 +100,7 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
 
 // The message 0x900ac (0x48df94..0x48e148).
 void ShowRaceLocked(CGameLaunchDialog* self) {
-    ui::message::MessageForm form;
-    form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked);
 }
 
 }  // namespace

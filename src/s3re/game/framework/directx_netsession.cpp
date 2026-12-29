@@ -85,10 +85,6 @@ void JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);                        // framework/win32_errors.cpp
-
 namespace {
 
 using framework::CConnectionShortcut;
@@ -96,52 +92,15 @@ using framework::Guid;
 using framework::CRunningSession;
 using msvc6::String;
 
-constexpr std::uint32_t kLineConstructor = 57;
-constexpr std::uint32_t kLineCopy = 72;
-constexpr std::uint32_t kLineAssign = 116;
-
-void InitString(String* s) {
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
-void AssignText(String* s, const char* text) {
-    *s = text;
-}
-
-// The connection data: a new block of the shortcut's size with a copy of
-// `data` (null from operator new: ThrowOutOfMemory, which never returns).
-void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {
-    void* const block = msvc6::GameOperatorNew(shortcut->connectionSize);
-    shortcut->connection = block;
-    if (block == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), line);
+// A connection's own copy of its address data (null: none).
+void* CopyOfBytes(const void* data, std::uint32_t size) {
+    if (data == nullptr) {
+        return nullptr;
     }
-    std::memcpy(shortcut->connection, data, shortcut->connectionSize);
+    void* const copy = msvc6::GameOperatorNew(size);
+    std::memcpy(copy, data, size);
+    return copy;
 }
-
-// The constructors' exception frames: a throw after both strings exist
-// destroys the long name, then the short name (0x401b60), while the
-// exception unwinds (a __finally: after the inner frames, as the original's
-// unwind actions).
-void UnwindNames(CConnectionShortcut* shortcut) {
-    shortcut->longName.Destroy();
-    shortcut->shortName.Destroy();
-}
-
-void CopyConnectionUnwindingNames(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {
-    S3RE_TRY {
-        CopyConnection(shortcut, data, line);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindNames(shortcut);
-        }
-    } S3RE_END;
-}
-
-void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 
 }  // namespace
 
@@ -149,93 +108,55 @@ void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 // DirectX::CConnectionShortcut
 // ---------------------------------------------------------------------------
 
-// Purpose: an empty connection record (no service provider, no data).
-// Purpose: copy constructor of a connection record (with its own copy of
-// the address data).
 // Purpose: the record of one DirectPlay connection as EnumConnections
 // reports it (service provider, address data, names, flags).
-framework::CConnectionShortcut::CConnectionShortcut() {
-    std::memcpy(&serviceProvider, &g_guidNull, sizeof(Guid));
-    connection = nullptr;
-    connectionSize = 0;
-    InitString(&shortName);
-    InitString(&longName);
-    flags = 0;
-}
+framework::CConnectionShortcut::CConnectionShortcut() = default;
 
 framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size,
-                                                    const DirectPlayName* name, std::uint32_t connectionFlags) {
-    connectionSize = size;
-    connection = nullptr;
-    InitString(&shortName);
+                                                    const DirectPlayName* name, std::uint32_t connectionFlags)
+    : serviceProvider(*provider), connection(CopyOfBytes(data, size)), connectionSize(size), flags(connectionFlags) {
     if (name->shortName != nullptr) {
-        AssignText(&shortName, name->shortName);
+        shortName = name->shortName;
     }
-    InitString(&longName);
     if (name->longName != nullptr) {
-        AssignText(&longName, name->longName);
+        longName = name->longName;
     }
-    flags = connectionFlags;
-    serviceProvider = *provider;
-    CopyConnectionUnwindingNames(this, data, kLineConstructor);
 }
 
-framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& other) {
-    serviceProvider = other.serviceProvider;
-    connection = nullptr;
-    connectionSize = other.connectionSize;
-    InitString(&shortName);
-    shortName = other.shortName;
-    InitString(&longName);
-    longName = other.longName;
-    flags = other.flags;
-    if (other.connection != nullptr) {
-        CopyConnectionUnwindingNames(this, other.connection, kLineCopy);
-    }
+framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& other)
+    : serviceProvider(other.serviceProvider), connection(CopyOfBytes(other.connection, other.connectionSize)),
+      connectionSize(other.connectionSize), shortName(other.shortName), longName(other.longName), flags(other.flags) {
 }
 
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
-    DeleteBlock(connection);
-}
-
-// Purpose: destructor of a connection record (frees the address data and
-// the names).
-void framework::CConnectionShortcut::Destroy() {
-    this->CConnectionShortcut::~CConnectionShortcut();
-    ::new (this) CConnectionShortcut();  // (an empty one remains)
+    msvc6::GameOperatorDelete(connection);
 }
 
 // Purpose: whether two connection records hold the same address data.
-bool framework::CConnectionShortcut::SameConnection(const CConnectionShortcut* other) {
-    const CConnectionShortcut* const shortcut = this;
-    if (shortcut->connection == nullptr) {
-        return other->connection == nullptr;
+bool framework::CConnectionShortcut::SameConnection(const CConnectionShortcut& other) const {
+    if (connection == nullptr) {
+        return other.connection == nullptr;
     }
-    if (other->connection == nullptr || shortcut->connectionSize != other->connectionSize) {
+    if (other.connection == nullptr || connectionSize != other.connectionSize) {
         return false;
     }
-    return std::memcmp(shortcut->connection, other->connection, shortcut->connectionSize) == 0;
+    return std::memcmp(connection, other.connection, connectionSize) == 0;
 }
 
 // Purpose: assignment of a connection record (with its own copy of the
 // address data).
-s3re::game::framework::CConnectionShortcut* framework::CConnectionShortcut::Assign(const CConnectionShortcut* other) {
-    CConnectionShortcut* const shortcut = this;
-    if (shortcut == other) {
-        return this;
+framework::CConnectionShortcut& framework::CConnectionShortcut::operator=(const CConnectionShortcut& other) {
+    if (this != &other) {
+        void* const copy = CopyOfBytes(other.connection, other.connectionSize);
+        msvc6::GameOperatorDelete(connection);
+        connection = copy;
+        connectionSize = other.connectionSize;
+        serviceProvider = other.serviceProvider;
+        shortName = other.shortName;
+        longName = other.longName;
+        flags = other.flags;
     }
-    DeleteBlock(shortcut->connection);
-    shortcut->connection = nullptr;
-    shortcut->serviceProvider = other->serviceProvider;
-    shortcut->connectionSize = other->connectionSize;
-    const std::uint32_t npos = msvc6::detail::Npos();
-    shortcut->shortName.String::AssignSubstr(&other->shortName, 0, npos);
-    shortcut->longName = other->longName;
-    shortcut->flags = other->flags;
-    if (other->connection != nullptr) {
-        CopyConnection(shortcut, other->connection, kLineAssign);
-    }
-    return this;
+    return *this;
 }
 
 // Purpose: the connection's short name (as shown in the connection list,
@@ -252,9 +173,9 @@ Guid* framework::CConnectionShortcut::GetServiceProvider() {
 S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CConnectionShortcut);
-S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::Destroy);
+S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::~CConnectionShortcut);
 S3RE_METHOD(0x005ba970, framework::CConnectionShortcut::SameConnection);
-S3RE_METHOD(0x005ba9c0, framework::CConnectionShortcut::Assign);
+S3RE_METHOD(0x005ba9c0, framework::CConnectionShortcut::operator=);
 S3RE_METHOD(0x005bac70, framework::CConnectionShortcut::GetShortName);
 S3RE_METHOD(0x005bac80, framework::CConnectionShortcut::GetServiceProvider);
 
@@ -263,13 +184,18 @@ S3RE_METHOD(0x005bac80, framework::CConnectionShortcut::GetServiceProvider);
 // ---------------------------------------------------------------------------
 
 // Purpose: an empty session record for a session instance GUID.
-void* framework::CRunningSession::Construct(const Guid* instance) {
-    CRunningSession* const session = this;
-    InitString(&session->name);
-    session->desc = {};
-    session->desc.size = sizeof(session->desc);
-    session->desc.instance = *instance;
-    return this;
+framework::CRunningSession::CRunningSession(const Guid& instance) {
+    desc.size = sizeof(desc);
+    desc.instance = instance;
+}
+
+// Purpose: the record of a session DirectPlay describes, with a copy of its
+// name.
+framework::CRunningSession::CRunningSession(const SessionDescription* found) {
+    if (found != nullptr) {
+        desc = *found;
+        name = desc.name != nullptr ? desc.name : texts::kEmpty.c_str();
+    }
 }
 
 // Purpose: the session's instance GUID (GUID_NULL for an empty record).
@@ -283,7 +209,6 @@ const void* framework::CRunningSession::GetInstance() {
 
 // Purpose: a copy of the session's name.
 String* framework::CRunningSession::GetName(String* out) {
-    InitString(out);
     *out = name;
     return out;
 }
@@ -321,7 +246,11 @@ std::uint8_t framework::CGameNetSession::IsLobbyConnected() {
     return lobbyConnected;  // the byte as stored
 }
 
-S3RE_METHOD(0x005bb060, framework::CRunningSession::Construct);
+S3RE_METHOD(0x0045ffd0, framework::CRunningSession::CRunningSession);  // the copy
+S3RE_METHOD(0x005bb040, framework::CRunningSession::CRunningSession);
+S3RE_METHOD(0x005bb060, framework::CRunningSession::CRunningSession);
+S3RE_METHOD(0x005bb0b0, framework::CRunningSession::CRunningSession);
+S3RE_METHOD(0x005be000, framework::CRunningSession::operator=);
 S3RE_METHOD(0x005bb200, framework::CRunningSession::GetInstance);
 S3RE_METHOD(0x005bb210, framework::CRunningSession::GetName);
 S3RE_METHOD(0x005bb340, framework::CRunningSession::Equals);

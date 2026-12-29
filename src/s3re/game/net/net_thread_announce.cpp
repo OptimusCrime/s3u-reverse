@@ -102,10 +102,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kRequestTypeBytes = sizeof(net::CRequestType);  // 0x14
-constexpr std::uint32_t kExecuteTypeBytes = sizeof(net::CExecuteType);  // 0xc
 constexpr std::uint32_t kAcknowledgeBytes = 8;
-constexpr std::uint32_t kPairBytes = sizeof(net::CAcknowledgeType);  // 8
 
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
 constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here
@@ -114,11 +111,8 @@ constexpr std::uint8_t kAcknowledgeMessage = 0x13;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);          // the sent requests: find by value
 constexpr auto kFindRepeat = static_cast<watcom::FindMode>(0);         // the step's list: a repeat of the message
 constexpr auto kFindInsertPosition = watcom::FindMode::AfterLast;  // the step's list: where it goes
-constexpr std::uint32_t kLineRequest = 1226;     // Dirk\Net.cpp
 constexpr std::uint32_t kLineCommand = 1250;
-constexpr std::uint32_t kLineMessage = 1261;
 constexpr std::uint32_t kLineAcknowledge = 1289;
-constexpr std::uint32_t kLinePair = 1304;
 
 // The packet's fields (net_thread.cpp).
 constexpr std::size_t kPacketCommand = 1;

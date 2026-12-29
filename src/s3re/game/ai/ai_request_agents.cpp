@@ -207,14 +207,6 @@ namespace {
 
 constexpr std::uint32_t kNoteFlagTaken = 2;                   // kNoteTaken
 // The source lines of the out-of-memory checks (Rainer\CompDoBuildHouseReq.cpp, CompHouseReq.cpp).
-constexpr std::uint32_t kBuildHouseNewLine = 176;
-constexpr std::uint32_t kGroundRequestNewLine = 177;
-constexpr std::uint32_t kWareRequestNewLine = 182;
-
-void ThrowOutOfMemory(const GameText& file, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), file.c_str(),
-                           static_cast<std::int32_t>(line));
-}
 
 std::uint32_t AddNoteUnder(BlackBoardNote* child, RequestNote* parent, const BlackBoardAgent* agent) {
     return g_aiPlayer.get()->AddNoteUnder(child, parent, agent);

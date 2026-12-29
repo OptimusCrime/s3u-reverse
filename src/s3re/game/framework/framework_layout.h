@@ -617,7 +617,6 @@ struct CDirectPlay {
     std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
     void Disconnect();
-    watcom::VectorBase* GetPlayers(watcom::VectorBase* result, CRunningSession* runningSession);
 
     void Destroy();
 

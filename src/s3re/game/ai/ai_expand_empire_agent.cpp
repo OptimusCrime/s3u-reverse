@@ -106,7 +106,6 @@ constexpr std::uint32_t kExtraSteps = 5;         // beyond the territory radius
 constexpr std::uint16_t kNoStepping = 0xffff;   // AreaInDirection's direction: no step (above 5)
 constexpr std::uint32_t kTowerNoteDistance = 24;
 constexpr std::uint32_t kTowerNoteValue = 32;
-constexpr std::uint32_t kNoteLine = 538;  // CompGExpand.cpp
 constexpr std::uint16_t kRootNote = kNoNote;
 constexpr const BlackBoardAgent* kNoRequester = nullptr;
 constexpr std::int32_t kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell

@@ -2334,6 +2334,7 @@
 0x0045eec0 StaticDtorReg_7a8f38
 0x0045eed0 StaticDtor_7a8f38
 0x0045f030 MenuCNetThread_ScalarDeletingDestructor
+0x0045f060 DestroyStringMember50_45f060
 0x0045f170 MenuCNetThread_Destroy
 0x0045f380 MenuCNetThread_OnStart
 0x0045f4a0 MenuCNetThread_OnExit
@@ -2364,7 +2365,10 @@
 0x00463840 SortedFind_463840
 0x00463960 Menu_VectorGrowZeroed
 0x004639a0 ScalarDeletingDestructor_4639a0
+0x004639c0 Menu_ScalarDeletingDestructor_4639c0
 0x004639e0 SListConstructor_4639e0
+0x00463b80 RunningSessionVector_Assign
+0x00463bc0 RunningSessionVector_Resize
 0x00463be0 ListIterConstructor_463be0
 0x00463ff0 Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk
 0x00464000 StaticInitEntry_7a9208
@@ -2558,7 +2562,9 @@
 0x00468330 VectorConstructor_468330
 0x004683b0 BareVectorConstructor_4683b0
 0x00468420 ElementVectorDestructor_468420
+0x004684c0 WCValOrderedVector_DirectX_CConnectionShortcut::IndexCheck
 0x00468550 OrderedFind_468550
+0x004685b0 WCValOrderedVector_DirectX_CConnectionShortcut::resize
 0x004685d0 StaticInitEntry_7a94c8
 0x004685e0 StaticInit_7a94c8
 0x00468600 StaticDtorReg_7a94c8
@@ -2781,6 +2787,7 @@
 0x00472820 VectorConstructor_472820
 0x004728a0 VectorConstructor_4728a0
 0x00472920 VectorConstructor_472920
+0x00472ad0 ConnectionShortcutVector_Assign
 0x00472bb0 VectorDestructor_472bb0
 0x00472c10 VectorDestructor_472c10
 0x00472c70 SkipNewNode_472c70
@@ -13010,6 +13017,10 @@
 0x005bcd80 DirectX_CGameNetSession_OnSessionLost
 0x005bcda0 DirectX_CGameNetSession_OnHost
 0x005bd060 DirectX_CGameNetSession_ReportError
+0x005bd200 DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex_id
+0x005bd220 DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex
+0x005bd240 DirectX::CGameNetSession::CPlayerIndex::DeletePlayer
+0x005bd260 DirectX::CGameNetSession::CPlayerIndex::operator_less
 0x005bd2a0 DirectX_CGameLocalPlayer_ScalarDeletingDestructor
 0x005bd2c0 DirectX_CGameLocalPlayer_Destroy
 0x005bd490 DirectX_CGameLocalPlayer_Receive
@@ -13024,6 +13035,7 @@
 0x005bdb10 DirectX_CGameRemotePlayer_GetPlayerData
 0x005bdc50 ScalarDeletingDestructor_5bdc50
 0x005bdc70 InitUpTo_5bdc70
+0x005bdcb0 DirectX::CGameNetSession::ResizeIndex
 0x005bdd60 SortedFind_5bdd60
 0x005bdfd0 StaticGuardEntry_5bdfd0
 0x005bdff0 AtexitReg_5bdff0

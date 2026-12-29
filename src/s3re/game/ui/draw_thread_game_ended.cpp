@@ -101,8 +101,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::size_t kLogonDialogBytes = sizeof(CLogonDialog);  // 0x5b4
-constexpr std::size_t kMainMenuBytes = sizeof(CMainMenu);  // 0x98c
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateCampaign = 0x10;

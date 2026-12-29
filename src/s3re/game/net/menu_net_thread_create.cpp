@@ -57,6 +57,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
+#include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -105,33 +106,7 @@ using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
-// string() with the given allocator byte (_Tidy(false)).
-void MakeString(String* s) {
-    ::new (s) String{};
-    s->Tidy(0);
-}
-void Assign(String* target, const msvc6::String* source) {
-    *target = *source;
-}
-// erase(0, npos), _Tidy(true): the destructor as inlined.
-void DestroyString(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
-
-class SharedLock {
-public:
-    explicit SharedLock(const menus::CNetThread* thread) {
-        lock_.Lock(thread->shared->GetLock());
-    }
-    ~SharedLock() { lock_.Unlock(); }
-    SharedLock(const SharedLock&) = delete;
-    SharedLock& operator=(const SharedLock&) = delete;
-
-private:
-    framework::CLock lock_{};
-};
 
 // 0x46138c: the catch block's message (built, never logged).
 void DropDescription(framework::CException* caught) {
@@ -140,8 +115,6 @@ void DropDescription(framework::CException* caught) {
     const msvc6::String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
                 text);
-    DestroyString(&message);
-    DestroyString(&described);
 }
 
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
@@ -175,33 +148,17 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
     framework::AppendLink(thread->waits.get(),
                           watcom::WCPtrListBase_NewLink(thread->waits.get(), &value));
     thread->poll_countdown = kCountdown;
-    framework::CRunningSession desc{};
-    framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);
-    std::memcpy(guid, out->GetInstance(), 16);
-    DestroyString(&desc.name);
+    framework::CRunningSession session = thread->session->GetSessionDesc();
+    std::memcpy(guid, session.GetInstance(), sizeof(*guid));
 }
 
 // 0x46167a..0x4617fd: the lobby game's map name.
 void LobbyMapName(String* map) {
-    if (!IsSet(g_gameSettings->IsSavegame())) {
-        String name;
-        Assign(map, g_gameSettings.get().MapName(&name));
-        DestroyString(&name);
-        return;
+    if (IsSet(g_gameSettings->IsSavegame())) {
+        *map = String(texts::kBackslash.c_str()) + g_savedGameName.get();
+    } else {
+        g_gameSettings->MapName(map);
     }
-    String prefix;
-    MakeString(&prefix);
-    String chars;
-    MakeString(&chars);
-    const char* const backslash = texts::kBackslash.c_str();
-    chars = backslash;
-    String copy;
-    const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
-    Assign(&prefix, made);
-    String sum;
-    const msvc6::String* const joined = msvc6::Join(&sum, &prefix, &g_savedGameName.get());
-    Assign(map, joined);
-    DestroyString(&sum);
 }
 
 // 0x461659..0x461872: the lobby game announced (online host).
@@ -226,18 +183,10 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
 
 // 0x4615a8..0x461877: the shared state under the lock.
 void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const framework::Guid* guid) {
-    SharedLock lock(thread);
+    const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-    watcom::RunningSessionVector_BareResize(shared->sessions.Plain(), 0);
-    shared->sessions.length = 0;
-    watcom::WCPtrSortedVector<framework::CPlayer>* const players = &thread->shared->players;
-    for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = players->At(i);
-        delete entry;
-    }
-    players->Plain()->Resize(0);
-    players->length = 0;
+    shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusCreating;
@@ -259,27 +208,17 @@ S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 void menus::CNetThread::CreateSession(const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
     String map;
-    MakeString(&map);
     String lobbyName;
-    MakeString(&lobbyName);
     std::uint32_t lobbyId = 0;
     DebugLog(texts::kNetCreateSessionBegin);
     shared->BeginNetOperation(0);
 
-    framework::CRunningSession fresh{};
-    fresh.ConstructEmpty();
-    chosen.desc = fresh.desc;
-    Assign(&chosen.name, &fresh.name);
-    DestroyString(&fresh.name);
-    Assign(&game_name, sessionName);
+    chosen = framework::CRunningSession();
+    game_name = *sessionName;
     if (shared->online != 0) {
-        String text;
-        MakeString(&text);
-        const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
-        text = lobbyPassword;
-        Assign(&this->password, &text);
+        this->password = texts::kNetLobbyGamePassword.c_str();
     } else {
-        Assign(&this->password, password);
+        this->password = *password;
     }
     const std::int32_t hr = OpenGame(this);
 
@@ -296,8 +235,6 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
     String result;
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));
     DebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
-    DestroyString(&result);
-    DestroyString(&lobbyName);
 }
 
 }  // namespace s3re::game

@@ -152,10 +152,10 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
 // The inline string from `text` passed to `use`, then erased (the held and
 // copy strings constructed or assigned as given).
 template <typename Use>
-void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
+void WithInlineString(const char* text, Use use) {
     String s;
     if (text != nullptr) {
-        msg::BuildMessage(&s, text, held, copy);
+        s = text;
     }
     use(&s);
 }
@@ -195,7 +195,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
                 headers,
                 static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
-            WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
+            WithInlineString(fileName, [&](String* name) {
                 watcom::StringVector_InsertAt(names,
                                               static_cast<std::int32_t>(names->length), name);
             });
@@ -204,9 +204,8 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
     mapFile->Close();
 }
 
-void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
-             msg::CopyBy copy) {
-    WithInlineString(text, held, copy, [&](String* cell) {
+void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
+    WithInlineString(text, [&](String* cell) {
         self->list.SetCellText(row, column, cell);
     });
 }
@@ -237,20 +236,20 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
     const msvc6::Msvc6Tm* const when = msvc6::HostCrt_Localtime(&Header(self, row).save_time);
     msvc6::Crt_strftime(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
-    SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+    SetCell(self, row, 0, buffer);
     if (Header(self, row).mission_minus_one == kNoMission) {
         const char* name = Header(self, row).map_name;
-        SetCell(self, row, 1, name, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+        SetCell(self, row, 1, name);
         return;
     }
     if (Header(self, row).mission_minus_one == kMission98) {
         const char* text =
             self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
-        SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+        SetCell(self, row, 1, text);
         return;
     }
     FormatMission(self, row, buffer);
-    SetCell(self, row, 1, buffer, msg::HeldBy::kAssign, msg::CopyBy::kAssign);
+    SetCell(self, row, 1, buffer);
 }
 
 }  // namespace

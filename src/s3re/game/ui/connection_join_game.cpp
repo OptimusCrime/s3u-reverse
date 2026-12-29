@@ -71,7 +71,6 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 // framework/game_config.cpp
 // framework/string_members.cpp
-void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp
@@ -85,9 +84,6 @@ namespace {
 using namespace ui::dialog;
 using framework::CRunningSession;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::HeldBy;
-using ui::message::MessageForm;
 
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
@@ -97,64 +93,36 @@ constexpr std::uint32_t kTextNoGame = 0x90019;       // raw-ok: a text id
 constexpr std::uint32_t kTextOtherBuild = 0x9001a;   // raw-ok: a text id
 constexpr std::uint32_t kTextNoAmazons = 0x9015d;    // raw-ok: a text id
 constexpr std::uint32_t kTextNoName = 0x90070;       // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCdNormal = 8;              // PromptForCD's CD argument
 constexpr std::uint32_t kCdAmazons = 9;
 constexpr std::int32_t kRequestJoin = 4;            // the requested net state: join a game
 constexpr std::uint32_t kCommandJoin = 9;           // PostCommand's command (probably "continue to the game launch")
 
-void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race) {
-    MessageForm form;
-    form.held = HeldBy::kConstruct;
-    form.copy = CopyBy::kConstruct;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, form);
+void ShowText(CConnectionDialog* self, std::uint32_t textId) {
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
-// `body` while `text` is live (~string on unwinding), then the text erased
-// (_Tidy_free on unwinding) and freed.
-template <typename F>
-void UseThenFree(String* text, F&& body) {
-    body();
-    text->Erase(0, g_stringNpos.get());
-    text->Tidy(1);
-}
-
-// `body` with the name edit's text.
-template <typename F>
-void WithName(CConnectionDialog* self, F&& body) {
+// The name edit's text.
+String Name(CConnectionDialog* self) {
     String text;
-    const auto* got = self->name_edit->GetText(&text);
-    UseThenFree(&text, [&] { body(got); });
-}
-
-// `body` under the shared data's lock.
-template <typename F>
-void Locked(CConnectionDialog* self, F&& body) {
-    const GameLock locked(self->shared->GetLock());
-    body();
+    self->name_edit->GetText(&text);
+    return text;
 }
 
 bool AmazonsGame(const CRunningSession& session) { return (session.desc.options & kFlagAmazons) != 0; }
 
 // The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
-    session.desc = self->shared->session.desc;
-    session.name = self->shared->session.name;
-    WithName(self, [&](const String* name) {
-        self->shared->player_name = *name;
-    });
+    session = self->shared->session;
+    self->shared->player_name = Name(self);
 }
 
 bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
     const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
     String text;
-    const auto* got = self->draw_thread->PromptForCD(&text, cd, 0u);
-    bool present = false;
-    UseThenFree(&text, [&] {
-        present = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
-    });
-    return present;
+    self->draw_thread->PromptForCD(&text, cd, 0u);
+    return text.CompareText(texts::kEmpty.c_str()) != 0;
 }
 
 // The join request (0x47fb6c..0x47fc16), under the lock.
@@ -174,41 +142,40 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
 
 // Everything between the session's construction and its destruction.
 void JoinGame(CConnectionDialog* self, CRunningSession& session) {
-    WithName(self, [&](const String* name) {
-        g_config->SetPlayerName(name);
-    });
+    const String name = Name(self);
+    g_config->SetPlayerName(&name);
     if (self->shared->busy != 0) {
-        ShowText(self, kTextBusy, kAnyRace);
+        ShowText(self, kTextBusy);
         return;
     }
-    Locked(self, [&] { TakeSession(self, session); });
+    {
+        const GameLock locked(self->shared->GetLock());
+        TakeSession(self, session);
+    }
     const std::uint32_t selection = self->game_list->GetSelection();
     if (selection == kNoSelection) {
-        ShowText(self, kTextNoGame, selection);
+        ShowText(self, kTextNoGame);
         return;
     }
     if (g_debugSwitch.get() == 0 && (session.desc.build[0] != g_buildInfo.get()[0] ||
                                      session.desc.build[1] != g_buildInfo.get()[1])) {
-        ShowText(self, kTextOtherBuild, kAnyRace);
+        ShowText(self, kTextOtherBuild);
         return;
     }
     if (AmazonsGame(session) &&
         (g_config.get().HasAmazons() & 0xff) == 0) {
-        ShowText(self, kTextNoAmazons, kAnyRace);
+        ShowText(self, kTextNoAmazons);
         return;
     }
-    bool empty = false;
-    WithName(self, [&](const String* name) {
-        empty = static_cast<std::uint32_t>(name->CompareText(texts::kEmpty.c_str())) == 0;
-    });
-    if (empty) {
-        ShowText(self, kTextNoName, kAnyRace);
+    if (Name(self).CompareText(texts::kEmpty.c_str()) == 0) {
+        ShowText(self, kTextNoName);
         return;
     }
     if (!CdPresent(self, session)) {
         return;
     }
-    Locked(self, [&] { RequestJoin(self, session); });
+    const GameLock locked(self->shared->GetLock());
+    RequestJoin(self, session);
 }
 
 }  // namespace
@@ -218,18 +185,8 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 // (same build, the Amazons if the game uses them, a player name, the CD),
 // asks the menu's net thread to join it.
 void CConnectionDialog::OnJoinGame(ui::CScreenElement*/*sender*/) {
-    CRunningSession session{};  // frame leftovers in the original (see the header)
-    session.ConstructEmpty();
-    String* const name = &session.name;
-    S3RE_TRY {
-        JoinGame(this, session);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            DestroyStringMember50_45f060(&session);
-        }
-    } S3RE_END;
-    name->Erase(0, g_stringNpos.get());
-    name->Tidy(1u);
+    CRunningSession session;
+    JoinGame(this, session);
 }
 
 S3RE_METHOD(0x0047f480, CConnectionDialog::OnJoinGame);

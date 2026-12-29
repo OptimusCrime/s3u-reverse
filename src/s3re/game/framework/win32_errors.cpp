@@ -88,12 +88,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
     *target = copy;
 }
 
-// The same with the out-of-line erase() (0x407b10).
-void CallEraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
 }  // namespace
 
 String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);

@@ -79,12 +79,6 @@ constexpr std::uint32_t kSkipListLevels = 8;
 
 // The members of CNetSession the two functions touch.
 
-void MakeEmpty(msvc6::String* s) {
-    s->ptr = 0;
-    s->len = 0;
-    s->res = 0;
-}
-
 // +0xf8, +0xfc and the eight bytes after them (both functions).
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;

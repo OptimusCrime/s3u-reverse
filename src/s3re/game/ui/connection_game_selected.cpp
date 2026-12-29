@@ -26,7 +26,8 @@
 // strings of the error, 9 the error message (when its flag is set), 10 it
 // again (_Tidy).
 
-#include "game/net/session_lists.h"
+#include "game/framework/critical_section.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -76,120 +77,6 @@ using namespace ui::dialog;
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kButtonsOk = 1;
-constexpr std::uint32_t kPulseEventLine = 289;
-constexpr std::uint32_t kAll = 0xffffffffu;
-
-struct Frame {
-    std::uint32_t flag;                // +0x10
-    framework::CLock lock{};   // +0x14
-    String message;                    // +0x18
-    String second;                     // +0x28
-    String first;                      // +0x38
-    String temp;                       // +0x48
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    while (state >= 0) {
-        switch (state) {
-            case 0: frame.message.Tidy(1); state = -1; break;
-            case 1: frame.first.Tidy(1); state = 0; break;
-            case 2: frame.second.Tidy(1); state = 1; break;
-            case 3:
-                static_cast<msvc6::String*>(&frame.message)->Destroy();
-                state = -1;
-                break;
-            case 4:
-                frame.message.TidyFree();
-                state = -1;
-                break;
-            case 5:
-                frame.lock.Unlock();
-                state = -1;
-                break;
-            case 6:
-                frame.second.TidyFree();
-                state = 5;
-                break;
-            case 7:
-                frame.first.TidyFree();
-                state = 6;
-                break;
-            case 8:
-                frame.temp.TidyFree();
-                state = 7;
-                break;
-            case 9:
-                if ((frame.flag & 1) != 0) {
-                    frame.second.Destroy();
-                }
-                state = 5;
-                break;
-            default:
-                frame.second.TidyFree();
-                state = 5;
-                break;
-        }
-    }
-}
-
-// The inlined release of a string's buffer (its fields left as they are).
-void ReleaseInline(String& s) {
-    s.TidyFree();
-}
-
-void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state) {
-    const char* const text =
-        self->graphics->TextAddress(kTextBusy, kAnyVariant);
-    frame.message.Tidy(0);
-    state = 0;
-    if (text != nullptr) {
-        frame.first.Tidy(0);
-        frame.first = text;
-        state = 1;
-        frame.second.Tidy(0);
-        frame.second = frame.first;
-        state = 2;
-        frame.message = frame.second;
-        frame.second.Tidy(1);
-        frame.first.Tidy(1);
-    }
-    state = 3;
-    self->draw_thread->ShowMessageBox(&frame.message, kButtonsOk);
-    state = 4;
-    frame.message.Erase(0, msvc6::detail::Npos());
-    ReleaseInline(frame.message);
-}
-
-// The shared data's event pulsed; when that fails the Win32 error thrown.
-void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state) {
-    void* const handle = shared.net_to_event->handle;
-    if (PulseSignal(handle) != 0) {
-        return;
-    }
-    frame.second.Tidy(0);
-    state = 6;
-    const char* empty = texts::kEmpty.c_str();
-    frame.first.Tidy(0);
-    frame.first = empty;
-    state = 7;
-    frame.temp.FromSubstr(&frame.first, 0, kAll);
-    state = 8;
-    frame.second = frame.temp;
-    frame.temp.Tidy(1);
-    frame.first.Tidy(1);
-    frame.flag = 1;
-    state = 9;
-    const std::uint32_t code = LastSystemError();
-    Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                          kPulseEventLine, code, &frame.second);
-    // 0x47ef79: only reached if the thrower returned.
-    state = 5;
-    state = 10;
-    frame.second.Erase(0, msvc6::detail::Npos());
-    frame.second.Tidy(1);
-}
 
 }  // namespace
 
@@ -199,34 +86,19 @@ S3RE_METHOD(0x0047ecc0, CConnectionDialog::OnGameSelected);
 // games: remembers it as the game to join (or none) in the shared menu
 // data and wakes the network thread; while the network side is busy only
 // a message is shown.
-std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*,
-                                                std::uint32_t index) {
-    Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
-    volatile int state = -1;
-    S3RE_TRY {
-        if (shared->busy != 0) {
-            ShowBusyMessage(this, frame, state);
-        } else {
-            frame.lock.Lock(shared->GetLock());
-            state = 5;
-            if (index != kNoGame) {
-                const framework::CRunningSession& chosen = SessionAt(*this->sessions.Plain(), index);
-                shared->session.desc = chosen.desc;
-                shared->session.name = chosen.name;
-                shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-            } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-                shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-            }
-            PulseOrThrow(*this->shared, frame, state);
-            state = -1;
-            frame.lock.Unlock();
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index) {
+    if (shared->busy != 0) {
+        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
+        return 0;
+    }
+    const GameLock locked(shared->GetLock());
+    if (index != kNoGame) {
+        shared->session = sessions.Nearest(static_cast<std::int32_t>(index));
+        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+    } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+    }
+    shared->net_to_event->Pulse();
     return 0;
 }
 

@@ -117,8 +117,6 @@ namespace {
 using menus::CDrawThread;
 using msvc6::String;
 
-constexpr std::uint32_t kGraphicsDataBytes = sizeof(gfx::CGraphicsData);  // 0xc44
-constexpr std::uint32_t kSoundDataBytes = sizeof(sound::CSoundData);  // 0x14c
 constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;

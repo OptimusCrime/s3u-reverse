@@ -75,7 +75,6 @@ using lobby::Player;
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uint32_t kSessionBytes = sizeof(lobby::LobbySession);  // 0x24c
 constexpr std::uint32_t kNewSessionLine = 2730;
 
 // new CLobbySession, freed when its constructor throws.

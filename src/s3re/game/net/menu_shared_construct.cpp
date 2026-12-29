@@ -42,4 +42,16 @@ MenuSharedData::~MenuSharedData() noexcept(false) {
     delete net_from_event;
 }
 
+void MenuSharedData::ForgetPlayers() {
+    for (std::uint32_t i = 0; i < players.length; ++i) {
+        delete players.At(i);
+    }
+    players.Clear();
+}
+
+void MenuSharedData::ForgetSessions() {
+    sessions.Clear();
+    ForgetPlayers();
+}
+
 }  // namespace s3re::game

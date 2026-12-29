@@ -352,9 +352,6 @@ constexpr std::uint32_t kMenuDrawBytes = sizeof(menus::CDrawThread);  // 0x170
 static_assert(sizeof(void*) != 4 || kMenuDrawBytes == 0x170);
 constexpr std::uint32_t kMenuNetBytes = sizeof(menus::CNetThread);  // 0xfc
 static_assert(sizeof(void*) != 4 || kMenuNetBytes == 0xfc);
-constexpr std::int32_t kMenuSharedLine = 0x1c8;
-constexpr std::int32_t kMenuDrawLine = 0x1cc;
-constexpr std::int32_t kMenuNetLine = 0x1d2;
 
 void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
     using ThrowFn = void (*)(const char* name, const char* file, std::int32_t line);
@@ -397,12 +394,7 @@ constexpr std::uint32_t kDrawThreadBytes = sizeof(gfx::CDrawThread);  // 0x74
 static_assert(sizeof(void*) != 4 || kDrawThreadBytes == 0x74);
 constexpr std::uint32_t kLogicThreadBytes = sizeof(CLogicThread);  // 0x678
 static_assert(sizeof(void*) != 4 || kLogicThreadBytes == 0x678);
-constexpr std::int32_t kToQueueLine = 0x1f5;
-constexpr std::int32_t kFromQueueLine = 0x1f6;
-constexpr std::int32_t kGraphicsLockLine = 0x200;
-constexpr std::int32_t kNetThreadLine = 0x20e;
 constexpr std::int32_t kDrawThreadLine = 0x214;
-constexpr std::int32_t kLogicThreadLine = 0x21a;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();

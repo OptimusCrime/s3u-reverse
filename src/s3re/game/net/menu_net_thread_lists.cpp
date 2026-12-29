@@ -110,52 +110,6 @@ constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
-// The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
-// shared list (0x460180..0x46023d).
-void AssignShortcuts(ShortcutVector* to, const ShortcutVector* from) {
-    if (watcom::ConnectionShortcutVector_BareResize(to->Plain(), 0) != 0 &&
-        to->length != 0) {
-        to->length = 0;
-    }
-    to->exceptions = from->exceptions;
-    to->filled = from->filled;
-    to->capacity = from->capacity;
-    if (static_cast<std::int32_t>(to->capacity) > 0) {
-        to->data = static_cast<framework::CConnectionShortcut*>(
-            msvc6::GameOperatorNew(to->capacity * sizeof(framework::CConnectionShortcut)));
-        if (to->data != nullptr) {
-            for (std::int32_t i = 0; i < to->filled; ++i) {
-                framework::CConnectionShortcut* const element = to->data + i;
-                if (element != nullptr) {
-                    ::new (element) framework::CConnectionShortcut(*(from->data + i));
-                }
-            }
-        } else {
-            to->filled = 0;
-            to->capacity = 0;  // (then the library's empty error hook 0x59f200)
-        }
-    } else {
-        to->data = nullptr;
-    }
-    to->grow = from->grow;
-    to->length = to->data != nullptr ? from->length : 0;
-}
-
-// The pointer vector +0x50 emptied (0x461a77..0x461abd): each non-null
-// pointer deleted (slot 0 with 1), then the block.
-void ClearPointers(watcom::WCPtrSortedVector<framework::CPlayer>* pointers) {
-    for (std::uint32_t i = 0; i < pointers->length; ++i) {
-        framework::CPlayer* const object = pointers->At(i);
-        delete object;
-    }
-    const std::int32_t filled = pointers->filled >= 0 ? 0 : pointers->filled;
-    msvc6::GameOperatorDelete(pointers->data);
-    pointers->filled = filled;
-    pointers->data = nullptr;
-    pointers->capacity = 0;
-    pointers->length = 0;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnectionShortcuts);
@@ -169,14 +123,7 @@ void menus::CNetThread::RefreshConnectionShortcuts() {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-    msvc6::ObjectBytes<ShortcutVector> list;  // built by the callee
-    const auto* const from =
-        watcom::VectorOf<ShortcutVector>(thread->session->GetUsableConnections(list->Plain()));
-    ShortcutVector* const to = &thread->shared->shortcuts;
-    if (to != from) {
-        AssignShortcuts(to, from);
-    }
-    watcom::DestroyInPlace(list.get());  // 0x46023d..0x46029b
+    thread->shared->shortcuts = thread->session->GetUsableConnections();
     thread->shared->last_error = 0;
     thread->shared->status_text = kStatusConnectionsRefreshed;
 }
@@ -221,28 +168,16 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(state);
-    watcom::RunningSessionVector_BareResize(
-        thread->shared->sessions.Plain(), 0);
-    thread->shared->sessions.length = 0;
-    ClearPointers(&thread->shared->players);
+    thread->shared->ForgetSessions();
     thread->shared->unk074 = 0;
     thread->shared->last_error = 0;
     thread->shared->status_text = kStatusSessionsReset;
-    framework::CRunningSession empty{};  // the bytes the constructor leaves alone: 0 (see the header)
-    empty.ConstructEmpty();
-    MenuSharedData* const shared = thread->shared;
-    shared->session.desc = empty.desc;
-    shared->session.name = empty.name;
-    // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
-    // without a buffer, so only its fields are zeroed (a local).
+    thread->shared->session = framework::CRunningSession();
 }
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
 String* menus::CFTPThread::ResponseText(String* result) {
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
     *result = status;
     return result;
 }

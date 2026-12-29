@@ -173,26 +173,6 @@ void MenuSharedData::UnlinkFromLobbyGame() {
     lobby_manager->UnlinkGameGroups();
 }
 
-// Purpose: The checked index of the connection-shortcut vector's operator[].
-std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self,
-                                                                          std::int32_t index) {
-    return watcom::CheckedIndex(self, index, [self] {
-        return watcom::ConnectionShortcutVector_BareResize(
-            self, 1);
-    });
-}
-
-// Purpose: Reallocates the connection-shortcut vector to n entries.
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self,
-                                                                      std::uint32_t n) {
-    const std::uint32_t result = watcom::ConnectionShortcutVector_BareResize(
-        self, n);
-    if (result != 0 && self->length > n) {
-        self->length = n;
-    }
-    return result;
-}
-
 S3RE_METHOD(0x004672d0, MenuSharedData::GetLock);
 S3RE_METHOD(0x00467290, MenuSharedData::Lock);
 S3RE_METHOD(0x004672b0, MenuSharedData::Unlock);
@@ -203,7 +183,5 @@ S3RE_METHOD(0x00468200, MenuSharedData::SetNetError);
 S3RE_METHOD(0x004672e0, MenuSharedData::RequestLeaveSession);
 S3RE_METHOD(0x00467890, MenuSharedData::DisconnectFromLobby);
 S3RE_METHOD(0x004681d0, MenuSharedData::UnlinkFromLobbyGame);
-S3RE_FUNCTION(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);
-S3RE_FUNCTION(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);
 
 }  // namespace s3re::game

@@ -8,7 +8,6 @@
 //   destructor(this); if (flags & 1) operator delete(this).
 //     0x0044e300 String (called directly by menu constructors)  ~string 0x401b60
 //     0x0044e320 a lobby class with a string at +8             0x441740
-//     0x004639c0 a menu class with a string at +0x50           0x45f060
 //     0x0046db20 CExecuteType / CAcknowledgeType (folded)      ~CExecuteType 0x49d980   
 //     0x0041d990 CStaticControl                                0x41d9b0 (jmp ~CScreenElement)
 //     0x004993d0 Watcom iterators (copy of 0x4281d0's slot)    ~WCIterExcept 0x499620
@@ -273,9 +272,6 @@ s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, 
 s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember08_441740, self, flags);
 }
-s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::DestroyStringMember50_45f060, self, flags);
-}
 s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, std::uint32_t flags) {
     return DeletingDestructor(&game::CExecuteType_Destroy, self, flags);
 }
@@ -297,7 +293,6 @@ s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::g
 
 S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);
 S3RE_FUNCTION(0x0044e320, ScalarDeletingDestructor_44e320);
-S3RE_FUNCTION(0x004639c0, ScalarDeletingDestructor_4639c0);
 S3RE_FUNCTION(0x0046db20, ScalarDeletingDestructor_46db20);
 S3RE_FUNCTION(0x00414b90, ScalarDeletingDestructor_414b90);
 S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);

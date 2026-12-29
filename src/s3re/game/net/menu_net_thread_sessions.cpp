@@ -57,6 +57,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
+#include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -111,20 +112,6 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
-// The shared data's lock for a scope (CLock on GetLock's object).
-class SharedLock {
-public:
-    explicit SharedLock(const menus::CNetThread* thread) {
-        lock_.Lock(thread->shared->GetLock());
-    }
-    ~SharedLock() { lock_.Unlock(); }
-    SharedLock(const SharedLock&) = delete;
-    SharedLock& operator=(const SharedLock&) = delete;
-
-private:
-    framework::CLock lock_{};
-};
-
 std::uint32_t HResultOf(framework::CException* caught) {
     return caught->GetCode();
 }
@@ -145,14 +132,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
                                                      : g_stringNullBuffer.get();
     try {
-        msvc6::ObjectBytes<SessionVector> result{};  // built by the callee
-        const VectorBase* const found = DirectX_CDirectPlay_EnumSessions(
-            thread->session, result->Plain(), *desc, kEnumFlags);
-        if (found != list->Plain()) {
-            RunningSessionVector_Resize(list->Plain(), 0);
-            RunningSessionVector_Assign(list->Plain(), found);
-        }
-        watcom::DestroyInPlace(result.get());
+        *list = thread->session->EnumSessions(*desc, kEnumFlags);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
         DropDescription(caught);
@@ -163,26 +143,11 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
 }
 
 // The reset to "no session selected" (0x462213 / 0x4624a5).
-void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
-    fresh->ConstructEmpty();
-    shared->session.desc = fresh->desc;
-    shared->session.name = fresh->name;
-    fresh->name.Erase(0, msvc6::detail::Npos());
-    fresh->name.Tidy(1);
+void ResetSelectedSession(MenuSharedData* shared) {
+    shared->session = CRunningSession();
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     shared->last_error = kSessionLost;
     shared->status_text = kStatusSessionLost;
-}
-
-// The player vector (+0x50) emptied: entries deleted, block freed.
-void ClearPlayers(MenuSharedData* shared) {
-    PlayerVector* const players = &shared->players;
-    for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = players->At(i);
-        delete entry;
-    }
-    players->Plain()->Resize(0);
-    players->length = 0;
 }
 
 // 0x46239a..0x4623fb: the selected session's players (the second try);
@@ -190,13 +155,7 @@ void ClearPlayers(MenuSharedData* shared) {
 void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, CRunningSession* copy,
                           std::int32_t* hr) {
     try {
-        PlayerVector result(0, 0);  // (the callee builds its list in it)
-        const auto* const found =
-            static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result.Plain(), copy));
-        if (found != players->Plain()) {
-            players->Plain()->ResizeClampLength(0);
-            players->Plain()->Assign(found);
-        }
+        *players = thread->session->GetPlayers(copy);
     } catch (framework::CDirectPlayException* caught) {
         *hr = static_cast<std::int32_t>(HResultOf(caught));
         delete caught;
@@ -204,33 +163,21 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
 }
 
 // 0x46233b..0x46257d: the selected session's players.
-void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CRunningSession* second) {
+void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr) {
+    MenuSharedData* const shared = thread->shared;
+    CRunningSession selected;
+    {
+        const GameLock locked(shared->GetLock());
+        selected = shared->session;
+    }
     PlayerVector players;
-    CRunningSession copy{};
-    copy.ConstructEmpty();
-    {
-        SharedLock lock(thread);
-        copy.desc = thread->shared->session.desc;
-        copy.name = thread->shared->session.name;
+    FetchSelectedPlayers(thread, &players, &selected, &hr);
+    const GameLock locked(shared->GetLock());
+    shared->ForgetPlayers();
+    shared->players = players;
+    if (hr < 0) {
+        ResetSelectedSession(shared);
     }
-    FetchSelectedPlayers(thread, &players, &copy, &hr);
-    {
-        SharedLock lock(thread);
-        MenuSharedData* const shared = thread->shared;
-        ClearPlayers(shared);
-        PlayerVector* const target = &shared->players;
-        if (target != &players) {
-            if (target->Plain()->Resize(0) != 0 && target->length > 0) {
-                target->length = 0;
-            }
-            target->Plain()->Assign(players.Plain());
-        }
-        if (hr < 0) {
-            ResetSelectedSession(shared, second);
-        }
-    }
-    copy.name.Erase(0, msvc6::detail::Npos());
-    copy.name.Tidy(1);
 }
 
 }  // namespace
@@ -243,22 +190,20 @@ S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 void menus::CNetThread::RefreshSessionLists() {
     const menus::CNetThread* const thread = this;
     SessionDescription enumerated{};
-    CRunningSession first{};
-    CRunningSession second{};
 
     SessionVector list;
     std::int32_t hr = 0;
     bool enumerate = false;
     bool selected = false;
     {
-        SharedLock lock(thread);
+        const GameLock locked(thread->shared->GetLock());
         const std::int32_t state = thread->shared->net_state;
         enumerate = state == static_cast<std::int32_t>(MenuNetState::kConnectionOpen) ||
                     state == static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     }
     if (enumerate) {
         hr = EnumerateSessions(thread, &enumerated, &list);
-        SharedLock lock(thread);
+        const GameLock locked(thread->shared->GetLock());
         MenuSharedData* const shared = thread->shared;
         shared->last_error = hr;
         shared->status_text = kStatusSessionsListed;
@@ -267,14 +212,10 @@ void menus::CNetThread::RefreshSessionLists() {
             (thread->shared)
                 ->SetNetError(static_cast<std::uint32_t>(hr));
         }
-        SessionVector* const sessions = &thread->shared->sessions;
-        if (sessions != &list) {
-            RunningSessionVector_Resize(sessions->Plain(), 0);
-            RunningSessionVector_Assign(sessions->Plain(), list.Plain());
-        }
+        shared->sessions = list;
     }
     {
-        SharedLock lock(thread);
+        const GameLock locked(thread->shared->GetLock());
         MenuSharedData* const shared = thread->shared;
         const std::int32_t state = shared->net_state;
         if (state >= static_cast<std::int32_t>(MenuNetState::kSessionSelected) && shared->error_flag == 0) {
@@ -287,28 +228,21 @@ void menus::CNetThread::RefreshSessionLists() {
                 if (found) {
                     selected = true;
                     if (hr < 0) {
-                        ResetSelectedSession(shared, &first);
+                        ResetSelectedSession(shared);
                     }
                 } else {
                     hr = kSessionLost;
-                    ResetSelectedSession(shared, &first);
+                    ResetSelectedSession(shared);
                 }
             } else {
-                PlayerVector result(0, 0);  // (the callee builds its list in it)
-                const auto* const players =
-                    static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result.Plain(), 0));
-                auto* const target = shared->players.Plain();
-                if (target != players) {
-                    target->ResizeClampLength(0);
-                    target->Assign(players);
-                }
+                shared->players = thread->session->GetPlayers(nullptr);
             }
         } else {
-            ClearPlayers(shared);
+            shared->ForgetPlayers();
         }
     }
     if (selected) {
-        RefreshSelectedPlayers(thread, hr, &second);
+        RefreshSelectedPlayers(thread, hr);
     }
 }  // L destroyed (0x46257d)
 

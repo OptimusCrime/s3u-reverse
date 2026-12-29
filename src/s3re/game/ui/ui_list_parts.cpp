@@ -35,16 +35,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 
 namespace {
 
-constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
-constexpr std::uint32_t kScreenGroupBytes = sizeof(ui::CScreenGroup);  // 0xa0
 constexpr std::uint32_t kHeaderFont = 0x25;
 constexpr std::int32_t kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
-constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
-constexpr std::uint32_t kGroupLine = 0x1079;
-
-void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
-}
 
 }  // namespace
 

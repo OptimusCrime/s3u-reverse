@@ -134,9 +134,6 @@ using msvc6::WString;
 // As the callers use it: a member of the computer player that ignores `this`.
 
 // --- values -----------------------------------------------------------------
-constexpr std::uint32_t kGameDataBytes = sizeof(CGameData);  // 0x153a128
-constexpr std::uint32_t kComputerPlayerBytes = sizeof(ai::ComputerPlayer);  // 0x780
-constexpr std::uint32_t kGameDataCheckLine = 130;
 constexpr std::uint32_t kSavedComputerCheckLine = 192;
 constexpr std::uint32_t kComputerCheckLine = 354;
 constexpr std::uint32_t kWaitGraphicsLock = 7;           // App::WaitTime kinds
@@ -173,10 +170,6 @@ constexpr std::int32_t kActiveComputer = 2;
 // --- call helpers -----------------------------------------------------------
 GameSettings* Settings() {
     return &g_gameSettings.get();
-}
-
-void ThrowOutOfMemory(const char* what, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(what, texts::kLogicInitFile.c_str(), line);
 }
 
 // framework::EraseAndFree with the erase's EH state (states 6, 7, 9): the

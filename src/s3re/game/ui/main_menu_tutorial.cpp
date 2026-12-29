@@ -89,7 +89,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;

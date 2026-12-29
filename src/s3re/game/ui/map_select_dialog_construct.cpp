@@ -106,7 +106,6 @@ constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::int32_t kLineNewMap = 2033;
 constexpr std::int32_t kMinMapSize = 384;
 constexpr std::int32_t kMaxMapSize = 768;
 constexpr std::int32_t kMapSizeStep = 64;

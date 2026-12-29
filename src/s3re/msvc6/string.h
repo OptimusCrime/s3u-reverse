@@ -77,6 +77,7 @@ struct String {
     }
 
     String& operator=(const char* text);
+    String& operator+=(const String& other) { return *AppendSubstr(&other, 0, 0xFFFFFFFFu); }
 
     String* AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
     String* AssignRepeat(std::uint32_t n, std::uint32_t c);

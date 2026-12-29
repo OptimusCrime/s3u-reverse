@@ -113,7 +113,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
         }
     }
     String text;
-    ui::message::BuildMessage(&text, label);
+    text = label;
     self->list.SetCellText(row, 0u, &text);
 }
 

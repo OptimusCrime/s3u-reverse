@@ -170,8 +170,6 @@ using msvc6::String;
 using sound::CSoundData;
 using sound::SndFileHeader;
 
-constexpr std::uint32_t kMappingSize = sizeof(framework::CFileMapping);  // 0x2c
-constexpr std::uint32_t kCFileSize = sizeof(framework::CFile);  // 0xc
 constexpr std::uint32_t kPathBuffer = 0x400;
 constexpr std::uint32_t kFolderVectorCapacity = 10;
 constexpr std::uint32_t kFolderVectorGrowth = 5;
@@ -186,9 +184,7 @@ constexpr std::uint32_t kLineRestoreDirectory = 92;
 constexpr std::uint32_t kLineFoundDirectory = 102;
 constexpr std::uint32_t kLineFindClose = 106;
 constexpr std::uint32_t kLineFinalRestore = 115;
-constexpr std::uint32_t kLineNewPrimary = 179;
 constexpr std::uint32_t kLineInvalidFormat = 199;
-constexpr std::uint32_t kLineNewFile = 250;
 constexpr std::uint32_t kLineDetach = 377;
 
 constexpr std::uint32_t kDetachAlways = 2;

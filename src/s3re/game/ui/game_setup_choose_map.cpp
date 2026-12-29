@@ -102,7 +102,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uint32_t kMapSelectBytes = sizeof(CMapSelectDialog);  // 0x26bc
 constexpr std::int32_t kOutOfMemoryLine = 3006;
 constexpr std::uint32_t kResultOk = 2;
 constexpr std::uint32_t kChunkMapInfo = 1;

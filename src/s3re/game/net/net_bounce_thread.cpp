@@ -79,8 +79,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
-constexpr std::uint32_t kEventFileLine = 2047;  // Net.cpp
 constexpr std::uint32_t kEventLine = 2179;      // Net.cpp
 constexpr std::uint32_t kOpenRead = 0;
 constexpr std::uint32_t kOpenWrite = 1;

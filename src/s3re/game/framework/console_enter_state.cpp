@@ -147,13 +147,6 @@ constexpr std::uint32_t kLobbyManagerBytes = sizeof(CLobbyManager);  // 0xf30
 static_assert(sizeof(void*) != 4 || kLobbyManagerBytes == 0xf30);
 constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);  // 0x9ac
 static_assert(sizeof(void*) != 4 || kNetSessionBytes == 0x9ac);
-constexpr std::uint32_t kLineConsoleQueue = 0x132;  // Console.cpp lines
-constexpr std::uint32_t kLineMainWindow = 0x138;
-constexpr std::uint32_t kLineDirectDraw = 0x143;
-constexpr std::uint32_t kLineMouse = 0x153;
-constexpr std::uint32_t kLineLobby = 0x16f;
-constexpr std::uint32_t kLineLobbyManager = 0x175;
-constexpr std::uint32_t kLineNetSession = 0x17c;
 constexpr std::uint32_t kLineInvalidState = 0x190;
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
 constexpr std::uint32_t kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
@@ -161,14 +154,8 @@ constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
-
 GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
-void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
-    using Fn = void (*)(const char*, const char*, std::uint32_t);
-    Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
-}
 
 // 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
@@ -284,7 +271,6 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
 }
 
 }  // namespace
-
 
 namespace {
 

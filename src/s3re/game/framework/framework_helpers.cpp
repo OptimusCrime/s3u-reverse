@@ -85,17 +85,6 @@ void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);
 
-S3RE_METHOD(0x005bd200, framework::SessionPlayerIndex::ConstructFromId);
-
-// Purpose: Constructor of a network session's table entry: a player's id
-// and the player (DirectX::CGameNetSession::CPlayerIndex; CAcknowledgeType's is folded with it).
-::s3re::game::framework::SessionPlayerIndex* framework::SessionPlayerIndex::ConstructFromId(std::uint32_t id,
-        ::s3re::game::framework::CPlayer* player) {
-    this->id = id;
-    this->player = player;
-    return this;
-}
-
 S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
 
 // Purpose: Constructor of an empty lobby status message
@@ -159,18 +148,6 @@ S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
-}
-
-S3RE_METHOD(0x005bb040, framework::CRunningSession::ConstructEmpty);
-
-// Purpose: Empties a network-session record (probably the constructor of a
-// container with an allocator byte at +0x50).
-s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructEmpty() {
-    name.ptr = nullptr;
-    name.len = 0;
-    name.res = 0;
-    desc.size = 0;
-    return this;
 }
 
 S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);

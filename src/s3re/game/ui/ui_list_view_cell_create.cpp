@@ -84,26 +84,7 @@ using msvc6::String;
 using ui::DestroyCaption;
 using ui::MakeCaption;
 
-constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
-constexpr std::uint32_t kStaticImageBytes = sizeof(ui::CStaticImage);  // 0x24
-constexpr std::uint32_t kStaticFrameBytes = sizeof(ui::CStaticFrame);  // 0x28
-constexpr std::uint32_t kIndexedFrameBytes = sizeof(ui::CStaticColorIndexedFrame);  // 0x2c
-constexpr std::uint32_t kEditBytes = sizeof(ui::CEditControl);  // 0x90
-constexpr std::uint32_t kImageButtonBytes = sizeof(ui::CImageButton);  // 0x80
-constexpr std::uint32_t kTextButtonBytes = sizeof(ui::CTextButton);  // 0x94
-constexpr std::uint32_t kUpDownBytes = sizeof(CUpDown);  // 0x244
-constexpr std::uint32_t kProgressBytes = sizeof(ui::CProgressBar);  // 0x12c
-
 // dialog.cpp lines of the out-of-memory checks.
-constexpr std::uint32_t kTextLine = 0xf27;
-constexpr std::uint32_t kEditLine = 0xf2c;
-constexpr std::uint32_t kImageLine = 0xf34;
-constexpr std::uint32_t kFrameLine = 0xf39;
-constexpr std::uint32_t kIndexedFrameLine = 0xf3e;
-constexpr std::uint32_t kImageButtonLine = 0xf43;
-constexpr std::uint32_t kTextButtonLine = 0xf4a;
-constexpr std::uint32_t kUpDownLine = 0xf51;
-constexpr std::uint32_t kProgressLine = 0xf59;
 
 constexpr std::uint32_t kNone = 0xffffffffu;      // the constructors' "no image / colour" arguments
 constexpr std::uint32_t kTextButtonStyle = 0x20001;

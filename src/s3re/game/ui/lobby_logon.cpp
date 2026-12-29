@@ -89,10 +89,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kCreatePlayerDialogBytes = 0x4ac;
-constexpr std::uint32_t kLogonStatusDialogBytes = 0x244;
-constexpr std::uint32_t kCreatePlayerLine = 304;
-constexpr std::uint32_t kStatusDialogLine = 323;
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 

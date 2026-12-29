@@ -137,8 +137,6 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0;
 constexpr std::uint32_t kRed555 = 0x7c00, kGreen555 = 0x3e0;
 constexpr std::uint32_t kBlueMask = 0x1f;
 
-constexpr std::uint32_t kMappingSize = sizeof(framework::CFileMapping);  // 0x2c
-constexpr std::uint32_t kCFileSize = sizeof(framework::CFile);  // 0xc
 constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
 constexpr std::uint32_t kFolderVectorCapacity = 10;
@@ -150,7 +148,6 @@ constexpr std::uint32_t kLineSaveDirectory = 309;
 constexpr std::uint32_t kLineRestoreDirectory = 317;
 constexpr std::uint32_t kLineFoundDirectory = 334;
 constexpr std::uint32_t kLineFindClose = 338;
-constexpr std::uint32_t kLineNewFile = 441;
 constexpr std::uint32_t kLineBadHeader = 476;
 constexpr std::uint32_t kLinePixelFormat = 585;
 constexpr std::uint32_t kLineDetach = 691;

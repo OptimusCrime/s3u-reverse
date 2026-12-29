@@ -58,34 +58,10 @@
 #include <cstdio>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::game {
-std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(
-    watcom::VectorBase* self, std::int32_t index);  // game/net/menu_shared_data.cpp
-void NoOp();             // game/ai/ai_constant_slots.cpp
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(
-    watcom::VectorBase* self, std::uint32_t n);  // game/net/menu_shared_data.cpp
-void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self,
-                                                         const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_472820(::s3re::watcom::VectorBase* self,
-                                                     std::uint32_t capacity,
-                                                     std::uint32_t grow);  // watcom/vectors_sessions.cpp
-std::uint32_t ConnectionShortcutVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self);  // watcom/vectors_sessions.cpp
-std::uint32_t ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self);  // watcom/vectors_sessions.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::int32_t kProtocolVersion = 4;  // IDirectPlay4
 constexpr std::uint32_t kCapsBytes = 0x28;
 constexpr std::uint32_t kGetCapsGuaranteed = 1;        // DPGETCAPS_GUARANTEED
@@ -102,35 +78,8 @@ struct DpCaps {  // DPCAPS
 };
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
-// Element `i` through the checked operator[].
-framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
-    const std::uint32_t index = WCValOrderedVector_CConnectionShortcut_IndexCheck(
-        list, i);
-    return static_cast<framework::CConnectionShortcut*>(list->data) + index;
-}
-
-bool IsProvider(framework::CConnectionShortcut* element, const void* guid) {
-    return std::memcmp(element->GetServiceProvider(), guid, sizeof(framework::Guid)) == 0;
-}
-
-// The inlined WCValOrderedVector::removeAt (0x46fd74..0x46fde4).
-void RemoveAt(VectorBase* list, std::uint32_t i) {
-    if (list->length == 0) {
-        watcom::ErrorHook(list);
-        return;
-    }
-    for (std::int32_t j =
-             static_cast<std::int32_t>(WCValOrderedVector_CConnectionShortcut_IndexCheck(
-                 list, i));
-         j < static_cast<std::int32_t>(list->length - 1); ++j) {
-        framework::CConnectionShortcut* const at = static_cast<framework::CConnectionShortcut*>(list->data) + j;
-        at->Assign(at + 1);
-    }
-    framework::CConnectionShortcut* const last =
-        static_cast<framework::CConnectionShortcut*>(list->data) + (list->length - 1);
-    framework::DestructorOf(last).DeletingDestructor(0);
-    --list->length;
-    --list->filled;
+bool IsProvider(framework::CConnectionShortcut& connection, const void* guid) {
+    return std::memcmp(connection.GetServiceProvider(), guid, sizeof(framework::Guid)) == 0;
 }
 
 }  // namespace
@@ -141,76 +90,38 @@ S3RE_METHOD(0x0046fca0, net::NetSession::GetUsableConnections);
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* net::NetSession::GetUsableConnections(VectorBase* result) {
-    VectorBase list;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            bool connected = false;
-            const watcom::VectorBase* const from = GetConnections();
-            if (&list != from) {
-                WCValOrderedVector_CConnectionShortcut_resize(
-                    &list, 0);
-                ConnectionShortcutVector_Assign(&list, from);
+watcom::WCValOrderedVector<framework::CConnectionShortcut> net::NetSession::GetUsableConnections() {
+    watcom::WCValOrderedVector<framework::CConnectionShortcut> list = GetConnections();
+    // 0x46fd0f: no modem or serial connections.
+    for (std::uint32_t i = 0; i < list.length;) {
+        if (IsProvider(list[i], &g_dpspGuidModem) || IsProvider(list[i], &g_dpspGuidSerial)) {
+            list.RemoveAt(static_cast<std::int32_t>(i));
+        } else {
+            ++i;
+        }
+    }
+    // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
+    if (static_cast<std::int32_t>(version) < kProtocolVersion) {
+        const bool connected = play == nullptr;
+        if (connected) {
+            DPConnect();
+        }
+        for (std::uint32_t i = 0; i < list.length;) {
+            Connect(list[i]);
+            DpCaps caps{};
+            caps.size = kCapsBytes;
+            DPGetCaps(&caps, kGetCapsGuaranteed);
+            if ((caps.flags & kCapsGuaranteedSupported) != 0) {
+                ++i;
+            } else {
+                list.RemoveAt(static_cast<std::int32_t>(i));
             }
-            // 0x46fd0f: no modem or serial connections.
-            for (std::uint32_t i = 0; i < list.length;) {
-                if (IsProvider(ElementAt(&list, i), &g_dpspGuidModem) || IsProvider(ElementAt(&list, i), &g_dpspGuidSerial)) {
-                    RemoveAt(&list, i);
-                } else {
-                    ++i;
-                }
-            }
-            // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = this;
-            if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
-                if (directPlay->play == nullptr) {
-                    connected = true;
-                    DPConnect();
-                }
-                for (std::uint32_t i = 0; i < list.length;) {
-                    Connect(ElementAt(&list, i));
-                    DpCaps caps{};
-                    caps.size = kCapsBytes;
-                    DPGetCaps(&caps, kGetCapsGuaranteed);
-                    if ((caps.flags & kCapsGuaranteedSupported) != 0) {
-                        ++i;
-                    } else {
-                        RemoveAt(&list, i);
-                    }
-                }
-                if (connected) {
-                    DPDisconnect();
-                }
-            }
-            // 0x46fefb: the result built as a copy of the local.
-            watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(result, 0, 0);
-            framework::UndoOnUnwind(  // state 2
-                [&] {
-                    watcom::ConnectionShortcutVector_CopyPart(
-                        result,
-                        &list);
-                },
-                [&] {
-                    watcom::ElementVectorDestructor_472b10(
-                        result);
-                });
-            result->grow = list.grow;
-            result->length = result->data != 0 ? list.length : 0;
-        },
-        [&] {
-            watcom::ElementVectorDestructor_4627b0(
-                &list);
-        });
-    framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] {
-            watcom::DestroyVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list);
-        },
-        [&] {
-            watcom::ElementVectorDestructor_4627b0(
-                result);
-        });
-    return result;
+        }
+        if (connected) {
+            DPDisconnect();
+        }
+    }
+    return list;
 }
 
 }  // namespace s3re::game

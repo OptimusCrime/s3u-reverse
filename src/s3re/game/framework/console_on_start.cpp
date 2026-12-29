@@ -102,8 +102,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kEventLine = 165;        // ConsoleInit.cpp line of the out-of-memory check
 constexpr std::uint32_t kPathBytes = 0x400;
 constexpr std::uint32_t kDateCharacters = 24;    // asctime's text without its "\n"
 constexpr std::uint32_t kThreadPriority = 2;     // THREAD_PRIORITY_HIGHEST
@@ -114,10 +112,6 @@ constexpr std::uint32_t kWhole = 0xffffffffu;    // the -1 length the original p
 void MakeEmpty(String* s) {
     s->Tidy(0u);
 }
-
-// The unwind actions of the EH map 0x66b428.
-void TidyFreeOnUnwind(String* s) { s->TidyFree(); }
-void DestroyOnUnwind(String* s) { s->Destroy(); }
 
 // EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
 // the string freed with _Tidy_free if the erase throws.

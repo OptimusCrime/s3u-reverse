@@ -55,8 +55,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kRequestBytes = sizeof(net::CRequestType);  // 0x14
-constexpr std::uint32_t kLineRequest = 1420;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.

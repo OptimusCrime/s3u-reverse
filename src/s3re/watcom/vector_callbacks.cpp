@@ -149,7 +149,7 @@ std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a, c
     return LowByte(a->Less(b));
 }
 std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b) {
-    return LowByte(a->SameConnection(b));
+    return LowByte(a->SameConnection(*b));
 }
 std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
     return LowByte(game::Lobby_CGamePlayerStatus_Equal(a, b));
@@ -164,7 +164,7 @@ std::uint32_t VectorCallback_5b7bf0(const game::ddraw::SurfaceDesc* a, const gam
     return LowByte(game::DirectX_CDisplayMode_IsEqual(a, b));
 }
 std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b) {
-    return LowByte(a->Less(b));
+    return a->id < b->id ? 1 : 0;
 }
 std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b) {
     return LowByte(game::Lobby_CImageDescription_Equal(a, b));

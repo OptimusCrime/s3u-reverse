@@ -107,8 +107,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
         }
         shared->unk074 = 0;
         local_player = nullptr;
-        shared->players.Plain()->Resize(0);
-        shared->players.length = 0;
+        shared->players.Clear();
         shared->last_error = 0;
         shared->status_text = kStatusLeft;
     }
@@ -119,10 +118,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
         auto* const shared = this->shared;
         if (shared->online != 0 &&
             shared->lobby_manager->GetState() == kManagerInGame) {
-            msvc6::String text;
-            const char* const empty = texts::kEmpty.c_str();
-            text = empty;
-
+            msvc6::String text(texts::kEmpty.c_str());
             const lobby::Group none;
             shared->lobby_manager->ChangeState(kNoState, &none, &text);
         }

@@ -27,23 +27,20 @@ struct CConnectionShortcut {
     CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
                         std::uint32_t connectionFlags);     // 0x5ba380
     CConnectionShortcut(const CConnectionShortcut& other);  // 0x5ba5f0
-    CConnectionShortcut& operator=(const CConnectionShortcut&) = delete;  // Assign 0x5ba9c0
+    CConnectionShortcut& operator=(const CConnectionShortcut& other);  // 0x5ba9c0
     virtual ~CConnectionShortcut() noexcept(false);         // slot 0 (0x5ba360); 0x5ba7b0
 
     // (the vptr)                    // +0x00
-    Guid serviceProvider;            // +0x04 the service provider's GUID
-    void* connection;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
-    std::uint32_t connectionSize;    // +0x18
+    Guid serviceProvider = {};            // +0x04 the service provider's GUID
+    void* connection = nullptr;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
+    std::uint32_t connectionSize = 0;    // +0x18
     msvc6::String shortName;         // +0x1c the DPNAME's short name
     msvc6::String longName;          // +0x2c the DPNAME's long name
-    std::uint32_t flags;             // +0x3c EnumConnections' flags
+    std::uint32_t flags = 0;         // +0x3c EnumConnections' flags
 
-    CConnectionShortcut* Assign(const CConnectionShortcut* other);
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
-    bool SameConnection(const CConnectionShortcut* other);
-
-    void Destroy();
+    bool SameConnection(const CConnectionShortcut& other) const;
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -102,14 +99,13 @@ static_assert(sizeof(void*) != 4 || sizeof(SessionDescription) == 0x50);
 // DirectX::CRunningSession (no vtable): a session as EnumSessions reports
 // it, with a copy of its name.
 struct CRunningSession {
-    SessionDescription desc;  // +0x00
-    msvc6::String name;       // +0x50
+    CRunningSession() = default;                                // 0x5bb040: no session
+    explicit CRunningSession(const Guid& instance);             // 0x5bb060
+    explicit CRunningSession(const SessionDescription* found);  // 0x5bb0b0 (null: no session)
 
-    CRunningSession* Assign(const CRunningSession* x);
-    void* Construct(const Guid* instance);
-    CRunningSession* ConstructEmpty();
-    CRunningSession* ConstructFromDescription(const SessionDescription* desc);
-    CRunningSession* CopyConstruct(const CRunningSession* other);
+    SessionDescription desc = {};  // +0x00
+    msvc6::String name;            // +0x50
+
     bool Equals(const CRunningSession* other);
     const void* GetInstance();
     msvc6::String* GetName(msvc6::String* out);

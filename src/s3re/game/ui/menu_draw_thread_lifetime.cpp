@@ -83,8 +83,6 @@ using menus::CDrawThread;
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
-constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
 
 }  // namespace

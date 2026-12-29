@@ -64,11 +64,8 @@ constexpr std::uint32_t kTextSlotsOpen = 0x900b0;        // raw-ok
 
 GameSettings& Settings() { return g_gameSettings.get(); }
 
-void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
-    msg::MessageForm form;
-    form.held = held;
-    form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, form);
+void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
 // The checks on every player (see the header); false after a message.
@@ -81,13 +78,13 @@ bool CheckPlayers(CGameLaunchDialog* self, DirkPlayer& player) {
         }
         player.Assign(Settings().PlayerSetup(i));
         if (player.Value58() != 0) {
-            ShowText(self, kTextNotSynchronized, msg::HeldBy::kAssign);
+            ShowText(self, kTextNotSynchronized);
             ok = false;
         } else if ((player.Flag54() & 0xff) == 0) {
-            ShowText(self, kTextNotReady, msg::HeldBy::kConstruct);
+            ShowText(self, kTextNotReady);
             ok = false;
         } else if (player.Type() == 0) {
-            ShowText(self, kTextSlotsOpen, msg::HeldBy::kConstruct);
+            ShowText(self, kTextSlotsOpen);
             ok = false;
         }
         ++i;

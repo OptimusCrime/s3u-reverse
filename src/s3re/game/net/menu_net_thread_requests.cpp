@@ -52,8 +52,6 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self,
-                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
@@ -66,103 +64,38 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 }  // namespace
 
-namespace {
-
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-
-// The inlined clear of a vector: the block freed, data, capacity and length
-// 0, filled 0 unless it was negative.
-void FreeVectorBlock(watcom::VectorBase& v) {
-    const std::int32_t filled = v.filled >= 0 ? 0 : v.filled;
-    msvc6::GameOperatorDelete(v.data);
-    v.data = 0;
-    v.filled = filled;
-    v.capacity = 0;
-    v.length = 0;
-}
-
-// The session list: each entry destroyed by `destroy`, then the block.
-template <typename Destroy>
-void ClearSessions(MenuSharedData* shared, Destroy destroy) {
-    watcom::WCValSortedVector<framework::CRunningSession>& sessions = shared->sessions;
-    const std::int32_t filled = sessions.filled >= 0 ? 0 : sessions.filled;
-    for (std::int32_t i = 0; i < sessions.filled; ++i) {
-        destroy(sessions.Elements() + i);
-    }
-    msvc6::GameOperatorDelete(sessions.data);
-    sessions.data = nullptr;
-    sessions.filled = filled;
-    sessions.capacity = 0;
-    sessions.length = 0;
-}
-
-// The pointer vector +0x50: each non-null pointer deleted (slot 0 with 1).
-void ClearPointers(MenuSharedData* shared) {
-    watcom::WCPtrSortedVector<framework::CPlayer>& pointers = shared->players;
-    for (std::uint32_t i = 0; i < pointers.length; ++i) {
-        framework::CPlayer* const object = pointers.At(i);
-        delete object;
-    }
-    FreeVectorBlock(*pointers.Plain());
-}
-
-}  // namespace
-
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
-void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSession session);
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);
+void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session);
 
 S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
 S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
-    const menus::CNetThread* const thread = self;
-    thread->shared->BeginNetOperation(0);
-    thread->session->Connect(shortcut.get());
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, const framework::CConnectionShortcut& shortcut) {
+    MenuSharedData* const shared = self->shared;
+    shared->BeginNetOperation(0);
+    self->session->Connect(shortcut);
     {
-        const GameLock locked(thread->shared->GetLock());
-        MenuSharedData* const shared = thread->shared;
+        const GameLock locked(shared->GetLock());
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-        ClearSessions(shared, [](framework::CRunningSession* entry) { entry->name.Destroy(); });
-        ClearPointers(shared);
-        thread->shared->last_error = 0;
-        thread->shared->status_text = kStatusConnectionOpen;
+        shared->ForgetSessions();
+        shared->last_error = 0;
+        shared->status_text = kStatusConnectionOpen;
     }
-    thread->shared->EndNetOperation(0);
-    shortcut->Destroy();
+    shared->EndNetOperation(0);
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
 // list and forgets the list.
-void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSession session) {
-    {
-        const GameLock locked(self->shared->GetLock());
-        self->chosen.desc = session.desc;
-        self->chosen.name = session.name;
-        MenuSharedData* const shared = self->shared;
-        shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-        ClearSessions(shared, [](framework::CRunningSession* entry) {
-            msvc6::ScalarDeletingDestructor_4639c0(entry, 0);
-        });
-        ClearPointers(shared);
-        self->shared->last_error = 0;
-        self->shared->status_text = kStatusSessionSelected;
-    }
-    // 0x460547..0x4605cb: the argument's string destroyed (inlined ~string).
-    msvc6::String& name = session.name;
-    (&name)->Split();
-    const std::uint32_t npos = g_stringNpos.get();
-    const std::uint32_t n = name.len < npos ? name.len : npos;
-    if (n > 0) {
-        msvc6::Crt_memmove(name.ptr, name.ptr + n, name.len - n);
-        const std::uint32_t rest = name.len - n;
-        if (static_cast<std::uint32_t>((&name)->Grow(rest, 0)) & 0xff) {
-            (&name)->Eos(rest);
-        }
-    }
-    name.Tidy(1);
+void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session) {
+    MenuSharedData* const shared = self->shared;
+    const GameLock locked(shared->GetLock());
+    self->chosen = session;
+    shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+    shared->ForgetSessions();
+    shared->last_error = 0;
+    shared->status_text = kStatusSessionSelected;
 }
 
 }  // namespace s3re::game

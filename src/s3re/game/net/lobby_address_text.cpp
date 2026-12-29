@@ -55,15 +55,6 @@ void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
-// The unwind actions of the EH map 0x6899d8: ~string (0x401b60) of a
-// complete string, _Tidy_free (0x401d20) of one being built or erased.
-void DestroyOnUnwind(String* s) {
-    s->Destroy();
-}
-void TidyFreeOnUnwind(String* s) {
-    s->TidyFree();
-}
-
 // Erase and free, the string freed with _Tidy_free if the erase throws
 // (states 8, 9, 10).
 void EraseAndFree(String* s) {
