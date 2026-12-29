@@ -66,22 +66,12 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-::s3re::msvc6::old_ios::Ostream* Host_Ostream_SeekpPos(
-    ::s3re::msvc6::old_ios::Ostream* self, std::int32_t position);  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Ostream* Host_Ostream_Write(::s3re::msvc6::old_ios::Ostream* self,
-                                                    const char* data,
-                                                    std::int32_t count);  // msvc6/host_crt_iostream.cpp
-void Host_Fstream_Close(Fstream* self);                            // msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                  // game/framework/win32_errors.cpp
@@ -119,10 +109,9 @@ void net::CEventFile::SetHeaderValue(std::uint32_t value) {
 void net::CEventFile::Close() {
     CEventFile* const file = this;
     if (file->mode == kWriteMode) {
-        msvc6::old_ios::Fstream* const stream = file->stream.get();
-        msvc6::old_ios::Host_Ostream_SeekpPos(stream, 0);
-        msvc6::old_ios::WriteBlock(stream, file->header, kHeaderBytes);
-        msvc6::old_ios::Host_Fstream_Close(stream);
+        file->stream.MoveTo(0);
+        file->stream.Write(file->header, kHeaderBytes);
+        file->stream.Close();
         return;
     }
     msvc6::GameOperatorDelete(file->buffer);
@@ -130,9 +119,8 @@ void net::CEventFile::Close() {
 }
 
 // Purpose: Appends one packet to the recording.
-msvc6::old_ios::Ostream* net::CEventFile::WriteEvent(const std::uint8_t* packet) {
-    const std::uint32_t size = packet[2];
-    return msvc6::old_ios::WriteBlock(stream.get(), packet, size);
+void net::CEventFile::WriteEvent(const std::uint8_t* packet) {
+    stream.Write(packet, packet[2]);  // (its third byte is its size)
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller

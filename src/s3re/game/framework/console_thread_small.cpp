@@ -117,7 +117,6 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
-#include "game/framework/old_stream.h"
 #include "game/framework/main_window_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
@@ -146,7 +145,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
-#include "msvc6/host_crt_iostream.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
@@ -164,11 +162,6 @@ struct CSiedlerMainWindow;
 
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
-
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_Flush(Ostream* self);  // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
@@ -236,14 +229,6 @@ std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msv
         return 0;
     }
     return a->len == b->len ? 1 : 0;
-}
-
-// Purpose: Applies an output-stream manipulator (std::endl and the like) to
-// a stream.
-msvc6::old_ios::Ostream* ostream_ApplyManipulator(msvc6::old_ios::Ostream* self,
-                                                            StreamManipulator manipulator) {
-    manipulator(self);
-    return self;
 }
 
 namespace {
@@ -591,14 +576,5 @@ S3RE_METHOD(0x00405600, CConsoleThread::LeaveMenus);
 S3RE_METHOD(0x00405b00, CConsoleThread::vf06);
 S3RE_METHOD(0x00405b10, CConsoleThread::vf07);
 S3RE_FUNCTION(0x00409bd0, WCValOrderedVector_String_Equals);
-S3RE_FUNCTION(0x004063f0, ostream_ApplyManipulator);
-
-// Purpose: The flush manipulator (`stream << flush`): writes out what the
-// stream has buffered.
-msvc6::old_ios::Ostream* ostream_Flush(msvc6::old_ios::Ostream* stream) {
-    return msvc6::old_ios::Host_Ostream_Flush(stream);
-}
-
-S3RE_FUNCTION(0x00406410, ostream_Flush);
 
 }  // namespace s3re::game

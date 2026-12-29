@@ -367,6 +367,8 @@
 0x004043b0 StaticDtorReg_7a76e8
 0x004043c0 StaticDtor_7a76e8
 0x00405360 ScalarDeletingDestructor_405360
+0x004063f0 ostream_ApplyManipulator
+0x00406410 ostream_Flush
 0x00409a90 std::string::operator_assign_cstr
 0x00409e50 String_Refcnt
 0x0040a1b0 ScalarDeletingDestructor_40a1b0
@@ -716,6 +718,10 @@
 0x0040d0b0 StaticInit_7a7a00
 0x0040d0c0 StaticDtorReg_7a7a00
 0x0040d0d0 StaticDtor_7a7a00
+0x00411490 ios::lock
+0x004114b0 ios::unlock
+0x004114d0 ios::setf
+0x00411520 ofstream::vbase_destructor
 0x004122f0 GameConfig::SetByte5C
 0x00412340 GetMemberDword84
 0x00414180 IntVectorLessThan
@@ -13025,6 +13031,7 @@
 0x005c43b0 AtexitReg_5c43b0
 0x005c44a0 LobbyClient_CHelperThread_Destroy
 0x005c4d10 ScalarDeletingDestructor_5c4d10
+0x005c9e10 ofstream::rdbuf
 0x005d9ba0 ScalarDeletingDestructor_5d9ba0
 0x005d9bc0 LobbyClient_CLobbyClientError_Destroy
 0x005d9ea0 ScalarDeletingDestructor_5d9ea0

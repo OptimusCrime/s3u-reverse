@@ -66,7 +66,6 @@ using lobby::StatusMessage;
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
-msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self);
 // The shared functions of the getters below.
 void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 
@@ -326,12 +325,6 @@ std::uint32_t lobby::LobbySession::IsConnectionLost() {
     return connectionLost;  // AL; callers test AL only
 }
 
-S3RE_FUNCTION(0x005c9e10, Ofstream_Rdbuf);
 
-// Purpose: the file buffer of an output file stream (the lobby's chat log
-// asks it whether the file is open): ofstream::rdbuf, MSVC 6's <fstream.h>.
-msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self) {
-    return static_cast<msvc6::old_ios::Filebuf*>(self->bp);
-}
 
 }  // namespace s3re::game

@@ -15,7 +15,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/message_handler.h"
 #include "game/net/socket_address.h"
-#include "msvc6/host_crt_iostream.h"
+#include "game/framework/game_file.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
@@ -511,7 +511,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     msvc6::ObjectBytes<TextVector> textArguments;  // +0x1b8 the text's arguments
     std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3];
-    msvc6::ObjectBytes<msvc6::old_ios::Ofstream> chatLog;  // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
+    msvc6::ObjectBytes<framework::GameFile> chatLog;  // +0x1d8 "Chatlog.txt"
     ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     void AddChatMessage(ChatMessage* message);

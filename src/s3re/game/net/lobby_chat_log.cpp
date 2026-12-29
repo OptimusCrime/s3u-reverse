@@ -49,7 +49,6 @@
 // stack.
 
 #include "common/word_size.h"
-#include "game/framework/old_stream.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -59,7 +58,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
@@ -82,16 +80,7 @@ namespace s3re::game::lobby {
 struct GroupRecord;
 }  // namespace s3re::game::lobby
 
-namespace s3re::msvc6::old_ios {
-::s3re::msvc6::old_ios::Ostream* Host_Ostream_PutText(::s3re::msvc6::old_ios::Ostream* self,
-                                                      const char* text);  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Ostream* Host_Ostream_PutChar(::s3re::msvc6::old_ios::Ostream* self,
-                                                      std::uint32_t c);  // msvc6/host_crt_iostream.cpp
-void Host_Ofstream_Open(Ofstream* self, const char* name,
-                        std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);     // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
@@ -127,8 +116,6 @@ using namespace lobby_handlers;
 // The CRT's clock (platform library).
 // The chat log stream (MSVCIRT, platform library).
 
-constexpr std::int32_t kNoFile = -1;
-constexpr std::uint32_t kOpenAppend = 0x0a;  // ios::out | ios::app
 constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
 constexpr std::uint32_t kBacklogLines = 100;
 constexpr std::uint32_t kFindPlayerMode = 1;
@@ -144,32 +131,21 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 VectorBase* ChatLinesOf(LobbySession* session) { return &session->chatMessages; }
 VectorBase* BacklogOf(LobbySession* session) { return &session->chatBacklog; }
-using msvc6::old_ios::Ofstream;
-using msvc6::old_ios::Ostream;
+using framework::GameFile;
 
-Ofstream* StreamOf(LobbySession* session) { return session->chatLog.get(); }
+GameFile& LogOf(LobbySession* session) { return *session->chatLog.get(); }
 
 // --- the stream --------------------------------------------------------------
 
-Ostream* Put(Ostream* stream, const char* text) {
-    return msvc6::old_ios::Host_Ostream_PutText(stream, text);
-}
-
-// "<< endl" as the original writes it: put('\n'), then the flush manipulator.
-void EndLine(Ostream* stream) { game::EndLine(stream); }
-
 // The stream opened (with the session header) unless it has a file.
-void OpenIfClosed(Ofstream* stream) {
-    if (Ofstream_Rdbuf(stream)->fd != kNoFile) {
+void OpenIfClosed(GameFile& log) {
+    if (log.IsOpen()) {
         return;
     }
-    msvc6::old_ios::Host_Ofstream_Open(stream, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
-    EndLine(stream);
-    EndLine(stream);
-    EndLine(stream);
-    Ostream* const out = Put(stream, texts::kNewChatSession.c_str());
-    EndLine(out);
-    EndLine(out);
+    log.Open(texts::kChatLogFile.c_str(), GameFile::Mode::kAppend, true);
+    log.EndLine().EndLine().EndLine();
+    log << texts::kNewChatSession;
+    log.EndLine().EndLine();
 }
 
 // --- the names ---------------------------------------------------------------
@@ -282,7 +258,7 @@ enum class StampStart { Default, Tidy };
 // "<stamp> [<group>] <sender>: <text>" (or " [whispered]: ") with the time
 // `now` (0x5cc2f5..0x5cc770; ToggleChatLog 0x5c9740..0x5c9bd7).
 template <class Message>
-void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t* now, StampStart start,
+void WriteLine(Cleanups& c, GameFile& log, Message message, const std::int32_t* now, StampStart start,
                const String* groupName, const String* sender, bool whispered) {
     const msvc6::Msvc6Tm* const calendar =
         msvc6::HostCrt_Localtime(now);
@@ -304,14 +280,9 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
     String clock{};
     clock.FromSubstr(&stamp, 0, kStampChars);
     c.Push(&msvc6::String::Destroy, &clock);
-    Put(stream, CStr(clock));
-    Ostream* out = Put(stream, texts::kSpaceBracket.c_str());
-    Put(out, CStr(*groupName));
-    out = Put(out, texts::kBracketSpace.c_str());
-    Put(out, CStr(*sender));
-    out = Put(out, whispered ? texts::kWhispered.c_str() : texts::kColonSpace.c_str());
-    Put(out, CStr(*textMade));
-    EndLine(out);
+    log << CStr(clock) << texts::kSpaceBracket << CStr(*groupName) << texts::kBracketSpace << CStr(*sender)
+        << (whispered ? texts::kWhispered : texts::kColonSpace) << CStr(*textMade);
+    log.EndLine();
     EraseAndFree(c, &clock);
     EraseAndFree(c, &text);
     EraseAndFree(c, &stamp);
@@ -353,13 +324,13 @@ void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message
             ResolveNames(c, session, index, theMessage, false, &groupName, &sender);
         }
         if (session->chatLogEnabled != 0) {
-            Ofstream* const stream = StreamOf(session);
-            OpenIfClosed(stream);
+            GameFile& log = LogOf(session);
+            OpenIfClosed(log);
             std::int32_t now = 0;  // a time_t
             msvc6::HostCrt_Time(&now);
             const bool whispered =
                 (message->GetUnk1c() & 1) != 0;
-            WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
+            WriteLine(c, log, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
         } else {
             VectorBase* const backlog = BacklogOf(session);
             ChatMessageVector_InsertAt(backlog,
@@ -405,10 +376,11 @@ lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
 
 // 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
 void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
-    Ofstream* const stream = StreamOf(session);
+    GameFile& log = LogOf(session);
     std::int32_t now = 0;  // a time_t
     msvc6::HostCrt_Time(&now);
-    EndLine(Put(stream, texts::kBacklogStart.c_str()));
+    log << texts::kBacklogStart;
+    log.EndLine();
     VectorBase* const backlog = BacklogOf(session);
     for (std::uint32_t i = 0; i < (backlog->length > kBacklogLines ? kBacklogLines : backlog->length); ++i) {
         const auto line = [session, i] { return BacklogAt(session, i); };
@@ -417,11 +389,12 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
             ResolveNames(c, session, index, line, true, groupName, sender);
         }
         const bool whispered = (line()->GetUnk1c() & 1) != 0;
-        WriteLine(c, stream, line, &now, StampStart::Tidy, groupName, sender, whispered);
+        WriteLine(c, log, line, &now, StampStart::Tidy, groupName, sender, whispered);
     }
     watcom::LobbyChatMessageVector_BareResize(backlog, 0);
     backlog->length = 0;
-    EndLine(Put(stream, texts::kBacklogEnd.c_str()));
+    log << texts::kBacklogEnd;
+    log.EndLine();
 }
 
 }  // namespace
@@ -450,7 +423,7 @@ void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
             session->chatLogEnabled = 0;
         } else {
             session->chatLogEnabled = 1;
-            OpenIfClosed(StreamOf(session));
+            OpenIfClosed(LogOf(session));
             if (BacklogOf(session)->length != 0) {
                 FlushBacklog(c, session, &groupName, &sender);
             }

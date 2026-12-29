@@ -14,10 +14,6 @@ char kFtpPatchServer_bytes[16];
 
 const GameTextRow* GameTexts(std::size_t* count) {
     static constexpr GameTextRow rows[] = {
-        {texts::kIosNoLeader.original(), texts::kIosNoLeader.c_str(), 1, nullptr},
-        {texts::kFormatUnsignedLong.original(), texts::kFormatUnsignedLong.c_str(), 4, nullptr},
-        {texts::kPointerLeader.original(), texts::kPointerLeader.c_str(), 3, nullptr},
-        {texts::kFormatPointer.original(), texts::kFormatPointer.c_str(), 3, nullptr},
         {texts::kStdStringTooLong.original(), texts::kStdStringTooLong.c_str(), 16, nullptr},
         {texts::kStdInvalidStringPosition.original(), texts::kStdInvalidStringPosition.c_str(), 24, nullptr},
         {texts::kCrtAP.original(), texts::kCrtAP.c_str(), 4, nullptr},

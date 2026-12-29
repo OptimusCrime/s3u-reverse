@@ -17,11 +17,6 @@
 
 namespace s3re::game {
 
-constinit const GameVariable<std::int32_t> g_iosBasefield{0x65da24};  // raw-ok
-constinit const GameVariable<std::int32_t> g_filebufOpenprot{0x65da4c};  // raw-ok
-constinit const GameVariable<std::int32_t> g_filebufShNone{0x65da50};  // raw-ok
-constinit const GameVariable<std::int32_t> g_filebufShRead{0x65da54};  // raw-ok
-constinit const GameVariable<std::int32_t> g_filebufShWrite{0x65da58};  // raw-ok
 constinit const GameVariable<std::int32_t> g_versionNumber{0x6970f0};  // raw-ok
 constinit const GameVariable<RuleNumbers> g_ruleNumbers{0x730eec};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayMode{0x730f08};  // raw-ok
@@ -304,12 +299,6 @@ constinit const GameVariable<std::uint8_t> g_wininetLoadFailed{0x7e9219};  // ra
 constinit const GameVariable<void*> g_wininetInternetCloseHandle{0x7e921c};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_detachPageSize{0x7e9220};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_crashReportWritten{0x7e9224};  // raw-ok
-constinit const GameVariable<std::uint8_t> g_coutIostreamInit{0x7e9228};  // raw-ok
-constinit const GameVariable<msvc6::old_ios::OstreamWithassign> g_cout{0x7e9230};  // raw-ok
-constinit const GameVariable<CrtCriticalSection> g_iosStaticLock{0x7e9288};  // raw-ok
-constinit const GameVariable<std::int32_t> g_iosStaticLockUsers{0x7e92c0};  // raw-ok
-constinit const GameVariable<std::uint8_t> g_cerrIostreamInit{0x7e92c8};  // raw-ok
-constinit const GameVariable<msvc6::old_ios::OstreamWithassign> g_cerr{0x7e92d0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtAdjustFdiv{0x7e9348};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtAppType{0x7e93dc};  // raw-ok
 constinit const GameVariable<std::uint32_t[6]> g_crtLcHandle{0x7e955c};  // raw-ok
@@ -329,11 +318,6 @@ constinit const GameVariable<std::uint32_t> g_crtMbLocaleId{0x7e9964};  // raw-o
 
 namespace s3re::game {
 
-static_assert(sizeof(void*) != 4 || 0x65da24 + sizeof(decltype(g_iosBasefield.get())) <= 0x65da4c, "g_iosBasefield overlaps g_filebufOpenprot");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x65da4c + sizeof(decltype(g_filebufOpenprot.get())) <= 0x65da50, "g_filebufOpenprot overlaps g_filebufShNone");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x65da50 + sizeof(decltype(g_filebufShNone.get())) <= 0x65da54, "g_filebufShNone overlaps g_filebufShRead");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x65da54 + sizeof(decltype(g_filebufShRead.get())) <= 0x65da58, "g_filebufShRead overlaps g_filebufShWrite");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x65da58 + sizeof(decltype(g_filebufShWrite.get())) <= 0x65df18, "g_filebufShWrite overlaps g_outputLookupTable");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x730eec + sizeof(decltype(g_ruleNumbers.get())) <= 0x730f08, "g_ruleNumbers overlaps g_displayMode");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x730f08 + sizeof(decltype(g_displayMode.get())) <= 0x730f0c, "g_displayMode overlaps g_displayWidth");  // raw-ok
@@ -615,13 +599,7 @@ static_assert(sizeof(void*) != 4 || 0x7e9218 + sizeof(decltype(g_wininetLoadTrie
 static_assert(sizeof(void*) != 4 || 0x7e9219 + sizeof(decltype(g_wininetLoadFailed.get())) <= 0x7e921c, "g_wininetLoadFailed overlaps g_wininetInternetCloseHandle");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9220 + sizeof(decltype(g_detachPageSize.get())) <= 0x7e9224, "g_detachPageSize overlaps g_crashReportWritten");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9228, "g_crashReportWritten overlaps g_coutIostreamInit");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9228 + sizeof(decltype(g_coutIostreamInit.get())) <= 0x7e9230, "g_coutIostreamInit overlaps g_cout");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9230 + sizeof(decltype(g_cout.get())) <= 0x7e9288, "g_cout overlaps g_iosStaticLock");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9288 + sizeof(decltype(g_iosStaticLock.get())) <= 0x7e92c0, "g_iosStaticLock overlaps g_iosStaticLockUsers");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e92c0 + sizeof(decltype(g_iosStaticLockUsers.get())) <= 0x7e92c8, "g_iosStaticLockUsers overlaps g_cerrIostreamInit");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e92c8 + sizeof(decltype(g_cerrIostreamInit.get())) <= 0x7e92d0, "g_cerrIostreamInit overlaps g_cerr");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e92d0 + sizeof(decltype(g_cerr.get())) <= 0x7e9348, "g_cerr overlaps g_crtAdjustFdiv");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9348, "g_crashReportWritten overlaps g_crtAdjustFdiv");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9348 + sizeof(decltype(g_crtAdjustFdiv.get())) <= 0x7e93dc, "g_crtAdjustFdiv overlaps g_crtAppType");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e93dc + sizeof(decltype(g_crtAppType.get())) <= 0x7e955c, "g_crtAppType overlaps g_crtLcHandle");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e955c + sizeof(decltype(g_crtLcHandle.get())) <= 0x7e9574, "g_crtLcHandle overlaps g_crtCodePage");  // raw-ok
@@ -773,17 +751,10 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetOpenA.get()
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetFtpGetFileA.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetConnectA.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetCloseHandle.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cout.get())) == 88);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cerr.get())) == 88);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNewHandler.get())) == 4);
 
 const GameVariableRow* GameVariables(std::size_t* count) {
     static const GameVariableRow rows[] = {
-        {"g_iosBasefield", g_iosBasefield.original(), reinterpret_cast<std::uint8_t*>(g_iosBasefield.address()), sizeof(decltype(g_iosBasefield.get())), sizeof(decltype(g_iosBasefield.get())), nullptr},
-        {"g_filebufOpenprot", g_filebufOpenprot.original(), reinterpret_cast<std::uint8_t*>(g_filebufOpenprot.address()), sizeof(decltype(g_filebufOpenprot.get())), sizeof(decltype(g_filebufOpenprot.get())), nullptr},
-        {"g_filebufShNone", g_filebufShNone.original(), reinterpret_cast<std::uint8_t*>(g_filebufShNone.address()), sizeof(decltype(g_filebufShNone.get())), sizeof(decltype(g_filebufShNone.get())), nullptr},
-        {"g_filebufShRead", g_filebufShRead.original(), reinterpret_cast<std::uint8_t*>(g_filebufShRead.address()), sizeof(decltype(g_filebufShRead.get())), sizeof(decltype(g_filebufShRead.get())), nullptr},
-        {"g_filebufShWrite", g_filebufShWrite.original(), reinterpret_cast<std::uint8_t*>(g_filebufShWrite.address()), sizeof(decltype(g_filebufShWrite.get())), sizeof(decltype(g_filebufShWrite.get())), nullptr},
         {"g_versionNumber", g_versionNumber.original(), reinterpret_cast<std::uint8_t*>(g_versionNumber.address()), sizeof(decltype(g_versionNumber.get())), sizeof(decltype(g_versionNumber.get())), nullptr},
         {"g_ruleNumbers", g_ruleNumbers.original(), reinterpret_cast<std::uint8_t*>(g_ruleNumbers.address()), sizeof(decltype(g_ruleNumbers.get())), sizeof(decltype(g_ruleNumbers.get())), nullptr},
         {"g_displayMode", g_displayMode.original(), reinterpret_cast<std::uint8_t*>(g_displayMode.address()), sizeof(decltype(g_displayMode.get())), sizeof(decltype(g_displayMode.get())), nullptr},
@@ -1066,12 +1037,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_wininetInternetCloseHandle", g_wininetInternetCloseHandle.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetCloseHandle.address()), sizeof(decltype(g_wininetInternetCloseHandle.get())), 4, WidenOf<decltype(g_wininetInternetCloseHandle.get())>()},
         {"g_detachPageSize", g_detachPageSize.original(), reinterpret_cast<std::uint8_t*>(g_detachPageSize.address()), sizeof(decltype(g_detachPageSize.get())), sizeof(decltype(g_detachPageSize.get())), nullptr},
         {"g_crashReportWritten", g_crashReportWritten.original(), reinterpret_cast<std::uint8_t*>(g_crashReportWritten.address()), sizeof(decltype(g_crashReportWritten.get())), sizeof(decltype(g_crashReportWritten.get())), nullptr},
-        {"g_coutIostreamInit", g_coutIostreamInit.original(), reinterpret_cast<std::uint8_t*>(g_coutIostreamInit.address()), sizeof(decltype(g_coutIostreamInit.get())), sizeof(decltype(g_coutIostreamInit.get())), nullptr},
-        {"g_cout", g_cout.original(), reinterpret_cast<std::uint8_t*>(g_cout.address()), sizeof(decltype(g_cout.get())), 88, WidenOf<decltype(g_cout.get())>()},
-        {"g_iosStaticLock", g_iosStaticLock.original(), reinterpret_cast<std::uint8_t*>(g_iosStaticLock.address()), sizeof(decltype(g_iosStaticLock.get())), sizeof(decltype(g_iosStaticLock.get())), nullptr},
-        {"g_iosStaticLockUsers", g_iosStaticLockUsers.original(), reinterpret_cast<std::uint8_t*>(g_iosStaticLockUsers.address()), sizeof(decltype(g_iosStaticLockUsers.get())), sizeof(decltype(g_iosStaticLockUsers.get())), nullptr},
-        {"g_cerrIostreamInit", g_cerrIostreamInit.original(), reinterpret_cast<std::uint8_t*>(g_cerrIostreamInit.address()), sizeof(decltype(g_cerrIostreamInit.get())), sizeof(decltype(g_cerrIostreamInit.get())), nullptr},
-        {"g_cerr", g_cerr.original(), reinterpret_cast<std::uint8_t*>(g_cerr.address()), sizeof(decltype(g_cerr.get())), 88, WidenOf<decltype(g_cerr.get())>()},
         {"g_crtAdjustFdiv", g_crtAdjustFdiv.original(), reinterpret_cast<std::uint8_t*>(g_crtAdjustFdiv.address()), sizeof(decltype(g_crtAdjustFdiv.get())), sizeof(decltype(g_crtAdjustFdiv.get())), nullptr},
         {"g_crtAppType", g_crtAppType.original(), reinterpret_cast<std::uint8_t*>(g_crtAppType.address()), sizeof(decltype(g_crtAppType.get())), sizeof(decltype(g_crtAppType.get())), nullptr},
         {"g_crtLcHandle", g_crtLcHandle.original(), reinterpret_cast<std::uint8_t*>(g_crtLcHandle.address()), sizeof(decltype(g_crtLcHandle.get())), sizeof(decltype(g_crtLcHandle.get())), nullptr},

@@ -23,7 +23,7 @@
 // file name's local string is destroyed inline at the end (_Split, erase(0,
 // npos), _Tidy(true)); EAX is _Tidy's (OnStart ignores it).
 
-#include "game/framework/old_stream.h"
+#include "game/framework/game_file.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -31,10 +31,10 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <type_traits>
@@ -42,16 +42,6 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
-
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_PutText(Ostream* self, const char* text);   // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutInt(Ostream* self, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutChar(Ostream* self, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ofstream* Host_Ofstream_Ctor(Ofstream* self);  // ../msvc6/host_crt_iostream.cpp
-void Host_Ofstream_Open(Ofstream* self, const char* name, std::int32_t mode,
-                        std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
 namespace s3re::host {
@@ -66,19 +56,11 @@ namespace {
 
 using msvc6::String;
 
-// The old iostream library (MSVCIRT, statically linked; platform).
-
 constexpr std::uint32_t kNotFound = 0xffffffffu;
-constexpr std::uint32_t kModeOut = 2;     // ios::out
-constexpr std::uint32_t kIosDec = 0x10;   // ios::dec
-constexpr std::uint32_t kIosHex = 0x40;   // ios::hex
 constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
-
-using msvc6::old_ios::Ios;
-using msvc6::old_ios::Ostream;
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
@@ -118,41 +100,25 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
     return true;
 }
 
-Ostream* PutText(Ostream* stream, const GameText& text) { return msvc6::old_ios::PutText(stream, text.c_str()); }
-Ostream* PutInt(Ostream* stream, std::int32_t value) {
-    return msvc6::old_ios::Host_Ostream_PutInt(stream, value);
-}
-
-// The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
-void SetHex(Ostream* stream) {
-    Ios* ios = stream;
-    const std::uint32_t basefield = static_cast<std::uint32_t>(g_iosBasefield.get());
-    msvc6::Ios_Lock(ios);
-    ios->flags = (ios->flags & ~basefield) | (basefield & kIosHex);
-    msvc6::Ios_Unlock(ios);
+std::string Hexadecimal(std::uint32_t value) {
+    char digits[16];
+    std::snprintf(digits, sizeof(digits), "%x", value);
+    return digits;
 }
 
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
-    msvc6::ObjectBytes<msvc6::old_ios::Ofstream> object;  // (exit doesn't destroy it)
-    msvc6::old_ios::Ofstream* const file = object.get();
-    msvc6::old_ios::Host_Ofstream_Ctor(file);
-    msvc6::old_ios::Host_Ofstream_Open(file, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
-    EndLine(PutText(file, texts::kVersionInfosTitle));
-
+    framework::GameFile file;
+    file.Open(msvc6::detail::CStr(fileName), framework::GameFile::Mode::kWrite, true);
+    file << texts::kVersionInfosTitle;
+    file.EndLine();
     const std::int32_t version = g_versionNumber;
-    Ostream* stream = PutText(file, texts::kVersionLabel);
-    stream = PutInt(stream, version / 100);
-    stream = PutText(stream, texts::kFullStop);
-    EndLine(PutInt(stream, version % 100));
-
-    stream = PutText(file, texts::kBuildLabel);
-    SetHex(stream);
-    stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
-    SetHex(stream);
-    stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    msvc6::Ios_Setf(stream, kIosDec, g_iosBasefield.get());
-    EndLine(stream);
+    file << texts::kVersionLabel << std::to_string(version / 100).c_str() << texts::kFullStop
+         << std::to_string(version % 100).c_str();
+    file.EndLine();
+    file << texts::kBuildLabel << Hexadecimal(g_buildInfo[0]).c_str() << texts::kColon
+         << Hexadecimal(g_buildInfo[1]).c_str();
+    file.EndLine();
     host::HostExit(0);
 }
 

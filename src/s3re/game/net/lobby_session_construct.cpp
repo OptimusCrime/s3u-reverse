@@ -50,7 +50,6 @@
 #include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
@@ -64,7 +63,6 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::msvc6 {
-void OfstreamCompleteDestructor(old_ios::Ofstream* self);  // 0x411520
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
@@ -72,12 +70,7 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 }  // namespace s3re::game
-namespace s3re::msvc6::old_ios {
-Ofstream* Host_Ofstream_Ctor(
-    Ofstream* self);  // msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-void Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self);  // game/net/lobby_session_lifetime.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p,
@@ -134,6 +127,8 @@ void ConstructMember(Cleanups& c, Vector* vector, VectorDestroyFn destroy) {
 }
 
 // The status message queue.
+void CloseChatLog(framework::GameFile* log) { log->~GameFile(); }
+
 void ConstructStatusQueue(Cleanups& c, lobby::StatusMessageQueue* queue) {
     ::new (queue) lobby::StatusMessageQueue();
     c.Push(&watcom::SListDestructor_5ddaf0, static_cast<watcom::IsvSList*>(queue));
@@ -269,8 +264,7 @@ lobby::LobbySession::LobbySession() {
         c.Push(&msvc6::String::Destroy, &text);
         ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
         session->chatLogEnabled = 0;
-        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get());
-        c.Push(&msvc6::OfstreamCompleteDestructor, session->chatLog.get());
+        c.Push(&CloseChatLog, ::new (session->chatLog.get()) framework::GameFile);
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         &watcom::ElementVectorDestructor_44cbe0);
 

@@ -231,7 +231,6 @@
 #include "registration.h"
 #include "msvc6/deleting_destructor_callees.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "watcom/except.h"
 #include "watcom/value_skip_list.h"
 
@@ -307,24 +306,5 @@ S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);
 S3RE_FUNCTION(0x00429730, ScalarDeletingDestructor_429730);
 // wip/app-r4: the framework classes'
 S3RE_FUNCTION(0x005b8540, ScalarDeletingDestructor_5b8540);
-
-// ---------------------------------------------------------------------------
-// The complete-object destructor of a local ofstream (0x00411520, console-r11,
-// was App_sub_411520, then taken for ifstream's; the unwind action 0x630c2e of
-// Dirk\ConsoleInit.cpp's code jumps to it): p = this + 8, the place of the
-// ios; ofstream::~ofstream(p) (0x61cd79, MSVCIRT: it stores ofstream's
-// vtable); ios::~ios(p) (0x61cb9e, the virtual base). EAX is what ~ios leaves
-// (callers don't use it). The same shape as the virtual-base destructors
-// above, with ios in place of CScreenElement.
-// ---------------------------------------------------------------------------
-
-void OfstreamCompleteDestructor(old_ios::Ofstream* self);
-S3RE_FUNCTION(0x00411520, OfstreamCompleteDestructor);
-
-// Purpose: destroys a local output file stream when an exception unwinds the
-// console setup (the stream, then its ios virtual base).
-void OfstreamCompleteDestructor(old_ios::Ofstream* self) {
-    old_ios::DestroyWholeStream(self);
-}
 
 }  // namespace s3re::msvc6

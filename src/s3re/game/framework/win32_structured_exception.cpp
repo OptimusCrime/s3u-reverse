@@ -53,7 +53,6 @@
 //   of the exception classes, 1 byte): ret 4, EAX = this. Both only in the
 //   catchable-type records of CStructuredException's throw info.
 
-#include "game/framework/old_stream.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/structured_exception.h"
 #include "game/globals.h"
@@ -63,12 +62,13 @@
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <string>
 #include <cstring>
 #include <type_traits>
 #include <vector>
@@ -77,18 +77,6 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
-
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-void Host_MtLock(void* lock);                                              // ../msvc6/host_crt_streambuf.cpp
-Ostrstream* Host_Ostrstream_Ctor(Ostrstream* self, char* text, std::int32_t size, std::int32_t mode);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutUnsigned(Ostream* self,
-                                  std::uint32_t value);                     // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutPointer(Ostream* self, const void* value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutUnsignedLong(Ostream* self,
-                                      std::uint32_t value);  // ../msvc6/host_crt_iostream.cpp
-char* Host_Strstreambuf_Str(Strstreambuf* self);      // ../msvc6/host_crt_streambuf.cpp
-}  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
 namespace s3re::thirdparty {
@@ -110,36 +98,6 @@ namespace {
 using framework::CStructuredException;
 using msvc6::String;
 
-// The old iostream library (MSVCIRT, statically linked; platform).
-
-constexpr std::uint32_t kBufferSize = 0x4000;  // Describe's stack buffer
-constexpr std::uint32_t kModeOut = 2;          // ios::out
-constexpr std::uint32_t kIosHex = 0x40;        // ios::hex
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
-
-using msvc6::old_ios::Ios;
-using msvc6::old_ios::IosOfWhole;
-using msvc6::old_ios::IosPlace;
-using msvc6::old_ios::Ostream;
-using msvc6::old_ios::Ostrstream;
-
-// The inlined "<< hex": setf(ios::hex, ios::basefield) under the stream's
-// lock; `outOfLineLock`: ios::lock called (the "Write to " branch) instead
-// of inlined.
-void SetHex(Ios* ios, bool outOfLineLock) {
-    const std::int32_t basefield = g_iosBasefield;
-    if (outOfLineLock) {
-        msvc6::Ios_Lock(ios);
-    } else if (ios->lockFlag < 0) {
-        msvc6::old_ios::Host_MtLock(ios->lock);
-    }
-    ios->flags = (ios->flags & ~static_cast<std::uint32_t>(basefield)) |
-                 (static_cast<std::uint32_t>(basefield) & kIosHex);
-    msvc6::Ios_Unlock(ios);
-}
-
-using msvc6::old_ios::PutText;
-
 // The texts of the other exception codes (0x614a49..0x614ac5).
 const char* CodeText(std::uint32_t code) {
     switch (code) {
@@ -156,20 +114,10 @@ const char* CodeText(std::uint32_t code) {
     }
 }
 
-// Describe's stack: the ostrstream (0x68 bytes up to the buffer in the
-// original's frame; its ios virtual base at +8) and its buffer.
-struct DescribeFrame {
-    msvc6::ObjectBytes<Ostrstream> stream;
-    std::uint8_t unk58[0x68 - 0x58];
-    char buffer[kBufferSize];
-};
-
 }  // namespace
 
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result);
-
-// ~ios with the EAX it leaves (the unwinding code gets it).
 
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
@@ -203,66 +151,6 @@ framework::CStructuredException::CStructuredException(const CStructuredException
     : CRunTimeError(other), code(other.code), record(other.record), context(other.context) {
 }
 
-namespace {
-
-// Describe's body; `wrongStreambufByte` >= 0 flips that byte of the stream's
-// strstreambuf after construction (only the emulator self-test's wrong
-// variants, which show that the bytes next to the spec's ignored
-// strstreambuf pointers are compared).
-String* DescribeStructured(const CStructuredException* self, String* result, [[maybe_unused]] int wrongStreambufByte) {
-    const CStructuredException* const exception = self;
-    DescribeFrame frame;
-    Ostrstream* const out = frame.stream.get();
-    msvc6::old_ios::Host_Ostrstream_Ctor(out, frame.buffer, kBufferSize, kModeOut);
-
-    msvc6::old_ios::Ostream* s = PutText(out, texts::kStructuredExceptionHead.c_str());
-    SetHex(s, false);
-    s = msvc6::old_ios::Host_Ostream_PutUnsigned(
-        s, static_cast<std::uint32_t>(exception->code));
-    s = PutText(s, texts::kOccurredAt.c_str());
-    SetHex(s, false);
-    msvc6::old_ios::Ostream* const atAddress = msvc6::old_ios::Host_Ostream_PutPointer(
-        s, exception->record.address);
-    PutText(atAddress, texts::kPeriodSpace.c_str());
-
-    if (exception->code == fault::kAccessViolation) {
-        const bool write = exception->record.details[0] != 0;
-        s = PutText(out, write ? texts::kWriteTo.c_str() : texts::kReadFrom.c_str());
-        SetHex(s, write);
-        msvc6::old_ios::Ostream* const failed = msvc6::old_ios::Host_Ostream_PutUnsignedLong(
-            s,
-            static_cast<std::uint32_t>(exception->record.details[1]));  // x64-ok: a number, no address
-        PutText(failed, texts::kFailedPeriod.c_str());
-    } else if (const char* const text = CodeText(exception->code); text != nullptr) {
-        PutText(out, text);
-    }
-
-    // 0x614ace: the stream's text (pcount() characters of str()).
-    auto* const streamBuf = static_cast<msvc6::old_ios::Strstreambuf*>(out->bp);
-    const std::uint32_t count =
-        streamBuf->pptr >= streamBuf->pbase ? static_cast<std::uint32_t>(streamBuf->pptr - streamBuf->pbase) : 0;
-    const char* const text = msvc6::old_ios::Host_Strstreambuf_Str(streamBuf);
-    String whole;
-    framework::MakeEmpty(&whole);
-    if (text != nullptr) {
-        String fromText;
-        framework::MakeEmpty(&fromText);
-        fromText.AssignChars(text, msvc6::detail::Length(text));
-        String counted;
-        counted.FromSubstr(&fromText, 0, count);
-        whole.String::AssignSubstr(&counted, 0, msvc6::detail::Npos());
-        counted.Tidy(1);
-        fromText.Tidy(1);
-    }
-    framework::MakeEmpty(result);
-    result->String::AssignSubstr(&whole, 0, kWhole);
-    framework::CallEraseAndFree(&whole);
-    msvc6::old_ios::DestroyWholeStream(out);
-    return result;
-}
-
-}  // namespace
-
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the
 // kind of arithmetic error.
@@ -271,7 +159,22 @@ String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredEx
 }
 
 String* framework::CStructuredException::Describe(String* result) {
-    return DescribeStructured(this, result, -1);
+    char number[24];
+    std::string text = texts::kStructuredExceptionHead.c_str();
+    std::snprintf(number, sizeof(number), "%x", code);
+    text.append(number).append(texts::kOccurredAt.c_str());
+    std::snprintf(number, sizeof(number), "0x%08llX",
+                  static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(record.address)));
+    text.append(number).append(texts::kPeriodSpace.c_str());
+    if (code == fault::kAccessViolation) {
+        text += record.details[0] != 0 ? texts::kWriteTo.c_str() : texts::kReadFrom.c_str();
+        std::snprintf(number, sizeof(number), "%llx", static_cast<unsigned long long>(record.details[1]));
+        text.append(number).append(texts::kFailedPeriod.c_str());
+    } else if (const char* const kind = CodeText(code); kind != nullptr) {
+        text += kind;
+    }
+    result->FromText(text.c_str());
+    return result;
 }
 
 }  // namespace s3re::game

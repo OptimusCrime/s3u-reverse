@@ -2079,10 +2079,6 @@ S3RE_TEXT(kShell32DllUpper, 0x735b30, "SHELL32.DLL");
 S3RE_TEXT(kGdi32DllUpper, 0x735b24, "GDI32.DLL");
 S3RE_TEXT(kProtectCdTempPrefix, 0x735b20, "swp");  // GetTempFileNameA's prefix
 // host-ios: the old iostream's number formats and leaders (MSVCIRT).
-S3RE_TEXT(kIosNoLeader, 0x65da38, "");  // "" (3 zero bytes: an ostream's empty leader)
-S3RE_TEXT(kFormatUnsignedLong, 0x65daec, "%lu");
-S3RE_TEXT(kPointerLeader, 0x65daf0, "0x");
-S3RE_TEXT(kFormatPointer, 0x65daf4, "%p");
 // wip/host-crt: the C runtime's texts (msvc6/host_crt_*.cpp).
 S3RE_TEXT(kCrtRuntimeLibrary, 0x65e938, "Microsoft Visual C++ Runtime Library");
 S3RE_TEXT(kCrtRuntimeError, 0x65e964, "Runtime Error!\n\nProgram: ");

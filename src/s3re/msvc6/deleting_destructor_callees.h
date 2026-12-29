@@ -133,12 +133,6 @@ namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 
-namespace s3re::msvc6::old_ios {
-struct Ios;
-template <typename Stream>
-struct IosPlaceOf;
-struct Ofstream;
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
 struct IsvSList;
@@ -175,8 +169,6 @@ void JmpThunk_619600();  // 0x619600 msvc6/thunks_adjustor.cpp
 void JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::msvc6::old_ios {
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // 0x499620 watcom/list_iterators.cpp

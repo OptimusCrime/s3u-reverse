@@ -36,7 +36,6 @@
 #include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
@@ -48,7 +47,6 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void OfstreamCompleteDestructor(old_ios::Ofstream* self);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -69,8 +67,6 @@ std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self);
 std::uint32_t VectorDestructor_457a10(VectorBase* self);
 std::uint32_t SListDestructor_5ddaf0(IsvSList* self);
 }  // namespace s3re::watcom
-namespace s3re::msvc6::old_ios {
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
@@ -120,7 +116,7 @@ void Unwind(LobbySession* session, std::int32_t state) {
             watcom::ElementVectorDestructor_44cbe0(&session->chatBacklog);
             [[fallthrough]];
         case 14:
-            msvc6::OfstreamCompleteDestructor(session->chatLog.get());
+            session->chatLog->~GameFile();
             [[fallthrough]];
         case 13:
             watcom::StringVectorDestructor_409d50(session->textArguments->Plain());
@@ -194,8 +190,7 @@ void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     using ChatVector = watcom::WCValOrderedVector<lobby::ChatMessage>;
     DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
-    msvc6::old_ios::Ofstream* const log = session->chatLog.get();
-    msvc6::old_ios::DestroyWholeStream(log);
+    session->chatLog->~GameFile();
     DestroyMember(state, 12, session->textArguments.get());
     *state = kStateTextErase;
     session->text.Erase(0, msvc6::detail::Npos());

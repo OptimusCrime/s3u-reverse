@@ -18,7 +18,6 @@
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
 #include "watcom/skip_list.h"
@@ -1330,7 +1329,6 @@ S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBa
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
-S3RE_GLOBAL(g_iosBasefield, 0x65da24, std::int32_t);
 using MessageBoxAImport = int (*)(void* window, const char* text, const char* caption, std::uint32_t type);
 S3RE_IMPORT(g_importMessageBoxA, 0x655320, MessageBoxAImport);  // USER32.dll (the error boxes)
 using GetSystemTimeImport = void (*)(void* systemTime);  // SYSTEMTIME*
@@ -1357,14 +1355,12 @@ S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
-S3RE_GLOBAL(g_cerr, 0x7e92d0, msvc6::old_ios::OstreamWithassign);
 // (end of framework-r12)
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
 S3RE_GLOBAL(g_crtNewMode, 0x7e95cc, std::int32_t);
 // r20-part1: MSVCIRT's filebuf::openprot (a static const int, the default
 // protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
-S3RE_GLOBAL(g_filebufOpenprot, 0x65da4c, std::int32_t);
 // r20-part1: the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
 S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
@@ -1420,7 +1416,6 @@ S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
-S3RE_GLOBAL(g_cout, 0x7e9230, msvc6::old_ios::OstreamWithassign);           // MSVCIRT's cout (an ostream_withassign)
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
 S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
 S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)
@@ -1471,13 +1466,6 @@ struct CrtCriticalSection {
     std::uint8_t opaque[sizeof(void*) == 4 ? 0x18 : 40];  // a CRITICAL_SECTION
 };
 S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);                 // &_iob[1]
-S3RE_GLOBAL(g_coutIostreamInit, 0x7e9228, std::uint8_t);     // cout's Iostream_init object
-S3RE_GLOBAL(g_iosStaticLock, 0x7e9288, CrtCriticalSection);  // ios::x_lockc
-S3RE_GLOBAL(g_iosStaticLockUsers, 0x7e92c0, std::int32_t);   // ios::fLockcInit
-S3RE_GLOBAL(g_cerrIostreamInit, 0x7e92c8, std::uint8_t);     // cerr's Iostream_init object
-S3RE_GLOBAL(g_filebufShNone, 0x65da50, std::int32_t);        // filebuf::sh_none (0x800)
-S3RE_GLOBAL(g_filebufShRead, 0x65da54, std::int32_t);        // filebuf::sh_read (0xa00)
-S3RE_GLOBAL(g_filebufShWrite, 0x65da58, std::int32_t);       // filebuf::sh_write (0xc00)
 
 // host-crt (msvc6/host_crt_float.cpp, host_crt_eh.cpp): the C runtime data
 // the host versions of its floating point and exception code read or set.

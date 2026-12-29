@@ -123,9 +123,6 @@ EXCEPTION_HELPERS = {
     "AddressNumber": "src/s3re/msvc6/address_number.h",  # alignment and sign tests of an address
     "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
     "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
-    "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base
-    "IosPlace": "src/s3re/msvc6/host_crt_iostream.h",  # the place of a stream's virtual base, a destructor's `this`
-    "IosOfWhole": "src/s3re/msvc6/host_crt_iostream.h",  # the virtual base of a stream known to be complete
     "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
     "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
     "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number

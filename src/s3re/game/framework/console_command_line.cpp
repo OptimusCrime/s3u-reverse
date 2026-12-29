@@ -23,7 +23,6 @@
 // The options are found anywhere in the line ("-play" also matches
 // "-player"). EAX: _Tidy's (the caller, OnStart, ignores it).
 
-#include "game/framework/old_stream.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -31,22 +30,16 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 #include <cstring>
 
 // Our replacements called here.
 // Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
-
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_PutText(Ostream* self, const char* text);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutChar(Ostream* self, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -75,7 +68,7 @@ void PrintHelp() {
                                              &texts::kHelpDemo,    &texts::kHelpPlay,     &texts::kHelpRecord,
                                              &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
     for (const GameText* line : kLines) {
-        EndLine(msvc6::old_ios::PutText(&g_cout.get(), line->c_str()));
+        std::cout << line->c_str() << std::endl;
     }
     host::HostExit(0);
 }

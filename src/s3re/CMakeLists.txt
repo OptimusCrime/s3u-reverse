@@ -93,10 +93,7 @@ set(S3RE_SOURCES
     msvc6/crt_time.cpp
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
-    msvc6/host_crt_iostream.cpp
-    msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_float.cpp
-    msvc6/old_iostream.cpp
     msvc6/string.cpp
     msvc6/stl_helpers.cpp
     msvc6/string_search.cpp
@@ -833,6 +830,7 @@ set(S3RE_SOURCES
     game/framework/framework_constant_slots.cpp
     game/framework/framework_helpers.cpp
     game/framework/framework_small.cpp
+    game/framework/game_file.cpp
     game/framework/global_objects.cpp
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp

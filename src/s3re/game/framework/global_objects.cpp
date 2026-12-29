@@ -11,7 +11,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "watcom/vector_lifetime.h"
 
@@ -21,13 +20,6 @@
 namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
-
-namespace s3re::msvc6::old_ios {
-void Host_InitCout();  // msvc6/host_crt_iostream.cpp
-void Host_InitCoutIostreamInit();
-void Host_InitCerr();
-void Host_InitCerrIostreamInit();
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
 SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t probability,
@@ -235,10 +227,6 @@ using FontHandles = watcom::WCValOrderedVector<SystemFont*>;
 
 // Purpose: Constructs the game's global objects, before WinMain.
 void CreateGlobalObjects() {
-    msvc6::old_ios::Host_InitCout();
-    msvc6::old_ios::Host_InitCoutIostreamInit();
-    msvc6::old_ios::Host_InitCerr();
-    msvc6::old_ios::Host_InitCerrIostreamInit();
     CreateTexts();
     g_config->Construct();
     g_gameSettings->Construct();
@@ -266,8 +254,6 @@ void DestroyGlobalObjects() {
     g_gameSettings->Destruct();
     g_config->Destruct();
     DestroyTexts();
-    g_cerr->~OstreamWithassign();
-    g_cout->~OstreamWithassign();
 }
 
 }  // namespace s3re::game

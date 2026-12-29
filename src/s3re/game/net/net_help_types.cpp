@@ -94,7 +94,6 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
@@ -106,9 +105,6 @@
 // Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
-namespace s3re::msvc6::old_ios {
-Fstream* Host_Fstream_Ctor(Fstream* self);  // msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
@@ -378,7 +374,6 @@ std::uint32_t LobbyGroup_GetFlags(const lobby::Group* self) {
 
 // Purpose: Constructor of the `-record` / `-play` event file.
 net::CEventFile::CEventFile() {
-    msvc6::old_ios::Host_Fstream_Ctor(stream.get());
     buffer = nullptr;
     header[0] = kEventFileMagic;
     header[1] = 0;
@@ -386,7 +381,6 @@ net::CEventFile::CEventFile() {
 
 // Purpose: Destructor of the event file (closes the stream).
 net::CEventFile::~CEventFile() noexcept(false) {
-    msvc6::old_ios::DestroyWholeStream(stream.get());
 }
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);

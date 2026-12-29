@@ -198,8 +198,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_zlibCpdext_storage[kConstantMargin + sizeof(
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_zlibCpdext.get())) <= 3196, "g_zlibCpdext overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_protocolIdleSteps_storage[kConstantMargin + sizeof(decltype(g_protocolIdleSteps.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_protocolIdleSteps.get())) <= 28, "g_protocolIdleSteps overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_messageResendDelays_storage[kConstantMargin + sizeof(decltype(g_messageResendDelays.get())) + 1420];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageResendDelays.get())) <= 1420, "g_messageResendDelays overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_messageResendDelays_storage[kConstantMargin + sizeof(decltype(g_messageResendDelays.get())) + 1736];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageResendDelays.get())) <= 1736, "g_messageResendDelays overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_outputLookupTable_storage[kConstantMargin + sizeof(decltype(g_outputLookupTable.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_outputLookupTable.get())) <= 152, "g_outputLookupTable overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_crtDayAbbreviations_storage[kConstantMargin + sizeof(decltype(g_crtDayAbbreviations.get())) + 256];

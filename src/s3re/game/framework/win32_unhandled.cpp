@@ -37,7 +37,6 @@
 //   message as above, a message box with it and
 //   exit(-1). Never returns.
 
-#include "game/framework/old_stream.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -48,20 +47,15 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/host_crt_iostream.h"
 #include "game/framework/win32_api_idioms.h"
 #include "system/compiler.h"
 #include "system/windowing.h"
 
 #include <cstdint>
+#include <iostream>
 #include <type_traits>
 
 // Our replacements called here.
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-Ostream* Host_Ostream_PutText(Ostream* self, const char* text);  // ../msvc6/host_crt_iostream.cpp
-Ostream* Host_Ostream_PutChar(Ostream* self, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -212,9 +206,7 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
     }
 
     DescribeForReport(&message, kind, exception);
-    msvc6::old_ios::Ostream* const stream = &g_cerr.get();
-    msvc6::old_ios::PutText(stream, TextOf(&message));
-    EndLine(stream);
+    std::cerr << TextOf(&message) << std::endl;
     framework::EraseAndFree(&message);
 }
 

@@ -39,33 +39,12 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::msvc6::old_ios {
-void Host_Fstream_Open(Fstream* self, const char* name, std::int32_t mode,
-                       std::int32_t prot);  // msvc6/host_crt_iostream.cpp
-void Host_MtLock(void* lock);                  // msvc6/host_crt_streambuf.cpp
-void Host_MtUnlock(void* lock);                // msvc6/host_crt_streambuf.cpp
-::s3re::msvc6::old_ios::Istream* Host_Istream_Read(::s3re::msvc6::old_ios::Istream* self,
-                                                   char* out,
-                                                   std::int32_t count);  // msvc6/host_crt_iostream.cpp
-std::int32_t Host_Istream_Tellg(::s3re::msvc6::old_ios::Istream* self);  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Istream* Host_Istream_SeekgOff(
-    ::s3re::msvc6::old_ios::Istream* self, std::int32_t offset,
-    std::int32_t direction);  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Istream* Host_Istream_SeekgPos(
-    ::s3re::msvc6::old_ios::Istream* self, std::int32_t position);  // msvc6/host_crt_iostream.cpp
-void Host_Fstream_Close(Fstream* self);                  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Ostream* Host_Ostream_Write(::s3re::msvc6::old_ios::Ostream* self,
-                                                    const char* data,
-                                                    std::int32_t count);  // msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
@@ -79,42 +58,17 @@ using net::CEventFile;
 
 constexpr std::uint32_t kReadMode = 0;           // -play
 constexpr std::uint32_t kWriteMode = 1;          // -record
-constexpr std::uint32_t kOpenRead = 0xa1;        // ios::in | ios::nocreate | ios::binary
-constexpr std::uint32_t kOpenWrite = 0x82;       // ios::out | ios::binary
-constexpr std::uint32_t kSeekEnd = 2;            // ios::end
 constexpr std::uint32_t kHeaderBytes = 8;
 constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
 
-using msvc6::old_ios::Fstream;
-using msvc6::old_ios::Ios;
-
-bool Failed(CEventFile* file) {
-    return file->stream->state != 0;
-}
-
-void OpenBody(CEventFile* file, const char* name, std::uint32_t mode) {
-    msvc6::old_ios::Host_Fstream_Open(file->stream.get(), name, mode,
-                                      g_filebufOpenprot.get());
-}
-
-// 0x49db75..0x49dba2: ios::clear(0), inlined.
-void ClearState(CEventFile* file) {
-    Ios* const ios = file->stream.get();
-    if (ios->lockFlag < 0) {
-        msvc6::old_ios::Host_MtLock(ios->lock);
-    }
-    ios->state = 0;
-    if (ios->lockFlag < 0) {
-        msvc6::old_ios::Host_MtUnlock(ios->lock);
-    }
-}
+using framework::GameFile;
 
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
 void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
     msvc6::Join(&joined, &g_gameFolder.get(), path);
-    framework::UndoOnUnwind([&] { OpenBody(file, msvc6::detail::CStr(&joined), kOpenRead); },
+    framework::UndoOnUnwind([&] { file->stream.Open(msvc6::detail::CStr(&joined), GameFile::Mode::kRead, false); },
                             [&] { joined.Destroy(); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
                             [&] { joined.TidyFree(); });
@@ -131,23 +85,18 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
-    Fstream* const stream = file->stream.get();
-    msvc6::old_ios::ReadBlock(stream, file->header, kHeaderBytes);
-    const std::uint32_t start =
-        static_cast<std::uint32_t>(msvc6::old_ios::Host_Istream_Tellg(stream));
-    msvc6::old_ios::Host_Istream_SeekgOff(stream, 0, kSeekEnd);
-    file->size = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(msvc6::old_ios::Host_Istream_Tellg(stream)) -
-        kHeaderBytes);
-    msvc6::old_ios::Host_Istream_SeekgPos(stream, start);
+    GameFile& stream = file->stream;
+    stream.Read(file->header, kHeaderBytes);
+    file->size = stream.Size() - static_cast<std::int32_t>(kHeaderBytes);
+    stream.MoveTo(kHeaderBytes);
     file->buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size)));
     if (file->buffer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kFilebufText.c_str(),
                                texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
-    msvc6::old_ios::ReadBlock(stream, file->buffer, file->size);
-    DebugLog(texts::kEventFileSizesLog, stream->gcount, file->size);
-    msvc6::old_ios::Host_Fstream_Close(stream);
+    const std::int32_t bytesRead = stream.Read(file->buffer, static_cast<std::uint32_t>(file->size));
+    DebugLog(texts::kEventFileSizesLog, bytesRead, file->size);
+    stream.Close();
     file->position = 0;
 }
 
@@ -159,18 +108,16 @@ void ReadWholeFile(CEventFile* file) {
 std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mode) {
     CEventFile* const file = this;
     if (mode == kReadMode) {
-        OpenBody(file, msvc6::detail::CStr(path), kOpenRead);
-        if (Failed(file)) {
-            ClearState(file);
+        if (!file->stream.Open(msvc6::detail::CStr(path), GameFile::Mode::kRead, false)) {
             OpenInGameFolder(file, path);
         }
-        if (Failed(file)) {
+        if (!file->stream.IsOpen()) {
             ThrowFileNotFound(path);
         }
         ReadWholeFile(file);
     } else if (mode == kWriteMode) {
-        OpenBody(file, msvc6::detail::CStr(path), kOpenWrite);
-        msvc6::old_ios::WriteBlock(file->stream.get(), file->header, kHeaderBytes);
+        file->stream.Open(msvc6::detail::CStr(path), GameFile::Mode::kWrite, false);
+        file->stream.Write(file->header, kHeaderBytes);
     } else {
         Win32_ThrowAssertmentFailed(
             texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(), kWrongModeLine);
