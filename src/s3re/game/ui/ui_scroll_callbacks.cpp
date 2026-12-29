@@ -34,7 +34,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
 
@@ -43,8 +43,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
 
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBy = S3RE_CODE(0x0041e290, CVScrollBar_ScrollBy);    // CVScrollBar::ScrollBy (ours)
-constexpr std::uintptr_t kLayoutLines = 0x004252c0;  // CListView::LayoutLines (ours)
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;  // CListView::LayoutCells (ours)
 
 constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;

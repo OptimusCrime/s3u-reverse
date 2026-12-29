@@ -31,7 +31,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
@@ -45,8 +45,6 @@ namespace s3re::game {
 using lobby::ChatMessage;  // LobbyClient::CChatMessage
 
 namespace {
-
-constexpr std::uintptr_t kBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
 
 struct ChatVector {  // WCValOrderedVector<CChatMessage>
     watcom::VectorBase base;  // the step at +0x18
@@ -101,7 +99,7 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (S3RE_CALL(kBareResize, watcom::LobbyChatMessageVector_BareResize)(
+        if (watcom::LobbyChatMessageVector_BareResize(
                 self,
                 nullptr, capacity) == 0) {
             return 0;

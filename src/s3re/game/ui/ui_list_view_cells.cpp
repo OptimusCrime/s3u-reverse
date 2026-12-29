@@ -67,20 +67,20 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
@@ -94,17 +94,6 @@ std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, voi
 namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
-
-constexpr std::uintptr_t kUpDownSetRange = 0x00422bf0;     // CUpDown::SetRange (ours)
-constexpr std::uintptr_t kUpDownSetValue = 0x00422b90;     // CUpDown::SetValue (ours)
-constexpr std::uintptr_t kProgressSetProgress = 0x00423160;  // CProgressBar::SetProgress
-constexpr std::uintptr_t kColumnSetTooltip = 0x004276a0;   // CListView::CColumn::SetTooltipTextId (ours)
-constexpr std::uintptr_t kControlSetTooltip = 0x00418330;  // CControl::SetTooltipTextId (ours)
-constexpr std::uintptr_t kScrollSetRange = 0x0041e380;     // CVScrollBar::SetRange (ours)
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;     // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kGroupShowChild = 0x00417090;     // CScreenGroup::ShowChild (ours)
-constexpr std::uintptr_t kColumnSetPosition = 0x00427650;  // CListView::CColumn::SetPosition (ours)
-constexpr std::uintptr_t kStaticTextSetColor = 0x0041ca30;  // CStaticText::SetColor (ours)
 
 constexpr std::int32_t kClientInset = 4;
 constexpr std::int32_t kScrollBarWidth = 12;

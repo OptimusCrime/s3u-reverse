@@ -60,12 +60,12 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_logon_dialog.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 // msvc6/crt_rtti.cpp
 // msvc6/string.cpp
@@ -74,7 +74,7 @@ String* __fastcall String_ConcatChars2(String* self, const String* left, const c
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
@@ -101,10 +101,6 @@ namespace {
 
 using menus::CDrawThread;
 using msvc6::String;
-
-constexpr std::uintptr_t kAssertFailed = 0x006119b0;           // Win32::ThrowAssertmentFailed
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory
-constexpr std::uintptr_t kSettingsMapFile = 0x00412340;        // GetMemberDword84 (the GameSettings' map file)
 
 constexpr std::uint32_t kElementPart = 0x150;   // the thread's CScreenElement (virtual base)
 constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
@@ -215,8 +211,8 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
     case kStateCampaignEnd:
         return NewScreen<CCampaignEndDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
     default:
-        S3RE_CALL(kAssertFailed, Win32_ThrowAssertmentFailed)(texts::kNoDefaultForState.c_str(),
-                                                              texts::kNetdialogsFile.c_str(), kNoDefaultLine);
+        Win32_ThrowAssertmentFailed(texts::kNoDefaultForState.c_str(),
+                                    texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return 0;
     }
 }
@@ -332,8 +328,8 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
     }
     self->current_screen = screen;
     if (screen == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kActualScreenPtr.c_str(),
-                                                             texts::kNetdialogsFile.c_str(), kNoScreenLine);
+        Win32_ThrowOutOfMemory(texts::kActualScreenPtr.c_str(),
+                               texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
     self->AddChild(ui::ElementOrNull(self->current_screen));
 }
@@ -415,11 +411,6 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
 
 namespace {
 
-constexpr std::uintptr_t kDialogShutdown = 0x00416760;         // Dialog::Shutdown
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;           // std::string::ConcatChars2 (fastcall)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;            // __RTDynamicCast (cdecl)
-constexpr std::uintptr_t kPlayVideo = 0x004988d0;              // Menus::priv::CDrawer::PlayVideo
-
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateGameSetup = 9;
 constexpr std::uint32_t kStateVideo = 10;
@@ -463,11 +454,11 @@ void EraseAndRelease(String* s) {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->Element(), nullptr);
+    Dialog_Shutdown(self->Element(), nullptr);
     String directory{};
     String file{};
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
-    const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
+    const String* path = msvc6::String_ConcatChars2(
         &file, built, g_amazonsCampaignVideos.get()[0]);
     menus::CDrawer* const drawer =
         msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);

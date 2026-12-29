@@ -26,19 +26,19 @@ void __fastcall CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLo
 namespace s3re::game {
 
 __forceinline s3re::game::CLogonDialog* CLogonDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00438d70, s3re::game::ui::CLogonDialog_Construct)(this, nullptr, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember, mostDerived);
+    return s3re::game::ui::CLogonDialog_Construct(this, nullptr, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember, mostDerived);
 }
 __forceinline void CLogonDialog::Destroy() {
-    return S3RE_CALL(0x0044f340, s3re::game::ui::CLogonDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::ui::CLogonDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline void CLogonDialog::LogOn(s3re::game::ui::CScreenElement* sender) {
-    return S3RE_CALL(0x0043a130, CLogonDialog_LogOn)(this, nullptr, sender);
+    return CLogonDialog_LogOn(this, nullptr, sender);
 }
 __forceinline void CLogonDialog::OnCancel(std::uintptr_t arg2) {
-    return S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)(this, nullptr, arg2);
+    return CLogonDialog_OnCancel(this, nullptr, arg2);
 }
 __forceinline void CLogonDialog::OnPoll(std::uintptr_t arg2) {
-    return S3RE_CALL(0x00439c20, CLogonDialog_OnPoll)(this, nullptr, arg2);
+    return CLogonDialog_OnPoll(this, nullptr, arg2);
 }
 
 }  // namespace s3re::game

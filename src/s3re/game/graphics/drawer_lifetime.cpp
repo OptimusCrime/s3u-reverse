@@ -46,7 +46,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game::sound {
@@ -55,17 +55,12 @@ struct CSoundData;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
 
 namespace {
-
-constexpr std::uintptr_t kGraphicsConstruct = 0x005f67c0;      // CGraphicsData::CGraphicsData() ret
-constexpr std::uintptr_t kSoundConstruct = 0x005fdb60;         // CSoundData::CSoundData() ret
-constexpr std::uintptr_t kApplyScreenLayout = 0x004c6d40;      // CDrawer::ApplyScreenLayout() ret
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory(name, file; line)
 
 constexpr std::uint32_t kGraphicsLine = 204;        // Draw.cpp, the lpGraphicsData check
 constexpr std::uint32_t kSoundLine = 207;           // Draw.cpp, the lpSoundData check
@@ -139,15 +134,15 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     flip_callback = nullptr;
     landscape_blit = nullptr;
     S3RE_ORIGINAL_VTABLE(this, kCDrawer);
-    graphics = NewConstructed(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct));
+    graphics = NewConstructed(&CGraphicsData_Construct);
     if (graphics == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
-                                                                kGraphicsLine);
+        Win32_ThrowOutOfMemory(texts::kGraphicsDataNotNull, texts::kDrawFile,
+                                  kGraphicsLine);
     }
-    sound = NewConstructed(S3RE_CALL(kSoundConstruct, CSoundData_Construct));
+    sound = NewConstructed(&CSoundData_Construct);
     if (sound == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
-                                                                kSoundLine);
+        Win32_ThrowOutOfMemory(texts::kSoundDataNotNull, texts::kDrawFile,
+                                  kSoundLine);
     }
     ApplyScreenLayout();
 }

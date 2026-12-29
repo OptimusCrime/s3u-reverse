@@ -48,13 +48,13 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CDrawer_PanelString(CDrawer* self, void*, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
 void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
@@ -70,15 +70,8 @@ namespace panel {
 
 namespace {
 
-constexpr std::uintptr_t kPanelString = 0x004d6bf0;
-constexpr std::uintptr_t kDrawValueBar = 0x004d79c0;       // Render::DrawValueBar (on the drawer)
-constexpr std::uintptr_t kPutPixel = 0x004c7ac0;           // Render::PutPixel16 (on the drawer)
-constexpr std::uintptr_t kRaceOfPlayer = 0x004c7ab0;       // Render::Entry204
-constexpr std::uintptr_t kDrawTextF = 0x004a87d0;          // Dirk::CTextSurface::DrawTextF (cdecl, variadic)
-
 constexpr std::uint32_t kCentered = 9;  // DrawText flags: centred both ways
 constexpr std::int32_t kFont1 = 1;
-
 
 }  // namespace
 
@@ -138,8 +131,8 @@ void PanelDrawer::ClearPanelText() {
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
     Rect result{};
-    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self_->text_surface, &result, kFont1, &rect, kCentered, format,
-                                                  value);
+    CTextSurface_DrawTextF(self_->text_surface, &result, kFont1, &rect, kCentered, format,
+                           value);
 }
 
 void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {
@@ -194,20 +187,20 @@ void PanelDrawer::PanelCaption(std::int32_t row, const char* text) {
     self_->PanelCaption(row, text);
 }
 void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::String text) {
-    S3RE_CALL(kPanelString, CDrawer_PanelString)(self_, nullptr, row, lines, text);
+    CDrawer_PanelString(self_, nullptr, row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
     self_->DrawStatisticsBar(column, row, value);
 }
 void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                                std::uint32_t value, std::uint32_t limit) {
-    S3RE_CALL(kDrawValueBar, Render_DrawValueBar)(self_, nullptr, left, top, right, bottom, value, limit);
+    Render_DrawValueBar(self_, nullptr, left, top, right, bottom, value, limit);
 }
 void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    S3RE_CALL(kPutPixel, Render_PutPixel16)(self_, nullptr, x, y, colour);
+    Render_PutPixel16(self_, nullptr, x, y, colour);
 }
 std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) {
-    return S3RE_CALL(kRaceOfPlayer, Render_Entry204)(self_, nullptr, player);
+    return Render_Entry204(self_, nullptr, player);
 }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
     return self_->BuildingAnimationSlot(type);
@@ -284,9 +277,6 @@ constexpr std::int32_t kPlayers = 20;
 constexpr std::uint32_t kTickOff = 7;
 constexpr std::uint32_t kWholeString = 0xffffffff;  // the n of a substring, pushed as -1 (not npos)
 
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string
-constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;    // compare(const char*)
-
 }  // namespace
 
 void PanelDrawer::DrawPlayers() {
@@ -308,7 +298,7 @@ void PanelDrawer::DrawPlayers() {
         // The name: a copy of the player's, "no name" for an empty one
         // (0x4c203d..0x4c20e9).
         name_.AssignSubstr(&g_playerInfo[player].name, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
-        if (static_cast<std::uint32_t>(S3RE_CALL(kStringCompareText, msvc6::String_CompareText)(&name_, nullptr, texts::kEmpty.c_str())) == 0) {
+        if (static_cast<std::uint32_t>(msvc6::String_CompareText(&name_, nullptr, texts::kEmpty.c_str())) == 0) {
             msvc6::String noName{};
             std::uint8_t allocator = 0;
             const msvc6::String* const made = noName.FromText(texts::kNoName.c_str(), &allocator);
@@ -477,11 +467,6 @@ void PanelDrawer::DrawButtonRow() {
 
 }  // namespace panel
 
-namespace {
-constexpr std::uintptr_t kStringDefault = 0x00407880;  // string(alloc)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // ~string
-}  // namespace
-
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void* edx, DrawDataView* data);
 
 using DrawPanelFn = decltype(&CDrawer_DrawPanel);
@@ -493,7 +478,7 @@ S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* data) {
     panel::PanelDrawer drawer(self, data);
     std::uint8_t allocator = 0;
-    S3RE_CALL(kStringDefault, msvc6::String_Default)(&drawer.name_, nullptr, &allocator);
+    msvc6::String_Default(&drawer.name_, nullptr, &allocator);
 
     // 0x4b4db7..0x4b4ddd: draw this frame and the next one after a request.
     bool draw = false;
@@ -519,7 +504,7 @@ void __fastcall CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* da
         drawer.DrawMenu11();
     }
     drawer.DrawButtonRow();
-    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(&drawer.name_, nullptr);
+    msvc6::String_Destroy(&drawer.name_, nullptr);
 }
 
 }  // namespace s3re::game

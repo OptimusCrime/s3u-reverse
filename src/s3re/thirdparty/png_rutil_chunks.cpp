@@ -84,20 +84,6 @@ namespace {
 
 using SetPhysFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 
-constexpr std::uintptr_t kPngCrcFinish = 0x005aa930;
-constexpr std::uintptr_t kPngCrcRead = 0x005aa900;
-constexpr std::uintptr_t kPngSetIhdr = 0x005b1660;
-constexpr std::uintptr_t kPngSetSbit = 0x005b18f0;
-constexpr std::uintptr_t kPngSetTrns = 0x005b1ae0;
-constexpr std::uintptr_t kPngSetBkgd = 0x005b1550;
-constexpr std::uintptr_t kPngSetHist = 0x005b1630;
-constexpr std::uintptr_t kPngSetPhys = 0x005b1890;
-constexpr std::uintptr_t kPngSetOffs = 0x005b1720;
-constexpr std::uintptr_t kPngSetTime = 0x005b1ab0;
-constexpr std::uintptr_t kPngSetText = 0x005b19a0;
-constexpr std::uintptr_t kPngSetPlte = 0x005b18c0;
-constexpr std::uintptr_t kPngZalloc = 0x005a4e30;
-constexpr std::uintptr_t kPngSetGama = 0x005b1600;
 constexpr std::uint32_t kSrgbGamma = 45000;  // 1.0.2 accepts exactly 45000 (0.45) with sRGB, not 45455
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
 
@@ -108,21 +94,21 @@ constexpr std::uint32_t kMaxDimension = 0x7fffffff;
 constexpr std::uint32_t kInterlaceLast = 2;  // PNG_INTERLACE_LAST
 
 void Error(PngStruct* png, const char* message) {
-    S3RE_CALL(calls::kPngError, png_error)(png, message);
+    png_error(png, message);
 }
 
 void Warning(PngStruct* png, const char* message) {
-    S3RE_CALL(calls::kPngWarning, png_warning)(png, message);
+    png_warning(png, message);
 }
 
 // png_crc_finish: skips the rest of the chunk and checks its CRC; true when
 // the CRC was wrong (and only warned about).
 bool CrcFinish(PngStruct* png, std::uint32_t skip) {
-    return S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, skip) != 0;
+    return png_crc_finish(png, skip) != 0;
 }
 
 void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) {
-    S3RE_CALL(kPngCrcRead, png_crc_read)(png, buffer, length);
+    png_crc_read(png, buffer, length);
 }
 
 // A warning and the chunk skipped.
@@ -233,7 +219,7 @@ void __cdecl png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     png->pixel_depth = static_cast<std::uint8_t>(png->bit_depth * png->channels);
     png->rowbytes = (png->width * png->pixel_depth + 7) >> 3;
-    S3RE_CALL(kPngSetIhdr, png_set_IHDR)(png, info, width, height, bitDepth, colorType, interlace, compression, filter);
+    png_set_IHDR(png, info, width, height, bitDepth, colorType, interlace, compression, filter);
 }
 
 // Purpose: The end of the PNG file.
@@ -284,7 +270,7 @@ void __cdecl png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length
         png->sig_bit.gray = buf[0];
         png->sig_bit.alpha = buf[1];
     }
-    S3RE_CALL(kPngSetSbit, png_set_sBIT)(png, info, &png->sig_bit);
+    png_set_sBIT(png, info, &png->sig_bit);
 }
 
 // Purpose: Transparency: alpha values of palette entries, or the one
@@ -312,7 +298,7 @@ void __cdecl png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length
             SkipChunk(png, length, t::kPngTrnsZeroLength);
             return;
         }
-        png->trans = static_cast<std::uint8_t*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, length));
+        png->trans = static_cast<std::uint8_t*>(png_malloc(png, length));
         png->flags |= kPngFlagFreeTrans;
         CrcRead(png, png->trans, length);
         png->num_trans = static_cast<std::uint16_t>(length);
@@ -344,7 +330,7 @@ void __cdecl png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length
     if (CrcFinish(png, 0)) {
         return;
     }
-    S3RE_CALL(kPngSetTrns, png_set_tRNS)(png, info, png->trans, png->num_trans, &png->trans_values);
+    png_set_tRNS(png, info, png->trans, png->num_trans, &png->trans_values);
 }
 
 // Purpose: The suggested background colour.
@@ -393,7 +379,7 @@ void __cdecl png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length
         bg.green = Uint16(buf + 2);
         bg.blue = Uint16(buf + 4);
     }
-    S3RE_CALL(kPngSetBkgd, png_set_bKGD)(png, info, &png->background);
+    png_set_bKGD(png, info, &png->background);
 }
 
 // Purpose: The palette histogram (how often each entry is used).
@@ -417,7 +403,7 @@ void __cdecl png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const std::int32_t count = static_cast<std::int32_t>(length) / 2;
     png->hist = static_cast<std::uint16_t*>(
-        S3RE_CALL(calls::kPngMalloc, png_malloc)(png, static_cast<std::uint32_t>(count * 2)));
+        png_malloc(png, static_cast<std::uint32_t>(count * 2)));
     png->flags |= kPngFlagFreeHist;
     for (std::int32_t i = 0; i < count; ++i) {
         std::uint8_t buf[2];
@@ -427,21 +413,21 @@ void __cdecl png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length
     if (CrcFinish(png, 0)) {
         return;
     }
-    S3RE_CALL(kPngSetHist, png_set_hIST)(png, info, png->hist);
+    png_set_hIST(png, info, png->hist);
 }
 
 // Purpose: The physical pixel size (pixels per unit).
 void __cdecl png_handle_pHYs(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     HandleTwoValues(png, info, length, kPngInfoPhys, t::kPngPhysMissingIhdr, t::kPngPhysAfterIdat, t::kPngPhysDuplicate,
-                    t::kPngPhysLength, S3RE_CALL(kPngSetPhys, png_set_pHYs));
+                    t::kPngPhysLength, &png_set_pHYs);
 }
 
 // Purpose: The image's offset on a page.
 void __cdecl png_handle_oFFs(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     HandleTwoValues(png, info, length, kPngInfoOffs, t::kPngOffsMissingIhdr, t::kPngOffsAfterIdat, t::kPngOffsDuplicate,
-                    t::kPngOffsLength, S3RE_CALL(kPngSetOffs, png_set_oFFs));
+                    t::kPngOffsLength, &png_set_oFFs);
 }
 
 // Purpose: The last modification time.
@@ -472,7 +458,7 @@ void __cdecl png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length
     modTime.day = buf[3];
     modTime.month = buf[2];
     modTime.year = Uint16(buf);
-    S3RE_CALL(kPngSetTime, png_set_tIME)(png, info, &modTime);
+    png_set_tIME(png, info, &modTime);
 }
 
 // Purpose: The palette.
@@ -496,7 +482,7 @@ void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const std::int32_t count = static_cast<std::int32_t>(length) / 3;
     auto* const palette =
-        static_cast<PngColor*>(S3RE_CALL(kPngZalloc, png_zalloc)(png, static_cast<std::uint32_t>(count), 3));
+        static_cast<PngColor*>(png_zalloc(png, static_cast<std::uint32_t>(count), 3));
     png->flags |= kPngFlagFreePalette;
     for (std::int32_t i = 0; i < count; ++i) {
         std::uint8_t buf[3];
@@ -508,7 +494,7 @@ void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length
     CrcFinish(png, 0);  // (a CRC error that only warns still uses the palette)
     png->palette = palette;
     png->num_palette = static_cast<std::uint16_t>(count);
-    S3RE_CALL(kPngSetPlte, png_set_PLTE)(png, info, palette, count);
+    png_set_PLTE(png, info, palette, count);
     if (png->color_type == kPngColorTypePalette && HasInfo(info, kPngInfoTrns) && png->num_trans > png->num_palette) {
         Warning(png, t::kPngTruncatingTrns);
         png->num_trans = png->num_palette;
@@ -544,13 +530,13 @@ void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     if ((info->valid & kPngInfoSrgb) != 0 && igamma != kSrgbGamma) {  // (info not checked for null)
         Warning(png, t::kPngGamaWithSrgb);
-        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&game::g_crtStderr, t::kPngGamaPrint,
-                                                                                igamma);
+        msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngGamaPrint,
+                                                    igamma);
         return;
     }
     const double fileGamma = static_cast<double>(igamma) * static_cast<double>(game::g_pngGammaScale.get());
     png->gamma = static_cast<float>(fileGamma);
-    S3RE_CALL(kPngSetGama, png_set_gAMA)(png, info, fileGamma);
+    png_set_gAMA(png, info, fileGamma);
 }
 
 // Purpose: A text chunk (keyword and text).
@@ -561,8 +547,8 @@ void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length
     if ((png->mode & kPngHaveIdat) != 0) {
         png->mode |= kPngAfterIdat;
     }
-    const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
-    const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
+    const auto malloc = &png_malloc;
+    const auto free = &game::png_free;
     void* const block = malloc(png, length + 1);  // read as bytes, used as text
     CrcRead(png, static_cast<std::uint8_t*>(block), length);
     auto* const key = static_cast<char*>(block);
@@ -582,7 +568,7 @@ void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length
     entry->compression = kPngTextCompressionNone;
     entry->key = key;
     entry->text = text;
-    S3RE_CALL(kPngSetText, png_set_text)(png, info, entry, 1);
+    png_set_text(png, info, entry, 1);
     free(png, entry);
 }
 
@@ -598,10 +584,10 @@ bool NotALetter(std::uint8_t c) {  // libpng's isnonalpha: also the six bytes be
 void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t length) {
     const std::uint8_t* name = png->chunk_name;
     if (NotALetter(name[0]) || NotALetter(name[1]) || NotALetter(name[2]) || NotALetter(name[3])) {
-        S3RE_CALL(calls::kPngChunkError, png_chunk_error)(png, game::texts::kPngInvalidChunkType);
+        png_chunk_error(png, game::texts::kPngInvalidChunkType);
     }
     if ((name[0] & kPngChunkAncillary) == 0) {
-        S3RE_CALL(calls::kPngChunkError, png_chunk_error)(png, game::texts::kPngUnknownCriticalChunk);
+        png_chunk_error(png, game::texts::kPngUnknownCriticalChunk);
         if (info == nullptr) {  // (quiets a compiler warning in libpng)
             return;
         }

@@ -41,79 +41,79 @@ std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGener
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::Construct(std::uint32_t id) {
-    return S3RE_CALL(0x00601e80, s3re::game::Lobby_CLMGeneric_Construct)(this, nullptr, id);
+    return s3re::game::Lobby_CLMGeneric_Construct(this, nullptr, id);
 }
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::ConstructEmpty() {
-    return S3RE_CALL(0x00601e40, s3re::game::Lobby_CLMGeneric_ConstructEmpty)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_ConstructEmpty(this, nullptr);
 }
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize) {
-    return S3RE_CALL(0x00601ef0, s3re::game::Lobby_CLMGeneric_ConstructFromData)(this, nullptr, data, size, maxSize);
+    return s3re::game::Lobby_CLMGeneric_ConstructFromData(this, nullptr, data, size, maxSize);
 }
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::CopyConstruct(const s3re::game::framework::CLMGeneric* other) {
-    return S3RE_CALL(0x006045a0, s3re::game::Lobby_CLMGeneric_CopyConstruct)(this, nullptr, other);
+    return s3re::game::Lobby_CLMGeneric_CopyConstruct(this, nullptr, other);
 }
 __forceinline void CLMGeneric::Destroy() {
-    return S3RE_CALL(0x00602190, s3re::game::Lobby_CLMGeneric_Destroy)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::Equal(const s3re::game::framework::CLMGeneric* other) {
-    return S3RE_CALL(0x006027d0, s3re::game::Lobby_CLMGeneric_Equal)(this, nullptr, other);
+    return s3re::game::Lobby_CLMGeneric_Equal(this, nullptr, other);
 }
 __forceinline s3re::game::framework::CMemoryBlock* CLMGeneric::GetData() {
-    return S3RE_CALL(0x00602580, s3re::game::Lobby_CLMGeneric_GetData)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_GetData(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::GetDwordPayload() {
-    return S3RE_CALL(0x006038f0, s3re::game::Lobby_CLMGeneric_GetDwordPayload)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_GetDwordPayload(this, nullptr);
 }
 __forceinline std::uint32_t* CLMGeneric::GetHeader(std::uint32_t* out) {
-    return S3RE_CALL(0x00602ff0, s3re::game::Lobby_CLMGeneric_GetHeader)(this, nullptr, out);
+    return s3re::game::Lobby_CLMGeneric_GetHeader(this, nullptr, out);
 }
 __forceinline std::uint32_t CLMGeneric::GetId() {
-    return S3RE_CALL(0x006021a0, s3re::game::Lobby_CLMGeneric_GetId)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_GetId(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::GetSize() {
-    return S3RE_CALL(0x006021b0, s3re::game::Lobby_CLMGeneric_GetSize)(this, nullptr);
+    return s3re::game::Lobby_CLMGeneric_GetSize(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
-    return S3RE_CALL(0x00602850, s3re::game::Lobby_CLMGeneric_Read)(this, nullptr, out, n, offset);
+    return s3re::game::Lobby_CLMGeneric_Read(this, nullptr, out, n, offset);
 }
 __forceinline std::uint32_t CLMGeneric::ReadDword(std::int32_t* offset) {
-    return S3RE_CALL(0x00602e20, s3re::game::Lobby_CLMGeneric_ReadDword)(this, nullptr, offset);
+    return s3re::game::Lobby_CLMGeneric_ReadDword(this, nullptr, offset);
 }
 __forceinline s3re::watcom::VectorBase* CLMGeneric::ReadDwordList(s3re::watcom::VectorBase* result) {
-    return S3RE_CALL(0x00603580, s3re::game::Lobby_CLMGeneric_ReadDwordList)(this, nullptr, result);
+    return s3re::game::Lobby_CLMGeneric_ReadDwordList(this, nullptr, result);
 }
 __forceinline s3re::msvc6::String* CLMGeneric::ReadString(s3re::msvc6::String* result, std::int32_t* offset) {
-    return S3RE_CALL(0x00602af0, s3re::game::Lobby_CLMGeneric_ReadString)(this, nullptr, result, offset);
+    return s3re::game::Lobby_CLMGeneric_ReadString(this, nullptr, result, offset);
 }
 __forceinline s3re::watcom::VectorBase* CLMGeneric::ReadTextList(s3re::watcom::VectorBase* result, std::int32_t* cursor) {
-    return S3RE_CALL(0x00602e40, s3re::game::Lobby_CLMGeneric_ReadTextList)(this, nullptr, result, cursor);
+    return s3re::game::Lobby_CLMGeneric_ReadTextList(this, nullptr, result, cursor);
 }
 __forceinline s3re::game::framework::CLMGeneric* CLMGeneric::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x00601e60, s3re::game::Lobby_CLMGeneric_ScalarDeletingDestructor)(this, nullptr, flags);
+    return s3re::game::Lobby_CLMGeneric_ScalarDeletingDestructor(this, nullptr, flags);
 }
 __forceinline void CLMGeneric::SetHeader(std::uint32_t header) {
-    return S3RE_CALL(0x00603270, s3re::game::Lobby_CLMGeneric_SetHeader)(this, nullptr, header);
+    return s3re::game::Lobby_CLMGeneric_SetHeader(this, nullptr, header);
 }
 __forceinline std::uint32_t CLMGeneric::Write(const void* p, std::uint32_t n) {
-    return S3RE_CALL(0x006027f0, s3re::game::Lobby_CLMGeneric_Write)(this, nullptr, p, n);
+    return s3re::game::Lobby_CLMGeneric_Write(this, nullptr, p, n);
 }
 __forceinline std::uint32_t CLMGeneric::WriteDword(std::uint32_t value) {
-    return S3RE_CALL(0x006038e0, s3re::game::Lobby_CLMGeneric_WriteDword)(this, nullptr, value);
+    return s3re::game::Lobby_CLMGeneric_WriteDword(this, nullptr, value);
 }
 __forceinline std::uint32_t CLMGeneric::WriteString(const s3re::msvc6::String* s) {
-    return S3RE_CALL(0x00602830, s3re::game::Lobby_CLMGeneric_WriteString)(this, nullptr, s);
+    return s3re::game::Lobby_CLMGeneric_WriteString(this, nullptr, s);
 }
 __forceinline std::uint32_t CLMGeneric::FirstDword() {
-    return S3RE_CALL(0x005e9b60, s3re::game::Lobby_ReadMessageDword)(this, nullptr);
+    return s3re::game::Lobby_ReadMessageDword(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::DwordAt12() {
-    return S3RE_CALL(0x005eb1a0, s3re::game::Lobby_ReadMessageDword12)(this, nullptr);
+    return s3re::game::Lobby_ReadMessageDword12(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::DwordAt4() {
-    return S3RE_CALL(0x005eb160, s3re::game::Lobby_ReadMessageDword4)(this, nullptr);
+    return s3re::game::Lobby_ReadMessageDword4(this, nullptr);
 }
 __forceinline std::uint32_t CLMGeneric::DwordAt8() {
-    return S3RE_CALL(0x005eb180, s3re::game::Lobby_ReadMessageDword8)(this, nullptr);
+    return s3re::game::Lobby_ReadMessageDword8(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

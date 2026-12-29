@@ -131,14 +131,14 @@ bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
     std::uint32_t direction = side;
     const std::uint32_t r = RandomWord(world);
     if (r < 10000) {
-        direction = S3RE_CALL(kPreviousDirection, PreviousDirection)(direction);
+        direction = PreviousDirection(direction);
     } else if (r < 20000) {
-        direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+        direction = NextDirection(direction);
     }
     for (std::uint32_t tries = 0; tries != kDirections;) {
-        const std::uint32_t x = S3RE_CALL(kNeighbourX, NeighbourX)(settler.x, direction);
+        const std::uint32_t x = NeighbourX(settler.x, direction);
         ctx.frame.slot20 = x;
-        const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
+        const std::uint32_t y = NeighbourY(settler.y, direction);
         ctx.frame.slot14 = y;
         if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0) {
             SetTarget(ctx, x, y);
@@ -248,7 +248,7 @@ bool GeologistSearch(SettlerContext& ctx) {
                 usable = usable && Near(world, at, d[0], d[1]).object == 0;
             }
             if (usable) {
-                const std::uint32_t distance = S3RE_CALL(kTileDistance, TileDistance)(x, y, sx, sy);
+                const std::uint32_t distance = TileDistance(x, y, sx, sy);
                 if (distance < best) {
                     best = distance;
                     found = true;
@@ -301,7 +301,7 @@ bool PioneerSearch(SettlerContext& ctx) {
             const bool usable = t.walk_region == TileAt(world, sx, sy).walk_region && (t.flags & 0x4f) == 0 &&
                                 (t.owner == kNoPlayer || t.owner != settler.owner);
             if (usable) {
-                const std::uint32_t distance = S3RE_CALL(kTileDistance, TileDistance)(x, y, sx, sy);
+                const std::uint32_t distance = TileDistance(x, y, sx, sy);
                 if (distance < best) {
                     found = true;
                     best = distance;
@@ -401,8 +401,8 @@ JobResult SteerShip(SettlerContext& ctx) {
     }
     settler.job = Job::UnitWalk;
     settler.counter = 0;
-    const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(sy, side);
-    const std::uint32_t x = S3RE_CALL(kNeighbourX, NeighbourX)(sx, side);
+    const std::uint32_t y = NeighbourY(sy, side);
+    const std::uint32_t x = NeighbourX(sx, side);
     SetTarget(ctx, x, y);
     return JobResult::Next;
 }

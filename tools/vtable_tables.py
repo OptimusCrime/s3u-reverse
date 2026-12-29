@@ -117,7 +117,7 @@ def generate():
                 qualified = declare_callees.declaration(slot, registrations)[3]
             except declare_callees.NotDeclarable as e:
                 raise SystemExit(f"vtable_tables: 0x{address:08x} slot {k}: {e}")
-            out.append(f"    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x{slot:08x}, {qualified})),")
+            out.append(f"    reinterpret_cast<std::uintptr_t>(&{qualified}),")
         out.append("};")
         out.append("")
         index.append(f"    {{0x{address:08x}, g_vtable_0x{address:x}, {len(slots)}}},  // raw-ok")

@@ -78,26 +78,18 @@ struct DrawDataView;
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 void* __fastcall CDrawer_Construct(CDrawer* self, void*, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
 
 namespace {
-
-constexpr std::uintptr_t kGameDrawThreadOnExit = 0x005b6670;     // DirectX::CGameDrawThread::OnExit
-constexpr std::uintptr_t kDrawDataDestroy = 0x00405a50;          // the draw data's destructor (thiscall, ret)
-constexpr std::uintptr_t kDrawerConstruct = 0x0042c820;          // CDrawer::CDrawer(thread, arg, lobby) ret 0Ch
-constexpr std::uintptr_t kDrawFrame = 0x004b26c0;                // CDrawer: draws a frame (data, fullRedraw) ret 8
-constexpr std::uintptr_t kFetchDrawData = 0x0042c780;
-constexpr std::uintptr_t kSignalFrameDone = 0x0042c810;
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                 // App::WaitTime (fastcall, ECX = kind)
 
 constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
@@ -127,7 +119,7 @@ int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
 // 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
 bool FetchGuarded(CDrawThread* thread, framework::CException** caught) {
     S3RE_TRY_CATCH {
-        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
+        const std::uint32_t timeout = App_WaitTime(kDrawDataWaitKind);
         thread->producer->Wait(timeout, 1);
         thread->draw_data = ExchangeDrawData(thread->shared_slot, thread->draw_data);
         return true;
@@ -225,11 +217,11 @@ void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
 void gfx::CDrawThread::OnExit() {
     DrawDataView* const data = draw_data;
     if (data != nullptr) {
-        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(data, nullptr);
+        DrawData_Destroy(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }
     draw_data = nullptr;
-    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(this, nullptr);
+    DirectX_CGameDrawThread_OnExit(this, nullptr);
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).

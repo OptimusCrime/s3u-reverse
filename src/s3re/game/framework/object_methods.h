@@ -20,16 +20,16 @@ void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CObject* CObject::Construct() {
-    return S3RE_CALL(0x00610320, s3re::game::Win32_CObject_Construct)(this, nullptr);
+    return s3re::game::Win32_CObject_Construct(this, nullptr);
 }
 __forceinline void* CObject::CopyConstruct(const void* other) {
-    return S3RE_CALL(0x00610800, s3re::game::Win32_CObject_CopyConstruct)(this, nullptr, other);
+    return s3re::game::Win32_CObject_CopyConstruct(this, nullptr, other);
 }
 __forceinline s3re::game::framework::CObject* CObject::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x0060bfc0, s3re::game::Win32_CObject_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::Win32_CObject_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CObject::Destroy() {
-    return S3RE_CALL(0x00610330, s3re::game::Win32_CObject_Destroy)(this, nullptr);
+    return s3re::game::Win32_CObject_Destroy(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

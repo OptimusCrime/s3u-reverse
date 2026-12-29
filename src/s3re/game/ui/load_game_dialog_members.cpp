@@ -33,13 +33,13 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/load_game_dialog_members.cpp
 void __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
 // ui/ui_dialog_setters.cpp
@@ -51,10 +51,6 @@ using Member0 = void(__fastcall*)(std::uintptr_t self, void* edx);
 
 S3RE_CODE_CONSTANT std::uintptr_t kFillCampaignList = S3RE_CODE(0x0047ad90, CLoadGameDialog_FillCampaignList);  // CLoadGameDialog::FillCampaignList
 S3RE_CODE_CONSTANT std::uintptr_t kFillSaveGameList = S3RE_CODE(0x0047b1d0, CLoadGameDialog_FillSaveGameList);  // CLoadGameDialog::FillSaveGameList
-constexpr std::uintptr_t kFillList = 0x0047a7b0;          // CLoadGameDialog::FillList (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;   // CButton::IsChecked (ours)
-constexpr std::uintptr_t kButtonSetChecked = 0x0041aa20;  // CButton::SetChecked (ours)
 
 using Member1 = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 

@@ -92,7 +92,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record);  // below
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
 

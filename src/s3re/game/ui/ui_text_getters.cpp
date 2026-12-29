@@ -31,7 +31,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
@@ -73,7 +73,7 @@ msvc6::WString* __fastcall CEditControl_GetTextW(ui::CEditControl* self, void* /
 // chat lines, savegame names).
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void* /*edx*/, msvc6::String* result) {
     msvc6::String text;
-    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, &self->text);  // WideToNarrowString (ours)
+    WideToNarrowString(&text, &self->text);  // WideToNarrowString (ours)
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);

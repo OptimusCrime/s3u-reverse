@@ -110,7 +110,7 @@ bool g_exiting = false;
 
 }  // namespace
 
-// Outside the anonymous namespace: msvc6/crt_support.cpp calls it (S3RE_CALL).
+// Outside the anonymous namespace: msvc6/crt_support.cpp calls it.
 namespace s3re::msvc6 {
 
 // _onexit 0x61e794: appends to the table doexit runs backwards; returns
@@ -123,7 +123,7 @@ std::uintptr_t __cdecl HostOnexit(std::uintptr_t function) {
 
 }  // namespace s3re::msvc6
 
-// Outside the anonymous namespace: game code calls it (S3RE_CALL, game/call.h).
+// Outside the anonymous namespace: game code calls it.
 namespace s3re::host {
 
 // exit 0x61f097 (doexit(code, 0, 0)): the _onexit table backwards, the

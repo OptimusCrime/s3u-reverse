@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct IsvListBase;
 IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  // ../watcom/list_iterators.cpp
@@ -46,7 +46,7 @@ IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  //
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
@@ -60,11 +60,6 @@ framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_MsgWaitFor(
     framework::CWaitableBag* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
 
 namespace {
-
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (verified)
-constexpr std::uintptr_t kBagWaitDispatching = 0x0060da30;     // CWin32WaitableBag::WaitForDispatchingMessages
-constexpr std::uintptr_t kBagMsgWaitFor = 0x0060dcd0;          // CWin32WaitableBag::MsgWaitFor
 
 constexpr std::uint32_t kLineDispatchingBag = 129;  // Win32\Synchronize.cpp
 constexpr std::uint32_t kLineMsgWaitBag = 146;
@@ -84,13 +79,13 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
-    void* const memory = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag));
+    void* const memory = msvc6::Crt_OperatorNew(sizeof(CWaitableBag));
     CWaitableBag* const bag = memory != nullptr ? ::new (memory) CWaitableBag : nullptr;
     self->bag = bag;
     if (bag == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpBag.c_str(),
-                                                                         texts::kSynchronizeFile.c_str(), line);
+        Win32_ThrowOutOfMemory(texts::kLpBag.c_str(),
+                                           texts::kSynchronizeFile.c_str(), line);
     }
     framework::AppendWaitable(self->bag, self);
 }
@@ -108,7 +103,7 @@ framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_WaitForDispatchingMes
 framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
                                                                std::uint32_t wakeMask) {
     EnsureBag(this, kLineDispatchingBag);
-    return S3RE_CALL(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages)(bag, nullptr, queue, timeout,
+    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, nullptr, queue, timeout,
                                                                                           wakeMask);
 }
 
@@ -121,7 +116,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(framework::CWin32Waitab
 
 std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this, kLineMsgWaitBag);
-    return S3RE_CALL(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor)(bag, nullptr, timeout, wakeMask) == nullptr ? 1u : 0u;
+    return Win32_CWin32WaitableBag_MsgWaitFor(bag, nullptr, timeout, wakeMask) == nullptr ? 1u : 0u;
 }
 
 using WaitDispatchingFn = decltype(&Win32_CWin32Waitable_WaitForDispatchingMessages);

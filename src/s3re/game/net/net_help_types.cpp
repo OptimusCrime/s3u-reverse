@@ -104,7 +104,7 @@
 #include <cstring>
 #include <new>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                  // game/framework/win32_classes.cpp
 }  // namespace s3re::game
@@ -123,14 +123,6 @@ using net::CExecuteType;
 using net::CAnnounceType;
 using net::CEventFile;
 using msvc6::String;
-
-constexpr std::uintptr_t kWriteDword = 0x006038e0;            // Lobby::CLMGeneric::WriteDword (ours)
-constexpr std::uintptr_t kWriteString = 0x00602830;           // Lobby::CLMGeneric::WriteString (ours)
-constexpr std::uintptr_t kReadDword = 0x00602e20;             // Lobby::CLMGeneric::ReadDword (ours)
-constexpr std::uintptr_t kReadString = 0x00602af0;            // Lobby::CLMGeneric::ReadString (ours)
-constexpr std::uintptr_t kFstreamConstruct = 0x0061d1cb;      // MSVCIRT fstream::fstream() (platform)
-constexpr std::uintptr_t kFstreamDestroy = 0x0061d28c;        // MSVCIRT fstream::~fstream (platform)
-constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;            // MSVCIRT ios::~ios (platform)
 
 constexpr std::uint32_t kPlayerdataMessageId = 0;
 constexpr std::int32_t kOffsetFlag = 0;
@@ -433,7 +425,7 @@ S3RE_FOLDED(0x0049d8f0, GetMemberDword2C, LobbyGroup_GetFlags);
 
 net::CEventFile::CEventFile() {
     S3RE_ORIGINAL_VTABLE(this, kCEventFile);
-    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(stream.get(), nullptr, kConstructVirtualBase);
+    msvc6::old_ios::Host_Fstream_Ctor(stream.get(), nullptr, kConstructVirtualBase);
     buffer = nullptr;
     header[0] = kEventFileMagic;
     header[1] = 0;
@@ -441,8 +433,8 @@ net::CEventFile::CEventFile() {
 
 net::CEventFile::~CEventFile() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCEventFile);
-    msvc6::old_ios::DestroyWholeStream(stream.get(), S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor),
-                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
+    msvc6::old_ios::DestroyWholeStream(stream.get(), &msvc6::old_ios::Host_Fstream_Dtor,
+                                       &msvc6::old_ios::Host_Ios_Dtor);
 }
 
 // Purpose: Constructor of the `-record` / `-play` event file.

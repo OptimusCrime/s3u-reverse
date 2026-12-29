@@ -22,22 +22,22 @@ s3re::WindowHandle __fastcall CWindowBase_GetHandle(const s3re::game::framework:
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CWindowBase* CWindowBase::Construct() {
-    return S3RE_CALL(0x0060f960, s3re::game::Win32_CWindowBase_Construct)(this, nullptr);
+    return s3re::game::Win32_CWindowBase_Construct(this, nullptr);
 }
 __forceinline void CWindowBase::Destroy() {
-    return S3RE_CALL(0x0060fbf0, s3re::game::Win32_CWindowBase_Destroy)(this, nullptr);
+    return s3re::game::Win32_CWindowBase_Destroy(this, nullptr);
 }
 __forceinline void CWindowBase::Destructor() {
-    return S3RE_CALL(0x0060f9a0, s3re::game::Win32_CWindowBase_Destructor)(this, nullptr);
+    return s3re::game::Win32_CWindowBase_Destructor(this, nullptr);
 }
 __forceinline std::uint32_t CWindowBase::QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x0060f9b0, s3re::game::Win32_CWindowBase_QueueMessage)(this, nullptr, message, wParam, lParam);
+    return s3re::game::Win32_CWindowBase_QueueMessage(this, nullptr, message, wParam, lParam);
 }
 __forceinline void CWindowBase::Show() {
-    return S3RE_CALL(0x0060fe40, s3re::game::Win32_CWindowBase_Show)(this, nullptr);
+    return s3re::game::Win32_CWindowBase_Show(this, nullptr);
 }
 __forceinline s3re::WindowHandle CWindowBase::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::CWindowBase_GetHandle)(this, nullptr);
+    return s3re::game::CWindowBase_GetHandle(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

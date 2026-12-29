@@ -21,7 +21,7 @@
 
 namespace s3re::game {
 
-// `copyConstruct` and `destruct`: the element's members (S3RE_CALL).
+// `copyConstruct` and `destruct`: the element's members.
 template <typename Vector, typename T = typename Vector::Element>
 T* InlinedVectorAt(Vector* vector, std::int32_t index,
                    T*(__fastcall* copyConstruct)(T* self, void* edx, const T* from),

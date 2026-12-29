@@ -81,7 +81,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::String* __fastcall DirectX_CDirectSoundException_Describe(
     s3re::game::framework::CDirectSoundException* self, void* /*edx*/, msvc6::String* result);             // framework/directx_sound_files.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
@@ -97,9 +97,6 @@ using framework::CSoundFile;
 using framework::WaveFormat;
 using msvc6::String;
 
-constexpr std::uintptr_t kExceptionDescribe = 0x005c1930;  // CDirectSoundException::Describe
-constexpr std::uintptr_t kDSErrorText = 0x005c1c10;
-
 // CMemorySoundFile's sample conversions (+0x34).
 constexpr std::uint32_t kModeCopy = 1;
 constexpr std::uint32_t kModeTo8Bit = 2;
@@ -108,7 +105,6 @@ constexpr std::uint32_t kHalfRateMinimum = 22050;  // Hz
 constexpr std::uint16_t kBits16 = 16;
 constexpr std::uint16_t kBits8 = 8;
 constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
-
 
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both.
@@ -356,7 +352,7 @@ framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, co
       result(result_), where(where_) {
     S3RE_PART_FUNCTION(DirectX_CDirectSoundException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectSoundException);
-    framework::DropDescription(this, S3RE_CALL(kExceptionDescribe, DirectX_CDirectSoundException_Describe));
+    framework::DropDescription(this, &DirectX_CDirectSoundException_Describe);
 }
 
 using DSExceptionDescribeFn = decltype(&DirectX_CDirectSoundException_Describe);
@@ -380,7 +376,7 @@ String* framework::CDirectSoundException::Describe(String* result) {
     msvc6::String_Tidy(&head, nullptr, 0);
     game::AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
-    const char* const name = S3RE_CALL(kDSErrorText, DirectX_DSErrorText)(static_cast<std::int32_t>(this->result));
+    const char* const name = DirectX_DSErrorText(static_cast<std::int32_t>(this->result));
     String withName, withAt, whole;
     msvc6::String_ConcatChars(&withName, &head, name);
     msvc6::String_ConcatString(&withAt, &withName, &at);

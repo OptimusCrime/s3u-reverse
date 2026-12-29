@@ -34,7 +34,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 
@@ -57,16 +57,6 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 
 namespace {
-
-constexpr std::uintptr_t kGroupConstruct = 0x005da750;  // CGroup::CGroup()
-constexpr std::uintptr_t kGroupCopy = 0x005daa50;       // CGroup::CGroup(const CGroup&)
-constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // CGroup::~CGroup
-constexpr std::uintptr_t kGroupAssign = 0x005db590;     // CGroup::operator=
-constexpr std::uintptr_t kPlayerConstruct = 0x005d9e20;   // CPlayer::CPlayer()
-constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;      // CPlayer::CPlayer(id)
-constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;        // CPlayer::CPlayer(const CPlayer&)
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;     // CPlayer::~CPlayer
-constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
 
 // Builds the partner (`build` runs the partner's constructor); a throw
 // destroys the group first, as the original's unwind action does.

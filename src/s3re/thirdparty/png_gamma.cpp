@@ -92,8 +92,6 @@ S3RE_HOOK(0x005a6220, png_init_read_transformations, decltype(&png_init_read_tra
 
 namespace {
 
-constexpr std::uintptr_t kBuildGammaTable = 0x005a93d0;
-
 constexpr std::uint32_t kPngShift = 0x0008;
 constexpr std::uint32_t kPngBackground = 0x0080;
 constexpr std::uint32_t kPngBackgroundExpand = 0x0100;
@@ -137,7 +135,7 @@ std::int32_t PowScaled(double base, double exponent, double scale) {
 }
 
 void* Malloc(PngStruct* png, std::uint32_t size) {
-    return S3RE_CALL(calls::kPngMalloc, png_malloc)(png, size);
+    return png_malloc(png, size);
 }
 
 // One 256-byte table: entry i = pow(i / 255, g) * 255 rounded.
@@ -376,7 +374,7 @@ void __cdecl png_init_read_transformations(PngStruct* png) {
     png->background_1 = png->background;
 
     if ((png->transformations & kPngGamma) != 0) {
-        S3RE_CALL(kBuildGammaTable, png_build_gamma_table)(png);
+        png_build_gamma_table(png);
         if ((png->transformations & kPngBackground) != 0) {
             if (colorType == kPngColorTypePalette) {
                 GammaBackgroundPalette(png);

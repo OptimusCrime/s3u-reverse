@@ -99,7 +99,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -107,7 +107,7 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
@@ -123,23 +123,6 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNot
 void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;      // AI_AreaGoodsAmount (fastcall)
-constexpr std::uintptr_t kCountBuildings = 0x0059dac0;       // AI_CountBuildings (fastcall)
-constexpr std::uintptr_t kBuildingArea = 0x00599610;         // AI_BuildingArea (fastcall)
-constexpr std::uintptr_t kCountAreaSettlers = 0x0059dc70;    // AI_CountAreaSettlersOfType (fastcall)
-constexpr std::uintptr_t kIsForceProduction = 0x00572fa0;    // AI::IsForceProduction (fastcall)
-constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;     // AI::SendSetAreaCondition (fastcall)
-constexpr std::uintptr_t kSetBuildingWorking = 0x0058eac0;   // AI::SendSetBuildingWorking (fastcall)
-constexpr std::uintptr_t kPrioritizeSite = 0x0058e510;       // AI::SendPrioritizeSite (fastcall)
-constexpr std::uintptr_t kRaiseGoodsPriority = 0x0058e7d0;   // AI::SendRaiseGoodsPriority (fastcall)
-constexpr std::uintptr_t kForceProduction = 0x00572fc0;      // COMP_ForceProduction (fastcall)
-constexpr std::uintptr_t kEnsureGoodsSupply = 0x00573760;    // AI::EnsureGoodsSupply (fastcall)
-constexpr std::uintptr_t kDeactivateNoteOf = 0x00551610;     // CComputerPlayer::DeactivateNoteOf (thiscall)
-constexpr std::uintptr_t kSetFlags = 0x00582440;             // BLACK_BOARD_NOTE::SetFlags (thiscall)
-constexpr std::uintptr_t kReportToRequester = 0x00582480;    // BLACK_BOARD_NOTE::ReportToRequester (thiscall)
-constexpr std::uintptr_t kCheckWorkerOrTool = 0x0057abc0;    // LOCAL_WARE_REQUEST_AGENT::CheckWorkerOrTool
 
 constexpr std::size_t kTextBytes = 256;  // the original's stack buffer (0x11c bytes of locals)
 constexpr std::uint32_t kEnoughCoal = 5;
@@ -162,11 +145,11 @@ AiAreaNode* AreaNode(std::uint16_t player, std::uint16_t area) {
 }
 
 std::uint32_t GoodsInArea(std::uint8_t goods, const std::uint16_t* area) {
-    return S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, area);
+    return AI_AreaGoodsAmount(&goods, area);
 }
 
 bool HasToolsmith(std::uint8_t player, std::uint16_t area) {
-    return static_cast<std::uint16_t>(S3RE_CALL(kCountBuildings, AI_CountBuildings)(player, Value(B::Toolsmith), area)) != 0;
+    return static_cast<std::uint16_t>(AI_CountBuildings(player, Value(B::Toolsmith), area)) != 0;
 }
 
 std::uint16_t AreaAlongRow(std::uint16_t x, std::uint16_t y) {
@@ -174,24 +157,24 @@ std::uint16_t AreaAlongRow(std::uint16_t x, std::uint16_t y) {
 }
 
 std::uint16_t IdleWorkersInArea(std::uint8_t type, const std::uint16_t* area) {
-    return static_cast<std::uint16_t>(S3RE_CALL(kCountAreaSettlers, AI_CountAreaSettlersOfType)(&type, area));
+    return static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&type, area));
 }
 
 void SetAreaCondition(std::uint8_t player, const std::uint16_t* area, std::uint8_t kind, std::uint8_t value) {
-    S3RE_CALL(kSetAreaCondition, AI_SendSetAreaCondition)(&player, area, &kind, &value);
+    AI_SendSetAreaCondition(&player, area, &kind, &value);
 }
 
 void RaiseGoodsPriority(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area) {
-    S3RE_CALL(kRaiseGoodsPriority, AI_SendRaiseGoodsPriority)(goods, player, area);
+    AI_SendRaiseGoodsPriority(goods, player, area);
 }
 
 bool IsForceProduction(std::uint16_t player, std::uint16_t area) {
-    return S3RE_CALL(kIsForceProduction, AI_IsForceProduction)(player, area) != 0;
+    return AI_IsForceProduction(player, area) != 0;
 }
 
 void ForceProduction(const std::uint16_t* player, const std::uint16_t* area, bool on) {
     const std::uint8_t flag = on ? 1 : 0;
-    S3RE_CALL(kForceProduction, COMP_ForceProduction)(player, area, &flag);
+    COMP_ForceProduction(player, area, &flag);
 }
 
 void LogDebugString(const char* text) { TellDebugger(text); }
@@ -356,7 +339,7 @@ void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const s
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number)))) {
+        if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
             continue;
         }
         if (KeepsWorking(building->art) || building->site.boards_missing == 0) {
@@ -364,7 +347,7 @@ void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const s
         }
         const std::uint8_t working = *on == 0 ? 1 : 0;
         const auto playerByte = static_cast<std::uint8_t>(*player);
-        S3RE_CALL(kSetBuildingWorking, AI_SendSetBuildingWorking)(&playerByte, &number, &working);
+        AI_SendSetBuildingWorking(&playerByte, &number, &working);
     } while (error == 0);
 }
 
@@ -401,19 +384,19 @@ void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const 
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number)))) {
+        if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
             continue;
         }
         const auto playerByte = static_cast<std::uint8_t>(*player);
         if (building->art == B::Stonecutter) {
-            S3RE_CALL(kPrioritizeSite, AI_SendPrioritizeSite)(&number, &playerByte);
+            AI_SendPrioritizeSite(&number, &playerByte);
             continue;
         }
         if (KeepsStones(building->art) || building->site.stones_missing == 0) {
             continue;
         }
         const std::uint8_t working = *on == 0 ? 1 : 0;
-        S3RE_CALL(kSetBuildingWorking, AI_SendSetBuildingWorking)(&playerByte, &number, &working);
+        AI_SendSetBuildingWorking(&playerByte, &number, &working);
     } while (error == 0);
 }
 
@@ -495,7 +478,7 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
     const auto goods = static_cast<std::uint8_t>(tool);
     using EnsureFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint8_t* player,
                                                 const void* area);
-    if (S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&goods, &g_aiPlayerNumber.get(), ai::LowWord(area)) != 0) {
+    if (AI_EnsureGoodsSupply(&goods, &g_aiPlayerNumber.get(), ai::LowWord(area)) != 0) {
         return 1;
     }
     LogDebugString(texts::kAiNoSuitableTool.c_str());
@@ -504,9 +487,9 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
 
 std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
+    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, nullptr, note);
     note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(this, nullptr, note);
+    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, nullptr, note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
 }

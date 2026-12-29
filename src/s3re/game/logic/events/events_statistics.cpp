@@ -72,8 +72,6 @@ constexpr std::uint32_t kSignal = 1;
 constexpr std::int32_t kSliderFirstColumn = 20;
 constexpr std::int32_t kSliderLastColumn = 36;
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;  // printf-style (cdecl), a bare ret in this build
-
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
@@ -330,7 +328,7 @@ void GoodsMap(Run& run) {
         Ui2d2a4(run, kTransportChoice) =
             static_cast<std::int32_t>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
-            S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kGoodsPriorityLog.c_str(),
+            game::Hooked_DebugLog(texts::kGoodsPriorityLog.c_str(),
                                                static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
                                                static_cast<std::uint32_t>(thread->area_high),
                                                static_cast<std::uint32_t>(thread->area_low));

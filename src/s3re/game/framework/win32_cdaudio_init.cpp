@@ -51,7 +51,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
                                     std::uint32_t code);  // framework/win32_throwers.cpp
 
@@ -61,10 +61,6 @@ using msvc6::String;
 
 using framework::CCDAudio;
 
-constexpr std::uintptr_t kCreateCallbackWindow = 0x006157c0;  // CCDAudio::CreateCallbackWindow (ours)
-constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
-constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
-constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
 
 constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";

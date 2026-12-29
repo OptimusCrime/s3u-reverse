@@ -20,16 +20,16 @@ s3re::game::framework::Win32Handle __fastcall CWin32Handle_GetHandle(const s3re:
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CWin32Handle* CWin32Handle::Construct(void* handle, std::uint32_t b) {
-    return S3RE_CALL(0x0060be60, s3re::game::Win32_CWin32Handle_Construct)(this, nullptr, handle, b);
+    return s3re::game::Win32_CWin32Handle_Construct(this, nullptr, handle, b);
 }
 __forceinline void CWin32Handle::Destroy() {
-    return S3RE_CALL(0x0060beb0, s3re::game::Win32_CWin32Handle_Destroy)(this, nullptr);
+    return s3re::game::Win32_CWin32Handle_Destroy(this, nullptr);
 }
 __forceinline void* CWin32Handle::Set(void* handle, std::uint32_t owned) {
-    return S3RE_CALL(0x0060bf00, s3re::game::Win32_CWin32Handle_Set)(this, nullptr, handle, owned);
+    return s3re::game::Win32_CWin32Handle_Set(this, nullptr, handle, owned);
 }
 __forceinline s3re::game::framework::Win32Handle CWin32Handle::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::CWin32Handle_GetHandle)(this, nullptr);
+    return s3re::game::CWin32Handle_GetHandle(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

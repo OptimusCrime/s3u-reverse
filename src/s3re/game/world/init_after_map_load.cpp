@@ -21,16 +21,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
-
-constexpr std::uintptr_t kInitTileShadesAndMapEdge = 0x00519e80;
-constexpr std::uintptr_t kRebuildFogOfWar = 0x00518e70;
-constexpr std::uintptr_t kBuildMinimap = 0x004fb650;
-constexpr std::uintptr_t kClearPlayerListLengths = 0x0050c9c0;
-constexpr std::uintptr_t kInitPlayerInfo = 0x004fd0d0;
-constexpr std::uintptr_t kCenterCameraOnLocalPlayer = 0x0051b6b0;
 
 constexpr std::int32_t kCameraNotDrawn = 10000000;
 constexpr std::uint32_t kMinimapCycleStart = 63;

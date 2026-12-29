@@ -54,7 +54,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
@@ -66,9 +66,6 @@ std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSur
 // ui/screen_element.cpp
 
 namespace {
-
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;       // Lobby_ScaleBy4_44c450 (ours, stdcall)
-constexpr std::uintptr_t kGetMapFile = 0x00412340;     // GetMemberDword84 (ours): GameSettings' map file
 
 constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (probably: none / random)
 constexpr std::uint32_t kTabNoPreview2 = 4;
@@ -87,7 +84,7 @@ constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 PixelRect ScaledRect(const std::uint32_t (&r)[4]) {
     PixelRect scaled;
-    const PixelRect* const result = S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(&scaled, r[0], r[1], r[2], r[3]);
+    const PixelRect* const result = Lobby_ScaleBy4_44c450(&scaled, r[0], r[1], r[2], r[3]);
     return *result;
 }
 

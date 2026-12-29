@@ -73,14 +73,14 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/map_checksum_check.cpp
 std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
                                           std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_random.cpp
@@ -91,7 +91,7 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/list_iterators.cpp
 void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/vectors_values.cpp
@@ -100,7 +100,7 @@ std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // debug_log.cpp
@@ -118,12 +118,8 @@ using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kOrderedVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);  // ~WCValOrderedVector<int>
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);     // ~WCBareVectorBase (int)
-constexpr std::uintptr_t kRand = 0x0061f802;            // rand
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);       // localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);        // strftime
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
-constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
-constexpr std::uintptr_t kCheckChecksum = 0x0045dff0;   // CheckMapChecksum
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
@@ -179,11 +175,11 @@ constexpr FrameUnwind kUnwind[] = {
 };
 
 void UndoSlot(Frame& f, const FrameUnwind& entry) {
-    const auto destroyVector = S3RE_CALL(kOrderedVectorDestroy, watcom::VectorDestructor_437570);
+    const auto destroyVector = &watcom::VectorDestructor_437570;
     switch (entry.slot) {
         case kFirst: destroyVector(f.first->Plain(), nullptr); break;
         case kBareFirst:  // only its empty base is left
-            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(f.first.get(), nullptr);
+            watcom::WCSkipNonTempBase_Destroy(f.first.get(), nullptr);
             break;
         case kSecond: destroyVector(f.second->Plain(), nullptr); break;
         case kT20: Undo(f.t20, entry.undo); break;
@@ -246,7 +242,7 @@ void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const 
         msvc6::String_Tidy(&f.t4c, nullptr, 1);
     }
     state = 1;
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(&label, nullptr, *f.argument);
+    CStaticText_SetText(&label, nullptr, *f.argument);
 }
 
 // 0x483816: the random map.
@@ -263,7 +259,7 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     self->random_chunk.map_size = 0x180;
     self->random_chunk.field0c = 0;
     self->random_chunk.symmetry = 0;
-    self->random_chunk.seed = S3RE_CALL(kRand, msvc6::Crt_rand)();
+    self->random_chunk.seed = msvc6::Crt_rand();
     // 0x48391e: the opened name "" (through a temporary).
     const char* empty = texts::kEmpty.c_str();
     Empty(&f.t20);
@@ -307,8 +303,8 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
     } else {
         SetStaticText(self->saved_text1, f, state, header->map_name, 7);
         // The save time, before the name.
-        const msvc6::Msvc6Tm* const tm = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(&header->save_time);
-        S3RE_CALL(kStrftime, msvc6::Crt_strftime)(f.date, kDateBytes, texts::kDateFormat.c_str(), tm);
+        const msvc6::Msvc6Tm* const tm = msvc6::HostCrt_Localtime(&header->save_time);
+        msvc6::Crt_strftime(f.date, kDateBytes, texts::kDateFormat.c_str(), tm);
         SetStaticText(self->saved_text2, f, state, f.date, 10);
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
@@ -394,7 +390,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 27;
     const char* loggedText = logged->ptr != nullptr ? logged->ptr : msvc6::detail::CStr(logged);
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kMapLogFormat.c_str(), loggedText, checksum);
+    Hooked_DebugLog(texts::kMapLogFormat.c_str(), loggedText, checksum);
     state = 28;
     EraseAndFree(&f.t3c);
     state = 29;
@@ -409,7 +405,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
     state = 31;
     std::uint32_t unusedThis = 0;
     const std::uint32_t sum = self->map_file->GetChecksum();
-    const bool accepted = static_cast<std::uint8_t>(S3RE_CALL(kCheckChecksum, game::ui::CheckMapChecksum)(&unusedThis, nullptr, checked, sum, 0u)) != 0;
+    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(&unusedThis, nullptr, checked, sum, 0u)) != 0;
     state = 32;
     f.t20.Erase(0, msvc6::detail::Npos());
     ReleaseInline(&f.t20);

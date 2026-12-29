@@ -37,7 +37,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
@@ -86,7 +86,7 @@ s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, v
         count = text.len;
     }
     if (count != 0) {
-        S3RE_CALL(0x0061e860, msvc6::Crt_memmove)(text.ptr, text.ptr + count, text.len - count);
+        msvc6::Crt_memmove(text.ptr, text.ptr + count, text.len - count);
         const std::uint32_t rest = text.len - count;
         if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
             text.len = rest;

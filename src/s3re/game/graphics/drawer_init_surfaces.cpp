@@ -43,7 +43,7 @@ struct CDrawer;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
@@ -51,9 +51,6 @@ namespace {
 using framework::CSimpleSurface;
 using msvc6::String;
 
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;     // DirectX::CSurface::CheckResult(hr, where)
-constexpr std::uintptr_t kDoFlip = 0x0042cd70;          // CDrawer::DoFlip
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (ECX text, EDX file, line, error, msg)
 constexpr std::int32_t kTransparent = 1;           // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
@@ -94,8 +91,8 @@ void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game:
         String message{};
         message.allocator = msvc6::AllocatorByteFrom(surface);
         const std::uint32_t error = LastSystemError();
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
-                                                              kLineSetBkMode, error, &message);
+        Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
+                                 kLineSetBkMode, error, &message);
     }
     DrawTextInside(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);

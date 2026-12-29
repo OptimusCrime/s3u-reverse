@@ -29,8 +29,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPla
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
     const DirkPlayer* setup = InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                                              S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
-                                              S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
+                                              &DirkPlayer_CopyConstruct,
+                                              &DirkPlayer_Destruct);
     return static_cast<std::int32_t>(setup->request74);
 }
 

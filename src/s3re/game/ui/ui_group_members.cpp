@@ -82,7 +82,7 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct IsvSList;
 // watcom/isv_slist.cpp
 // watcom/ptr_vector.cpp
@@ -92,7 +92,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ai/ai_constant_slots.cpp
 void NoOp();
@@ -109,11 +109,6 @@ namespace {
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-
-constexpr std::uintptr_t kNoOp = 0x0059f200;             // the containers' exception hook (`ret`)
-constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
 
 constexpr std::int32_t kNoHoverImage = -1;
 constexpr std::uint32_t kNoIndex = 0xffffffffu;  // a record of no column or line
@@ -233,7 +228,7 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
 // Purpose: Removes all items of a list box.
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
     self->selection = -1;  // no selection
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(self->items.Plain(), nullptr, 0);
+    watcom::StringVector_Resize(self->items.Plain(), nullptr, 0);
     self->items.length = 0;
     if (self->fixed_range == 0) {
         self->range = self->items.length;

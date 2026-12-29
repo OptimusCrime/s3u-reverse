@@ -136,18 +136,7 @@ inline constexpr std::uint32_t kHuftEntries = 1440;  // inftrees.h MANY
 
 // S3.EXE addresses of the zlib functions (calls go through them, see png_calls.h).
 namespace zcalls {
-inline constexpr std::uintptr_t kInflate = 0x005aa4a0;
-inline constexpr std::uintptr_t kInflateBlocksReset = 0x005b0520;
 inline constexpr std::uintptr_t kInflateBlocks = 0x005b0660;
-inline constexpr std::uintptr_t kInflateCodesNew = 0x005b1b50;
-inline constexpr std::uintptr_t kInflateCodes = 0x005b1b90;
-inline constexpr std::uintptr_t kInflateCodesFree = 0x005b2340;
-inline constexpr std::uintptr_t kInflateTreesBits = 0x005b2360;
-inline constexpr std::uintptr_t kHuftBuild = 0x005b2410;
-inline constexpr std::uintptr_t kInflateTreesDynamic = 0x005b28e0;
-inline constexpr std::uintptr_t kInflateTreesFixed = 0x005b2a70;
-inline constexpr std::uintptr_t kInflateFlush = 0x005b2aa0;
-inline constexpr std::uintptr_t kInflateFast = 0x005b2be0;
 }  // namespace zcalls
 
 }  // namespace s3re::thirdparty

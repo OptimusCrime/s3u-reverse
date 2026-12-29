@@ -44,7 +44,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
@@ -83,14 +83,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
-constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // insertAt(index, &value)
-constexpr std::uintptr_t kGetLobbyServer = 0x005c5730;         // CLobbySession::GetLobbyServer(result)
-constexpr std::uintptr_t kServersResize = 0x005e1140;
-constexpr std::uintptr_t kServersAssign = 0x005e00a0;
-constexpr std::uintptr_t kServersIndex = 0x005e00e0;           // the checked index
-constexpr std::uintptr_t kServerName = 0x005c4820;             // CLobbyServer::GetSecond
-
 constexpr std::uint32_t kServerSize = 32;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
 
@@ -99,7 +91,7 @@ using NameVector = watcom::WCValSortedVector<String>;
 
 const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
     const std::uint32_t index =
-        S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
+        watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), nullptr, i);
     return (*servers)[index].GetSecond();
 }
 
@@ -116,15 +108,15 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     framework::UndoOnUnwind(  // state 1
         [&] {
             msvc6::ObjectBytes<LobbyServerVector> temp;  // built by GetLobbyServer
-            const LobbyServerVector* fresh = S3RE_CALL(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer)(
+            const LobbyServerVector* fresh = LobbyClient_CLobbySession_GetLobbyServer(
                 self->session, nullptr, temp.get());
             LobbyServerVector* const servers = &self->servers;
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     if (servers != fresh) {
-                        S3RE_CALL(kServersResize, watcom::VectorResize_5e1140)(servers->Plain(), nullptr, 0);
-                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers->Plain(), nullptr,
-                                                                               fresh->Plain());
+                        watcom::VectorResize_5e1140(servers->Plain(), nullptr, 0);
+                        watcom::VectorAssign_5e00a0(servers->Plain(), nullptr,
+                                                    fresh->Plain());
                     }
                 },
                 [&] { watcom::DestroyInPlace(temp.get()); });
@@ -140,12 +132,12 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                 if (list->length != 0) {
                     list->Find(again, watcom::FindMode::AfterLast, &at);
                 }
-                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(list->Plain(), nullptr, at, again);
+                watcom::StringVector_InsertAt(list->Plain(), nullptr, at, again);
             }
             ::new (names) NameVector(0, 0);
             framework::UndoOnUnwind(  // state 3
                 [&] {
-                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(result, nullptr, list->Plain());
+                    watcom::StringVector_BaseCopy(result, nullptr, list->Plain());
                 },
                 [&] { watcom::DestroyInPlace(names); });
             names->grow = list->grow;

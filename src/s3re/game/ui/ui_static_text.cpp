@@ -51,13 +51,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __cdecl HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp, naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 
@@ -84,8 +84,6 @@ void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::u
 using StaticTextDestroyFn = std::uint32_t(__fastcall*)(s3re::game::ui::CStaticText* self, void* edx);
 void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 S3RE_HOOK(0x0041c580, CStaticText_Destroy, decltype(&CStaticText_Destroy), Original_CStaticText_Destroy, CStaticText_Destroy);
-
-constexpr std::uintptr_t kScreenElementDestroy = 0x004156b0;  // CScreenElement::~CScreenElement (ours)
 
 ui::CStaticText::~CStaticText() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticText);

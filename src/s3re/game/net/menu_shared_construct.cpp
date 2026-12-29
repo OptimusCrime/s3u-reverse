@@ -47,7 +47,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -65,7 +65,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyC
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
 S3RE_CODE_CONSTANT std::uintptr_t kEventConstruct = S3RE_CODE(0x0060c510, Win32_CEvent_Construct);           // Win32::CEvent::CEvent
 S3RE_CODE_CONSTANT std::uintptr_t kEventCreate = S3RE_CODE(0x0060c530, Win32_CEvent_Create);              // Win32::CEvent::Create(security, manual, state, name)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (fastcall text, file; line)
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyIsConnected = S3RE_CODE(0x005dd3a0, LobbyClient_CLobbyClient_IsLoggedIn);         // the lobby client's connected test (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kConfigPlayerId = S3RE_CODE(0x004120a0, GameConfig_Dword28);           // GameConfig::Dword28 (no argument) on g_config
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyManagerLogon = S3RE_CODE(0x00450e60, CLobbyManager_Start);        // CLobbyManager::Start(name, value, offline) ret 0xc
@@ -88,13 +87,13 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 
 // new(0x14) and the constructor; null when new fails.
 framework::CEvent* NewEvent() {
-    auto* const block = static_cast<framework::CEvent*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
+    auto* const block = static_cast<framework::CEvent*>(msvc6::Crt_OperatorNew(kEventBytes));
     return block != nullptr ? block->Construct() : nullptr;
 }
 
 void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {
     if (event == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
+        Win32_ThrowOutOfMemory(name, texts::kMenuSharedSourceFile.c_str(), line);
     }
     event->Create(0u, 0u, 0u, 0u);
 }

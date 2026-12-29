@@ -27,12 +27,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-namespace {
-
-constexpr std::uintptr_t kFindNode = 0x00573be0;  // AI::FindNode (fastcall)
-
-}  // namespace
-
 AiAreaNode** __fastcall AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area);
 std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
 
@@ -61,7 +55,7 @@ AiAreaNode** __fastcall AI_FindNode(AiAreaNode** out, std::uint32_t player, std:
 // economy area (probably to get goods it urgently needs).
 std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
     AiAreaNode* node = nullptr;
-    S3RE_CALL(kFindNode, AI_FindNode)(&node, player, area);
+    AI_FindNode(&node, player, area);
     return node->value.force_production;
 }
 

@@ -86,8 +86,8 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       title(Place{Scaled(78, 7, 130, 13)}, kTitleText, kTitleFont),
       saved_games_button(Place{Scaled(160, 25, 185, 31)}, kSavedGamesText, 1, kButtonStyle),
       campaigns_button(Place{Scaled(160, 35, 185, 41)}, kCampaignsText, 1, kButtonStyle),
-      select_functor(this, S3RE_CALL(0x0047a860, CLoadGameDialog_OnEntryChosen)),
-      tab_functor(this, S3RE_CALL(0x0047a7d0, CLoadGameDialog_OnTabButton)) {
+      select_functor(this, &CLoadGameDialog_OnEntryChosen),
+      tab_functor(this, &CLoadGameDialog_OnTabButton) {
     S3RE_PART_FUNCTION(CLoadGameDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLoadGameDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLoadGameDialog);

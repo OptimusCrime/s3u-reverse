@@ -44,7 +44,7 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
@@ -54,16 +54,13 @@ namespace s3re::game {
 using fileformats::CMapFile;
 using watcom::VectorBase;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 fileformats::ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);  // map_file.cpp
 std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
                                                std::uint32_t subIndex);  // map_file.cpp
 
 namespace {
-
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk (ours)
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (ours)
 
 constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the number of player slots
 constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
@@ -127,8 +124,8 @@ S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFi
 std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, std::uint32_t subIndex,
                                                  VectorBase* parties, VectorBase* computers,
                                                  std::uint8_t* hasComputer) {
-    const auto getChunk = S3RE_CALL(kGetChunk, CMapFile_GetChunk);
-    const auto releaseChunk = S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk);
+    const auto getChunk = &CMapFile_GetChunk;
+    const auto releaseChunk = &CMapFile_ReleaseChunk;
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(self, nullptr, kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);
     releaseChunk(self, nullptr, kHeaderChunk, 0);

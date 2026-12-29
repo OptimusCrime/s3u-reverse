@@ -91,7 +91,7 @@
 #include <new>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
@@ -103,7 +103,7 @@ s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam*
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
@@ -138,16 +138,16 @@ void DeletingDestroyPlayer(DirkPlayer* player) {
     player->ScalarDeletingDestructor(0);  // flag 0: destroy, don't free
 }
 void CopyTeam(CTeam* to, const CTeam* from) {
-    S3RE_CALL(0x004a03a0, CTeam_CopyConstruct)(to, nullptr, from);
+    CTeam_CopyConstruct(to, nullptr, from);
 }
 void AssignTeam(CTeam* to, const CTeam* from) {
-    S3RE_CALL(0x004a05c0, CTeam_Assign)(to, nullptr, from);
+    CTeam_Assign(to, nullptr, from);
 }
 void DestroyTeam(CTeam* team) {
-    S3RE_CALL(0x004a04d0, CTeam_Destroy)(team, nullptr);
+    CTeam_Destroy(team, nullptr);
 }
 void DeletingDestroyTeam(CTeam* team) {
-    S3RE_CALL(0x00414b90, msvc6::ScalarDeletingDestructor_414b90)(team, nullptr, 0);
+    msvc6::ScalarDeletingDestructor_414b90(team, nullptr, 0);
 }
 
 constexpr ElementOps<DirkPlayer> kPlayerOps{&CopyPlayer, &AssignPlayer, &DestroyPlayer, &DeletingDestroyPlayer};
@@ -243,7 +243,7 @@ void CopyGrowAndLength(Vector* v, const Vector* from) {
 }
 
 void CopyPlayers(PlayerSetupVector* v, const PlayerSetupVector* from) {
-    S3RE_CALL(0x004a13d0, PlayerBareVector_CopyContents)(v, nullptr, from);
+    PlayerBareVector_CopyContents(v, nullptr, from);
 }
 
 // After resize(0) (its result): a positive length cleared when that
@@ -349,7 +349,7 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
     self->id = from->id;
     watcom::AssignDwords(self->player_ids.get(), from->player_ids.get());
     ClearLengthAfterResize(self->players.get(),
-                           S3RE_CALL(0x00437820, PlayerVector_Resize)(self->players.get(), nullptr, 0));
+                           PlayerVector_Resize(self->players.get(), nullptr, 0));
     CopyPlayers(self->players.get(), from->players.get());
     CopyGrowAndLength(self->players.get(), from->players.get());
     return self;
@@ -428,11 +428,11 @@ std::uint32_t ClampToOne(Vector* vector, std::uint32_t resized) {
 }  // namespace
 
 std::uint32_t GrowPlayerVectorToOne(PlayerSetupVector* vector) {
-    return ClampToOne(vector, S3RE_CALL(0x00437820, PlayerVector_Resize)(vector, nullptr, 1));
+    return ClampToOne(vector, PlayerVector_Resize(vector, nullptr, 1));
 }
 
 std::uint32_t GrowTeamVectorToOne(TeamVector* vector) {
-    return ClampToOne(vector, S3RE_CALL(0x00437d00, TeamVector_Resize)(vector, nullptr, 1));
+    return ClampToOne(vector, TeamVector_Resize(vector, nullptr, 1));
 }
 
 std::uint32_t GrowPlayerVectorInline(PlayerSetupVector* vector) {
@@ -470,7 +470,7 @@ std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t i
 // shortens its used length to that (the public resize of the vector).
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n) {
     const std::uint32_t result =
-        S3RE_CALL(0x00437820, PlayerVector_Resize)(self, nullptr, n);
+        PlayerVector_Resize(self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }

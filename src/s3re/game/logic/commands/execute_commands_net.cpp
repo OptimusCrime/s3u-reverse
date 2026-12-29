@@ -52,7 +52,7 @@ struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
@@ -62,7 +62,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::fra
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game::commands {
@@ -76,22 +76,11 @@ using msvc6::String;
 using msvc6::WString;
 
 S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameData_CrushBuilding);
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;  // CGraphicsData: text by id
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;
-constexpr std::uintptr_t kWiden = 0x0060b840;           // fastcall (wide string out, narrow string)
-constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the thread (wide string, colour)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;     // thiscall on g_gameSettings (player)
-constexpr std::uintptr_t kPlayerName = 0x005db260;      // thiscall (std::string* out) -> out
 S3RE_CODE_CONSTANT std::uintptr_t kGameOverFor = S3RE_CODE(0x00540500, CLogicThread_SendGameStatusToLobby);     // thiscall on the thread (0)
 S3RE_CODE_CONSTANT std::uintptr_t kUpdatePlayers = S3RE_CODE(0x005411b0, CLogicThread_CheckLobbyConnections);   // thiscall on the thread
-constexpr std::uintptr_t kNewComputerPlayer = 0x00550900;  // CComputerPlayer::CComputerPlayer
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // fastcall (text, file, line)
-constexpr std::uintptr_t kSyncDump = 0x004ff6d0;        // thiscall on the world (start, end, kind)
 S3RE_CODE_CONSTANT std::uintptr_t kSaveStart = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);       // thiscall on the thread (1, 0) -> bool
 S3RE_CODE_CONSTANT std::uintptr_t kSaveCommit = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);      // thiscall on the thread -> bool
 S3RE_CODE_CONSTANT std::uintptr_t kSaveRollBack = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);    // thiscall on the thread -> bool
-constexpr std::uintptr_t kPostAppMessage = 0x0060f480;  // thiscall on app + 0xc (message, 0, 0)
 
 // Text ids of the graphics data.
 constexpr std::uint32_t kTextCannotDestroy = 0x8018e;  // raw-ok: text id, not an offset
@@ -146,7 +135,7 @@ void Format(char* buffer, const char* format, Args... args) {
 }
 
 void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
-    S3RE_CALL(kShowMessage, game::CLogicThread_ShowMessage)(run.thread, nullptr, text, colour);
+    game::CLogicThread_ShowMessage(run.thread, nullptr, text, colour);
 }
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
@@ -156,7 +145,7 @@ void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     text.FromChars(buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WString wide;
-    S3RE_CALL(kWiden, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWide(run, wide, colour);
     text.Destroy();
 }
@@ -240,7 +229,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     if (run.world()->objectives_enabled != 0) {
         return;
     }
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kComputerPlayerBytes);
+    void* block = msvc6::Crt_OperatorNew(kComputerPlayerBytes);
     ai::ComputerPlayer* computer = nullptr;
     if (block != nullptr) {
         world = run.world();
@@ -253,7 +242,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
     if (run.thread->computer_players[player] == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, game::Win32_ThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
+        game::Win32_ThrowOutOfMemory(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
     }
     run.world()->flag15394b0 = 1;
 }

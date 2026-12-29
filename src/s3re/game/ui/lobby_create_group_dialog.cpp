@@ -97,8 +97,8 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
       third_button(Place{Scaled(55, 79, 80, 85)}, kThirdText, 0, kButtonGfx),
-      ok_functor(this, S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm)),
-      third_functor(this, S3RE_CALL(0x0043e770, CCreateGroupDialog_OnThirdButton)) {
+      ok_functor(this, &CCreateGroupDialog_OnConfirm),
+      third_functor(this, &CCreateGroupDialog_OnThirdButton) {
     S3RE_PART_FUNCTION(CCreateGroupDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreateGroupDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreateGroupDialog);

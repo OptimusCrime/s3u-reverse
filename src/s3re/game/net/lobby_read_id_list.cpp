@@ -29,7 +29,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
@@ -54,11 +54,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kSortedInsert = 0x005f3fc0;     // WCValSortedVector<unsigned int>::insert(&v)
-constexpr std::uintptr_t kVectorCopy = 0x005f3cc0;       // its copy constructor
-constexpr std::uintptr_t kListUnwind = 0x00457a10;       // the local's destructor (unwinding)
-constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;   // Lobby::ThrowDataError(text, file; line)
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
@@ -94,7 +89,7 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, expressionText.c_str());
     S3RE_TRY {
-        S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, line);
+        Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
@@ -120,20 +115,20 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
         std::uint32_t offset = kFirstId;
         for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
             std::uint32_t value = DwordAt(self, offset);
-            S3RE_CALL(kSortedInsert, watcom::DwordSortedVectorInsert)(
+            watcom::DwordSortedVectorInsert(
                 &list, nullptr,
                 &value);
             offset += 4;
         }
-        S3RE_CALL(kVectorCopy, watcom::VectorCopy_5f3cc0)(result, nullptr,
-                                                          &list);
+        watcom::VectorCopy_5f3cc0(result, nullptr,
+                                  &list);
         done = true;
     } S3RE_FINALLY {
         if (done) {
             watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
-            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
-                                                                    nullptr);
+            watcom::VectorDestructor_457a10(&list,
+                                            nullptr);
         }
     } S3RE_END;
     return result;

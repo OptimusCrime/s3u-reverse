@@ -50,7 +50,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
@@ -65,8 +65,6 @@ constexpr std::int32_t kInitialGroupSize = 7;
 constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CGameData::active_settlers)
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr double kPercent = 100.0;
-
-constexpr std::uintptr_t kBitsetXran = 0x00596570;  // std::bitset::_Xran (throws)
 
 // Where each group gathers relative to the gather position (0x591f13..
 // 0x591f9a): groups 1..9; group 0's entry is left as it is.
@@ -161,7 +159,7 @@ void __fastcall AI_Army_PruneHunters(AiGroupOrders* self, void* /*edx*/, std::ui
         }
         const std::uint32_t hunter = entry->hunter;
         if (hunter >= kOrderBits) {
-            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(self->settlers_with_orders, nullptr);
+            msvc6::Bitset_Xran_596570(self->settlers_with_orders, nullptr);
         }
         self->settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
         // The vector's erase(entry): the rest moves down one place.

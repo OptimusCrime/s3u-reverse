@@ -58,7 +58,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void __cdecl NoOp();  // 0x59f200
@@ -77,17 +77,13 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;     // WCSkipNonTempBase(probability, levels, dups)
 S3RE_CODE_CONSTANT std::uintptr_t kSkipListClear = S3RE_CODE(0x0060bd80, WCSkipNonTempBase_Clear);            // WCSkipNonTempBase::clear (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);               // ReturnThis (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);            // Win32::CLock::CLock (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);             // Win32::CLock::~CLock (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSettingsReset = S3RE_CODE(0x00433810, GameSettings_Reset);            // GameSettings::Reset (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDPClose = S3RE_CODE(0x005bb950, DirectX_CGameNetSession_DPClose);                  // DirectX::CGameNetSession::DPClose (ours)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
@@ -203,7 +199,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
-    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr));
+    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get(), nullptr));
     lock.Lock(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so

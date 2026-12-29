@@ -56,20 +56,20 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void*, void* const* value);
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // ui/ui_dialog_setters.cpp
@@ -78,9 +78,7 @@ watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*,
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kPtrListNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);   // WCPtrListBase::base_new_link (ours)
-constexpr std::uintptr_t kIsvListInsert = 0x0060b430;    // WCIsvList::insert (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBoolListNewLink = S3RE_CODE(0x004298d0, WCValSList_bool_NewLink);  // WCValSList<bool>::NewLink (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT)
 
 std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
                         std::int32_t* index) {
@@ -101,10 +99,10 @@ void Push(watcom::IsvSList& stack, watcom::SLink* link) {
     }
 }
 void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
-    Push(stack, S3RE_CALL(kPtrListNewLink, ElementList_NewLink)(&stack, nullptr, &element));
+    Push(stack, ElementList_NewLink(&stack, nullptr, &element));
 }
 void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
-    Push(stack, S3RE_CALL(kBoolListNewLink, WCValSList_bool_NewLink)(&stack, nullptr, &flag));
+    Push(stack, WCValSList_bool_NewLink(&stack, nullptr, &flag));
 }
 
 }  // namespace

@@ -56,9 +56,7 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, c
 
 namespace {
 
-constexpr std::uintptr_t kShortcutCopy = 0x005ba5f0;  // DirectX::CConnectionShortcut copy constructor
 constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
-constexpr std::uintptr_t kServerDataBaseCopy = 0x005e1280;  // the CServerData vector's base copy (not ours yet)
 constexpr std::uint32_t kServerDataSize = sizeof(game::lobby::ServerData);
 
 using CopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
@@ -162,7 +160,7 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
 // Purpose: Assignment of the lobby server list's vector of server records
 // (GetServers 0x5e1710 returns one).
 void* __fastcall ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
-    S3RE_CALL(kServerDataBaseCopy, LobbyPairVector_CopyPart)(
+    LobbyPairVector_CopyPart(
         self, nullptr, from);
     self->grow = from->grow;
     self->length = self->data != nullptr ? from->length : 0;

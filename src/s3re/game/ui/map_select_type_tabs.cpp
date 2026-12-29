@@ -33,7 +33,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // ui/ui_group_members.cpp
@@ -41,8 +41,6 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphi
 namespace {
 
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kGuiImage = 0x005fac70;    // CGraphicsData::GuiImagePointer
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;

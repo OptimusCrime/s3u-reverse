@@ -31,13 +31,13 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/game_setup_apply_teams.cpp
 
 namespace {

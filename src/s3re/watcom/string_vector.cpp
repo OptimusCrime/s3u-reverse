@@ -164,8 +164,6 @@ std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3
 
 namespace {
 
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // StringVector_Resize (ours)
-
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
     to->allocator = allocator;
@@ -189,7 +187,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
             return 0;
         }
         const std::uint32_t capacity = self->capacity + grow;
-        if (S3RE_CALL(kStringVectorResize, StringVector_Resize)(self, nullptr, capacity) == 0) {
+        if (StringVector_Resize(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

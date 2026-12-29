@@ -38,7 +38,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::size_t __cdecl Crt_strlen(const char* s);                            // msvc6/crt_strings.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_isspace(std::int32_t c);                          // msvc6/crt_misc.cpp
@@ -88,10 +88,10 @@ constexpr std::size_t kNumberBufferSize = 12;  // the originals' text buffer for
 constexpr std::size_t kFormatLength = 3;       // "%d", "%u", "%p" and the leaders: 3 bytes + NUL
 
 void MtLock(std::uint8_t* lock) {
-    S3RE_CALL(addr::kMtLock, Host_MtLock)(lock);
+    Host_MtLock(lock);
 }
 void MtUnlock(std::uint8_t* lock) {
-    S3RE_CALL(addr::kMtUnlock, Host_MtUnlock)(lock);
+    Host_MtUnlock(lock);
 }
 void LockIos(Ios* ios) {
     if (ios->lockFlag < 0) {
@@ -104,7 +104,7 @@ void UnlockIos(Ios* ios) {
     }
 }
 void Clear(Ios* ios, std::int32_t state) {
-    S3RE_CALL(addr::kIosClear, Host_Ios_Clear)(ios, nullptr, state);
+    Host_Ios_Clear(ios, nullptr, state);
 }
 
 // ios::setstate's inline form in the originals: state |= bits, no lock.
@@ -113,13 +113,13 @@ void AddState(Ios* ios, std::int32_t bits) {
 }
 
 std::int32_t Opfx(Ostream* stream) {
-    return S3RE_CALL(addr::kOstreamOpfx, Host_Ostream_Opfx)(stream, nullptr);
+    return Host_Ostream_Opfx(stream, nullptr);
 }
 void Osfx(Ostream* stream) {
-    S3RE_CALL(addr::kOstreamOsfx, Host_Ostream_Osfx)(stream, nullptr);
+    Host_Ostream_Osfx(stream, nullptr);
 }
 void Writepad(Ostream* stream, const char* leader, const char* text) {
-    S3RE_CALL(addr::kOstreamWritepad, Host_Ostream_Writepad)(stream, nullptr, leader, text);
+    Host_Ostream_Writepad(stream, nullptr, leader, text);
 }
 // A copy of a 3-byte format or leader text, NUL-terminated (the originals
 // copy them to the stack and change single characters).
@@ -157,9 +157,9 @@ Ios::Ios(FromMostDerived) {
     state = kBadBit;
     precision = kDefaultPrecision;
     fill = kDefaultFill;
-    S3RE_CALL(addr::kMtLockInit, Host_MtLockInit)(lock);
+    Host_MtLockInit(lock);
     if (game::g_iosStaticLockUsers.get()++ == 0) {
-        S3RE_CALL(addr::kMtLockInit, Host_MtLockInit)(&game::g_iosStaticLock.get());
+        Host_MtLockInit(&game::g_iosStaticLock.get());
     }
 }
 
@@ -167,9 +167,9 @@ Ios::~Ios() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kOldIos);
     lockFlag = -1;
     if (--game::g_iosStaticLockUsers.get() == 0) {
-        S3RE_CALL(addr::kMtLockTerm, Host_MtLockTerm)(&game::g_iosStaticLock.get());
+        Host_MtLockTerm(&game::g_iosStaticLock.get());
     }
-    S3RE_CALL(addr::kMtLockTerm, Host_MtLockTerm)(lock);
+    Host_MtLockTerm(lock);
     if (deleteBuffer != 0 && bp != nullptr) {
         delete bp;
     }
@@ -192,7 +192,7 @@ void __fastcall Host_Ios_Dtor(Ios* self, void*) {
 
 // Purpose: Old iostream: ios's deleting destructor (vtable slot 0).
 Ios* __fastcall Host_Ios_DeletingDtor(Ios* self, void*, std::uint32_t flags) {
-    S3RE_CALL(addr::kIosDtor, Host_Ios_Dtor)(self, nullptr);
+    Host_Ios_Dtor(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -251,7 +251,7 @@ std::int32_t __fastcall Host_Ostream_Opfx(Ostream* self, void*) {
         return 0;
     }
     if (ios->tie != nullptr) {
-        S3RE_CALL(addr::kOstreamFlush, Host_Ostream_Flush)(ios->tie, nullptr);
+        Host_Ostream_Flush(ios->tie, nullptr);
     }
     self->bp->Lock();
     return 1;
@@ -266,10 +266,10 @@ void __fastcall Host_Ostream_Osfx(Ostream* self, void*) {
         ios->state = kStreamError;  // assigned, as the original
     }
     if ((ios->flags & kStdio) != 0) {
-        if (S3RE_CALL(addr::kFflush, HostCrt_Fflush)(&game::g_crtStdout.get()) == kEof) {
+        if (HostCrt_Fflush(&game::g_crtStdout.get()) == kEof) {
             AddState(ios, kFailBit);
         }
-        if (S3RE_CALL(addr::kFflush, HostCrt_Fflush)(&game::g_crtStderr.get()) == kEof) {
+        if (HostCrt_Fflush(&game::g_crtStderr.get()) == kEof) {
             AddState(ios, kFailBit);
         }
     }
@@ -293,8 +293,8 @@ Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*) {
 // Purpose: Old iostream: writes a leader ("0x", "+") and a text padded to
 // the stream's width (fill before, between or after, by the adjust flags).
 Ostream* __fastcall Host_Ostream_Writepad(Ostream* self, void*, const char* leader, const char* text) {
-    const auto leaderLength = static_cast<std::int32_t>(S3RE_CALL(addr::kStrlen, Crt_strlen)(leader));
-    const auto textLength = static_cast<std::int32_t>(S3RE_CALL(addr::kStrlen, Crt_strlen)(text));
+    const auto leaderLength = static_cast<std::int32_t>(Crt_strlen(leader));
+    const auto textLength = static_cast<std::int32_t>(Crt_strlen(text));
     Ios* ios = self;
     // Unsigned compare, as the original (a negative width pads nothing).
     std::int32_t pad = static_cast<std::uint32_t>(ios->width) > static_cast<std::uint32_t>(textLength + leaderLength)
@@ -410,7 +410,7 @@ Ostream* PutNumber(Ostream* self, ShortText format, std::size_t letter, std::uin
         }
     }
     char buffer[kNumberBufferSize];
-    S3RE_CALL(addr::kSprintf, Crt_sprintf)(buffer, format.text, value);
+    Crt_sprintf(buffer, format.text, value);
     Writepad(self, leader.text, buffer);
     Osfx(self);
     return self;
@@ -449,7 +449,7 @@ Ostream* __fastcall Host_Ostream_PutPointer(Ostream* self, void*, const void* va
         leader.text[1] = 'X';
     }
     char buffer[kNumberBufferSize];
-    S3RE_CALL(addr::kSprintf, Crt_sprintf)(buffer, format.text, value);
+    Crt_sprintf(buffer, format.text, value);
     Writepad(self, leader.text, buffer);
     Osfx(self);
     return self;
@@ -489,7 +489,7 @@ S3RE_DESTROY_PART(IosPlaceOf<Ostream>, OldOstream_DestroyPart);
 Ostream::Ostream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {
     S3RE_PART_FUNCTION(OldOstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstream);
-    S3RE_CALL(addr::kIosInit, Host_Ios_Init)(this, nullptr, buffer);
+    Host_Ios_Init(this, nullptr, buffer);
     floatUsed = 0;
 }
 
@@ -518,7 +518,7 @@ Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(__fastcall* destroy)(IosP
                         std::uint32_t flags) {
     Stream* const stream = StreamAt(self);
     destroy(self, nullptr);
-    S3RE_CALL(addr::kIosDtor, Host_Ios_Dtor)(IosOfWhole(stream), nullptr);
+    Host_Ios_Dtor(IosOfWhole(stream), nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(stream);
     }
@@ -530,7 +530,7 @@ Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(__fastcall* destroy)(IosP
 // Purpose: Old iostream: ostream's deleting destructor (vtable slot 0, in
 // the ios part).
 Ostream* __fastcall Host_Ostream_DeletingDtor(IosPlaceOf<Ostream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kOstreamDtor, Host_Ostream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Ostream_Dtor, flags);
 }
 
 S3RE_HOST_IOS(0x0061c58e, ostream_opfx, Host_Ostream_Opfx);
@@ -570,11 +570,11 @@ std::int32_t __fastcall Host_Istream_Ipfx(Istream* self, void*, std::int32_t nee
     }
     if (self->tie != nullptr &&
         (need == 0 || need > self->bp->InAvail())) {
-        S3RE_CALL(addr::kOstreamFlush, Host_Ostream_Flush)(self->tie, nullptr);
+        Host_Ostream_Flush(self->tie, nullptr);
     }
     self->bp->Lock();
     if (need == 0 && (self->flags & kSkipws) != 0) {
-        S3RE_CALL(addr::kIstreamEatwhite, Host_Istream_Eatwhite)(self, nullptr);
+        Host_Istream_Eatwhite(self, nullptr);
         if (self->state != 0) {
             AddState(self, kFailBit);
             self->bp->Unlock();
@@ -602,7 +602,7 @@ void __fastcall Host_Istream_Eatwhite(Istream* self, void*) {
             Clear(ios, ios->state | kEofBit);
             break;
         }
-        if (S3RE_CALL(addr::kIsspace, Crt_isspace)(c) == 0) {
+        if (Crt_isspace(c) == 0) {
             break;
         }
         c = self->bp->Snextc();
@@ -613,13 +613,13 @@ void __fastcall Host_Istream_Eatwhite(Istream* self, void*) {
 // Purpose: Old iostream: reads a block of characters (istream::read;
 // eofbit and failbit when fewer came), e.g. CEventFile's records.
 Istream* __fastcall Host_Istream_Read(Istream* self, void*, char* out, std::int32_t count) {
-    if (S3RE_CALL(addr::kIstreamIpfx, Host_Istream_Ipfx)(self, nullptr, 1) != 0) {
+    if (Host_Istream_Ipfx(self, nullptr, 1) != 0) {
         const std::int32_t got = self->bp->Xsgetn(out, count);
         self->gcount = got;
         if (static_cast<std::uint32_t>(got) < static_cast<std::uint32_t>(count)) {
             AddState(self, kShortRead);
         }
-        S3RE_CALL(addr::kIstreamIsfx, Host_Istream_Isfx)(self, nullptr);
+        Host_Istream_Isfx(self, nullptr);
     }
     return self;
 }
@@ -668,7 +668,7 @@ S3RE_DESTROY_PART(IosPlaceOf<Istream>, OldIstream_DestroyPart);
 Istream::Istream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldIstream)) {
     S3RE_PART_FUNCTION(OldIstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldIstream);
-    S3RE_CALL(addr::kIosInit, Host_Ios_Init)(this, nullptr, buffer);
+    Host_Ios_Init(this, nullptr, buffer);
     flags |= kSkipws;
     gcount = 0;
     getLine = 0;
@@ -692,7 +692,7 @@ void __fastcall Host_Istream_Dtor(IosPlaceOf<Istream>* self, void*) {
 
 // Purpose: Old iostream: istream's deleting destructor (vtable slot 0).
 Istream* __fastcall Host_Istream_DeletingDtor(IosPlaceOf<Istream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kIstreamDtor, Host_Istream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Istream_Dtor, flags);
 }
 
 S3RE_HOST_IOS(0x0061e395, istream_ipfx, Host_Istream_Ipfx);
@@ -744,7 +744,7 @@ void __fastcall Host_Iostream_Dtor(IosPlaceOf<Iostream>* self, void*) {
 
 // Purpose: Old iostream: iostream's deleting destructor (vtable slot 0).
 Iostream* __fastcall Host_Iostream_DeletingDtor(IosPlaceOf<Iostream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kIostreamDtor, Host_Iostream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Iostream_Dtor, flags);
 }
 
 Fstream::Fstream()
@@ -774,7 +774,7 @@ void __fastcall Host_Fstream_Dtor(IosPlaceOf<Fstream>* self, void*) {
 
 // Purpose: Old iostream: fstream's deleting destructor (vtable slot 0).
 Fstream* __fastcall Host_Fstream_DeletingDtor(IosPlaceOf<Fstream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kFstreamDtor, Host_Fstream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Fstream_Dtor, flags);
 }
 
 namespace {
@@ -859,7 +859,7 @@ void __fastcall Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*) {
 
 // Purpose: Old iostream: ofstream's deleting destructor (vtable slot 0).
 Ofstream* __fastcall Host_Ofstream_DeletingDtor(IosPlaceOf<Ofstream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kOfstreamDtor, Host_Ofstream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Ofstream_Dtor, flags);
 }
 
 // Purpose: Old iostream: opens an ofstream's file for output (failbit if
@@ -880,8 +880,8 @@ Ostrstream::Ostrstream(char* text, std::int32_t size, std::int32_t mode)
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstrstream);
     deleteBuffer = 1;
     if ((mode & (kModeAte | kModeApp)) != 0) {
-        const auto length = static_cast<std::int32_t>(S3RE_CALL(addr::kStrlen, Crt_strlen)(text));
-        S3RE_CALL(addr::kOstreamSeekpOff, Host_Ostream_SeekpOff)(this, nullptr, length, kSeekBeg);
+        const auto length = static_cast<std::int32_t>(Crt_strlen(text));
+        Host_Ostream_SeekpOff(this, nullptr, length, kSeekBeg);
     }
 }
 
@@ -904,7 +904,7 @@ void __fastcall Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self, void*) {
 
 // Purpose: Old iostream: ostrstream's deleting destructor (vtable slot 0).
 Ostrstream* __fastcall Host_Ostrstream_DeletingDtor(IosPlaceOf<Ostrstream>* self, void*, std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kOstrstreamDtor, Host_Ostrstream_Dtor), flags);
+    return DeletingDestroy(self, &Host_Ostrstream_Dtor, flags);
 }
 
 OstreamWithassign::OstreamWithassign(Streambuf* buffer)
@@ -935,7 +935,7 @@ void __fastcall Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self,
 // slot 0).
 OstreamWithassign* __fastcall Host_OstreamWithassign_DeletingDtor(IosPlaceOf<OstreamWithassign>* self, void*,
                                                                   std::uint32_t flags) {
-    return DeletingDestroy(self, S3RE_CALL(addr::kOstreamWithassignDtor, Host_OstreamWithassign_Dtor), flags);
+    return DeletingDestroy(self, &Host_OstreamWithassign_Dtor, flags);
 }
 
 S3RE_HOST_IOS(0x0061ccc8, ofstream_ctor, Host_Ofstream_Ctor);
@@ -961,7 +961,7 @@ std::uint8_t* __fastcall Host_IostreamInit_Ctor(std::uint8_t* self, void*, Ios* 
     if (mode >= kTieOnly) {
         ios->tie = &game::g_cout.get();
         if (mode >= kUnitbufToo) {
-            S3RE_CALL(addr::kIosSetfOr, Host_Ios_SetfOr)(ios, nullptr, kUnitbuf);
+            Host_Ios_SetfOr(ios, nullptr, kUnitbuf);
         }
     }
     return self;
@@ -974,7 +974,7 @@ void __fastcall Host_IostreamInit_Dtor(void*, void*) {}
 namespace {
 
 void ConstructStandardStream(OstreamWithassign* stream, std::int32_t fd) {
-    S3RE_CALL(addr::kOstreamWithassignCtor, Host_OstreamWithassign_Ctor)(stream, nullptr, new Filebuf(fd), 1);
+    Host_OstreamWithassign_Ctor(stream, nullptr, new Filebuf(fd), 1);
 }
 
 }  // namespace
@@ -987,7 +987,7 @@ void __cdecl Host_InitCout() {
 
 // Purpose: Old iostream: cout's Iostream_init (owns its buffer, not tied).
 void __cdecl Host_InitCoutIostreamInit() {
-    S3RE_CALL(addr::kIostreamInitCtor, Host_IostreamInit_Ctor)(&game::g_coutIostreamInit.get(), nullptr, &game::g_cout.get(), kCoutAlone);
+    Host_IostreamInit_Ctor(&game::g_coutIostreamInit.get(), nullptr, &game::g_cout.get(), kCoutAlone);
 }
 
 // Purpose: Old iostream: constructs cerr on a filebuf over descriptor 2
@@ -999,7 +999,7 @@ void __cdecl Host_InitCerr() {
 // Purpose: Old iostream: cerr's Iostream_init (owns its buffer, tied to
 // cout, unit buffered).
 void __cdecl Host_InitCerrIostreamInit() {
-    S3RE_CALL(addr::kIostreamInitCtor, Host_IostreamInit_Ctor)(&game::g_cerrIostreamInit.get(), nullptr, &game::g_cerr.get(), kUnitbufToo);
+    Host_IostreamInit_Ctor(&game::g_cerrIostreamInit.get(), nullptr, &game::g_cerr.get(), kUnitbufToo);
 }
 
 S3RE_HOST_IOS(0x0061cabe, iostream_init_ctor, Host_IostreamInit_Ctor);

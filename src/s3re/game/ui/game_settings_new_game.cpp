@@ -92,14 +92,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_random.cpp
 std::uint32_t __cdecl Crt_rand();
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
@@ -107,7 +107,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
@@ -146,16 +146,7 @@ constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkStartPositions = 2;
 constexpr std::uint32_t kChunkSetups = 3;
 
-constexpr std::uintptr_t kCrtRand = 0x0061f802;             // the C runtime's rand()
-constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;     // Dirk::CTeam(id) (verified)
-constexpr std::uintptr_t kTeamCopyConstruct = 0x004a03a0;   // Dirk::CTeam(const&) (verified)
-constexpr std::uintptr_t kTeamAssign = 0x004a05c0;          // Dirk::CTeam::operator= (verified)
-constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;         // ~Dirk::CTeam (verified)
-constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector<CTeam>::resize (verified)
-constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
-constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
-
-std::int32_t CrtRand() { return S3RE_CALL(kCrtRand, msvc6::Crt_rand)(); }
+std::int32_t CrtRand() { return msvc6::Crt_rand(); }
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
@@ -263,9 +254,9 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(self->player_setups.get(), nullptr,
-                                                      static_cast<std::int32_t>(self->player_setups->length), &setup);
+    DirkPlayer_SetHook(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
+    PlayerVector_InsertAt(self->player_setups.get(), nullptr,
+                          static_cast<std::int32_t>(self->player_setups->length), &setup);
     team->AddPlayerId(self->player_setups->length - 1);
     setup.Destruct();
 }
@@ -291,7 +282,7 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
             return;
         }
         const std::uint32_t capacity = teams->capacity + teams->grow;
-        if (S3RE_CALL(kTeamResize, TeamVector_Resize)(teams, nullptr, capacity) == 0) {
+        if (TeamVector_Resize(teams, nullptr, capacity) == 0) {
             return;
         }
         if (teams->length > capacity) {
@@ -301,16 +292,16 @@ void InsertTeam(GameSettings* self, const CTeam* team) {
     const auto length = static_cast<std::int32_t>(teams->length);
     if (index == length) {
         if (CTeam* const slot = TeamAt(teams, index); slot != 0) {
-            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(slot, nullptr, team);
+            CTeam_CopyConstruct(slot, nullptr, team);
         }
     } else {
         if (CTeam* const slot = TeamAt(teams, length); slot != 0) {
-            S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct)(slot, nullptr, TeamAt(teams, length - 1));
+            CTeam_CopyConstruct(slot, nullptr, TeamAt(teams, length - 1));
         }
         for (std::int32_t i = length - 2; i >= index; --i) {
-            S3RE_CALL(kTeamAssign, CTeam_Assign)(TeamAt(teams, i + 1), nullptr, TeamAt(teams, i));
+            CTeam_Assign(TeamAt(teams, i + 1), nullptr, TeamAt(teams, i));
         }
-        S3RE_CALL(kTeamAssign, CTeam_Assign)(TeamAt(teams, index), nullptr, team);
+        CTeam_Assign(TeamAt(teams, index), nullptr, team);
     }
     ++teams->length;
     ++teams->filled;
@@ -373,13 +364,13 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         const auto party = static_cast<std::int32_t>(p);
         CTeam team;
-        S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, p);
+        CTeam_ConstructId(&team, nullptr, p);
         std::int32_t search = 0;
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
             AddPlayer(s, &team, party, i, search);
         }
         InsertTeam(self, &team);
-        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
+        CTeam_Destroy(&team, nullptr);
     }
 
     self->map_file->ReleaseChunk(kChunkStartPositions, 0);

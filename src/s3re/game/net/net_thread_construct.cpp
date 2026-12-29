@@ -39,7 +39,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
                                                         void*);  // game/net/net_thread_base.cpp
@@ -68,11 +68,6 @@ struct SkipNonTempBase;
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
 constexpr std::uint32_t kVectorLength = 10;
@@ -144,14 +139,14 @@ net::NetThread::NetThread()
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        net::CEventFile* file = static_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
+        net::CEventFile* file = static_cast<net::CEventFile*>(msvc6::Crt_OperatorNew(kEventFileBytes));
         if (file != 0) {
             file = file->Construct();
         }
         event_file = file;
         if (file == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
-                                                                 kLineEventFile);
+            Win32_ThrowOutOfMemory(texts::kLpEventFile, texts::kNetCppFile,
+                                   kLineEventFile);
         }
     }
     ping = kSlot37cInitial;

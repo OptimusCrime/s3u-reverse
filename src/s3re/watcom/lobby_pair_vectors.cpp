@@ -75,7 +75,6 @@ namespace {
 constexpr std::uint32_t kPairBytes = sizeof(ServerData);        // two strings
 constexpr std::uint32_t kAddressBytes = sizeof(SocketAddress);  // Lobby::CSocketAddress
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copies pass a literal -1
-constexpr std::uintptr_t kDebugLog = 0x00428720;     // DebugLog (a bare `ret` in this build)
 
 // The element at index of a vector's block.
 template <typename T>
@@ -85,7 +84,7 @@ T* ElementAt(const VectorBase* vector, std::uint32_t index) {
 
 // (The original passes the vector and the element; DebugLog ignores them.)
 void CallDebugLog(const void* vector, const void* element) {
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(static_cast<const char*>(vector), element);
+    game::Hooked_DebugLog(static_cast<const char*>(vector), element);
 }
 
 void CallTidyFree(String* text) {

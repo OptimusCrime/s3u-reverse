@@ -67,7 +67,7 @@ s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEva
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __cdecl NoOp_ret4();  // ai/ai_constant_slots.cpp
 
 namespace {
@@ -185,8 +185,6 @@ s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t 
     return record->owner != 0xff ? record : nullptr;
 }
 
-constexpr std::uintptr_t kNoOpRet4 = 0x00582530;  // NoOp_ret4 (ret 4)
-
 std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 using ThisValueFn = decltype(&AI_BlackBoardEmptyVirtual);
@@ -201,7 +199,7 @@ S3RE_FOLDED(0x00582530, NoOp_ret4, BlackBoard_EmptyBaseSlot);
 // Purpose: A virtual of the AI notes and agents that does nothing (none of
 // the computer player's code calls those slots, as far as seen).
 std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t value) {
-    S3RE_CALL(kNoOpRet4, BlackBoard_EmptyBaseSlot)(self, nullptr, value);
+    BlackBoard_EmptyBaseSlot(self, nullptr, value);
     return value;
 }
 

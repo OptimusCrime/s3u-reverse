@@ -54,19 +54,19 @@
 #include <cstdint>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_start_game.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::game::credits {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/credits_view.cpp
 void __fastcall Credits_CreditsView_Draw(CreditsView* self, void*);
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
 // framework/win32_locks.cpp
@@ -85,24 +85,6 @@ std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* se
 
 namespace {
 
-constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;             // GameConfig::GfxGroup61 (ours)
-constexpr std::uintptr_t kCDAudioPlay = 0x00615ea0;            // Win32::CCDAudio::Play (ours)
-constexpr std::uintptr_t kScreenGroupDraw = 0x00417480;        // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kCreditsViewDraw = 0x005a4160;        // Credits::CreditsView::Draw (ours)
-constexpr std::uintptr_t kRequestLeaveSession = 0x004672e0;    // CMenuSharedData::RequestLeaveSession (ours)
-constexpr std::uintptr_t kSettingsReset = 0x00433810;          // GameSettings::Reset (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;            // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;     // GameSettings::FirstSetupHasParty (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;                // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;          // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;            // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kTeamLayoutKind = 0x00436b90;         // GameSettings::TeamLayoutKind (ours)
-constexpr std::uintptr_t kLobbySetGameType = 0x00455340;       // Lobby_sub_455340 (the lobby group's)
-constexpr std::uintptr_t kOnChooseMap = 0x004878b0;            // CGameSetupDialog::OnChooseMap
-constexpr std::uintptr_t kReadControls = 0x00488ac0;           // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
-
 // The credits music's CD tracks.
 constexpr std::uint32_t kCreditsTrack = 12;
 constexpr std::uint32_t kCreditsTrackGroup61 = 10;
@@ -111,7 +93,6 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 // part + 0xf0).
 
 // CGameSetupDialog's `this` in its slot 26 (the dialog + 0x32e4).
-constexpr std::uintptr_t kSetupSlot26Part = 0x32e4;
 
 constexpr std::uint32_t kResultBack = 1;  // the result the Cancel button posts
 
@@ -148,7 +129,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* se
                                             const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
-    S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
+    game::credits::Credits_CreditsView_Draw(
         &dialog->view, nullptr);
     return dialog->Element()->Invalidate();
 }

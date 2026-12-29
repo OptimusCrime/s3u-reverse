@@ -36,17 +36,17 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
     const msvc6::String* At(std::uint32_t index) {
-        const std::uint32_t at = S3RE_CALL(0x00428c80, game::WCValOrderedVector_String_IndexCheck)(
+        const std::uint32_t at = game::WCValOrderedVector_String_IndexCheck(
             this, nullptr, static_cast<std::int32_t>(index));
         return Strings() + at;
     }
     std::uint32_t InsertAt(std::uint32_t index, const msvc6::String* value) {
-        return S3RE_CALL(0x004148a0, StringVector_InsertAt)(AsPointers(), nullptr, static_cast<std::int32_t>(index),
-                                                            value);
+        return StringVector_InsertAt(AsPointers(), nullptr, static_cast<std::int32_t>(index),
+                                     value);
     }
     void Append(const msvc6::String* value) { InsertAt(length, value); }
     void Clear() {
-        S3RE_CALL(0x0040a580, StringVector_Resize)(AsPointers(), nullptr, 0);
+        StringVector_Resize(AsPointers(), nullptr, 0);
         length = 0;
     }
     msvc6::String* Strings() const { return static_cast<msvc6::String*>(data); }
@@ -58,9 +58,9 @@ static_assert(sizeof(StringVector) == sizeof(VectorBase));
 
 struct IntVector : VectorBase {
     void Construct(std::uint32_t initialCapacity, std::uint32_t growBy) {
-        S3RE_CALL(0x004376b0, game::WCIntVector_Construct)(this, nullptr, initialCapacity, growBy);
+        game::WCIntVector_Construct(this, nullptr, initialCapacity, growBy);
     }
-    std::uint32_t Destroy() { return S3RE_CALL(0x00414590, game::WCIntVector_Destroy)(this, nullptr); }
+    std::uint32_t Destroy() { return game::WCIntVector_Destroy(this, nullptr); }
     void Append(std::uint32_t value) { AppendFrom(&value); }
     // operator[]: an index out of range gives the first or last value.
     std::int32_t At(std::int32_t index) {
@@ -72,10 +72,10 @@ struct IntVector : VectorBase {
     void AppendFrom(const std::int32_t* value) { InsertAt(length, value); }  // WCValOrderedVector<long>
     // Inserts the dword at `value`; grows by `grow`.
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
-        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index), value);
+        return WordVectorInsertAt(this, nullptr, static_cast<std::int32_t>(index), value);
     }
     std::uint32_t Assign(const VectorBase* from) {
-        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);
+        return DwordVector_Assign(this, nullptr, from);
     }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));

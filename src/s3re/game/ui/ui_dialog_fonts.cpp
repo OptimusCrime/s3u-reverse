@@ -19,7 +19,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 
@@ -31,7 +31,7 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_Surface)(); }
+framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 }  // namespace
 

@@ -38,7 +38,7 @@
 #include <cstdint>
 
 namespace s3re::game::credits {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);  // ui/credits_view.cpp
 }  // namespace s3re::game::credits
 
@@ -64,7 +64,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
-    S3RE_CALL(0x005a3fc0, credits::Credits_CreditsView_Init)(&view, nullptr, S3RE_CALL(0x00416870, Dialog_Surface)());
+    credits::Credits_CreditsView_Init(&view, nullptr, Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);
     SetCancelButton(&close_button);

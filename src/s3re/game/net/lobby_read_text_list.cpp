@@ -40,7 +40,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_values.cpp
@@ -68,11 +68,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;      // its base copy
-constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
-constexpr std::uintptr_t kListUnwind = 0x00409d50;            // the local vector's destructor (unwinding)
-constexpr std::uintptr_t kResultUnwind = 0x0040a280;          // the result's (unwinding)
-
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
@@ -96,7 +91,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
         for (std::int32_t i = count; i > 0; --i) {
             const msvc6::String* const read = self->ReadString(&temp, cursor);
             tempLive = true;
-            S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+            watcom::StringVector_InsertAt(
                 &list, nullptr, list.length,
                 read);
             tempLive = false;
@@ -105,7 +100,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
         }
         resultBegun = true;
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
-        S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
+        watcom::StringVector_BaseCopy(
             result, nullptr,
             &list);
         result->grow = list.grow;
@@ -125,10 +120,10 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
                 msvc6::String_Destroy(&temp, nullptr);
             }
             if (resultBegun) {
-                S3RE_CALL(kResultUnwind, watcom::StringVectorDestructor_40a280)(
+                watcom::StringVectorDestructor_40a280(
                     result, nullptr);
             }
-            S3RE_CALL(kListUnwind, watcom::StringVectorDestructor_409d50)(
+            watcom::StringVectorDestructor_409d50(
                 &list, nullptr);
         }
     } S3RE_END;

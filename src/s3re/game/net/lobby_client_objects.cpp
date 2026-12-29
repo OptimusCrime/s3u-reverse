@@ -59,7 +59,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall LobbyClient_CHelperThread_Destroy(framework::ThreadThis<lobby::CHelperThread>* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
@@ -99,23 +99,11 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uintptr_t kHelperThreadDestroy = 0x005c44a0;  // CHelperThread::~CHelperThread
-constexpr std::uintptr_t kMember44Destroy = 0x005befd0;      // destructor of the member at +0x44
-constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;        // Win32::CThread::~CThread
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock(section)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
-constexpr std::uintptr_t kConnectionSend = 0x006091c0;       // CLobbyProtocol::AdjustPlayerTimeout
-constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;     // Lobby::CAddress (a, b)
-constexpr std::uintptr_t kVectorInsertAt = 0x005e04e0;       // the vector's insert-at (index, value)
 constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindInsertPoint = 3;                // base_find_with_index's mode (as passed)
 constexpr std::uint32_t kGroupVector9c = 0x9c;
 constexpr std::uint32_t kGroupVector9cCount = 0xb0;
-constexpr std::uintptr_t kSessionConstruct = 0x005c4930;     // CLobbySession::CLobbySession
 constexpr std::uint32_t kSessionBytes = sizeof(lobby::LobbySession);  // 0x24c
-constexpr std::uintptr_t kSessionSetVector60 = 0x005c5040;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uint32_t kNewSessionLine = 2730;
 constexpr std::uint32_t kSlotDeletingDestructor = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
@@ -155,7 +143,7 @@ lobby::LobbySession* NewSession() {
     }
     lobby::LobbySession* session = nullptr;
     S3RE_TRY {
-        session = S3RE_CALL(kSessionConstruct, LobbyClient_CLobbySession_Construct)(block, nullptr);
+        session = LobbyClient_CLobbySession_Construct(block, nullptr);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -187,9 +175,9 @@ S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, decltype(&Lo
 lobby::CHelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::CHelperThread>* self, void* /*edx*/,
                                                                              std::uint32_t flags) {
     lobby::CHelperThread* const object = framework::ObjectFromThread(self);
-    S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
-    S3RE_CALL(kMember44Destroy, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
+    LobbyClient_CHelperThread_Destroy(self, nullptr);
+    Win32_CObject_Destroy(framework::QueueOverridePlace(object), nullptr);
+    Win32_CThread_Destroy(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -208,7 +196,7 @@ void __fastcall LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::L
     S3RE_TRY {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
-            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
+            Lobby_CLobbyProtocol_AdjustPlayerTimeout(
                 session->connection, nullptr, session->server,
                 timeout);
         }
@@ -259,7 +247,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, v
     if (self->players.length != 0) {
         vector->Find(value, kFindInsertPoint, &index);
     }
-    return S3RE_CALL(kVectorInsertAt, watcom::LobbyPlayerVector_InsertAt)(
+    return watcom::LobbyPlayerVector_InsertAt(
         vector, nullptr, static_cast<std::uint32_t>(index), value);
 }
 
@@ -297,7 +285,7 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
     client->loggedIn = 0;
     client->session = NewSession();
     if (client->session == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
     client->session->SetVector60(client->indexServerAddresses.Plain());

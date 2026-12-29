@@ -33,7 +33,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
@@ -68,16 +68,11 @@ struct Layout {
 };
 
 Layout UpdateGroupLayout() {
-    return {S3RE_CALL(0x005ea450, Lobby_CLMUpdateGroup_GetText1), S3RE_CALL(0x005ea580, Lobby_CLMUpdateGroup_GetText2), S3RE_CALL(0x005ea720, Lobby_CLMUpdateGroup_GetText3), S3RE_CALL(0x005eac10, Lobby_CLMUpdateGroup_GetCount), 0x47, 1603};
+    return {&Lobby_CLMUpdateGroup_GetText1, &Lobby_CLMUpdateGroup_GetText2, &Lobby_CLMUpdateGroup_GetText3, &Lobby_CLMUpdateGroup_GetCount, 0x47, 1603};
 }
 Layout Message33Layout() {
-    return {S3RE_CALL(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CALL(0x005eb2f0, Lobby_CLMMessage33_GetText2), S3RE_CALL(0x005eb490, Lobby_CLMMessage33_GetText3), S3RE_CALL(0x005eb9c0, Lobby_CLMMessage33_GetCount), 0x4f, 1709};
+    return {&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3, &Lobby_CLMMessage33_GetCount, 0x4f, 1709};
 }
-
-constexpr std::uintptr_t kGetSize = 0x006021b0;         // CLMGeneric::GetSize
-constexpr std::uintptr_t kGetData = 0x00602580;         // CLMGeneric::GetData
-constexpr std::uintptr_t kCheckedAt = 0x00600f10;       // CMemoryBlock::CheckedAt(index)
-constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 
 std::uint32_t TextLength(framework::CLMGeneric* self, TextFn getter, String* temp) {
     return getter(self, nullptr, temp)->len;
@@ -109,7 +104,7 @@ void FailCheck(std::int32_t line) {
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, texts::kUserDescriptionFits.c_str());
     S3RE_TRY {
-        S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, line);
+        Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);

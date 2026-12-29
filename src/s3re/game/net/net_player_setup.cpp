@@ -73,7 +73,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6::old_ios {
 ::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_SeekpPos(
     ::s3re::msvc6::old_ios::Ostream* self, void*, std::int32_t position);  // msvc6/host_crt_iostream.cpp
@@ -97,18 +97,6 @@ namespace s3re::game {
 namespace {
 
 using net::CEventFile;
-constexpr std::uintptr_t kStreamSeekp = 0x0061d548;          // ostream::seekp (MSVCIRT, platform)
-constexpr std::uintptr_t kStreamWrite = 0x0061d34a;          // ostream::write (MSVCIRT, platform)
-constexpr std::uintptr_t kFileClose = 0x0061d2f2;            // filebuf/fstream close (MSVCIRT, platform)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kSendSetup = 0x0049fdf0;            // Dirk::CPlayer::SendSetup (Net_sub_49fdf0)
-constexpr std::uintptr_t kRefreshSlots = 0x0049fea0;         // Dirk::CPlayer::RefreshSlots (ours, below)
-constexpr std::uintptr_t kSetRace = 0x0049f520;              // Dirk::CPlayer::SetRace (ours, below)
-constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;        // GameSettings::IsMultiplayer (ours)
-constexpr std::uintptr_t kIsHost = 0x004318a0;               // GameSettings::IsHost (ours)
-constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;     // GameSettings::RequestSlotInfos (ours)
-constexpr std::uintptr_t kRequestStamp = 0x00435e90;         // GameSetup_sub_435e90
-constexpr std::uintptr_t kResolveTeamRequests = 0x004360e0;  // GameSettings::ResolveTeamRequests
 
 constexpr std::uint32_t kWriteMode = 1;          // CEventFile +0x68
 constexpr std::uint32_t kHeaderBytes = 8;
@@ -141,9 +129,9 @@ void __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*) {
     CEventFile* const file = self;
     if (file->mode == kWriteMode) {
         msvc6::old_ios::Fstream* const stream = file->stream.get();
-        S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
+        msvc6::old_ios::Host_Ostream_SeekpPos(stream, nullptr, 0);
         msvc6::old_ios::WriteBlock(stream, file->header, kHeaderBytes);
-        S3RE_CALL(kFileClose, msvc6::old_ios::Host_Fstream_Close)(stream, nullptr);
+        msvc6::old_ios::Host_Fstream_Close(stream, nullptr);
         return;
     }
     msvc6::GameOperatorDelete(file->buffer);
@@ -170,7 +158,7 @@ std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self,
     const std::uint32_t size = (first >> 16) & 0xff;  // the packet's byte 2
     auto* const packet = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (packet == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(), kReadOutOfMemoryLine);
     }
     std::memcpy(packet, &first, 4);

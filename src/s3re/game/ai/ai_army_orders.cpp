@@ -128,7 +128,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
@@ -139,7 +139,7 @@ using namespace ai;
 using layout::kMapRowTiles;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 bool __fastcall AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_ClampToMap(std::int32_t* x, std::int32_t* y);  // ai/ai_helpers.cpp
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
@@ -184,48 +184,30 @@ constexpr std::uint32_t kNearMask = 63;               // RandomPointNearSettler:
 constexpr std::uint32_t kFarMask = 127;
 constexpr std::size_t kTextBytes = 256;               // the original's stack buffers
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileDistance = 0x004ff320;          // TileDistance (stdcall)
-constexpr std::uintptr_t kIsOnMap = 0x00572090;               // AI::IsOnMap (fastcall)
-constexpr std::uintptr_t kClampToMap = 0x00572050;            // AI::ClampToMap (fastcall)
-constexpr std::uintptr_t kFreeTileArea = 0x0058b480;          // AI::FreeTileArea (stdcall)
-constexpr std::uintptr_t kNextSparseMapOffset = 0x0058a250;   // AI::NextSparseMapOffset (fastcall)
-constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;    // AI::CountEnemySoldiersNear (thiscall)
-constexpr std::uintptr_t kStartPositionWalkRegion = 0x0055b6e0;  // AI::StartPositionWalkRegion (stdcall)
-constexpr std::uintptr_t kWeakestFrontier = 0x0058a7e0;       // AI::WeakestFrontierMilitaryBuilding
-constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;        // AI::ResetUnitGroup (stdcall)
-constexpr std::uintptr_t kRandomPointNear = 0x00594f70;       // AI::RandomPointNearSettler
-constexpr std::uintptr_t kRandomPointFar = 0x005952d0;        // AI::RandomPointNearSettlerFar
-constexpr std::uintptr_t kSendMoveSettler = 0x00590a30;       // AI::SendMoveSettler
-constexpr std::uintptr_t kSendPatrolSettler = 0x00590af0;     // AI::SendPatrolSettler
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;         // AI::SendMoveGroup
-constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
-constexpr std::uintptr_t kGarrisonXran = 0x0058b520;          // std::bitset::_Xran of g_aiGarrisonedBuildings (throws)
-
 std::uint32_t Random() {
     return g_aiMapWorld->Random();
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 bool IsOnMap(std::int32_t v) {
-    return S3RE_CALL(kIsOnMap, AI_IsOnMap)(v);
+    return AI_IsOnMap(v);
 }
 
 std::uint32_t ClampToMap(std::int32_t* x, std::int32_t* y) {
-    return S3RE_CALL(kClampToMap, AI_ClampToMap)(x, y);
+    return AI_ClampToMap(x, y);
 }
 
 std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return S3RE_CALL(kCountEnemySoldiers, AI_CountEnemySoldiersNear)(&g_aiEnemySearch.get(), nullptr, x, y, distance, player);
+    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), nullptr, x, y, distance, player);
 }
 
 // AI::ResetUnitGroup is stdcall; the original sets ECX to g_aiGroupOrders.
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
-    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
+    AI_ResetUnitGroup(player, group);
 }
 
 template <typename... Args>
@@ -258,7 +240,7 @@ std::uint16_t& TargetBuilding(std::uint32_t index) {
 std::uint32_t& OrderWord(std::uint32_t settler) {
     std::uint32_t* bits = g_aiGroupOrders.get().settlers_with_orders;
     if (settler >= kOrderBits) {
-        S3RE_CALL(0x00596570, msvc6::Bitset_Xran_596570)(bits, nullptr);  // std::bitset::_Xran (throws)
+        msvc6::Bitset_Xran_596570(bits, nullptr);  // std::bitset::_Xran (throws)
     }
     return bits[settler >> 5];
 }
@@ -276,7 +258,7 @@ bool UsedByGroup(std::uint32_t player, std::uint32_t building) {
 
 // 0x58ab44..0x58abfe: FreeTileArea at a probe is another area (and not 0).
 bool OtherAreaAt(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
-    const auto found = static_cast<std::uint32_t>(S3RE_CALL(kFreeTileArea, AI_FreeTileArea)(x, y));
+    const auto found = static_cast<std::uint32_t>(AI_FreeTileArea(x, y));
     return found != area && found != 0;
 }
 
@@ -352,7 +334,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
 // like std::bitset<4000> (>= 4000: _Xran 0x58b520, which throws).
 std::uint32_t GarrisonWord(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        S3RE_CALL(kGarrisonXran, msvc6::Bitset_Xran_58b520)(&g_aiGarrisonedBuildings.get(), nullptr);
+        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get(), nullptr);
     }
     return g_aiGarrisonedBuildings.get()[building >> 5];
 }
@@ -575,8 +557,8 @@ std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void* /*self*/, void
 void __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
     using RegionFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
     const std::uint32_t region =
-        S3RE_CALL(kStartPositionWalkRegion, AI_StartPositionWalkRegion)(kAttacker);
-    const std::uint32_t target = S3RE_CALL(kWeakestFrontier, AI_WeakestFrontierMilitaryBuilding)(
+        AI_StartPositionWalkRegion(kAttacker);
+    const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(
         &g_aiEnemySearch.get(), nullptr, kAttacker, kDefender, static_cast<std::int32_t>(region));
     if (target == 0) {
         return;
@@ -592,7 +574,7 @@ void __fastcall AI_Mission56FinalAssault(void* /*ecx*/, void* /*edx*/) {
         const std::uint32_t draw = Random() & 0xffff;
         char text[kTextBytes];
         Format(text, texts::kRandom55, draw);
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+        Hooked_DebugLog(text);
         std::uint32_t& delay = g_aiArmyState.get().attack_delays[kAttacker][group];
         delay += kAssaultDelay - draw % kAssaultDelaySpread;
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
@@ -701,7 +683,7 @@ void __fastcall AI_SendThieves(std::uint32_t player, void* /*edx*/) {
     std::int32_t x = 0;
     std::int32_t y = 0;
     for (int sent = 1;; ++sent) {
-        SendToSafePoint(S3RE_CALL(kRandomPointNear, AI_RandomPointNearSettler), player, thief, x, y);
+        SendToSafePoint(&AI_RandomPointNearSettler, player, thief, x, y);
         thief = SettlerAt(g_aiMapWorld, thief).next;
         if (sent >= kThievesPerCall) {
             cursor = thief;
@@ -746,7 +728,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
         for (;;) {
             std::int32_t dx = 0;
             std::int32_t dy = 0;
-            S3RE_CALL(kNextSparseMapOffset, AI_NextSparseMapOffset)(&g_aiEnemySearch.get(), &dx, &dx, &dy);
+            AI_NextSparseMapOffset(&g_aiEnemySearch.get(), &dx, &dx, &dy);
             if (dx == 0 && dy == 0) {
                 break;  // offsets used up: the last point stays
             }
@@ -761,7 +743,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void* /*edx*/) {
             g_aiCommandSender->SendPatrolSettler(player, geologist, x, y);
             OrderWord(geologist) |= bit;
         } else {
-            SendToSafePoint(S3RE_CALL(kRandomPointFar, AI_RandomPointNearSettlerFar), player, geologist, x, y);
+            SendToSafePoint(&AI_RandomPointNearSettlerFar, player, geologist, x, y);
         }
         geologist = SettlerAt(g_aiMapWorld, geologist).next;
     } while (geologist != 0);

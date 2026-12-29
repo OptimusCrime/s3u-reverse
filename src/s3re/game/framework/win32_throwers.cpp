@@ -107,7 +107,7 @@
 
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
@@ -125,7 +125,6 @@ using msvc6::String;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::uintptr_t kItoa = 0x00621380;
 S3RE_CODE_CONSTANT std::uintptr_t kUltoa = S3RE_CODE(0x006213aa, Crt_ultoa);
 S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
@@ -149,10 +148,9 @@ constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessag
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;           // CMCIException::Describe's text buffer
 
-
 // _ultoa(value, digits, 10).
 char* Number(std::uint32_t value, char* digits) {
-    return S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(value, digits, kDecimal);
+    return msvc6::Crt_ultoa(value, digits, kDecimal);
 }
 
 }  // namespace
@@ -223,7 +221,7 @@ framework::CHResult::CHResult(const String* text, std::uint32_t code_, const Str
     framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
     msvc6::String_AssignSubstr(&location, nullptr, place, 0, 0xFFFFFFFFu);
     S3RE_ORIGINAL_VTABLE(this, kCHResult);
-    framework::DropDescription(this, S3RE_CALL(0x006134d0, Win32_CHResult_Describe));
+    framework::DropDescription(this, &Win32_CHResult_Describe);
 }
 
 namespace {
@@ -271,7 +269,7 @@ String* __fastcall Win32_CHResult_Describe(framework::CHResult* self, void* /*ed
 }
 
 String* framework::CHResult::Describe(String* result) {
-    const auto sprintf = S3RE_CALL(kSprintf, msvc6::Crt_sprintf);
+    const auto sprintf = &msvc6::Crt_sprintf;
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     const std::uint8_t allocator = 0;
@@ -328,8 +326,8 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kHResultBytes,
         [&](void* block) {
-            return S3RE_CALL(0x00613220, Win32_CHResult_Construct)(static_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
-                                                                                     location, 1);
+            return Win32_CHResult_Construct(static_cast<s3re::game::framework::CHResult*>(block), nullptr, &message, hr,
+                                                              location, 1);
         },
         throw_info::kCHResultPointer);
 }
@@ -384,7 +382,7 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return S3RE_CALL(0x00615120, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
+            return Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -406,7 +404,7 @@ framework::CMMException::CMMException(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMMException)), CRunTimeError(text), code(code_) {
     S3RE_PART_FUNCTION(Win32_CMMException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCMMException);
-    framework::DropDescription(this, S3RE_CALL(0x00613cd0, Win32_CMMException_Describe));
+    framework::DropDescription(this, &Win32_CMMException_Describe);
 }
 
 S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, decltype(&Win32_CMMException_Describe), Original_Win32_CMMException_Describe,
@@ -448,8 +446,8 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return S3RE_CALL(0x00613a40, Win32_CMMException_Construct)(static_cast<framework::CMMException*>(block), nullptr, &message, code,
-                                                                                      1);
+            return Win32_CMMException_Construct(static_cast<framework::CMMException*>(block), nullptr, &message, code,
+                                                               1);
         },
         throw_info::kCMMExceptionPointer);
 }
@@ -467,7 +465,7 @@ framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMCIException)), CRunTimeError(text), code(code_) {
     S3RE_PART_FUNCTION(Win32_CMCIException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCMCIException);
-    framework::DropDescription(this, S3RE_CALL(0x00614250, Win32_CMCIException_Describe));
+    framework::DropDescription(this, &Win32_CMCIException_Describe);
 }
 
 S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, decltype(&Win32_CMCIException_Describe), Original_Win32_CMCIException_Describe,
@@ -520,7 +518,7 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
         framework::AssignThroughConstructors(&message, text, &allocator);
     }
     char digits[16];
-    const char* const number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
+    const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
     msvc6::String_Default(&lineNumber, nullptr, &allocator);
     if (number != nullptr) {
@@ -546,8 +544,8 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return S3RE_CALL(0x00613fc0, Win32_CMCIException_Construct)(static_cast<framework::CMCIException*>(block), nullptr, &message, code,
-                                                                                       1);
+            return Win32_CMCIException_Construct(static_cast<framework::CMCIException*>(block), nullptr, &message, code,
+                                                                1);
         },
         throw_info::kCMCIExceptionPointer);
 }

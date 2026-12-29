@@ -74,14 +74,14 @@
 #include <functional>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
                                                  void*);        // framework/console_thread_members.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -90,14 +90,6 @@ s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawExcep
 
 namespace {
 
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
-constexpr std::uintptr_t kLeaveMenus = 0x00405600;             // CConsoleThread::LeaveMenus (ours)
-constexpr std::uintptr_t kLeaveGame = 0x00405990;              // CConsoleThread::LeaveGame (ours)
-constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
-constexpr std::uintptr_t kDIUnacquire = 0x005b9fb0;            // DirectX::CDirectInputDevice::DIUnacquire
-constexpr std::uintptr_t kWindowHandle = 0x00618250;           // Folded_GetMember4 (the window's +4: its HWND)
-constexpr std::uintptr_t kRestoreDisplayMode = 0x005bed50;     // CDirectDraw::DDRestoreDisplayMode (verified)
-constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;        // DirectX::ThrowIfDDFailed (verified)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, msvc6::WString_Destroy);     // a message line's destructor (its std::wstring)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
 
@@ -119,7 +111,7 @@ constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
+    DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
 int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
@@ -183,7 +175,7 @@ void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
         break;
     default: {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
     }
@@ -253,7 +245,7 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, voi
             ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
     const std::uint32_t result =
-        S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, texts::kDDSetDisplayMode.c_str());
+        DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
     return (result & 0xffffff00u) | 1;
 }
 
@@ -261,12 +253,12 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, voi
 // above them and the panel captions) when a game's draw data is freed.
 void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
     DestroyArray(self->messages, [](MessageLine* line) {
-        S3RE_CALL(kMessageLineDestroy, msvc6::WString_Destroy)(&line->text, nullptr);
+        msvc6::WString_Destroy(&line->text, nullptr);
     });
     FreeWideText(&self->message_header.text);
     DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
         DestroyArray(*pair, [](msvc6::String* caption) {
-            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(caption, nullptr);
+            msvc6::String_Destroy(caption, nullptr);
         });
     });
 }

@@ -23,25 +23,25 @@ void __fastcall CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void* edx);
 namespace s3re::game {
 
 __forceinline std::uint32_t CTeam::AddPlayerId(std::int32_t id) {
-    return S3RE_CALL(0x004a06d0, CTeam_AddPlayerId)(this, nullptr, id);
+    return CTeam_AddPlayerId(this, nullptr, id);
 }
 __forceinline void CTeam::AddWaitingPlayer(const s3re::game::DirkPlayer* player) {
-    return S3RE_CALL(0x004a0ad0, CTeam_AddWaitingPlayer)(this, nullptr, player);
+    return CTeam_AddWaitingPlayer(this, nullptr, player);
 }
 __forceinline void CTeam::CheckClans(std::uint32_t arg2) {
-    return S3RE_CALL(0x004a0e10, CTeam_CheckClans)(this, nullptr, arg2);
+    return CTeam_CheckClans(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CTeam::FirstClan() {
-    return S3RE_CALL(0x004a0cd0, CTeam_FirstClan)(this, nullptr);
+    return CTeam_FirstClan(this, nullptr);
 }
 __forceinline std::uint32_t CTeam::FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers) {
-    return S3RE_CALL(0x004a0950, CTeam_FitsPlayerCounts)(this, nullptr, minHumans, maxHumans, minComputers, maxComputers);
+    return CTeam_FitsPlayerCounts(this, nullptr, minHumans, maxHumans, minComputers, maxComputers);
 }
 __forceinline std::int32_t CTeam::MissingFreeSlots() {
-    return S3RE_CALL(0x004a0890, CTeam_MissingFreeSlots)(this, nullptr);
+    return CTeam_MissingFreeSlots(this, nullptr);
 }
 __forceinline void CTeam::PlaceWaitingPlayers() {
-    return S3RE_CALL(0x004a0af0, CTeam_PlaceWaitingPlayers)(this, nullptr);
+    return CTeam_PlaceWaitingPlayers(this, nullptr);
 }
 
 }  // namespace s3re::game

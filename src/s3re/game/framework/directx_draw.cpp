@@ -112,7 +112,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_54be60();  // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
@@ -127,7 +127,7 @@ S3RE_DESTROY_PART(void, CFlipSurface_DestroyPart);
 S3RE_CONSTRUCT_PART(framework::CPrimaryFlipSurface, CPrimaryFlipSurface_ConstructPart, std::uint32_t backBuffers,
                     std::uint32_t mostDerived);
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                // framework/win32_classes.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
@@ -144,13 +144,6 @@ using framework::COverlaySurface;
 using framework::CPalette;
 using framework::CSimpleSurface;
 using framework::CSurface;
-
-constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;
-constexpr std::uintptr_t kGetApplication = 0x005b8c00;
-constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
-constexpr std::uintptr_t kSurfaceDestroyThunk = 0x0054be60;  // a jump to ~CSurface
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 
 // HRESULTs (ddraw.h, winerror.h).
 constexpr std::int32_t kOk = 0;
@@ -194,7 +187,7 @@ constexpr std::uint32_t kLineTripleBuffering = 734;  // 0x2de
 
 void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where);
+    DirectX_ThrowIfDDFailed(hr, where);
 }
 
 // CSimpleSurface::CheckResult: restores lost surfaces, throws for failures;
@@ -453,8 +446,8 @@ std::uint32_t __fastcall DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDir
 std::uint32_t framework::CDirectDraw::RestoreLostSurfaces() {
     // The application object is the game's DirectX::CApplication.
     const auto* const application =
-        static_cast<const framework::CDirectXApplication*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
-    if ((S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xff) == 0) {
+        static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
+    if ((DirectX_CApplication_IsActive(application, nullptr) & 0xff) == 0) {
         framework::ThrowAppNotActive();
     }
     return RestoreSurfaces();
@@ -684,7 +677,7 @@ S3RE_HOOK(0x005bf610, DirectX_CFlipSurface_DeletingDestroy, decltype(&DirectX_CF
 // its CSurface part).
 void* __fastcall DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, void* /*edx*/, std::uint32_t flags) {
     void* const object = FromSurfacePart<CFlipSurface>(base);
-    S3RE_CALL(0x005bf640, DirectX_CFlipSurface_Destroy)(base, nullptr);
+    DirectX_CFlipSurface_Destroy(base, nullptr);
     base->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
@@ -704,7 +697,7 @@ CSimpleSurface* __fastcall DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip
         auto* const backBuffer = new CSimpleSurface(front.owner, front.surface, front.surface, front.version);
         flip->backBuffer = backBuffer;
         if (backBuffer == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            Win32_ThrowOutOfMemory(
                 texts::kLpBackBuffer.c_str(), texts::kDdrawCppFile.c_str(), kLineBackBuffer);
         }
     }
@@ -730,7 +723,7 @@ S3RE_HOOK(0x005bf710, DirectX_CFlipSurface_Flip, decltype(&DirectX_CFlipSurface_
 // done it.
 std::int32_t __fastcall DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, void* /*edx*/, s3re::game::ddraw::Surface* target) {
     for (;;) {
-        const std::int32_t hr = S3RE_CALL(0x005bf740, DirectX_CFlipSurface_DDFlip)(self, nullptr, target, 0);
+        const std::int32_t hr = DirectX_CFlipSurface_DDFlip(self, nullptr, target, 0);
         if (hr == kWasStillDrawing) {
             PauseThread(0);
             continue;
@@ -816,7 +809,7 @@ void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* /*edx*/) {
     // (null when base - 0x14 is null) and back.
     auto* const bytes = static_cast<std::uint8_t*>(base);
     std::uint8_t* const flipPart = bytes - 0x14 != nullptr ? bytes - 0x10 : nullptr;  // noqa-style: offsets
-    S3RE_CALL(0x005bf640, DirectX_CFlipSurface_Destroy)(flipPart + 0x10, nullptr);
+    DirectX_CFlipSurface_Destroy(flipPart + 0x10, nullptr);
 }
 
 S3RE_HOOK(0x005bf930, DirectX_CPrimaryFlipSurface_DeletingDestroy,
@@ -827,7 +820,7 @@ S3RE_HOOK(0x005bf930, DirectX_CPrimaryFlipSurface_DeletingDestroy,
 // surface (called with its CSurface part, 0x14 bytes in).
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, void* /*edx*/, std::uint32_t flags) {
     void* const object = FromSurfacePart<framework::CPrimaryFlipSurface>(base);
-    S3RE_CALL(0x005bf960, DirectX_CPrimaryFlipSurface_Destroy)(base, nullptr);
+    DirectX_CPrimaryFlipSurface_Destroy(base, nullptr);
     base->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
@@ -855,7 +848,7 @@ std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryF
         case 2: attachedCaps = 0; break;
         default: {
             using AssertFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-            S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+            Win32_ThrowAssertmentFailed(
                 texts::kNoMoreThanTripleBuffering.c_str(), texts::kDdrawCppFile.c_str(), kLineTripleBuffering);
             return object->DDGetSurfaceDesc();
         }
@@ -893,7 +886,7 @@ S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
 // Purpose: The compiler's deleting destructor of the off-screen and overlay
 // surfaces (one folded function; it destroys the CSurface).
 framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(kSurfaceDestroyThunk, DirectX_CSurface_Destroy)(self, nullptr);
+    DirectX_CSurface_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -988,7 +981,7 @@ std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::fra
         }
         return static_cast<std::uint32_t>(hr);
     }
-    ddraw::Surface* const destinationInterface = S3RE_CALL(0x005bf1e0, DirectX_CSimpleSurface_GetInterface)(destination, nullptr);
+    ddraw::Surface* const destinationInterface = DirectX_CSimpleSurface_GetInterface(destination, nullptr);
     if (update(destinationInterface) == kSurfaceLost) {
         update(destinationInterface);
     }
@@ -1000,8 +993,8 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
 std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, void* /*edx*/, framework::CSurface* destination) {
-    return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
-                                                                          kOverlayHide, nullptr);
+    return DirectX_COverlaySurface_DDUpdateOverlay(self, nullptr, nullptr, destination, nullptr,
+                                                   kOverlayHide, nullptr);
 }
 
 S3RE_HOOK(0x005bfd60, DirectX_CPalette_Release, decltype(&DirectX_CPalette_Release), Original_DirectX_CPalette_Release,

@@ -43,14 +43,14 @@
 #include <initializer_list>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_60e5d0();  // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);            // framework/win32_throwers.cpp
 void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self,
@@ -60,9 +60,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kThreadOnStart = 0x0060e5d0;       // Win32::CThread::OnStart (jmp thunk)
-constexpr std::uintptr_t kWindowedAppOnStart = 0x0060f880;  // Win32::CWindowedApp::OnStart
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
 constexpr std::uint32_t kWindowedAppOffset = 4;  // CApplication::OnStart's ECX minus the CWindowedApp
@@ -81,7 +78,7 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            Win32_ThrowWin32Error(
                 texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
         });
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
@@ -113,7 +110,7 @@ void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* 
 }
 
 void framework::CGameThread::OnStart() {
-    S3RE_CALL(kThreadOnStart, Win32_CThread_OnStart)(this, nullptr);
+    Win32_CThread_OnStart(this, nullptr);
     InitializeCom(texts::kGamebaseFile.c_str(), kLineGamebase);
     ++com_count;
 }
@@ -124,7 +121,7 @@ S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplicati
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
 void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* /*edx*/) {
-    S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(
+    Win32_CWindowedApp_OnStart(
         framework::ThreadOverridePlace<framework::CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
     InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }

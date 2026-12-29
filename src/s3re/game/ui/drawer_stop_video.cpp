@@ -37,13 +37,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/menu_drawer_cursor.cpp
 std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
@@ -51,7 +51,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSetCursor = 0x004986b0;     // Menus::priv::CDrawer::SetCursor
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
 constexpr std::uint8_t kAllocator = 0;                // uninitialized stack bytes in the original
 constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)

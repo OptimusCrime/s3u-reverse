@@ -62,12 +62,12 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/map_select_dialog_construct.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -76,13 +76,13 @@ void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // framework/string_members.cpp
 void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void*);
@@ -106,13 +106,6 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kGetSelectedMap = 0x00481e90;      // CMapSelectDialog::GetSelectedMap
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kDictClear = 0x0060bd80;           // WCSkipNonTempBase::clear
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert(pair*)
-constexpr std::uintptr_t kTeamSetupPairDestroy = 0x00499470;  // the {index, name} pair's destructor
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;       // CStaticText::SetText (string by value)
 
 constexpr std::uint32_t kMapSelectBytes = sizeof(CMapSelectDialog);  // 0x26bc
 constexpr std::int32_t kOutOfMemoryLine = 3006;
@@ -184,7 +177,7 @@ void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
             state = 4;
             break;
         case 5:  // 0x63e68b
-            S3RE_CALL(kTeamSetupPairDestroy, DestroyStringMember04_499470)(&locals.pair, nullptr);
+            DestroyStringMember04_499470(&locals.pair, nullptr);
             state = 4;
             break;
         case 4:  // 0x63e683
@@ -280,7 +273,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
-    CMapSelectDialog* const memory = static_cast<CMapSelectDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapSelectBytes));
+    CMapSelectDialog* const memory = static_cast<CMapSelectDialog*>(msvc6::Crt_OperatorNew(kMapSelectBytes));
     if (memory == 0) {
         return 0;
     }
@@ -313,8 +306,8 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
     self->ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(self);
     if (dialog == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kLpDialog.c_str(), texts::kNetdialogsFile.c_str(),
+                               kOutOfMemoryLine);
     }
     dialog->SetCurrentMap(
         &self->map_folder, &self->map_name,
@@ -333,7 +326,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, vo
     }
     String argument{};
     argument.AssignSubstr(&self->map_name, 0u, kAll);
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(&self->map_folder_text, nullptr, argument);
+    CStaticText_SetText(&self->map_folder_text, nullptr, argument);
     if (dialog != 0) {
         delete dialog->Element();
     }

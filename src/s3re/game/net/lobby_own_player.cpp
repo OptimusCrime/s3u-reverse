@@ -48,7 +48,7 @@
 #include <cstdint>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
@@ -88,12 +88,8 @@ namespace {
 using namespace lobby_handlers;
 
 constexpr std::uint32_t kPlayerBytes = sizeof(lobby::Player);  // 0x54
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;      // Lobby::CSocketAddress::CSocketAddress_copy
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall, line)
 S3RE_CODE_CONSTANT std::uintptr_t kMessage14Id = S3RE_CODE(0x005e8000, Lobby_CLMMessage14_GetDword4);       // Lobby::CLMMessage14::GetDword4
 S3RE_CODE_CONSTANT std::uintptr_t kMessage36Text = S3RE_CODE(0x005e8250, Lobby_CLMMessage36_GetText);     // Lobby::CLMMessage36::GetText (hidden result)
-constexpr std::uintptr_t kReadDword4 = 0x005eb160;        // Lobby::ReadMessageDword4
-constexpr std::uintptr_t kReadDword = 0x005e9b60;         // Lobby::ReadMessageDword
 
 constexpr std::uint32_t kFirstString = 1;   // flag bits of the two strings
 constexpr std::uint32_t kSecondString = 2;
@@ -117,13 +113,13 @@ constexpr OwnPlayerHandler kClanLogon{Kind::ClanLogon, 2027, 2029, 2033};
 
 void AssertNoPlayer(std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), kTidyTemps, texts::kLpPlayerIsNull.c_str(), kDefaultTemps,
-                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
+                  &Lobby_ThrowDataError, line});
 }
 
 // A string erased and freed the way the inlined destructor of a hidden
 // result does it (the entry first retargeted to _Tidy(true)).
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+    c.Retarget(&msvc6::String_TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -131,8 +127,8 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     String text{};
-    const auto* const read = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &text);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
+    const auto* const read = Lobby_CLMMessage36_GetText(message, nullptr, &text);
+    c.Push(&msvc6::String_Destroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
     GameDebugLog(texts::kLogClanLogon, id, chars);
@@ -166,27 +162,27 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
                 BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
                 c.Pop();
                 flags = kFirstString;
-                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second, &flags, kFirstString);
+                c.PushIf(&msvc6::String_Destroy, &second, &flags, kFirstString);
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
-                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kSecondString);
+                c.PushIf(&msvc6::String_Destroy, &first, &flags, kSecondString);
                 address->Copy(sessionAddress);
-                const std::uint32_t id = S3RE_CALL(kMessage14Id, Lobby_CLMMessage14_GetDword4)(message, nullptr);
-                made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+                const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message, nullptr);
+                made = LobbyClient_CPlayer_ConstructFull(
                     static_cast<lobby::Player*>(block), nullptr, id, 0, &first, &second, address, 0);
             } else {
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
-                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kFirstString);
+                c.PushIf(&msvc6::String_Destroy, &first, &flags, kFirstString);
                 address->Copy(sessionAddress);
-                c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
-                const msvc6::String* const text = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second);
+                c.Push(&DestroyStringMember14_411980, address.get());
+                const msvc6::String* const text = Lobby_CLMMessage36_GetText(message, nullptr, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;
-                c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second, &flags, kSecondString);
+                c.PushIf(&msvc6::String_Destroy, &second, &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
-                made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+                made = LobbyClient_CPlayer_ConstructFull(
                     static_cast<lobby::Player*>(block), nullptr, id, count, &first, text, address, 0);
             }
         }
@@ -203,7 +199,7 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
         } else {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;
-                c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &second);
+                c.Push(&msvc6::String_Destroy, &second);
                 EraseAndFree(c, &second);
             }
             if ((flags & kFirstString) != 0) {
@@ -211,7 +207,7 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
             }
         }
         if (session->ownPlayer == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            Win32_ThrowOutOfMemory(
                 texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
         }
     });

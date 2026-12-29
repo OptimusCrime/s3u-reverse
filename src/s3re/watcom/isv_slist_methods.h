@@ -30,31 +30,31 @@ s3re::watcom::SLink* __fastcall WCIsvSListBase_Next(s3re::watcom::IsvSList* self
 namespace s3re::watcom {
 
 __forceinline void IsvSList::Destroy() {
-    return S3RE_CALL(0x0060b5a0, s3re::game::WCIsvListBase_Destroy)(this, nullptr);
+    return s3re::game::WCIsvListBase_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t IsvSList::Insert(s3re::watcom::SLink* node) {
-    return S3RE_CALL(0x0060b430, s3re::game::WCIsvList_Insert)(this, nullptr, node);
+    return s3re::game::WCIsvList_Insert(this, nullptr, node);
 }
 __forceinline s3re::watcom::SLink* IsvSList::BeforeFind(std::int32_t index) {
-    return S3RE_CALL(0x0060b4b0, WCIsvSListBase_BeforeFind)(this, nullptr, index);
+    return WCIsvSListBase_BeforeFind(this, nullptr, index);
 }
 __forceinline std::uint32_t IsvSList::Clear() {
-    return S3RE_CALL(0x0060b550, WCIsvSListBase_Clear)(this, nullptr);
+    return WCIsvSListBase_Clear(this, nullptr);
 }
 __forceinline std::uint32_t IsvSList::ClearAndDestroy() {
-    return S3RE_CALL(0x0060b560, WCIsvSListBase_ClearAndDestroy)(this, nullptr);
+    return WCIsvSListBase_ClearAndDestroy(this, nullptr);
 }
 __forceinline s3re::watcom::SLink* IsvSList::Find(std::uint32_t index) {
-    return S3RE_CALL(0x0060b4e0, s3re::game::WCIsvSListBase_Find)(this, nullptr, index);
+    return s3re::game::WCIsvSListBase_Find(this, nullptr, index);
 }
 __forceinline s3re::watcom::SLink* IsvSList::Get(std::int32_t index) {
-    return S3RE_CALL(0x0060b500, WCIsvSListBase_Get)(this, nullptr, index);
+    return WCIsvSListBase_Get(this, nullptr, index);
 }
 __forceinline std::int32_t IsvSList::IndexCheck(std::int32_t index) {
-    return S3RE_CALL(0x0060b460, WCIsvSListBase_IndexCheck)(this, nullptr, index);
+    return WCIsvSListBase_IndexCheck(this, nullptr, index);
 }
 __forceinline s3re::watcom::SLink* IsvSList::Next(s3re::watcom::SLink* link, std::uint32_t reset) {
-    return S3RE_CALL(0x0060b400, WCIsvSListBase_Next)(this, nullptr, link, reset);
+    return WCIsvSListBase_Next(this, nullptr, link, reset);
 }
 
 }  // namespace s3re::watcom

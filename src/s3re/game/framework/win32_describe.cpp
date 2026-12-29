@@ -77,7 +77,6 @@ using framework::CException;
 using framework::CFileNotFound;
 using msvc6::String;
 
-constexpr std::uintptr_t kFileNotFoundDescribe = 0x006121f0;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
 
 // *result = text (+ message): the shape of the five Describe functions and
@@ -286,7 +285,7 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
         msvc6::String_Tidy(&fromName, nullptr, 1);
     }
     S3RE_ORIGINAL_VTABLE(this, kCFileNotFound);
-    framework::DropDescription(this, S3RE_CALL(kFileNotFoundDescribe, Win32_CFileNotFound_Describe));
+    framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 
 // Purpose: destructor of the missing-file exception (frees the file name and

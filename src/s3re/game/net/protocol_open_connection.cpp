@@ -42,7 +42,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
@@ -71,10 +71,6 @@ using lobby_protocol::PlayerIndexVector;
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;    // CPlayerIndex::Answer(a, b, c, accept, value)
-constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;  // insertAt(index, const CPlayerIndex*)
-constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;    // bare_resize
-constexpr std::uintptr_t kReceivedOpenConnection = 0x00605e90;  // CPlayerProtocol member (value, bool)
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAnswerAccept = 1;
 
@@ -152,21 +148,21 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
         msvc6::ObjectBytes<PlayerIndex> probe;
         probe->Construct(key);
         S3RE_TRY {
-            S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
+            watcom::LobbyPlayerIndexVector_InsertAt(
                 players->Plain(), nullptr, players->length, probe.get());
         } S3RE_FINALLY {
             probe->Destroy();
         } S3RE_END;
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
-            return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
+            return watcom::LobbyPlayerIndexVector_BareResize(
                 players->Plain(), nullptr, 1);
         });
         PlayerIndex* const entry = &(*players)[index];
         const std::uint32_t value = message->FirstDword();
-        S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(entry, nullptr,
-                                                                        p->listener, p->localAddress,
-                                                                        p->unk44, kAnswerAccept, value);
+        Lobby_CPlayerIndex_Answer(entry, nullptr,
+                                         p->listener, p->localAddress,
+                                         p->unk44, kAnswerAccept, value);
         return;
     }
     const std::int32_t found = FindPlayer(players, key);

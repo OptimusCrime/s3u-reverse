@@ -38,7 +38,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
@@ -46,16 +46,6 @@ void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCritic
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
-
-constexpr std::uintptr_t kHandleClose = 0x0060bf20;        // Win32::CWin32Handle::Close (ours)
-constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;    // Win32::CWin32Waitable::~CWin32Waitable (ours)
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;     // Win32::CEvent::CEvent (ours)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;        // Win32::CEvent::Create (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;         // the folded getter of +4 (`mov eax,[ecx+4]; ret`)
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handle::Set (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060d650;      // Win32::CCriticalSection::CCriticalSection (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060d660;        // Win32::CCriticalSection::~CCriticalSection (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kLockBytes = sizeof(framework::CCriticalSection);  // 0x18
@@ -67,7 +57,7 @@ constexpr std::ptrdiff_t kHandlePart = 4;  // the CWin32Handle part (the destruc
 
 void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
     if (p == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kEventQueueFile, line);
+        Win32_ThrowOutOfMemory(what, texts::kEventQueueFile, line);
     }
 }
 
@@ -114,11 +104,11 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
     S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
     buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
     ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
-    event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
+    event = NewObject(kEventBytes, &Win32_CEvent_Construct);
     ThrowIfNull(event, texts::kLpEvent, kLineEvent);
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
-    lock = NewObject(kLockBytes, S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct));
+    lock = NewObject(kLockBytes, &Win32_CCriticalSection_Construct);
     ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 

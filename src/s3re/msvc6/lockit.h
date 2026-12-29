@@ -30,8 +30,8 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kLockitLeave = S3RE_CODE(0x0061e77f, Ho
 // RAII like the original's local `_Lockit _Lk;`.
 class GameLockit {
 public:
-    GameLockit() { S3RE_CALL(kLockitEnter, HostCrt_LockitEnter)(this, nullptr); }
-    ~GameLockit() { S3RE_CALL(kLockitLeave, HostCrt_LockitLeave)(this, nullptr); }
+    GameLockit() { HostCrt_LockitEnter(this, nullptr); }
+    ~GameLockit() { HostCrt_LockitLeave(this, nullptr); }
     GameLockit(const GameLockit&) = delete;
     GameLockit& operator=(const GameLockit&) = delete;
 

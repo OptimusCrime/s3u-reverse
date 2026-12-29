@@ -79,7 +79,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
@@ -99,7 +99,6 @@ using Message = ui::Message;
 
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);     // CScreenElement::SetRect (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementKillFocus = S3RE_CODE(0x00415bd0, CScreenElement_KillFocus);   // CScreenElement::KillFocus (ours)
-constexpr std::uintptr_t kElementSlot25 = 0x00415c90;      // CScreenElement::vf25 (`xor al, al`)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);          // CScreenGroup::Draw (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, CControl_OnLButtonDown);  // CControl::OnLButtonDown (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
@@ -293,7 +292,7 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
 std::uint32_t __fastcall CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, void*, std::uint32_t focused) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
-    return S3RE_CALL(kElementSlot25, CScreenElement_OnFocusChanged)(dropdown->Element(), nullptr, focused);
+    return CScreenElement_OnFocusChanged(dropdown->Element(), nullptr, focused);
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).

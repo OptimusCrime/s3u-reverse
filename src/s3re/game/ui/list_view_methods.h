@@ -57,127 +57,127 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(s3re::game::ui::CListView* se
 namespace s3re::game::ui {
 
 __forceinline void CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    return S3RE_CALL(0x00423ab0, s3re::game::CListView_AddColumn)(this, nullptr, type, width, a, listener);
+    return s3re::game::CListView_AddColumn(this, nullptr, type, width, a, listener);
 }
 __forceinline void CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    return S3RE_CALL(0x00423d30, s3re::game::CListView_AddColumnWithTextId)(this, nullptr, textId, type, width, a, listener);
+    return s3re::game::CListView_AddColumnWithTextId(this, nullptr, textId, type, width, a, listener);
 }
 __forceinline void CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
-    return S3RE_CALL(0x004240f0, s3re::game::CListView_AddLine)(this, nullptr, height, flag);
+    return s3re::game::CListView_AddLine(this, nullptr, height, flag);
 }
 __forceinline std::uint32_t CListView::Clear() {
-    return S3RE_CALL(0x00423a20, s3re::game::CListView_Clear)(this, nullptr);
+    return s3re::game::CListView_Clear(this, nullptr);
 }
 __forceinline s3re::game::ui::CListView* CListView::Construct(const s3re::PixelRect* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00423540, s3re::game::CListView_Construct)(this, nullptr, rect, flags, lineHeight, mostDerived);
+    return s3re::game::CListView_Construct(this, nullptr, rect, flags, lineHeight, mostDerived);
 }
 __forceinline void CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00425ca0, s3re::game::CListView_CreateCell)(this, nullptr, line, column);
+    return s3re::game::CListView_CreateCell(this, nullptr, line, column);
 }
 __forceinline void CListView::Destroy() {
-    return S3RE_CALL(0x00423870, s3re::game::CListView_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CListView_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CListView::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return S3RE_CALL(0x004267c0, s3re::game::CListView_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
+    return s3re::game::CListView_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
 }
 __forceinline std::uint32_t CListView::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
-    return S3RE_CALL(0x004273f0, s3re::game::CListView_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
+    return s3re::game::CListView_FillBackground(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);
 }
 __forceinline s3re::game::ui::CScreenElement* CListView::GetCell(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00424e60, s3re::game::CListView_GetCell)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCell(this, nullptr, line, column);
 }
 __forceinline s3re::game::ui::CEditControl* CListView::GetCellEdit(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00424eb0, s3re::game::CListView_GetCellEdit)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCellEdit(this, nullptr, line, column);
 }
 __forceinline s3re::game::ui::CImageButton* CListView::GetCellImageButton(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00424f70, s3re::game::CListView_GetCellImageButton)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCellImageButton(this, nullptr, line, column);
 }
 __forceinline s3re::game::ui::CStaticFrame* CListView::GetCellStaticFrame(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00424fd0, s3re::game::CListView_GetCellStaticFrame)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCellStaticFrame(this, nullptr, line, column);
 }
 __forceinline s3re::game::ui::CStaticText* CListView::GetCellStaticText(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00424f10, s3re::game::CListView_GetCellStaticText)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCellStaticText(this, nullptr, line, column);
 }
 __forceinline s3re::game::CUpDown* CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) {
-    return S3RE_CALL(0x00425030, s3re::game::CListView_GetCellUpDown)(this, nullptr, line, column);
+    return s3re::game::CListView_GetCellUpDown(this, nullptr, line, column);
 }
 __forceinline std::uint32_t CListView::GetDefaultLineHeight() {
-    return S3RE_CALL(0x004245b0, s3re::game::CListView_GetDefaultLineHeight)(this, nullptr);
+    return s3re::game::CListView_GetDefaultLineHeight(this, nullptr);
 }
 __forceinline std::uint32_t CListView::GetFullyVisibleLineCount() {
-    return S3RE_CALL(0x00424570, s3re::game::CListView_GetFullyVisibleLineCount)(this, nullptr);
+    return s3re::game::CListView_GetFullyVisibleLineCount(this, nullptr);
 }
 __forceinline std::uint32_t CListView::GetHeaderHeight() const {
-    return S3RE_CALL(0x00424590, s3re::game::CListView_GetHeaderHeight)(this, nullptr);
+    return s3re::game::CListView_GetHeaderHeight(this, nullptr);
 }
 __forceinline std::uint32_t CListView::GetLineCount() {
-    return S3RE_CALL(0x00424580, s3re::game::CListView_GetLineCount)(this, nullptr);
+    return s3re::game::CListView_GetLineCount(this, nullptr);
 }
 __forceinline std::uint32_t CListView::LayoutCells() {
-    return S3RE_CALL(0x004258f0, s3re::game::CListView_LayoutCells)(this, nullptr);
+    return s3re::game::CListView_LayoutCells(this, nullptr);
 }
 __forceinline void CListView::LayoutColumns() {
-    return S3RE_CALL(0x00425150, s3re::game::CListView_LayoutColumns)(this, nullptr);
+    return s3re::game::CListView_LayoutColumns(this, nullptr);
 }
 __forceinline std::uint32_t CListView::LayoutLines() {
-    return S3RE_CALL(0x004252c0, s3re::game::CListView_LayoutLines)(this, nullptr);
+    return s3re::game::CListView_LayoutLines(this, nullptr);
 }
 __forceinline void CListView::OnCellClicked(s3re::game::ui::CScreenElement* cell) {
-    return S3RE_CALL(0x00427240, s3re::game::CListView_OnCellClicked)(this, nullptr, cell);
+    return s3re::game::CListView_OnCellClicked(this, nullptr, cell);
 }
 __forceinline std::uint32_t CListView::OnLButtonDown(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x004268d0, s3re::game::CListView_OnLButtonDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CListView_OnLButtonDown(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CListView::OnMessage13(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x00426bb0, s3re::game::CListView_OnMessage13)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CListView_OnMessage13(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CListView::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return S3RE_CALL(0x004268c0, s3re::game::CListView_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
+    return s3re::game::CListView_OnResized(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
 __forceinline std::uint32_t CListView::OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t top) {
-    return S3RE_CALL(0x004271e0, s3re::game::CListView_OnScrollBarMoved)(this, nullptr, arg2, top);
+    return s3re::game::CListView_OnScrollBarMoved(this, nullptr, arg2, top);
 }
 __forceinline void CListView::RemoveAllLines() {
-    return S3RE_CALL(0x00423a70, s3re::game::CListView_RemoveAllLines)(this, nullptr);
+    return s3re::game::CListView_RemoveAllLines(this, nullptr);
 }
 __forceinline void CListView::RemoveColumn(std::uint32_t column) {
-    return S3RE_CALL(0x004242a0, s3re::game::CListView_RemoveColumn)(this, nullptr, column);
+    return s3re::game::CListView_RemoveColumn(this, nullptr, column);
 }
 __forceinline void CListView::RemoveLine(std::uint32_t line) {
-    return S3RE_CALL(0x004243b0, s3re::game::CListView_RemoveLine)(this, nullptr, line);
+    return s3re::game::CListView_RemoveLine(this, nullptr, line);
 }
 __forceinline std::uint32_t CListView::ScrollTo(std::uint32_t line) {
-    return S3RE_CALL(0x00425110, s3re::game::CListView_ScrollTo)(this, nullptr, line);
+    return s3re::game::CListView_ScrollTo(this, nullptr, line);
 }
 __forceinline void CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
-    return S3RE_CALL(0x00425090, s3re::game::CListView_SelectLine)(this, nullptr, line, scroll);
+    return s3re::game::CListView_SelectLine(this, nullptr, line, scroll);
 }
 __forceinline void CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return S3RE_CALL(0x00424ab0, s3re::game::CListView_SetCellFrame)(this, nullptr, line, column, a, b, c);
+    return s3re::game::CListView_SetCellFrame(this, nullptr, line, column, a, b, c);
 }
 __forceinline void CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image) {
-    return S3RE_CALL(0x004248e0, s3re::game::CListView_SetCellImage)(this, nullptr, line, column, image);
+    return s3re::game::CListView_SetCellImage(this, nullptr, line, column, image);
 }
 __forceinline void CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum, std::uint32_t value) {
-    return S3RE_CALL(0x00424d70, s3re::game::CListView_SetCellProgress)(this, nullptr, line, column, maximum, value);
+    return s3re::game::CListView_SetCellProgress(this, nullptr, line, column, maximum, value);
 }
 __forceinline void CListView::SetCellText(std::uint32_t line, std::uint32_t column, const s3re::msvc6::String* text) {
-    return S3RE_CALL(0x004245c0, s3re::game::CListView_SetCellText)(this, nullptr, line, column, text);
+    return s3re::game::CListView_SetCellText(this, nullptr, line, column, text);
 }
 __forceinline void CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour) {
-    return S3RE_CALL(0x00424780, s3re::game::CListView_SetCellTextColor)(this, nullptr, line, column, colour);
+    return s3re::game::CListView_SetCellTextColor(this, nullptr, line, column, colour);
 }
 __forceinline void CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
-    return S3RE_CALL(0x00424c70, s3re::game::CListView_SetCellUpDown)(this, nullptr, line, column, minimum, maximum, value);
+    return s3re::game::CListView_SetCellUpDown(this, nullptr, line, column, minimum, maximum, value);
 }
 __forceinline void CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId) {
-    return S3RE_CALL(0x00423fe0, s3re::game::CListView_SetColumnTooltip)(this, nullptr, column, textId);
+    return s3re::game::CListView_SetColumnTooltip(this, nullptr, column, textId);
 }
 __forceinline void CListView::SetSelection(std::uint32_t line) {
-    return S3RE_CALL(0x00426f60, s3re::game::CListView_SetSelection)(this, nullptr, line);
+    return s3re::game::CListView_SetSelection(this, nullptr, line);
 }
 __forceinline std::uint32_t CListView::UpdateScrollBar() {
-    return S3RE_CALL(0x00425b50, s3re::game::CListView_UpdateScrollBar)(this, nullptr);
+    return s3re::game::CListView_UpdateScrollBar(this, nullptr);
 }
 
 }  // namespace s3re::game::ui

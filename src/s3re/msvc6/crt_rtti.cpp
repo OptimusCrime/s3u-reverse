@@ -75,7 +75,7 @@ S3RE_HOOK(0x0061f911, Rtti_Typeid, TypeidFn, Original_Rtti_Typeid, Rtti_Typeid);
 using BadTypeidFn = decltype(&BadTypeid_Construct);
 S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Construct, BadTypeid_Construct);
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 int __cdecl Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
 NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
 BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
@@ -83,9 +83,9 @@ void __fastcall Exception_Destroy(Exception* self, void* edx);                  
 
 namespace {
 
-const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construct);
-const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
-const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
+const auto NonRttiObjectConstruct = &NonRttiObject_Construct;
+const auto BadCastConstruct = &BadCast_Construct;
+const auto BadTypeidConstruct = &BadTypeid_Construct;
 
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
     ObjectBytes<NonRttiObject> error;  // destroyed through the throw info, not by this frame

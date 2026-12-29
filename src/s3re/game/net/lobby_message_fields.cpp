@@ -94,7 +94,7 @@
 #include <iterator>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);           // game/net/lobby_socket_address.cpp
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
@@ -294,11 +294,11 @@ S3RE_LOBBY_DWORD(Lobby_CLMMessage11_GetDword8, Above(kTwoFields, texts::kSizeAbo
 S3RE_LOBBY_TEXT(Lobby_CLMMessage11_GetTextC, Above(kTwoFields, texts::kSizeAboveHeaderUintDpid, 0x148), kFieldC)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMChatMessage2_GetText, 0xc)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMAddGroupToGroup_GetText1, 0x10)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMAddGroupToGroup_GetText2, S3RE_CALL(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1), kSecondTextSkip)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMAddGroupToGroup_GetText3, S3RE_CALL(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1), S3RE_CALL(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2), kThirdTextSkip)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMAddGroupToGroup_GetText2, &Lobby_CLMAddGroupToGroup_GetText1, kSecondTextSkip)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMAddGroupToGroup_GetText3, &Lobby_CLMAddGroupToGroup_GetText1, &Lobby_CLMAddGroupToGroup_GetText2, kThirdTextSkip)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMAddGroupToGroup2_GetText1, 0x10)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMAddGroupToGroup2_GetText2, S3RE_CALL(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1), kSecondTextSkip)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMAddGroupToGroup2_GetText3, S3RE_CALL(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1), S3RE_CALL(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2), kThirdTextSkip)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMAddGroupToGroup2_GetText2, &Lobby_CLMAddGroupToGroup2_GetText1, kSecondTextSkip)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMAddGroupToGroup2_GetText3, &Lobby_CLMAddGroupToGroup2_GetText1, &Lobby_CLMAddGroupToGroup2_GetText2, kThirdTextSkip)
 S3RE_LOBBY_DWORD(Lobby_CLMRemoveGroupFromGroup_GetDword4, Equal(kTwoFields, texts::kSizeIsHeaderTwoUints, 0x313), kField4)
 S3RE_LOBBY_DWORD(Lobby_CLMRemoveGroupFromGroup_GetDword8, Equal(kTwoFields, texts::kSizeIsHeaderTwoUints, 0x31c), kField8)
 S3RE_LOBBY_DWORD(Lobby_CLMAddPlayerToGroup_GetDword4, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x337), kField4)
@@ -309,14 +309,14 @@ S3RE_LOBBY_DWORD(Lobby_CLMMessage37_GetDword4, Above(kPlayerFields, texts::kSize
 S3RE_LOBBY_DWORD(Lobby_CLMMessage37_GetDword8, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x377), kField8)
 S3RE_LOBBY_ADDRESS(Lobby_CLMMessage37_GetAddress, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x37f), kFieldC)
 S3RE_LOBBY_TEXT(Lobby_CLMMessage37_GetText1, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x386), kField1C)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage37_GetText2, S3RE_CALL(0x005e6060, Lobby_CLMMessage37_GetText1), kSecondTextSkipPlayer)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage37_GetText3, S3RE_CALL(0x005e6060, Lobby_CLMMessage37_GetText1), S3RE_CALL(0x005e63b0, Lobby_CLMMessage37_GetText2), kThirdTextSkipPlayer)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage37_GetText2, &Lobby_CLMMessage37_GetText1, kSecondTextSkipPlayer)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage37_GetText3, &Lobby_CLMMessage37_GetText1, &Lobby_CLMMessage37_GetText2, kThirdTextSkipPlayer)
 S3RE_LOBBY_DWORD(Lobby_CLMMessage38_GetDword4, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x3b4), kField4)
 S3RE_LOBBY_DWORD(Lobby_CLMMessage38_GetDword8, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x3bc), kField8)
 S3RE_LOBBY_ADDRESS(Lobby_CLMMessage38_GetAddress, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x3c4), kFieldC)
 S3RE_LOBBY_TEXT(Lobby_CLMMessage38_GetText1, Above(kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, 0x3cb), kField1C)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage38_GetText2, S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1), kSecondTextSkipPlayer)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage38_GetText3, S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CALL(0x005e7390, Lobby_CLMMessage38_GetText2), kThirdTextSkipPlayer)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage38_GetText2, &Lobby_CLMMessage38_GetText1, kSecondTextSkipPlayer)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage38_GetText3, &Lobby_CLMMessage38_GetText1, &Lobby_CLMMessage38_GetText2, kThirdTextSkipPlayer)
 S3RE_LOBBY_DWORD(Lobby_CLMRemovePlayerFromGroup_GetDword4, Equal(kTwoFields, texts::kSizeIsHeaderUintDpid, 0x429), kField4)
 S3RE_LOBBY_DWORD(Lobby_CLMRemovePlayerFromGroup_GetDword8, Equal(kTwoFields, texts::kSizeIsHeaderTwoUints, 0x431), kField8)
 S3RE_LOBBY_DWORD(Lobby_CLMMessage14_GetDword4, Equal(kOneField, texts::kDwordPayloadSize, 0x447), kField4)
@@ -324,11 +324,11 @@ S3RE_LOBBY_READ_TEXT(Lobby_CLMMessage36_GetText, 8)
 S3RE_LOBBY_DWORD(Lobby_CLMMessage18_GetDword4, Above(kThreeFields, texts::kSizeAboveHeaderThreeUints, 0x4b2), kField4)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMMessage21_GetText, 4)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMUpdateGroup_GetText1, 0x10)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMUpdateGroup_GetText2, S3RE_CALL(0x005ea450, Lobby_CLMUpdateGroup_GetText1), kSecondTextSkip)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMUpdateGroup_GetText3, S3RE_CALL(0x005ea450, Lobby_CLMUpdateGroup_GetText1), S3RE_CALL(0x005ea580, Lobby_CLMUpdateGroup_GetText2), kThirdTextSkip)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMUpdateGroup_GetText2, &Lobby_CLMUpdateGroup_GetText1, kSecondTextSkip)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMUpdateGroup_GetText3, &Lobby_CLMUpdateGroup_GetText1, &Lobby_CLMUpdateGroup_GetText2, kThirdTextSkip)
 S3RE_LOBBY_READ_TEXT(Lobby_CLMMessage33_GetText1, 0x10)
-S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage33_GetText2, S3RE_CALL(0x005eb1c0, Lobby_CLMMessage33_GetText1), kSecondTextSkip)
-S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage33_GetText3, S3RE_CALL(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CALL(0x005eb2f0, Lobby_CLMMessage33_GetText2), kThirdTextSkip)
+S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText1, kSecondTextSkip)
+S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage33_GetText3, &Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, kThirdTextSkip)
 
 S3RE_HOOK(0x005e1e30, Lobby_CLMResult_GetDword4, decltype(&Lobby_CLMResult_GetDword4), Original_Lobby_CLMResult_GetDword4, Lobby_CLMResult_GetDword4);
 S3RE_HOOK(0x005e2080, Lobby_CLMResult_GetDword8, decltype(&Lobby_CLMResult_GetDword8), Original_Lobby_CLMResult_GetDword8, Lobby_CLMResult_GetDword8);
@@ -519,37 +519,37 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
 }
 
 TextGetters<3> AddGroupTexts() {
-    return {{S3RE_CALL(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1),
-             S3RE_CALL(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2),
-             S3RE_CALL(0x005e3160, Lobby_CLMAddGroupToGroup_GetText3)}};
+    return {{&Lobby_CLMAddGroupToGroup_GetText1,
+             &Lobby_CLMAddGroupToGroup_GetText2,
+             &Lobby_CLMAddGroupToGroup_GetText3}};
 }
 TextGetters<3> AddGroup2Texts() {
-    return {{S3RE_CALL(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1),
-             S3RE_CALL(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2),
-             S3RE_CALL(0x005e3f80, Lobby_CLMAddGroupToGroup2_GetText3)}};
+    return {{&Lobby_CLMAddGroupToGroup2_GetText1,
+             &Lobby_CLMAddGroupToGroup2_GetText2,
+             &Lobby_CLMAddGroupToGroup2_GetText3}};
 }
 TextGetters<3> UpdateGroupTexts() {
-    return {{S3RE_CALL(0x005ea450, Lobby_CLMUpdateGroup_GetText1),
-             S3RE_CALL(0x005ea580, Lobby_CLMUpdateGroup_GetText2),
-             S3RE_CALL(0x005ea720, Lobby_CLMUpdateGroup_GetText3)}};
+    return {{&Lobby_CLMUpdateGroup_GetText1,
+             &Lobby_CLMUpdateGroup_GetText2,
+             &Lobby_CLMUpdateGroup_GetText3}};
 }
 TextGetters<3> Message33Texts() {
-    return {{S3RE_CALL(0x005eb1c0, Lobby_CLMMessage33_GetText1),
-             S3RE_CALL(0x005eb2f0, Lobby_CLMMessage33_GetText2),
-             S3RE_CALL(0x005eb490, Lobby_CLMMessage33_GetText3)}};
+    return {{&Lobby_CLMMessage33_GetText1,
+             &Lobby_CLMMessage33_GetText2,
+             &Lobby_CLMMessage33_GetText3}};
 }
 TextGetters<2> Message37Texts() {
-    return {{S3RE_CALL(0x005e6060, Lobby_CLMMessage37_GetText1),
-             S3RE_CALL(0x005e63b0, Lobby_CLMMessage37_GetText2)}};
+    return {{&Lobby_CLMMessage37_GetText1,
+             &Lobby_CLMMessage37_GetText2}};
 }
 TextGetters<2> Message38Texts2() {
-    return {{S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1),
-             S3RE_CALL(0x005e7390, Lobby_CLMMessage38_GetText2)}};
+    return {{&Lobby_CLMMessage38_GetText1,
+             &Lobby_CLMMessage38_GetText2}};
 }
 TextGetters<3> Message38Texts() {
-    return {{S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1),
-             S3RE_CALL(0x005e7390, Lobby_CLMMessage38_GetText2),
-             S3RE_CALL(0x005e7720, Lobby_CLMMessage38_GetText3)}};
+    return {{&Lobby_CLMMessage38_GetText1,
+             &Lobby_CLMMessage38_GetText2,
+             &Lobby_CLMMessage38_GetText3}};
 }
 
 }  // namespace
@@ -625,7 +625,6 @@ S3RE_HOOK(0x005eb9c0, Lobby_CLMMessage33_GetCount, decltype(&Lobby_CLMMessage33_
 
 namespace {
 
-constexpr std::uintptr_t kReadTextList = 0x00602e40;  // CLMGeneric::ReadTextList (result, int* cursor)
 constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
 
 using TextListFn = watcom::StringVector*(__fastcall*)(framework::CLMGeneric* self, void* edx, watcom::StringVector* result);

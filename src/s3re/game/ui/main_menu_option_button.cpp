@@ -42,14 +42,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config_fields.cpp
 void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // framework/folded_getters.cpp
@@ -65,13 +65,6 @@ std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;       // CButton::IsChecked
-constexpr std::uintptr_t kSetByte189 = 0x00414040;      // GameConfig::SetByte189
-constexpr std::uintptr_t kGetByte189 = 0x00414030;      // GetMemberByte189
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kSetText = 0x0041b810;         // CTextButton::SetText
 
 constexpr std::uint32_t kTextMessageSet = 0x90172;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;  // raw-ok: a text id

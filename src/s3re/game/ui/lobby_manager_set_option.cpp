@@ -106,7 +106,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword contains;
     {
         TypeGroup group(type, Strings::kFromChars);
-        contains = S3RE_CALL(so::kContains, watcom::SortedVector_Contains_5dfba0)(&options, nullptr, group.get());
+        contains = watcom::SortedVector_Contains_5dfba0(&options, nullptr, group.get());
     }
     if (contains == 0) {
         return;
@@ -114,7 +114,7 @@ void RemoveOption(CLobbyManager* self, Dword type) {
     Dword index;
     {
         TypeGroup group(type, Strings::kFromChars);
-        index = S3RE_CALL(so::kIndexOf, watcom::SortedVector_Index_5dfca0)(&options, nullptr, group.get());
+        index = watcom::SortedVector_Index_5dfca0(&options, nullptr, group.get());
     }
     self->ReleaseGroup(Element(self, index));
     options.RemoveAt(index);

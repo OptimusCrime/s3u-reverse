@@ -43,7 +43,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct Msvc6Tm;
 Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
 std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format,
@@ -52,7 +52,7 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
@@ -63,10 +63,6 @@ using framework::AssignThroughConstructors;
 using framework::CallEraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
-
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;       // CGraphicsData::TextAddress (verified)
-constexpr std::uintptr_t kLocaltime = 0x0061f547;         // the CRT's localtime
-constexpr std::uintptr_t kStrftime = 0x0062082c;          // the CRT's strftime
 
 constexpr std::uint32_t kOpenForReading = 5;
 constexpr std::int32_t kOldestLoadableVersion = 150;
@@ -112,8 +108,8 @@ void AssignText(String* target, const char* text) {
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
-    const msvc6::Msvc6Tm* const time = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(&header->save_time);
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
+    const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
+    msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
     const std::uint8_t allocator = 0;
     String text;
     MakeEmpty(&text, allocator);

@@ -56,7 +56,7 @@ void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void
     AI_CEvaLand_FreeGrid(self, nullptr);
     g_aiLandEvaluation = nullptr;
     msvc6::EhDestroyObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
-                            S3RE_CALL(0x005591e0, DestroyList));
+                            &DestroyList);
 }
 
 S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release,decltype(&AI_CEvaLand_Release), Original_AI_CEvaLand_Release, AI_CEvaLand_Release);

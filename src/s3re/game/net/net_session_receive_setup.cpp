@@ -71,7 +71,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
@@ -82,9 +82,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;             // the library's empty error hook
-constexpr std::uintptr_t kFtpFlag = 0x004653c0;               // Menu_FtpByte8C (on the settings; AL)
 
 constexpr std::uint32_t kBufferBytes = 0x400;
 constexpr std::uint32_t kSendGuaranteed = 1;
@@ -327,7 +324,7 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
             } else {
                 watcom::ErrorHook(&g_gameSettings.get());
                 self->closed = 1;
-                S3RE_CALL(kEmptyHook, NetSession_EmptyHook)(self, nullptr);
+                NetSession_EmptyHook(self, nullptr);
             }
             break;
         case kMessageGameSetup:

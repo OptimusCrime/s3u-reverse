@@ -19,13 +19,13 @@ s3re::game::framework::CPrimaryBuffer* __fastcall DirectX_CPrimaryBuffer_Deletin
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CPrimaryBuffer* CPrimaryBuffer::Construct() {
-    return S3RE_CALL(0x005c2180, s3re::game::DirectX_CPrimaryBuffer_Construct)(this, nullptr);
+    return s3re::game::DirectX_CPrimaryBuffer_Construct(this, nullptr);
 }
 __forceinline s3re::game::framework::DirectSoundBuffer* CPrimaryBuffer::Create() {
-    return S3RE_CALL(0x005c21c0, s3re::game::DirectX_CPrimaryBuffer_Create)(this, nullptr);
+    return s3re::game::DirectX_CPrimaryBuffer_Create(this, nullptr);
 }
 __forceinline s3re::game::framework::CPrimaryBuffer* CPrimaryBuffer::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005c21a0, s3re::game::DirectX_CPrimaryBuffer_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::DirectX_CPrimaryBuffer_DeletingDestroy(this, nullptr, flags);
 }
 
 }  // namespace s3re::game::framework

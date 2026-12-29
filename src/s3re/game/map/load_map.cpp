@@ -63,7 +63,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // buildings/building_sites.cpp
 // buildings/building_done.cpp
 // settlers/settler_spawn.cpp

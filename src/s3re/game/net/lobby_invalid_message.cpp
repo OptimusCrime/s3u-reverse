@@ -28,7 +28,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);  // game/framework/win32_exceptions.cpp
@@ -40,8 +40,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetId = 0x006021a0;           // CLMGeneric::GetId (AL)
-constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 constexpr std::int32_t kLineInvalid = 821;
 
 void FromText(String* s, const char* text, std::uint8_t allocator) {
@@ -88,7 +86,7 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
         msvc6::String_Tidy(&fromText, nullptr, 1);
     }
     S3RE_TRY {
-        S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, kLineInvalid);
+        Lobby_ThrowDataError(&expression, &file, kLineInvalid);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);

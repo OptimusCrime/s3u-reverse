@@ -77,32 +77,25 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::host {
 void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kMissionCDInstalled = 0x00413bc0;  // GameConfig::HasMissionCD
-constexpr std::uintptr_t kFindCDByValue = 0x004131b0;       // GameConfig::FindCDByValue
-constexpr std::uintptr_t kPathString = 0x00412b00;          // GameConfig::PathString (2: the CD drive)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error (fastcall)
-constexpr std::uintptr_t kExecl = 0x0061f2fe;               // _execl (CRT)
-constexpr std::uintptr_t kExit = 0x0061f097;                // exit (CRT)
 
 constexpr std::uint32_t kCDDrive = 2;                     // FindCDByValue / PathString: the Mission CD
 constexpr std::uint32_t kBoxQuestion = 0x31;              // MB_OKCANCEL | MB_ICONEXCLAMATION
@@ -131,7 +124,7 @@ void EraseAndFree(String* s) {
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 [[noreturn]] void Exit(int code) {
-    S3RE_CALL(kExit, host::HostExit)(code);
+    host::HostExit(code);
     S3RE_UNREACHABLE();
 }
 
@@ -144,8 +137,8 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kConsoleFile, line, error,
-                                                                       &location);
+        Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error,
+                                          &location);
     } S3RE_FINALLY {
         Destroy(&location);
     } S3RE_END;
@@ -313,8 +306,8 @@ void DestroyQuotedPath(QuotedPath* path) {
     const char* const updateText = BuildQuotedPath(&update, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &g_gameFolder.get(), &g_updateExeName.get());
-    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileConvertText, mode,
-                                            texts::kConvertMode565to555.c_str(), number, nullptr);
+    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode,
+                         texts::kConvertMode565to555.c_str(), number, nullptr);
     Destroy(&program);
     DestroyQuotedPath(&update);
     DestroyQuotedPath(&game);

@@ -37,67 +37,67 @@ const char* __fastcall CGraphicsData_TextAddress(s3re::game::gfx::CGraphicsData*
 namespace s3re::game::gfx {
 
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
-    return S3RE_CALL(0x005faaf0, s3re::game::CGraphicsData_AnimationPointer)(this, nullptr, out, id);
+    return s3re::game::CGraphicsData_AnimationPointer(this, nullptr, out, id);
 }
 __forceinline void CGraphicsData::Close() {
-    return S3RE_CALL(0x005fa690, s3re::game::CGraphicsData_Close)(this, nullptr);
+    return s3re::game::CGraphicsData_Close(this, nullptr);
 }
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::ColorIndexedAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
-    return S3RE_CALL(0x005fab50, s3re::game::CGraphicsData_ColorIndexedAnimationPointer)(this, nullptr, out, id);
+    return s3re::game::CGraphicsData_ColorIndexedAnimationPointer(this, nullptr, out, id);
 }
 __forceinline s3re::game::gfx::CGraphicsData* CGraphicsData::Construct() {
-    return S3RE_CALL(0x005f67c0, s3re::game::CGraphicsData_Construct)(this, nullptr);
+    return s3re::game::CGraphicsData_Construct(this, nullptr);
 }
 __forceinline s3re::game::gfx::CGraphicsData* CGraphicsData::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005f6890, s3re::game::CGraphicsData_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::CGraphicsData_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CGraphicsData::Destroy() {
-    return S3RE_CALL(0x005f68b0, s3re::game::CGraphicsData_Destroy)(this, nullptr);
+    return s3re::game::CGraphicsData_Destroy(this, nullptr);
 }
 __forceinline void CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
-    return S3RE_CALL(0x005fa7c0, s3re::game::CGraphicsData_DetachFromMedium)(this, nullptr, otherwise);
+    return s3re::game::CGraphicsData_DetachFromMedium(this, nullptr, otherwise);
 }
 __forceinline s3re::msvc6::String* CGraphicsData::FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file) {
-    return S3RE_CALL(0x005f6a10, s3re::game::CGraphicsData_FindDirectoryContainingFile)(this, nullptr, result, folders, file);
+    return s3re::game::CGraphicsData_FindDirectoryContainingFile(this, nullptr, result, folders, file);
 }
 __forceinline s3re::game::ddraw::PixelFormat* CGraphicsData::GetPixelFormat(s3re::game::ddraw::PixelFormat* out) {
-    return S3RE_CALL(0x005fa730, s3re::game::CGraphicsData_GetPixelFormat)(this, nullptr, out);
+    return s3re::game::CGraphicsData_GetPixelFormat(this, nullptr, out);
 }
 __forceinline s3re::game::gfx::SequenceFrame* CGraphicsData::GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame) {
-    return S3RE_CALL(0x005fad50, s3re::game::CGraphicsData_GetSequenceFrame)(this, nullptr, out, id, frame);
+    return s3re::game::CGraphicsData_GetSequenceFrame(this, nullptr, out, id, frame);
 }
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
-    return S3RE_CALL(0x005fac70, s3re::game::CGraphicsData_GuiImagePointer)(this, nullptr, out, id);
+    return s3re::game::CGraphicsData_GuiImagePointer(this, nullptr, out, id);
 }
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::GuiImagePointerAt(s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add) {
-    return S3RE_CALL(0x005faca0, s3re::game::CGraphicsData_GuiImagePointerAt)(this, nullptr, out, id, add);
+    return s3re::game::CGraphicsData_GuiImagePointerAt(this, nullptr, out, id, add);
 }
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::LandscapeTexturePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
-    return S3RE_CALL(0x005face0, s3re::game::CGraphicsData_LandscapeTexturePointer)(this, nullptr, out, id);
+    return s3re::game::CGraphicsData_LandscapeTexturePointer(this, nullptr, out, id);
 }
 __forceinline std::uint32_t CGraphicsData::LanguageCount() {
-    return S3RE_CALL(0x005faa50, s3re::game::CGraphicsData_LanguageCount)(this, nullptr);
+    return s3re::game::CGraphicsData_LanguageCount(this, nullptr);
 }
 __forceinline void CGraphicsData::Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet) {
-    return S3RE_CALL(0x005f6fd0, s3re::game::CGraphicsData_Open)(this, nullptr, format, basePath, detachMode, groupSet);
+    return s3re::game::CGraphicsData_Open(this, nullptr, format, basePath, detachMode, groupSet);
 }
 __forceinline const std::uint16_t* CGraphicsData::PalettePointer(std::uint32_t id, std::uint32_t brightness) {
-    return S3RE_CALL(0x005fac10, s3re::game::CGraphicsData_PalettePointer)(this, nullptr, id, brightness);
+    return s3re::game::CGraphicsData_PalettePointer(this, nullptr, id, brightness);
 }
 __forceinline std::uint16_t CGraphicsData::SequenceFrameCount(std::uint32_t id) {
-    return S3RE_CALL(0x005fad20, s3re::game::CGraphicsData_SequenceFrameCount)(this, nullptr, id);
+    return s3re::game::CGraphicsData_SequenceFrameCount(this, nullptr, id);
 }
 __forceinline void CGraphicsData::SetLanguage(std::uint32_t language) {
-    return S3RE_CALL(0x005faa60, s3re::game::CGraphicsData_SetLanguage)(this, nullptr, language);
+    return s3re::game::CGraphicsData_SetLanguage(this, nullptr, language);
 }
 __forceinline void CGraphicsData::SetShadowMethod(std::uint32_t method) {
-    return S3RE_CALL(0x005faa70, s3re::game::CGraphicsData_SetShadowMethod)(this, nullptr, method);
+    return s3re::game::CGraphicsData_SetShadowMethod(this, nullptr, method);
 }
 __forceinline s3re::game::gfx::GfxDword* CGraphicsData::ShadowAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
-    return S3RE_CALL(0x005fabb0, s3re::game::CGraphicsData_ShadowAnimationPointer)(this, nullptr, out, id);
+    return s3re::game::CGraphicsData_ShadowAnimationPointer(this, nullptr, out, id);
 }
 __forceinline const char* CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
-    return S3RE_CALL(0x005faaa0, s3re::game::CGraphicsData_TextAddress)(this, nullptr, id, variant);
+    return s3re::game::CGraphicsData_TextAddress(this, nullptr, id, variant);
 }
 
 }  // namespace s3re::game::gfx

@@ -48,7 +48,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_misc.cpp
@@ -59,7 +59,7 @@ void __fastcall WString_Destroy(WString* self, void* edx);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/net_player_setup_chat.cpp
@@ -73,9 +73,6 @@ namespace {
 
 using msvc6::WString;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kWDestroy = 0x00409a50;         // std::wstring::~wstring
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // wcslen (cdecl)
 
 constexpr std::uint32_t kNetStateLaunch = 4;
 constexpr std::uint32_t kNetStateLaunchReady = 5;
@@ -94,14 +91,14 @@ void UnwindFrame(Frame& frame, int state) {
     // Map (funcinfo of 0x48d620): 0 typed, 1 line, 2..4 the temporary, each
     // ~wstring 0x409a50; 2..4 -> 1 -> 0 -> -1.
     if (state >= 2) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.temp, nullptr);
+        msvc6::WString_Destroy(&frame.temp, nullptr);
         state = 1;
     }
     if (state >= 1) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.line, nullptr);
+        msvc6::WString_Destroy(&frame.line, nullptr);
     }
     if (state >= 0) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.typed, nullptr);
+        msvc6::WString_Destroy(&frame.typed, nullptr);
     }
 }
 
@@ -187,7 +184,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                         ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
                 const char16_t* clearText = &g_setupWideText.get()[0];
-                const auto clearLength = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText));
+                const auto clearLength = static_cast<std::uint32_t>(msvc6::Crt_wcslen(clearText));
                 if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
                                                    ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);

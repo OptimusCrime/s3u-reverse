@@ -27,7 +27,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/prompt_for_cd.cpp
 msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
@@ -37,8 +37,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kPromptForCD = 0x00497040;  // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kEndDialog = 0x00416140;    // CScreenElement member (result, 0): ends the dialog (ours)
 constexpr std::uint32_t kCreditsCD = 6;              // PromptForCD's first argument here
 constexpr std::uint32_t kCreditsPromptFlag = 1;      // and its second
 constexpr std::uint32_t kResultCredits = 0x18;       // the menu thread's "open the credits"

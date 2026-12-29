@@ -91,7 +91,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
@@ -125,14 +125,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kRunningSessionInit = 0x005bb040;   // NetSession::Init_5bb040 (ours)
-constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
-constexpr std::uintptr_t kTimerCreate = 0x0060d040;          // Win32::CTimer::Create (ours)
-constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;   // Win32::CTimer::StartPeriodic (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
 
 constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
@@ -183,11 +175,11 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
-        block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
+        block != nullptr ? Win32_CTimer_Construct(block, nullptr, 0) : nullptr;
     this->timer = timer;
     if (timer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
-                                                             kLineTimer);
+        Win32_ThrowOutOfMemory(texts::kLpTimer, texts::kMenuNetThreadFile,
+                               kLineTimer);
     }
 }
 
@@ -212,7 +204,7 @@ menus::CNetThread::~CNetThread() noexcept(false) {
     framework::CWaitableBag* const bag = waits.get();
     watcom::StoreOriginalVtable(bag);
     while (bag->last != nullptr) {
-        delete S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(bag, nullptr, 0);
+        delete Menu_RemoveWaitable(bag, nullptr, 0);
     }
     watcom::DestroyInPlace(bag);
 }
@@ -224,9 +216,9 @@ void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
 }
 
 void menus::CNetThread::OnStart() {
-    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(this, nullptr);
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriodMs);
+    DirectX_CGameThread_OnStart(this, nullptr);
+    Win32_CTimer_Create(timer, nullptr, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(shared->GetLock());
     S3RE_TRY {

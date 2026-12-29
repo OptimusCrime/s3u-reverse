@@ -39,12 +39,6 @@ namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
 void* __cdecl Crt_memchr(const void* p, int c, std::size_t n);
 
-namespace {
-
-constexpr std::uintptr_t kMemchr = 0x0061f3b0;  // the CRT's memchr (cdecl)
-
-}  // namespace
-
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
 const char* __fastcall String_CStr(const String* self, void*) {
@@ -64,7 +58,7 @@ std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, s
         const char* at = self->ptr + pos;
         for (;;) {
             const char* found =
-                static_cast<const char*>(S3RE_CALL(kMemchr, Crt_memchr)(at, static_cast<signed char>(s[0]), left));
+                static_cast<const char*>(Crt_memchr(at, static_cast<signed char>(s[0]), left));
             if (found == nullptr) {
                 break;
             }

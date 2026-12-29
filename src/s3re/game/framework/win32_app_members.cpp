@@ -50,13 +50,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {
-
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
 
 constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
 constexpr std::uint32_t kLineApplicationStart = 274;    // Win32\Classes.cpp
@@ -69,8 +67,8 @@ std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(expression, file,
-                                                                                static_cast<std::int32_t>(line));
+    Win32_ThrowAssertmentFailed(expression, file,
+                                             static_cast<std::int32_t>(line));
 }
 
 }  // namespace

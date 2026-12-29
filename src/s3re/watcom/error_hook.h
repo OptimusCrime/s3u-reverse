@@ -20,7 +20,7 @@ inline void __fastcall ContainerErrorHook(const void* /*container*/, void* /*edx
 S3RE_FOLDED(0x0059f200, game::NoOp, ContainerErrorHook);
 
 inline void ErrorHook(const void* container) {
-    S3RE_CALL(0x0059f200, ContainerErrorHook)(container, nullptr);
+    ContainerErrorHook(container, nullptr);
 }
 
 }  // namespace s3re::watcom

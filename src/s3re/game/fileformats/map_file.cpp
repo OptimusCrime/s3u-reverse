@@ -49,7 +49,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
                                                const std::uint32_t* value);  // watcom/skiplist_base.cpp
 std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
@@ -58,7 +58,7 @@ std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* se
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                          // framework/win32_errors.cpp
 bool __fastcall CMapFileStream_HasError(fileformats::CMapFileStream* self, void*);  // below
@@ -86,7 +86,7 @@ void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
 
 namespace {
 
-// The CMapFileStream members GetChunk calls (S3RE_CALL).
+// The CMapFileStream members GetChunk calls.
 
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) {
     return stream->Read(buffer, size);
@@ -99,9 +99,6 @@ void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origi
 bool StreamHasError(CMapFileStream* stream) {
     return stream->HasError();
 }
-
-constexpr std::uintptr_t kReferenceDictInsert = 0x004a6aa0;  // WCValSkipListDict<uint,int>::insert(&key, &value)
-constexpr std::uintptr_t kChunkDictInsert = 0x004a6ba0;      // WCValSkipListDict<uint,void*>::insert(&key, &value)
 
 // Puts the key into the dictionary's key slot and finds its node.
 template <typename Dict>
@@ -116,7 +113,6 @@ std::uint32_t RemoveKey(Dict& dict, std::uint32_t key) {
     return dict.Plain()->BaseRemove(&dict.last);
 }
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 constexpr std::int32_t kGetChunkLine = 395;  // 0x18b
 constexpr std::int32_t kAddChunkLine = 465;  // 0x1d1
 
@@ -142,8 +138,8 @@ ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
         }
         buffer = msvc6::GameOperatorNew(header.size);
         if (buffer == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kChunkName.c_str(),
-                                                                 texts::kSaveGamesFile.c_str(), kGetChunkLine);
+            Win32_ThrowOutOfMemory(texts::kChunkName.c_str(),
+                                   texts::kSaveGamesFile.c_str(), kGetChunkLine);
         }
         if (static_cast<std::uint32_t>(StreamRead(stream, buffer, header.size)) != header.size) {
             msvc6::GameOperatorDelete(buffer);
@@ -235,17 +231,17 @@ void __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t t
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     void* const buffer = msvc6::GameOperatorNew(size);
     if (buffer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNewChunkName.c_str(),
-                                                             texts::kSaveGamesFile.c_str(), kAddChunkLine);
+        Win32_ThrowOutOfMemory(texts::kNewChunkName.c_str(),
+                               texts::kSaveGamesFile.c_str(), kAddChunkLine);
     }
     std::memcpy(buffer, data, size);
     if (FindNode(*self->references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
-        S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
+        watcom::SkipInsertPair_4a6aa0(
             self->references->Plain(), nullptr, &key, &one);
         void* const value = buffer;
-        S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(self->chunks->Plain(), nullptr, &key, &value);
+        watcom::SkipInsertPair_4a6ba0(self->chunks->Plain(), nullptr, &key, &value);
         return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.

@@ -51,20 +51,20 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/game_config_fields.cpp
@@ -76,13 +76,6 @@ namespace {
 using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, ThrowVerify, ComMethod
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kFontName = 0x00413070;      // GameConfig::FontName (ours)
-constexpr std::uintptr_t kFontSize = 0x004131a0;      // GameConfig::FontSize (ours)
-constexpr std::uintptr_t kLanguage = 0x004120a0;      // GameConfig::Dword28 (ours)
-constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // watcom::PtrVector::insertAt (ours)
-constexpr std::uintptr_t kVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
-constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;  // the containers' error hook (`ret`)
 
 constexpr std::size_t kDescPixelFormat = 0x48;       // DDSURFACEDESC::ddpfPixelFormat
 constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)

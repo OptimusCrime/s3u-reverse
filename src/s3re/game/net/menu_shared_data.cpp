@@ -57,7 +57,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
                                                            void*);  // game/framework/directx_netsession.cpp
@@ -73,26 +73,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;             // ReturnThis (ours): the settings lock
-constexpr std::uintptr_t kSectionEnter = 0x0060d670;           // Win32::CCriticalSection::Enter (ours)
-constexpr std::uintptr_t kSectionLeave = 0x0060d680;           // Win32::CCriticalSection::Leave (ours)
-constexpr std::uintptr_t kGetLock = 0x004672d0;                // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLock = 0x00467290;                   // CMenuSharedData::Lock (ours)
-constexpr std::uintptr_t kUnlock = 0x004672b0;                 // CMenuSharedData::Unlock (ours)
-constexpr std::uintptr_t kIsRequestSuperseded = 0x004682d0;    // CMenuSharedData::IsRequestSuperseded (ours)
-constexpr std::uintptr_t kSessionGuid = 0x005bb200;            // Net_sub_5bb200 (network code)
-constexpr std::uintptr_t kLobbyClientDisconnect = 0x005dd380;  // Lobby_sub_5dd380 (network code)
-constexpr std::uintptr_t kLobbyGroupReset = 0x005dadf0;        // Lobby_sub_5dadf0 (network code)
-constexpr std::uintptr_t kTeamLayoutKind = 0x00436b90;         // GameSettings::TeamLayoutKind (ours)
-constexpr std::uintptr_t kLobbyUnlink = 0x00454c20;            // Lobby_sub_454c20 (network code)
-constexpr std::uintptr_t kShortcutBareResize = 0x00463c10;     // WCBareVectorBase<CConnectionShortcut>::resize
-
 constexpr std::int32_t kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
 framework::CCriticalSection* SettingsLock() {
-    return static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings, nullptr));
+    return static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings, nullptr));
 }
 
 }  // namespace
@@ -196,7 +182,7 @@ void __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*)
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                           std::int32_t index) {
     return watcom::CheckedIndex(self, index, [self] {
-        return S3RE_CALL(kShortcutBareResize, watcom::ConnectionShortcutVector_BareResize)(
+        return watcom::ConnectionShortcutVector_BareResize(
             self, nullptr, 1);
     });
 }
@@ -204,7 +190,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watco
 // Purpose: Reallocates the connection-shortcut vector to n entries.
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
                                                                       std::uint32_t n) {
-    const std::uint32_t result = S3RE_CALL(kShortcutBareResize, watcom::ConnectionShortcutVector_BareResize)(
+    const std::uint32_t result = watcom::ConnectionShortcutVector_BareResize(
         self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;

@@ -41,13 +41,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 // ui/ui_edit_text.cpp
@@ -60,9 +60,6 @@ using msvc6::WString;
 constexpr std::int32_t kText = 0x4c;
 constexpr std::int32_t kMaxLength = 0x68;
 constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
-
-constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours; fastcall to, from; count)
-constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollToCursor (ours)
 
 constexpr std::uint8_t kFrozen = 0xff;
 constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
@@ -111,7 +108,7 @@ void AssignFromLocal(WString& text, WString& local) {
         return;
     }
     if (text.Grow(count, 1)) {
-        S3RE_CALL(kCopyWords, UI_CopyWords_418fb0)(text.ptr, CharsOf(local), count);
+        UI_CopyWords_418fb0(text.ptr, CharsOf(local), count);
         text.len = count;
         text.ptr[count] = 0;
     }

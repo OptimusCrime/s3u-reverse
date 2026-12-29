@@ -22,7 +22,7 @@
 #include <initializer_list>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
@@ -31,10 +31,8 @@ namespace s3re::game::panel {
 namespace {
 
 constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour(r, g, b), stdcall
 constexpr std::uint32_t kWhite = 0xffff;
 constexpr std::int32_t kGridSize = 6;
-
 
 // Kinds of g_raceSettlerImages.
 enum SettlerPicture : std::uint32_t {
@@ -240,7 +238,7 @@ void PanelDrawer::DrawHistoryChart() {
             height = scale;
         }
         for (std::uint32_t j = 1; j <= height; ++j) {
-            const std::uint32_t red = S3RE_CALL(kPackColour, game::Render_PackColour)(256, 0, 0);
+            const std::uint32_t red = game::Render_PackColour(256, 0, 0);
             PutPixel(right - i, base - j, red);
         }
         position += step;

@@ -30,7 +30,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);         // msvc6/crt_output.cpp
 std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);  // msvc6/crt_input.cpp
 std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
@@ -44,10 +44,10 @@ constexpr std::int32_t kIoMyBuf = 0x08;
 constexpr std::int32_t kIoString = 0x40;
 constexpr std::int32_t kUnlimited = 0x7FFFFFFF;
 
-const auto CrtOutput = S3RE_CALL(0x00624cb0, Crt_Output);      // _output
-const auto CrtInput = S3RE_CALL(0x00629011, Crt_Input);        // _input
-const auto CrtFlsbuf = S3RE_CALL(0x00624b98, HostCrt_Flsbuf);  // _flsbuf
-const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);                   // strlen
+const auto CrtOutput = &Crt_Output;      // _output
+const auto CrtInput = &Crt_Input;        // _input
+const auto CrtFlsbuf = &HostCrt_Flsbuf;  // _flsbuf
+const auto CrtStrlen = &Crt_strlen;                   // strlen
 
 }  // namespace
 

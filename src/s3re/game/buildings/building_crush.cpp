@@ -105,7 +105,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // map/area_split.cpp
 // buildings/building_tiles.cpp
 // map/territory.cpp
@@ -173,10 +173,6 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // sends the call to our replacement, behind its counting thunk) whose effects
 // the tests replace by recording stubs, and those of other work packages.
 using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;         // CGameData::UnblockTile (area_split.cpp)
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;           // CGameData::BlockTile (area_split.cpp)
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;  // package B
-constexpr std::uintptr_t kTakeGoodFromPile = 0x00505820;    // package B
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
     world->ResetSettlerToIdle(settler);
@@ -440,14 +436,6 @@ S3RE_HOOK(0x00504e20, CGameData_DropOutputPile, decltype(&CGameData_DropOutputPi
 
 namespace {
 
-// Callees of RemoveBuildingGoods through their S3.EXE addresses, so that the
-// tests can record them: DropGoodNear (package B) and the three Drop*Pile
-// functions above (verified, own tests).
-constexpr std::uintptr_t kDropGoodNear = 0x005046b0;
-constexpr std::uintptr_t kDropInputPile = 0x00504a00;
-constexpr std::uintptr_t kDropStoragePile = 0x00504b70;
-constexpr std::uintptr_t kDropOutputPile = 0x00504e20;
-
 constexpr std::uint32_t kGoodBoards = Value(Good::Board);  // the construction materials
 constexpr std::uint32_t kGoodStones = Value(Good::Stone);
 constexpr std::uint32_t kDropPortion = 8;  // DropGoodNear takes at most a full pile
@@ -615,19 +603,6 @@ S3RE_HOOK(0x004de430, CGameData_RemoveBuildingGoods, decltype(&CGameData_RemoveB
 // (RecalculateTerritory is in territory.cpp) ----------------------------------
 
 namespace {
-
-// Callees of the cycle through their S3.EXE addresses (Detours sends them to
-// our replacements; tests replace single ones by recording stubs).
-constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
-constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;
-constexpr std::uintptr_t kReleaseSiteWorkers = 0x0050e3b0;
-constexpr std::uintptr_t kRemoveBuildingGoods = 0x004de430;
-constexpr std::uintptr_t kClearBuildingFootprint = 0x0051aae0;
-constexpr std::uintptr_t kRemoveBuildingFromTiles = 0x004d9940;
-constexpr std::uintptr_t kBlockBuildingLine = 0x004dbb90;
-constexpr std::uintptr_t kReleaseBuildingExtraTiles = 0x004dda10;
-constexpr std::uintptr_t kSpawnEffect = 0x00544f20;        // MapEffects::Spawn_544f20
-constexpr std::uintptr_t kRemoveMatchingEffects = 0x00545c80;  // MapEffects::RemoveMatching (package B)
 
 // The events CrushBuilding queues (meaning of the numbers not known beyond their arguments).
 constexpr std::uint32_t kPendingEventCrushedAt = 3;    // QueuePendingEvent(3, x, y)

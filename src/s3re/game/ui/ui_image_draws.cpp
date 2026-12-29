@@ -71,7 +71,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
@@ -97,12 +97,10 @@ std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 namespace {
 
 using gfx::Point16;
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBodyImage = S3RE_CODE(0x005fd9a0, SequenceFrame_BodyImage);        // SequenceFrame::BodyImage (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawGuiImage = S3RE_CODE(0x005f64c0, GfxDword_DrawGuiImage);     // GfxDword::DrawGuiImage (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawSprite = S3RE_CODE(0x005fadb0, GfxDword_DrawSprite);       // GfxDword::DrawSprite (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGfxConstruct = S3RE_CODE(0x005fc540, GfxDword_Construct);     // GfxDword::Construct (ours)
-constexpr std::uintptr_t kEmptyFallback = 0x0041abd0;    // Win32::CMessageQueue::vf02: `ret 0Ch`
 
 using ddraw::kSurfaceLost;
 constexpr std::uint32_t kOpaque = 0xff;             // the draws' alpha (or palette) argument
@@ -166,7 +164,7 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
 }
 
 gfx::CGraphicsData& GraphicsData() {
-    return *S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    return *Dialog_GraphicsData();
 }
 
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
@@ -197,7 +195,7 @@ std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    S3RE_CALL(kEmptyFallback, CButton_DrawNothing)(ElementPlace(button), nullptr, state.surface, state.clip, b);
+    CButton_DrawNothing(ElementPlace(button), nullptr, state.surface, state.clip, b);
     return msvc6::PointerLeftover(state.clip);
 }
 

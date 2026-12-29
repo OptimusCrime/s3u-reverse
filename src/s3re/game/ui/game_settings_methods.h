@@ -68,160 +68,160 @@ std::uint8_t __fastcall GameSettings_AreSlotInfosRequested(const s3re::game::Gam
 namespace s3re::game {
 
 __forceinline std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId) {
-    return S3RE_CALL(0x004342a0, GameSettings_AddNetPlayer)(this, nullptr, player, netId);
+    return GameSettings_AddNetPlayer(this, nullptr, player, netId);
 }
 __forceinline void GameSettings::AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player) {
-    return S3RE_CALL(0x00434690, GameSettings_AttachNetPlayerToSlot)(this, nullptr, player);
+    return GameSettings_AttachNetPlayerToSlot(this, nullptr, player);
 }
 __forceinline std::uint8_t GameSettings::ByClan() const {
-    return S3RE_CALL(0x00435ab0, GameSettings_ByClan)(this, nullptr);
+    return GameSettings_ByClan(this, nullptr);
 }
 __forceinline void GameSettings::ClearSlotInfosRequested() {
-    return S3RE_CALL(0x004373b0, GameSettings_ClearSlotInfosRequested)(this, nullptr);
+    return GameSettings_ClearSlotInfosRequested(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::ComputerPlayerCount() {
-    return S3RE_CALL(0x00435ca0, GameSettings_ComputerPlayerCount)(this, nullptr);
+    return GameSettings_ComputerPlayerCount(this, nullptr);
 }
 __forceinline s3re::game::GameSettings* GameSettings::Construct() {
-    return S3RE_CALL(0x00431780, GameSettings_Construct)(this, nullptr);
+    return GameSettings_Construct(this, nullptr);
 }
 __forceinline void GameSettings::DeleteMapFile() {
-    return S3RE_CALL(0x004373d0, GameSettings_DeleteMapFile)(this, nullptr);
+    return GameSettings_DeleteMapFile(this, nullptr);
 }
 __forceinline void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
-    return S3RE_CALL(0x00434a00, GameSettings_DestroyPlayer)(this, nullptr, id, flag);
+    return GameSettings_DestroyPlayer(this, nullptr, id, flag);
 }
 __forceinline void GameSettings::Destruct() {
-    return S3RE_CALL(0x0040cf10, GameSettings_Destruct)(this, nullptr);
+    return GameSettings_Destruct(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::FindTeamForClan(std::uint32_t clan) {
-    return S3RE_CALL(0x00433a90, GameSettings_FindTeamForClan)(this, nullptr, clan);
+    return GameSettings_FindTeamForClan(this, nullptr, clan);
 }
 __forceinline std::uint32_t GameSettings::FirstSetupHasParty() {
-    return S3RE_CALL(0x00431900, GameSettings_FirstSetupHasParty)(this, nullptr);
+    return GameSettings_FirstSetupHasParty(this, nullptr);
 }
 __forceinline void* GameSettings::GameGuid(std::uint32_t* out) {
-    return S3RE_CALL(0x00437400, GameSettings_GameGuid)(this, nullptr, out);
+    return GameSettings_GameGuid(this, nullptr, out);
 }
 __forceinline std::uint16_t GameSettings::GetRandomSeed() const {
-    return S3RE_CALL(0x00437050, GameSettings_GetRandomSeed)(this, nullptr);
+    return GameSettings_GetRandomSeed(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::GoodsObjective() const {
-    return S3RE_CALL(0x00437460, GameSettings_GoodsObjective)(this, nullptr);
+    return GameSettings_GoodsObjective(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::HasPlayerId(std::uint32_t id) {
-    return S3RE_CALL(0x00435590, GameSettings_HasPlayerId)(this, nullptr, id);
+    return GameSettings_HasPlayerId(this, nullptr, id);
 }
 __forceinline std::uint32_t GameSettings::HumanPlayerCount() {
-    return S3RE_CALL(0x00435ac0, GameSettings_HumanPlayerCount)(this, nullptr);
+    return GameSettings_HumanPlayerCount(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::IsHost() {
-    return S3RE_CALL(0x004318a0, GameSettings_IsHost)(this, nullptr);
+    return GameSettings_IsHost(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::IsMultiplayer() {
-    return S3RE_CALL(0x004318d0, GameSettings_IsMultiplayer)(this, nullptr);
+    return GameSettings_IsMultiplayer(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::IsSavegame() const {
-    return S3RE_CALL(0x004373c0, GameSettings_IsSavegame)(this, nullptr);
+    return GameSettings_IsSavegame(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer) {
-    return S3RE_CALL(0x00432b00, GameSettings_LoadSaveGame)(this, nullptr, path, multiplayer);
+    return GameSettings_LoadSaveGame(this, nullptr, path, multiplayer);
 }
 __forceinline std::uint32_t GameSettings::LocalNetId() {
-    return S3RE_CALL(0x004373f0, GameSettings_LocalNetId)(this, nullptr);
+    return GameSettings_LocalNetId(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::LocalPlayerId() {
-    return S3RE_CALL(0x00434cb0, GameSettings_LocalPlayerId)(this, nullptr);
+    return GameSettings_LocalPlayerId(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::LowestFreeNetId() {
-    return S3RE_CALL(0x00433c80, GameSettings_LowestFreeNetId)(this, nullptr);
+    return GameSettings_LowestFreeNetId(this, nullptr);
 }
 __forceinline s3re::msvc6::String* GameSettings::MapName(s3re::msvc6::String* result) const {
-    return S3RE_CALL(0x00436a60, GameSettings_MapName)(this, nullptr, result);
+    return GameSettings_MapName(this, nullptr, result);
 }
 __forceinline std::uint32_t GameSettings::NetIdOfPlayer(std::uint32_t id) {
-    return S3RE_CALL(0x00434ec0, GameSettings_NetIdOfPlayer)(this, nullptr, id);
+    return GameSettings_NetIdOfPlayer(this, nullptr, id);
 }
 __forceinline std::uint32_t GameSettings::NextRequestStamp() {
-    return S3RE_CALL(0x00435e90, GameSettings_NextRequestStamp)(this, nullptr);
+    return GameSettings_NextRequestStamp(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::NgoTimeout() const {
-    return S3RE_CALL(0x00437470, GameSettings_NgoTimeout)(this, nullptr);
+    return GameSettings_NgoTimeout(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::Option2A() const {
-    return S3RE_CALL(0x00435aa0, GameSettings_Option2A)(this, nullptr);
+    return GameSettings_Option2A(this, nullptr);
 }
 __forceinline s3re::game::DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
-    return S3RE_CALL(0x004351e0, GameSettings_PlayerSetup)(this, nullptr, index);
+    return GameSettings_PlayerSetup(this, nullptr, index);
 }
 __forceinline s3re::game::DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
-    return S3RE_CALL(0x00435390, GameSettings_PlayerSetupById)(this, nullptr, id);
+    return GameSettings_PlayerSetupById(this, nullptr, id);
 }
 __forceinline void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry, std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const {
-    return S3RE_CALL(0x00436f80, GameSettings_RandomMapParams)(this, nullptr, mapSize, field0c, symmetry, mapSeed, settingsSeed);
+    return GameSettings_RandomMapParams(this, nullptr, mapSize, field0c, symmetry, mapSeed, settingsSeed);
 }
 __forceinline std::uint32_t GameSettings::RandomMapSize() const {
-    return S3RE_CALL(0x00436ff0, GameSettings_RandomMapSize)(this, nullptr);
+    return GameSettings_RandomMapSize(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::RandomMapSymmetry() const {
-    return S3RE_CALL(0x00437020, GameSettings_RandomMapSymmetry)(this, nullptr);
+    return GameSettings_RandomMapSymmetry(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::RandomRaceAmazons() const {
-    return S3RE_CALL(0x00437450, GameSettings_RandomRaceAmazons)(this, nullptr);
+    return GameSettings_RandomRaceAmazons(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
-    return S3RE_CALL(0x004322e0, GameSettings_RemoteSetup)(this, nullptr, playerCount, option2a, byClan, mapName, checksum, startGoods, seed, mapSize, field0c, symmetry, mapSeed, savegame, guid, counter, savedSeed, valueC8, amazons, goodsObjective, ngoTimeout);
+    return GameSettings_RemoteSetup(this, nullptr, playerCount, option2a, byClan, mapName, checksum, startGoods, seed, mapSize, field0c, symmetry, mapSeed, savegame, guid, counter, savedSeed, valueC8, amazons, goodsObjective, ngoTimeout);
 }
 __forceinline void GameSettings::RequestSlotInfos() {
-    return S3RE_CALL(0x00437060, GameSettings_RequestSlotInfos)(this, nullptr);
+    return GameSettings_RequestSlotInfos(this, nullptr);
 }
 __forceinline void GameSettings::Reset() {
-    return S3RE_CALL(0x00433810, GameSettings_Reset)(this, nullptr);
+    return GameSettings_Reset(this, nullptr);
 }
 __forceinline void GameSettings::ResolveTeamRequests() {
-    return S3RE_CALL(0x004360e0, GameSettings_ResolveTeamRequests)(this, nullptr);
+    return GameSettings_ResolveTeamRequests(this, nullptr);
 }
 __forceinline void GameSettings::SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed) {
-    return S3RE_CALL(0x00433490, GameSettings_SaveSetup)(this, nullptr, file, tick, seed);
+    return GameSettings_SaveSetup(this, nullptr, file, tick, seed);
 }
 __forceinline void GameSettings::SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed) {
-    return S3RE_CALL(0x00437430, GameSettings_SavedTickAndSeed)(this, nullptr, tick, seed);
+    return GameSettings_SavedTickAndSeed(this, nullptr, tick, seed);
 }
 __forceinline void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
-    return S3RE_CALL(0x004347f0, GameSettings_SetPlayerType)(this, nullptr, index, type);
+    return GameSettings_SetPlayerType(this, nullptr, index, type);
 }
 __forceinline void GameSettings::SetValue80(s3re::game::net::NetSession* value) {
-    return S3RE_CALL(0x00435a70, GameSettings_SetValue80)(this, nullptr, value);
+    return GameSettings_SetValue80(this, nullptr, value);
 }
 __forceinline void GameSettings::SetupLocalPlayer(s3re::game::framework::CPlayer* netPlayer, std::uint32_t clan) {
-    return S3RE_CALL(0x00433e50, GameSettings_SetupLocalPlayer)(this, nullptr, netPlayer, clan);
+    return GameSettings_SetupLocalPlayer(this, nullptr, netPlayer, clan);
 }
 __forceinline s3re::watcom::WCValSortedVector<int>* GameSettings::SortedPlayerIdsOfType1(s3re::watcom::WCValSortedVector<int>* result) {
-    return S3RE_CALL(0x00434cd0, GameSettings_SortedPlayerIdsOfType1)(this, nullptr, result);
+    return GameSettings_SortedPlayerIdsOfType1(this, nullptr, result);
 }
 __forceinline std::uint32_t GameSettings::StartGoods() const {
-    return S3RE_CALL(0x00412300, GameSettings_StartGoods)(this, nullptr);
+    return GameSettings_StartGoods(this, nullptr);
 }
 __forceinline s3re::msvc6::String* GameSettings::String18() {
-    return S3RE_CALL(0x00431880, GameSettings_String18)(this, nullptr);
+    return GameSettings_String18(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::TeamCount() {
-    return S3RE_CALL(0x00435660, GameSettings_TeamCount)(this, nullptr);
+    return GameSettings_TeamCount(this, nullptr);
 }
 __forceinline std::uint32_t GameSettings::TeamLayoutKind() {
-    return S3RE_CALL(0x00436b90, GameSettings_TeamLayoutKind)(this, nullptr);
+    return GameSettings_TeamLayoutKind(this, nullptr);
 }
 __forceinline void GameSettings::UpdatePlayerFromNet(std::uint32_t id) {
-    return S3RE_CALL(0x00435820, GameSettings_UpdatePlayerFromNet)(this, nullptr, id);
+    return GameSettings_UpdatePlayerFromNet(this, nullptr, id);
 }
 __forceinline std::uint32_t GameSettings::ValueC8() {
-    return S3RE_CALL(0x00436f70, GameSettings_ValueC8)(this, nullptr);
+    return GameSettings_ValueC8(this, nullptr);
 }
 __forceinline s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const {
-    return S3RE_CALL(0x00412340, GameSettings_MapFile)(this, nullptr);
+    return GameSettings_MapFile(this, nullptr);
 }
 __forceinline std::uint8_t GameSettings::AreSlotInfosRequested() const {
-    return S3RE_CALL(0x004653c0, GameSettings_AreSlotInfosRequested)(this, nullptr);
+    return GameSettings_AreSlotInfosRequested(this, nullptr);
 }
 
 }  // namespace s3re::game

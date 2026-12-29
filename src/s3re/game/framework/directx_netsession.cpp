@@ -83,14 +83,14 @@
 #include <functional>
 #include <new>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                        // framework/win32_errors.cpp
 void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
@@ -101,9 +101,6 @@ using framework::CConnectionShortcut;
 using framework::Guid;
 using framework::CRunningSession;
 using msvc6::String;
-
-constexpr std::uintptr_t kShortcutDestroyThunk = 0x00460110;  // jmp ~CConnectionShortcut
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kLineConstructor = 57;
 constexpr std::uint32_t kLineCopy = 72;
@@ -134,7 +131,7 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
     void* const block = msvc6::GameOperatorNew(shortcut->connectionSize);
     shortcut->connection = block;
     if (block == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), line);
     }
     std::memcpy(shortcut->connection, data, shortcut->connectionSize);
@@ -303,7 +300,7 @@ Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConn
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
 framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kShortcutDestroyThunk, DirectX_CConnectionShortcut_Destroy)(self, nullptr);
+    DirectX_CConnectionShortcut_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }

@@ -64,13 +64,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // spells/godly_events.cpp
 // spells/godly_events.cpp
 // economy/pile_goods_moves.cpp
@@ -95,14 +95,6 @@ using layout::Pile;
 using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kStealGoodFromPile = 0x00505c20;
-constexpr std::uintptr_t kDropGoodNear = 0x005046b0;
-constexpr std::uintptr_t kMakeMoving = 0x00543930;      // MapEffect::Make_543930
-constexpr std::uintptr_t kMakeStationary = 0x00543f70;  // MapEffect::Make_543f70
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
-constexpr std::uintptr_t kCrtRand = 0x0061f802;  // the C runtime's rand(), not CGameData::Random
-constexpr std::uintptr_t kCrtSrand = 0x0061f7f5;
 
 using SrandFn = void(__cdecl*)(unsigned);
 
@@ -136,7 +128,7 @@ U Random(CGameData* world) {
 }
 
 int CrtRand() {
-    return static_cast<int>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)());
+    return static_cast<int>(msvc6::Crt_rand());
 }
 
 void AddEffect(CGameData* world, const MapEffect& effect) {
@@ -149,7 +141,7 @@ void SpawnMovingEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, tick, kind, sx, sy, x, y, graphics);
+    MapEffect_Make_543930(&effect, tick, kind, sx, sy, x, y, graphics);
     AddEffect(world, effect);
 }
 
@@ -157,7 +149,7 @@ void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, tick, sx, sy, graphics);
+    MapEffect_Make_543f70(&effect, tick, sx, sy, graphics);
     AddEffect(world, effect);
 }
 
@@ -165,8 +157,8 @@ void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
 // (Win32::ThrowAssertmentFailed throws a C++ exception; it never returns).
 bool SpellOfRace(std::int32_t race, const U (&spells)[4], std::int32_t assertLine, U& spell) {
     if (race < 0 || race > 3) {  // the original compares unsigned (ja)
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kGodlyEventsAssert.c_str(),
-                                                                       texts::kGodlyEventsFile.c_str(), assertLine);
+        Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(),
+                                    texts::kGodlyEventsFile.c_str(), assertLine);
         return false;
     }
     spell = spells[race];

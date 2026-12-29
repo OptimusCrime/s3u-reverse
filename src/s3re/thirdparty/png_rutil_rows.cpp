@@ -57,15 +57,6 @@ S3RE_HOOK(0x005b01c0, png_read_start_row, decltype(&png_read_start_row), Origina
 
 namespace {
 
-constexpr std::uintptr_t kPngMemsetCheck = 0x005aa0f0;
-constexpr std::uintptr_t kPngCrcFinish = 0x005aa930;
-constexpr std::uintptr_t kPngCrcRead = 0x005aa900;
-constexpr std::uintptr_t kPngResetCrc = 0x005a4ec0;
-constexpr std::uintptr_t kPngGetUint32 = 0x005aa8d0;
-constexpr std::uintptr_t kPngInitReadTransformations = 0x005a6220;
-constexpr std::uintptr_t kInflate = 0x005aa4a0;
-constexpr std::uintptr_t kInflateReset = 0x005aa270;
-
 constexpr std::int32_t kFilterNone = 0;
 constexpr std::int32_t kFilterSub = 1;
 constexpr std::int32_t kFilterUp = 2;
@@ -78,7 +69,7 @@ constexpr std::int32_t kZOk = 0;
 constexpr std::int32_t kZStreamEnd = 1;
 
 void Error(PngStruct* png, const char* message) {
-    S3RE_CALL(calls::kPngError, png_error)(png, message);
+    png_error(png, message);
 }
 
 std::uint32_t BytesPerPixel(std::uint8_t pixelDepth) {
@@ -293,7 +284,7 @@ void __cdecl png_read_finish_row(PngStruct* png) {
 
     if (png->interlaced != 0) {
         png->row_number = 0;
-        S3RE_CALL(kPngMemsetCheck, png_memset_check)(png, png->prev_row, 0, png->rowbytes + 1);
+        png_memset_check(png, png->prev_row, 0, png->rowbytes + 1);
         do {
             ++png->pass;
             if (png->pass >= kPasses) {
@@ -320,11 +311,11 @@ void __cdecl png_read_finish_row(PngStruct* png) {
             if (z.avail_in == 0) {
                 while (png->idat_size == 0) {  // the next IDAT chunk
                     std::uint8_t chunkLength[4];
-                    S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, 0);
-                    S3RE_CALL(calls::kPngReadData, png_read_data)(png, chunkLength, 4);
-                    png->idat_size = S3RE_CALL(kPngGetUint32, png_get_uint_32)(chunkLength);
-                    S3RE_CALL(kPngResetCrc, png_reset_crc)(png);
-                    S3RE_CALL(kPngCrcRead, png_crc_read)(png, png->chunk_name, 4);
+                    png_crc_finish(png, 0);
+                    png_read_data(png, chunkLength, 4);
+                    png->idat_size = png_get_uint_32(chunkLength);
+                    png_reset_crc(png);
+                    png_crc_read(png, png->chunk_name, 4);
                     if (std::memcmp(png->chunk_name, &game::g_pngIdat, 4) != 0) {
                         Error(png, game::texts::kPngNotEnoughImageData);
                     }
@@ -334,10 +325,10 @@ void __cdecl png_read_finish_row(PngStruct* png) {
                 if (png->zbuf_size > png->idat_size) {
                     z.avail_in = png->idat_size;
                 }
-                S3RE_CALL(kPngCrcRead, png_crc_read)(png, png->zbuf, z.avail_in);
+                png_crc_read(png, png->zbuf, z.avail_in);
                 png->idat_size -= z.avail_in;
             }
-            const std::int32_t ret = S3RE_CALL(kInflate, zlib_inflate)(&z, kZPartialFlush);
+            const std::int32_t ret = zlib_inflate(&z, kZPartialFlush);
             if (ret == kZStreamEnd) {
                 if (z.avail_out == 0 || z.avail_in != 0 || png->idat_size != 0) {
                     Error(png, game::texts::kPngExtraCompressedData);
@@ -359,7 +350,7 @@ void __cdecl png_read_finish_row(PngStruct* png) {
     if (png->idat_size != 0 || png->zstream.avail_in != 0) {
         Error(png, game::texts::kPngExtraCompressionData);
     }
-    S3RE_CALL(kInflateReset, zlib_inflateReset)(&png->zstream);
+    zlib_inflateReset(&png->zstream);
     png->mode |= kPngAfterIdat;
 }
 
@@ -367,7 +358,7 @@ void __cdecl png_read_finish_row(PngStruct* png) {
 // pass's row sizes and the row buffers.
 void __cdecl png_read_start_row(PngStruct* png) {
     png->zstream.avail_in = 0;
-    S3RE_CALL(kPngInitReadTransformations, png_init_read_transformations)(png);
+    png_init_read_transformations(png);
     std::uint32_t irowbytes;
     if (png->interlaced != 0) {
         png->num_rows = (png->transformations & kPngInterlace) == 0 ? PassRows(png->height, 0) : png->height;
@@ -431,10 +422,10 @@ void __cdecl png_read_start_row(PngStruct* png) {
     const std::uint32_t alignedWidth = (png->width + 7) & ~7u;
     const std::uint32_t rowBytes = ((alignedWidth * static_cast<std::uint32_t>(maxPixelDepth) + 7) >> 3) + 1 +
                                    static_cast<std::uint32_t>((maxPixelDepth + 7) >> 3);
-    const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
+    const auto malloc = &png_malloc;
     png->row_buf = static_cast<std::uint8_t*>(malloc(png, rowBytes));
     png->prev_row = static_cast<std::uint8_t*>(malloc(png, png->rowbytes + 1));
-    S3RE_CALL(kPngMemsetCheck, png_memset_check)(png, png->prev_row, 0, png->rowbytes + 1);
+    png_memset_check(png, png->prev_row, 0, png->rowbytes + 1);
     png->flags |= kPngFlagRowInit;
 }
 

@@ -63,7 +63,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
 
@@ -72,8 +72,6 @@ using layout::MapOffset;
 using layout::Pile;
 using layout::Settler;
 using layout::Tile;
-
-constexpr std::uintptr_t kSeenObjectAt = 0x0051d5f0;
 
 using B = BuildingType;
 using S = SettlerType;
@@ -264,7 +262,7 @@ std::uint32_t __fastcall CGameData_SeenObjectAt(CGameData* world, void*, std::ui
 // Purpose: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that
 // is drawn, remembering what was last seen on tiles that fall back into the fog.
 void __fastcall CGameData_UpdateFogSlice(CGameData* world, void*, std::uint32_t slice) {
-    const auto seenObjectAt = S3RE_CALL(kSeenObjectAt, CGameData_SeenObjectAt);
+    const auto seenObjectAt = &CGameData_SeenObjectAt;
     const bool revealed = g_revealMap != 0;
     auto rows = [world]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(world->map_size) / kFogSlices); };
     for (std::uint32_t x = 0; x < world->map_size; ++x) {
@@ -316,13 +314,6 @@ S3RE_HOOK(0x00519010, CGameData_UpdateFogSlice, decltype(&CGameData_UpdateFogSli
 //   MarkSettlerSight(0..15), UpdateFogSlice(0..15), each through its S3.EXE address. EAX not used.
 
 namespace {
-
-namespace fog_callee {
-constexpr std::uintptr_t kClearSightSlice = 0x00518ec0;
-constexpr std::uintptr_t kMarkBuildingSight = 0x00519fa0;
-constexpr std::uintptr_t kMarkSettlerSight = 0x0051a150;
-constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
-}  // namespace fog_callee
 
 constexpr std::uint32_t kSightSlices = 8;
 constexpr std::uint32_t kFogSteps = 16;  // also the stride of the building and settler steps

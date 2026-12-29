@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
     void*, void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
@@ -50,8 +50,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kMessageId = 0x006021a0;         // AL = the message's first byte (protocol.cpp)
-constexpr std::uintptr_t kBaseDispatch = 0x00603c20;      // the base class's dispatcher (protocol.cpp)
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;           // the -1 the first copy passes as length
 
 // The inlined string-from-C-string: a temporary with the text, a second
@@ -245,7 +243,7 @@ void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, frame
     default: break;
     }
     // clang-format on
-    S3RE_CALL(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage)(this, nullptr, block, message);
+    Lobby_CLMMessageHandler_OnInvalidMessage(this, nullptr, block, message);
 }
 
 void __fastcall Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*edx*/,

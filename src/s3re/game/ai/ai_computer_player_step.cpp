@@ -46,7 +46,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
 void __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
 void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
@@ -55,19 +55,6 @@ void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kUpdateNextCells = 0x005547a0;        // CEvaLand::UpdateNextCells (thiscall)
-constexpr std::uintptr_t kProcessPendingEvents = 0x00554980;   // CEvaLand::ProcessPendingEvents (thiscall)
-constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
-constexpr std::uintptr_t kDiscountExploited = 0x0059bc20;      // AI::DiscountExploitedResources (fastcall)
-constexpr std::uintptr_t kSetForestersWorking = 0x0059c0f0;    // AI::SetForestersWorking (fastcall)
-constexpr std::uintptr_t kUpdateBlackboard = 0x005517d0;       // CComputerPlayer::UpdateBlackboard (thiscall)
-constexpr std::uintptr_t kStartBestBuilding = 0x00551a70;      // CComputerPlayer::StartBestBuilding (thiscall)
-constexpr std::uintptr_t kOrderMissingTools = 0x0059bf70;      // AI::OrderMissingTools (fastcall)
-constexpr std::uintptr_t kFoodForMines = 0x005724e0;           // COMP_FoodForMines (fastcall)
-constexpr std::uintptr_t kCheckBasicEconomy = 0x005720c0;      // AI::CheckBasicEconomy (fastcall)
-constexpr std::uintptr_t kRaiseBuildPriorities = 0x00551b10;   // CComputerPlayer::RaiseBuildPriorities (thiscall)
 
 // The three timers: each runs its work when it passes player + its period
 // and restarts at player + its start (so the computer players take turns).
@@ -150,23 +137,23 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
     }
     if (LandOf(self)->lists[self->player].count == 0) {
         // 0x55103a: without land a computer player can only fight.
-        S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
+        AI_SetCurrentPlayer(self);
         BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
         attack->Run();
         return;
     }
     MoveToNextNode(self);
-    S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
+    AI_SetCurrentPlayer(self);
 
     ++self->timer278;
     if (self->timer278 > self->player + kResourcePeriod) {
         // 0x551108
         self->timer278 = static_cast<std::uint16_t>(self->player + kResourceStart);
         const std::uint32_t ecx = ((self->player + kResourcePeriod) & 0xffff0000) | (self->player & 0xffff);
-        S3RE_CALL(kDiscountExploited, AI_DiscountExploitedResources)(ecx);
+        AI_DiscountExploitedResources(ecx);
         const std::uint32_t area = WordSlot(self->area);
         const std::uint32_t player = WordSlot(self->player);
-        S3RE_CALL(kSetForestersWorking, AI_SetForestersWorking)(ai::LowWord(area), ai::LowWord(player));
+        AI_SetForestersWorking(ai::LowWord(area), ai::LowWord(player));
         return;
     }
     self->UpdateBlackboard();
@@ -177,9 +164,9 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         self->timer27c = static_cast<std::uint16_t>(self->player + kEconomyStart);
         const std::uint32_t player = WordSlot(self->player);
         const std::uint32_t area = WordSlot(self->area);
-        S3RE_CALL(kOrderMissingTools, AI_OrderMissingTools)(ai::LowWord(player), ai::LowWord(area));
-        S3RE_CALL(kFoodForMines, COMP_FoodForMines)(ai::LowWord(player), ai::LowWord(area));
-        S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(player), nullptr, self->data);
+        AI_OrderMissingTools(ai::LowWord(player), ai::LowWord(area));
+        COMP_FoodForMines(ai::LowWord(player), ai::LowWord(area));
+        AI_CheckBasicEconomy(ai::LowWord(player), nullptr, self->data);
     }
     self->RaiseBuildPriorities();
     ++self->data->value.steps_since_expansion;

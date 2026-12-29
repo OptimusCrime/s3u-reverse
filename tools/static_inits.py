@@ -664,7 +664,7 @@ class Callees:
             sys.exit(f"static_inits gen: the callee 0x{address:08x} is neither a registered stub nor in "
                      "HAND_DECLARED: declare it in msvc6/static_stub_callees.h and add it there")
         where = constant or f"0x{address:08x}"
-        return f"CallAddress(S3RE_CALL({where}, {function}))"
+        return f"CallAddress(&{function})"
 
 
 TABLE_FILE = "static_init_table.cpp"

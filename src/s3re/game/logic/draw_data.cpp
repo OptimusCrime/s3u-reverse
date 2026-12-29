@@ -36,16 +36,10 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
 msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
 DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
-
-namespace {
-
-constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // DrawExtraSprite::DrawExtraSprite (verified)
-
-}  // namespace
 
 DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* edx);
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
@@ -82,7 +76,7 @@ S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, WString_EmptyHighByteAllo
 DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
     for (auto& slot : self->panel_captions) {
         for (msvc6::String& caption : slot) {
-            S3RE_CALL(0x00523540, String_EmptyHighByteAllocator)(&caption, nullptr);
+            String_EmptyHighByteAllocator(&caption, nullptr);
         }
     }
     msvc6::WString& header = self->message_header.text;
@@ -91,10 +85,10 @@ DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
     header.len = 0;
     header.res = 0;
     for (MessageLine& line : self->messages) {
-        S3RE_CALL(0x00523540, WString_EmptyHighByteAllocator)(&line.text, nullptr);
+        WString_EmptyHighByteAllocator(&line.text, nullptr);
     }
     for (DrawExtraSprite& record : self->extras) {
-        S3RE_CALL(kRecordConstruct, DrawExtraSprite_Construct)(&record, nullptr);
+        DrawExtraSprite_Construct(&record, nullptr);
     }
     self->unk2ec = 0;
     return self;

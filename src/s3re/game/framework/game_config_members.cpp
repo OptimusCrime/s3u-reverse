@@ -52,7 +52,7 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity,
                                                 std::uint32_t grow);  // ../watcom/vectors_values.cpp

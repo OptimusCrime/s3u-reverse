@@ -60,41 +60,41 @@ constexpr std::int32_t kZVersionError = -6;
 // After the setjmp returned 0 (0x5a507a..0x5a5150): everything else.
 PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, PngMessageFn errorFn,
                                    PngMessageFn warnFn) {
-    S3RE_CALL(calls::kPngSetErrorFn, png_set_error_fn)(png, errorPtr, errorFn, warnFn);
+    png_set_error_fn(png, errorPtr, errorFn, warnFn);
     const char* const libraryVersion = game::texts::kPngLibpngVersion;
     if (version == nullptr || version[0] != libraryVersion[0] ||
         (version[0] == kOldMajorVersion && static_cast<signed char>(version[2]) < kLowestOldMinor)) {
-        S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngIncompatibleVersion);
+        png_error(png, game::texts::kPngIncompatibleVersion);
     }
     png->zbuf_size = kZbufSize;
-    png->zbuf = static_cast<std::uint8_t*>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, kZbufSize));
-    png->zstream.zalloc = S3RE_CALL(calls::kPngZalloc, png_zalloc);
-    png->zstream.zfree = S3RE_CALL(calls::kPngZfree, png_zfree);
+    png->zbuf = static_cast<std::uint8_t*>(png_malloc(png, kZbufSize));
+    png->zstream.zalloc = &png_zalloc;
+    png->zstream.zfree = &png_zfree;
     png->zstream.opaque = png;
-    switch (S3RE_CALL(calls::kInflateInit, zlib_inflateInit_)(&png->zstream, game::texts::kZlibVersion, kZStreamSize)) {
+    switch (zlib_inflateInit_(&png->zstream, game::texts::kZlibVersion, kZStreamSize)) {
         case kZOk:
             break;
         case kZMemError:
         case kZStreamError:
-            S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kZlibMemoryError);
+            png_error(png, game::texts::kZlibMemoryError);
             break;
         case kZVersionError:
-            S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kZlibVersionError);
+            png_error(png, game::texts::kZlibVersionError);
             break;
         default:
-            S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kZlibUnknownError);
+            png_error(png, game::texts::kZlibUnknownError);
             break;
     }
     png->zstream.next_out = png->zbuf;
     png->zstream.avail_out = png->zbuf_size;
-    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(png, nullptr, nullptr);
+    png_set_read_fn(png, nullptr, nullptr);
     return png;
 }
 
 // After an error came back through the setjmp (0x5a505a..0x5a5070).
 void __cdecl FreeAfterError(PngStruct* png) {
-    S3RE_CALL(calls::kPngFree, game::png_free)(png, png->zbuf);
-    S3RE_CALL(calls::kPngDestroyStruct, png_destroy_struct)(png);
+    game::png_free(png, png->zbuf);
+    png_destroy_struct(png);
 }
 
 }  // namespace
@@ -112,7 +112,7 @@ static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, p
 // back to.
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
                                           PngMessageFn warnFn) {
-    auto* const png = static_cast<PngStruct*>(S3RE_CALL(kCreateStruct, png_create_struct)(kPngStructPng));
+    auto* const png = static_cast<PngStruct*>(png_create_struct(kPngStructPng));
     if (png == nullptr) {
         return nullptr;
     }

@@ -94,7 +94,7 @@
 #include <cstdio>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_464de0();  // 0x464de0
@@ -136,24 +136,7 @@ using watcom::VectorBase;
 
 S3RE_CODE_CONSTANT std::uintptr_t kKeyConstruct = S3RE_CODE(0x00616430, Win32_CRegistryKey_Construct);   // Win32::CRegistryKey::CRegistryKey
 S3RE_CODE_CONSTANT std::uintptr_t kKeyDestruct = S3RE_CODE(0x00616490, Win32_CRegistryKey_Destroy);    // Win32::CRegistryKey::~CRegistryKey
-constexpr std::uintptr_t kKeyCreate = 0x006164a0;      // Win32::CRegistryKey::Create
-constexpr std::uintptr_t kKeyClose = 0x00616b20;       // Win32::CRegistryKey::Close
-constexpr std::uintptr_t kKeyHandle = 0x00618250;      // Folded_GetMember4 (the HKEY)
-constexpr std::uintptr_t kQueryDword = 0x00617c40;     // Win32::CRegistryKey::QueryDword
-constexpr std::uintptr_t kSetDword = 0x00618000;       // Win32::CRegistryKey::SetDword
-constexpr std::uintptr_t kSetString = 0x00617eb0;      // Win32::CRegistryKey::SetString (a string by value)
-constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // Win32::CRegistryKey::GetSubKeyCount
 S3RE_CODE_CONSTANT std::uintptr_t kSetPriority = S3RE_CODE(0x0060e9d0, Win32_CThread_SetPriority);    // Win32::CThread::SetPriority
-constexpr std::uintptr_t kOpen = 0x00618a90;           // Win32::CInternetConnection::Open
-constexpr std::uintptr_t kFtpConnect = 0x00618cf0;     // Win32::CInternetConnection::FTPConnect (by value)
-constexpr std::uintptr_t kHandleAssign = 0x006187c0;   // Win32::CInternetHandle::operator=
-constexpr std::uintptr_t kHandleDestroy = 0x00618560;  // Win32::CInternetHandle::~CInternetHandle
-constexpr std::uintptr_t kHandleClose = 0x00618580;    // Win32::CInternetHandle::Close
-constexpr std::uintptr_t kGetFile = 0x00619140;        // Win32::CFTPSession::GetFile
-constexpr std::uintptr_t kSessionDword10 = 0x0049f4d0;  // GetMemberDword10 (the session's +0x10)
-constexpr std::uintptr_t kExceptionMessage = 0x00613910;  // GetMemberString1c (CHResult's +0x1c, by value)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
-constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
@@ -288,7 +271,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(f.connected.get(), nullptr);  // through a jump
+                Win32_CInternetHandle_Destroy(f.connected.get(), nullptr);  // through a jump
                 break;
             case kNone:
                 break;
@@ -317,8 +300,8 @@ void UnwindBody(Frame& f) {
     f.verifyFlags |= flag;
     f.state = first + 3;
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line,
-                                                       error, &f.location);
+    Win32_ThrowWin32Error(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line,
+                          error, &f.location);
     S3RE_UNREACHABLE();
 }
 
@@ -337,7 +320,7 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 // 0x4659a6..0x465a43: session = FTPConnect(...) through a temporary.
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
-    S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
+    Win32_CInternetConnection_FTPConnect(
         &t->connection, nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
     t->session.Assign(f.connected.get());
@@ -447,12 +430,12 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
-    const auto text = S3RE_CALL(kCStr, msvc6::String_CStr)(&f.file, nullptr);
+    const auto text = msvc6::String_CStr(&f.file, nullptr);
     String value;
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
-    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(f.patch.get(), nullptr,
-                                                        &g_ftpFileNameValueName.get(), value, 0);
+    Win32_CRegistryKey_SetString(f.patch.get(), nullptr,
+                                 &g_ftpFileNameValueName.get(), value, 0);
     f.patch->SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
     const std::uint32_t version =
@@ -484,8 +467,8 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
-                                                     kOpenPreconfig, nullptr, nullptr, 0);
+    Win32_CInternetConnection_Open(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
+                                   kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
     if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {
@@ -497,7 +480,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += S3RE_CALL(kSessionDword10, CFTPSession_BytesReceived)(&t->session, nullptr);
+        t->progress += CFTPSession_BytesReceived(&t->session, nullptr);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -527,7 +510,7 @@ void OnError(Frame& f, framework::CHResult* caught) {
     int state = 48;
     S3RE_TRY {
         t->error = caught->GetCode();
-        S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);
+        GetMemberString1c(caught, nullptr, message);
         state = 49;
         const bool empty = message->CompareText(texts::kEmpty.c_str()) == 0;
         state = 50;
@@ -539,7 +522,7 @@ void OnError(Frame& f, framework::CHResult* caught) {
             text = caught->Describe(message);
             state = 51;
         } else {
-            text = S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);
+            text = GetMemberString1c(caught, nullptr, message);
             state = 53;
         }
         Assign(&t->status, text);

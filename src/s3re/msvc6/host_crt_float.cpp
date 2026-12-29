@@ -677,12 +677,11 @@ void DigitsToLd12(const char* digits, std::uint32_t count, std::uint8_t* ld12) {
 }
 
 constexpr std::uint16_t kDigitClass = 4;         // _DIGIT
-constexpr std::uintptr_t kIsCtype = 0x006256cf;  // _isctype (locale; by address as the original)
 
 // isdigit as the CRT's macro: _pctype, or _isctype for multi-byte locales.
 bool IsDigit(std::int32_t c) {
     if (game::g_mbCurMax > 1) {
-        return S3RE_CALL(kIsCtype, HostCrt_Isctype)(c, kDigitClass) != 0;
+        return HostCrt_Isctype(c, kDigitClass) != 0;
     }
     return (game::g_pctype.get()[c] & kDigitClass) != 0;
 }
@@ -1327,12 +1326,12 @@ std::int32_t AdjustFdiv() {
 // Purpose: The C runtime's floating point start-up: the printf / scanf
 // conversion functions, the FDIV-bug flag and 53-bit x87 precision.
 void __cdecl HostFpInit() {
-    game::g_crtFloatConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
-    game::g_crtCropZeros = S3RE_CALL(0x00624636, HostCropZeros);
-    game::g_crtFloatAssign = S3RE_CALL(0x0062469c, Crt_fassign);
-    game::g_crtForceDecimalPoint = S3RE_CALL(0x006245dc, HostForceDecimalPoint);
-    game::g_crtPositive = S3RE_CALL(0x00624684, HostPositive);
-    game::g_crtLongDoubleConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
+    game::g_crtFloatConvert = &Crt_cfltcvt;
+    game::g_crtCropZeros = &HostCropZeros;
+    game::g_crtFloatAssign = &Crt_fassign;
+    game::g_crtForceDecimalPoint = &HostForceDecimalPoint;
+    game::g_crtPositive = &HostPositive;
+    game::g_crtLongDoubleConvert = &Crt_cfltcvt;
     game::g_crtAdjustFdiv = AdjustFdiv();
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
     // _control87 knows, with 53-bit precision.

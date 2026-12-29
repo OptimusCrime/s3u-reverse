@@ -52,7 +52,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -63,23 +63,6 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx:
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
-
-constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
-constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
-constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;
-constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;
-constexpr std::uintptr_t kGetSequenceFrame = 0x005fad50;
-constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
-constexpr std::uintptr_t kQueueShadowPart = 0x004d7d50;
-constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
-constexpr std::uintptr_t kQueueSpritePart = 0x004d7f30;
-constexpr std::uintptr_t kQueueColourLayer = 0x004d8170;
-constexpr std::uintptr_t kQueueSpriteWithColour = 0x004d8050;
-constexpr std::uintptr_t kAddHitArea = 0x004d8240;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Arg5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -215,8 +198,8 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         return;
     }
     if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kBuildingPhaseUndefinedLog, type);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kBuildingPhaseUndefined,
+        Hooked_DebugLog(texts::kBuildingPhaseUndefinedLog, type);
+        Win32_ThrowAssertmentFailed(texts::kBuildingPhaseUndefined,
                                                            texts::kDrawBuildingFile, kAssertLine);
         // (the original continues with an uninitialized slot; the assertion throws)
         return;
@@ -270,12 +253,12 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
         const std::uint16_t* const palette = d.Palette();
-        const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
+        const std::uint32_t k = Render_Entry204(d.self, nullptr, owner);
         const gfx::GfxDword colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const gfx::GfxDword colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer =
             d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
+        const std::uint32_t k2 = Render_Entry204(d.self, nullptr, owner);
         const gfx::GfxDword sprite =
             Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), static_cast<std::uint32_t>(entry[2]));
         d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
@@ -453,8 +436,8 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
-            S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kHitAreaKind, x + area[0], d.ScreenY() + area[1],
-                                                       cell->pile_or_building, 0);
+            CDrawer_AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1],
+                               cell->pile_or_building, 0);
         }
     }
     const std::uint32_t progress = cell->building_progress;

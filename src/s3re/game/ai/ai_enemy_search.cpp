@@ -41,8 +41,6 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uintptr_t kTileDistance = 0x004ff320;  // TileDistance (stdcall)
-
 // The lists 0x58a2c0 walks, in its order.
 constexpr SettlerType kSoldierTypes[] = {
     SettlerType::Swordsman1, SettlerType::Bowman1,  SettlerType::Pikeman1,  SettlerType::Bowman2,
@@ -89,7 +87,7 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void* /*self*/, void* /*edx*/,
             world = g_aiMapWorld;
             for (std::uint32_t id = world->players[other].settler_lists[Value(type)]; id != 0;) {
                 const layout::Settler& settler = world->settlers[id];
-                if (S3RE_CALL(kTileDistance, TileDistance)(x, y, settler.x, settler.y) < distance) {
+                if (TileDistance(x, y, settler.x, settler.y) < distance) {
                     ++count;
                 }
                 world = g_aiMapWorld;
@@ -118,7 +116,7 @@ std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, void*
                 const std::uint32_t settlerX = settler.x, settlerY = settler.y;
                 // (the position is not range-checked)
                 if ((&world->tiles[0][0])[settlerX * kMapRowTiles + settlerY].owner == player &&
-                    S3RE_CALL(kTileDistance, TileDistance)(x, y, settlerX, settlerY) < distance) {
+                    TileDistance(x, y, settlerX, settlerY) < distance) {
                     ++count;
                 }
                 world = g_aiMapWorld;

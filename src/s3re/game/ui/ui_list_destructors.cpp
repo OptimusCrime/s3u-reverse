@@ -58,14 +58,14 @@
 #include <iterator>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/deleting_destructors.cpp
 void __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 // watcom/skiplist_ops.cpp
 // watcom/string_vector.cpp
@@ -73,7 +73,7 @@ namespace s3re::watcom {
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 

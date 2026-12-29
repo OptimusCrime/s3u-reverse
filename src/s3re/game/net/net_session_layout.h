@@ -124,9 +124,9 @@ framework::CLocalPlayer* __fastcall CNetSession_LocalPlayer(net::NetSession* sel
 void __fastcall GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t unused);
 
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
-    return S3RE_CALL(0x00471590, CNetSession_PlayerOfId)(this, nullptr, id);
+    return CNetSession_PlayerOfId(this, nullptr, id);
 }
 inline framework::CLocalPlayer* net::NetSession::LocalPlayer() {
-    return S3RE_CALL(0x00424580, CNetSession_LocalPlayer)(this, nullptr);
+    return CNetSession_LocalPlayer(this, nullptr);
 }
 }  // namespace s3re::game

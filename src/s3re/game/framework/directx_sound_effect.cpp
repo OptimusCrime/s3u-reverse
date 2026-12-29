@@ -113,7 +113,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void __cdecl SoundEffectList_DestroyBufferAt4();  // framework/forwarding_thunks.cpp
@@ -135,7 +135,7 @@ namespace s3re::watcom {
 using game::framework::CSoundEffectBuffer;
 template <>
 void ClassValue<CSoundEffectBuffer>::Construct(CSoundEffectBuffer* value) {
-    S3RE_CALL(0x005c28b0, game::DirectX_CSoundEffectBuffer_Construct)(value, nullptr, nullptr);
+    game::DirectX_CSoundEffectBuffer_Construct(value, nullptr, nullptr);
 }
 template <>
 void ClassValue<CSoundEffectBuffer>::CopyIntoNode(CSoundEffectBuffer* to, const CSoundEffectBuffer& from,
@@ -150,7 +150,7 @@ void ClassValue<CSoundEffectBuffer>::Destroy(CSoundEffectBuffer* value) {
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* /*edx*/,
@@ -180,15 +180,6 @@ using framework::EffectBufferDict;
 using msvc6::String;
 using watcom::SkipListIterBase;
 using Node = EffectBufferDict::Node;
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIterValue = 0x005c3640;
-constexpr std::uintptr_t kDictIndex = 0x005c3600;       // operator[]
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kGetApplication = 0x005b8c00;
-constexpr std::uintptr_t kApplicationIsActive = 0x005b8c40;
-constexpr std::uintptr_t kAppNotActiveConstruct = 0x005b8890;
 
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictLevels = 8;
@@ -240,8 +231,8 @@ void UnlockBuffer(framework::CSoundEffectBuffer* buffer, const LockedParts& part
 std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
     auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(effect->bytes));
     if (block == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempBuffer.c_str(),
-                                                                           texts::kDsoundCppFile.c_str(), line);
+        Win32_ThrowOutOfMemory(texts::kTempBuffer.c_str(),
+                                             texts::kDsoundCppFile.c_str(), line);
     }
     effect->file->Read(effect->bytes, block);
     effect->file->Close();
@@ -254,11 +245,11 @@ void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
 }
 
 bool Next(SkipListIterBase* iter) {
-    return S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(iter, nullptr) != 0;
+    return watcom::SkipListIter_Increment(iter, nullptr) != 0;
 }
 
 void CurrentBuffer(SkipListIterBase* iter, CSoundEffectBuffer* copy) {
-    S3RE_CALL(kIterValue, EffectBufferDictIter_Value)(iter, nullptr, copy);
+    EffectBufferDictIter_Value(iter, nullptr, copy);
 }
 
 // A copy of the iterator's current duplicate, destroyed at the end of its
@@ -327,7 +318,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
         msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
-        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CAppNotActiveException*>(object), nullptr, &message, 1);
+        object = DirectX_CAppNotActiveException_Construct(static_cast<framework::CAppNotActiveException*>(object), nullptr, &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     S3RE_UNREACHABLE();
@@ -338,8 +329,8 @@ namespace {
 bool ApplicationActive() {
     // The application object is the game's DirectX::CApplication.
     const auto* const application =
-        static_cast<const framework::CDirectXApplication*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
-    return (S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(application, nullptr) & 0xFF) ==
+        static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
+    return (DirectX_CApplication_IsActive(application, nullptr) & 0xFF) ==
            1;
 }
 
@@ -498,7 +489,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         }
         SetPan(dict.ValueOf(key), pan);
         SetVolume(dict.ValueOf(key), volume);
-        PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict.Plain(), nullptr, &key), flags);
+        PlayBuffer(EffectBufferDict_Index(dict.Plain(), nullptr, &key), flags);
     }
     effect->PurgeStoppedDuplicates();
     return key;

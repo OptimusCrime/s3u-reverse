@@ -55,7 +55,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
@@ -77,9 +77,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<String>::IndexCheck
-constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(i, s*)
 
 constexpr std::uint32_t kNpos = 0xffffffffu;
 constexpr std::uint32_t kSchemeLength = 6;  // "ftp://"
@@ -163,9 +160,9 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
     msvc6::String_Tidy(&unused, nullptr, 0);
     SplitUrl(this, url, allocator);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
-        const std::uint32_t index = S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
+        const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
             const_cast<VectorBase*>(filesToLoad), nullptr, i);
-        S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+        watcom::StringVector_InsertAt(
             files.Plain(), nullptr, files.length,
             static_cast<const String*>(filesToLoad->data) + index);
     }
@@ -211,12 +208,12 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     // The path keeps the directory.
     AssignPiece(&path, &path, 0, path.len - file.len, allocator);
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
-    S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+    watcom::StringVector_InsertAt(
         files.Plain(), nullptr, files.length,
         &file);
     const auto* const first =
         files.data +
-        S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(files.Plain(), nullptr, 0);
+        WCValOrderedVector_String_IndexCheck(files.Plain(), nullptr, 0);
     GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
     file.Erase(0, kNpos);

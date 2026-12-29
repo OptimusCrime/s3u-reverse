@@ -62,7 +62,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
@@ -94,28 +94,6 @@ void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::
 
 namespace {
 
-constexpr std::uintptr_t kPlayerConstruct = 0x005d9e20;   // LobbyClient::CPlayer::CPlayer()
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;     // ~CPlayer
-constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
-constexpr std::uintptr_t kPlayerIsSet = 0x005da3a0;       // Lobby_HasField4_5da3a0 (AL)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4 (the player's +4)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kAddressText = 0x005ecee0;       // Lobby::CSocketAddress::GetText (result, withPort)
-constexpr std::uintptr_t kStringErase = 0x00407b10;       // std::string::erase(p0, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;        // std::string::_Tidy(bool)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;     // std::string::~string (the EH map's)
-constexpr std::uintptr_t kStringTidyFree = 0x00401d20;    // _Tidy(true) out of line (the EH map's)
-constexpr std::uintptr_t kLogout = 0x005c5e80;            // CLobbySession::Logout
-constexpr std::uintptr_t kStatusConstruct = 0x005dc820;   // CStatusMessage::CStatusMessage(a, b, c)
-constexpr std::uintptr_t kStatusNewLink = 0x005e0c80;     // WCValSList<CStatusMessage>::base_new_link
-constexpr std::uintptr_t kStatusLinkConstruct = 0x005e1190;  // WCNIsvSLink<CStatusMessage>(message)
-constexpr std::uintptr_t kListInsert = 0x0060b430;        // WCIsvList::insert
-constexpr std::uintptr_t kErrorHook = 0x0059f200;         // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kChatPartner = 0x005cb7e0;       // CLobbySession::GetPrivateChatPartner (result, address)
-constexpr std::uintptr_t kChatConstruct = 0x005dc5f0;     // CPrivateChat::CPrivateChat(player id)
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;       // ~CPrivateChat
-constexpr std::uintptr_t kChatAssign = 0x005dc7a0;        // CPrivateChat::operator=
-constexpr std::uintptr_t kCloseChat = 0x005ca100;         // CLobbySession::ClosePrivateChat
 constexpr std::uint32_t kLinkBytes = sizeof(lobby::StatusMessageLink);  // 16
 constexpr std::uint32_t kFindSlot = 3;          // the private chats' find (key, 1, &index)
 constexpr std::uint32_t kDestroySlot = 0;       // an element's virtual destructor (flags)
@@ -164,7 +142,7 @@ bool AppendInline(Frame& f, lobby::StatusMessageQueue* list, const lobby::Status
         return false;
     }
     f.stage = linkStage;
-    S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(mem, nullptr, message);
+    watcom::StatusLink_Construct(mem, nullptr, message);
     f.stage = kPlayer;
     auto* const link = static_cast<watcom::SLink*>(block);
     list->Insert(link);
@@ -178,10 +156,10 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     }
     lobby::StatusMessageQueue* const list = session->statusList.get();
     if (reason != 0) {
-        const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+        const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
             &f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
         watcom::SLink* const link =
-            S3RE_CALL(kStatusNewLink, watcom::StatusList_NewLink)(list, nullptr, message);
+            watcom::StatusList_NewLink(list, nullptr, message);
         if (link != nullptr) {
             list->Insert(link);
             list->last = link;
@@ -189,7 +167,7 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
             watcom::ErrorHook(list);
         }
     } else {
-        const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+        const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
             &f.status, nullptr, kServerCategory, 7, 0);
         AppendInline(f, list, message, kLinkServer);
     }
@@ -223,7 +201,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
     f.player->Assign(partner);
     f.stage = kPlayer;
     f.partner->Destroy();
-    if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, LobbyClient_CPlayer_IsValid)(f.player.get(), nullptr)) == 0) {
+    if (static_cast<std::uint8_t>(LobbyClient_CPlayer_IsValid(f.player.get(), nullptr)) == 0) {
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
@@ -235,7 +213,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         return;
     }
     lobby::StatusMessageQueue* const list = session->statusList.get();
-    const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
+    const lobby::StatusMessage* const message = LobbyClient_CStatusMessage_Construct(
         &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         f.player->GetId());
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
@@ -257,7 +235,7 @@ void Unwind(Frame& f) {
         case kLinkServer:
         case kLinkChat:
         case kLinkChatCoded:
-            S3RE_CALL(0x00428720, EmptyCleanup)(f.mem, f.mem);
+            EmptyCleanup(f.mem, f.mem);
             break;
         case kPartner:
             f.partner->Destroy();

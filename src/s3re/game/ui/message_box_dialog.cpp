@@ -47,7 +47,7 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -77,7 +77,7 @@ namespace build = ui::build;
 // ASSERT(object): operator new gave no memory.
 void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
     if (!allocated) {
-        S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(expression, texts::kNetdialogsFile, line);
+        Win32_ThrowOutOfMemory(expression, texts::kNetdialogsFile, line);
     }
 }
 
@@ -93,7 +93,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
       ok_button(nullptr),
       cancel_button(nullptr),
       input_field(nullptr),
-      ok_functor(this, S3RE_CALL(0x00492d40, CMessageBox_OnOk)) {
+      ok_functor(this, &CMessageBox_OnOk) {
     S3RE_PART_FUNCTION(CMessageBox_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
     S3RE_ORIGINAL_VTABLE(this, kCMessageBox);

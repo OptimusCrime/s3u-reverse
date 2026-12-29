@@ -67,7 +67,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);     // ../msvc6/crt_convert.cpp
 std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);  // ../msvc6/crt_format.cpp
@@ -79,11 +79,8 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uint32_t kDataErrorBytes = 0x18;  // the Lobby::CDataError object
 constexpr std::int32_t kDecimal = 10;            // _itoa's radix
-constexpr std::uintptr_t kVsprintf = 0x00621408;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
@@ -208,14 +205,12 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     msvc6::String_ConcatChars(&t[0], text, texts::kCommaFile.c_str());
     msvc6::String_ConcatString(&t[1], &t[0], file);
     msvc6::String_ConcatChars(&t[2], &t[1], texts::kCommaLine.c_str());
-    const char* number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
+    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&t[3], &t[2], number);
 }
 
 // The constructors are called through their S3.EXE addresses (ours through
 // the hooks), as the originals call them.
-constexpr std::uintptr_t kCDataErrorCtor = 0x006003b0;
-constexpr std::uintptr_t kCSyncErrorCtor = 0x00600720;
 // The constructor on the block; if it throws, the four message strings are
 // destroyed (~string 0x401b60, the whole message first: EH states 11..8)
 // and the block freed (state 7) while that exception unwinds.
@@ -283,7 +278,7 @@ S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, decltype(&Lobby_ThrowDataError), Ori
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, S3RE_CALL(kCDataErrorCtor, Lobby_CDataError_Construct),
+    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct,
                       throw_info::kCDataError);
 }
 
@@ -292,7 +287,7 @@ S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, decltype(&Lobby_ThrowSyncError), Ori
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, S3RE_CALL(kCSyncErrorCtor, Lobby_CSyncError_Construct),
+    ThrowWithLocation(text, file, line, &Lobby_CSyncError_Construct,
                       throw_info::kCSyncError);
 }
 
@@ -307,10 +302,10 @@ void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* fil
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);
-    S3RE_CALL(kVsprintf, msvc6::Crt_vsprintf)(buffer, format, arguments);
+    msvc6::Crt_vsprintf(buffer, format, arguments);
     va_end(arguments);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(buffer);
-    ThrowWithLocation(text, file, line, S3RE_CALL(kCDataErrorCtor, Lobby_CDataError_Construct),
+    Hooked_DebugLog(buffer);
+    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct,
                       throw_info::kCDataError);
 }
 

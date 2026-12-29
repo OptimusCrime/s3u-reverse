@@ -44,7 +44,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
                                                 std::uint32_t flags, void* from,
@@ -69,10 +69,6 @@ using watcom::VectorBase;
 using lobby::SocketAddress;
 using Senders = watcom::PointerVector<SocketAddress>;
 
-constexpr std::uintptr_t kRecvFrom = 0x005ec990;         // CWinsockLoader::recvfrom (fastcall)
-constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrapper
-constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // (fastcall text, file; line, error)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
 constexpr std::int32_t kLineSocketError = 2486;
@@ -144,11 +140,11 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     }
     std::uint32_t fromLength = kSockAddrBytes;
     const std::uint32_t n =
-        S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(self->socket, buffer, length, 0, from, &fromLength);
+        Lobby_Winsock_recvfrom(self->socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
-        const std::uint32_t error = S3RE_CALL(kLastError, Lobby_Winsock_WSAGetLastError)();
-        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,
-                                                             kLineSocketError, error);
+        const std::uint32_t error = Lobby_Winsock_WSAGetLastError();
+        Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile,
+                               kLineSocketError, error);
     }
     Senders* const senders = &self->senders;
     if (!IsKnownSender(senders, from)) {
@@ -159,8 +155,8 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
         }
         *lplpFrom = address;
         if (address == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLplpFrom, texts::kLobbyFile,
-                                                                 kLineOutOfMemory);
+            Win32_ThrowOutOfMemory(texts::kLplpFrom, texts::kLobbyFile,
+                                   kLineOutOfMemory);
         }
         std::uint32_t index = 0;
         SocketAddress* value = *lplpFrom;

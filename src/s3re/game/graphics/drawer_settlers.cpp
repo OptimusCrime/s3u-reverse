@@ -60,7 +60,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
@@ -79,28 +79,6 @@ s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ColorIndexedImage(s3re::game
 s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
-
-constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
-constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
-constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;
-constexpr std::uintptr_t kGetSequenceFrame = 0x005fad50;
-constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
-constexpr std::uintptr_t kQueueShadowPart = 0x004d7d50;
-constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
-constexpr std::uintptr_t kQueueSpritePart = 0x004d7f30;
-constexpr std::uintptr_t kQueueColourLayer = 0x004d8170;
-constexpr std::uintptr_t kQueueSpriteWithColour = 0x004d8050;
-constexpr std::uintptr_t kAddHitArea = 0x004d8240;
-constexpr std::uintptr_t kIsNearView = 0x004c7b50;
-constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;
-constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;
-constexpr std::uintptr_t kEffectPlay = 0x005c2fc0;
-constexpr std::uintptr_t kClearTextRect = 0x004d65e0;
-constexpr std::uintptr_t kBlitTextRect = 0x004d6740;
-constexpr std::uintptr_t kDrawTextF = 0x004a87d0;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 using Arg0Fn = std::uint32_t(__fastcall*)(const void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a);
@@ -286,7 +264,7 @@ struct Drawing {
     std::uint32_t owner;    // whose race and colour (the cell's player; a disguised thief: the cell owner's)
     std::int32_t frame;
 
-    std::uint32_t Race() const { return S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner); }
+    std::uint32_t Race() const { return Render_Entry204(self, nullptr, owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
     gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
@@ -318,7 +296,7 @@ struct Drawing {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
     void AddHitArea(std::uint32_t kind, std::int32_t hx) const {
-        S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kind, hx, y, cell->settler, 0);
+        CDrawer_AddHitArea(kind, hx, y, cell->settler, 0);
     }
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
@@ -352,8 +330,8 @@ void ApplyWalkOffset(Drawing& d) {
 }
 
 void LogIllegalAnimation(const Drawing& d) {
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kIllegalAnimationLog, d.frame);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
+    Hooked_DebugLog(texts::kIllegalAnimationLog, d.frame);
+    Hooked_DebugLog(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
 }
 
 // The group marker (0x4c96e8..0x4c983b and copies): if the settler is in
@@ -410,7 +388,7 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
     d.self->ClearTextRect(left, drawer.number_label.top, d.x + 5 - left,
                           drawer.number_label.bottom - drawer.number_label.top);
     TextRect result;
-    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer.text_surface, &result, kLabelFont,
+    CTextSurface_DrawTextF(drawer.text_surface, &result, kLabelFont,
                                               &drawer.number_label,
                                               kLabelFlags, texts::kFormatUnsigned, d.cell->settler_slot);
     // (the rect is read back after the drawing)
@@ -531,7 +509,7 @@ void QueueShip(Drawing& d) {
     const std::uint32_t shadowSlot = trade ? kTradeShipShadowSlot : kFerryShadowSlot;
     const DrawCell& cell = *d.cell;
     if (cell.settler_animation > 5) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kStandsOnLog, cell.settler_animation);
+        Hooked_DebugLog(texts::kStandsOnLog, cell.settler_animation);
         return;
     }
     d.frame = static_cast<std::int32_t>((cell.settler_animation + 4) % kDirections);
@@ -666,7 +644,7 @@ void QueueSequence(Drawing& d) {
         const std::uint32_t sound = frame.SoundId();
         if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) &&
             static_cast<std::uint8_t>((d.self->sound)->IsEnabled()) != 0 &&
-            S3RE_CALL(kIsNearView, Render_IsNearView)(d.x, d.y) != 0 &&
+            Render_IsNearView(d.x, d.y) != 0 &&
             static_cast<std::uint8_t>((d.self->sound)->IsEnabled()) != 0) {
             auto* effect = d.self->sound->GetEffect(sound, 0xffffffffu);
             (effect)->Play(0, 0, 0);
@@ -780,9 +758,9 @@ void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* d
                                      std::uint32_t row, std::int32_t x, std::int32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     if (cell->settler_counter > kMaxSteps) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSuspiciousTodoCountLog);
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
-                                              cell->settler_animation, cell->settler_counter);
+        Hooked_DebugLog(texts::kSuspiciousTodoCountLog);
+        Hooked_DebugLog(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
+                        cell->settler_animation, cell->settler_counter);
     }
     Drawing d{self, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,
               0};

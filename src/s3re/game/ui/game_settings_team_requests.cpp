@@ -75,7 +75,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 VectorBase* __fastcall VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
@@ -90,7 +90,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
@@ -113,20 +113,7 @@ watcom::WCValSortedVector<int>* __fastcall CTeam_PlayerIds(const CTeam* self, vo
 
 namespace {
 
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer
-constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;    // WCValSortedVector<CTeam>::IndexCheck
-constexpr std::uintptr_t kSetupIndexCheck = 0x00437950;   // WCValOrderedVector<CPlayer>::IndexCheck
-constexpr std::uintptr_t kTeamPlayerIds = 0x004a07b0;     // Dirk::CTeam::PlayerIds
-constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;          // the int vector's removeAt
-constexpr std::uintptr_t kMissingFreeSlots = 0x004a0890;  // Dirk::CTeam::MissingFreeSlots
-constexpr std::uintptr_t kTakePlayer = 0x0049ff00;        // Dirk::CPlayer::TakePlayer
-constexpr std::uintptr_t kAddWaitingPlayer = 0x004a0ad0;  // Dirk::CTeam::AddWaitingPlayer
-constexpr std::uintptr_t kPlaceWaitingPlayers = 0x004a0af0;  // Dirk::CTeam::PlaceWaitingPlayers
 S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // WCValSortedVector<CTeam>::resize_clamp_length
-constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;  // GameSettings::RequestSlotInfos
 
 constexpr std::uint32_t kGrowBy = 5;
 constexpr std::uint32_t kNoRequest = 0xffffffff;
@@ -155,7 +142,7 @@ class PlayerIdsOf : public watcom::ReturnedVector<SortedIdVector> {
 public:
     explicit PlayerIdsOf(const CTeam* team)
         : ReturnedVector([&](SortedIdVector* result) {
-              return S3RE_CALL(kTeamPlayerIds, CTeam_PlayerIds)(team, nullptr, result);
+              return CTeam_PlayerIds(team, nullptr, result);
           }) {}
 };
 
@@ -171,11 +158,11 @@ private:
 
     // The setup / team at a checked index (the block read after the check).
     DirkPlayer* Setup(std::uint32_t index) {
-        const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kSetupIndexCheck, PlayerVector_Index)(Setups(), nullptr, static_cast<std::int32_t>(index)));
+        const std::uint32_t checked = static_cast<std::uint32_t>(PlayerVector_Index(Setups(), nullptr, static_cast<std::int32_t>(index)));
         return Setups()->Elements() + checked;
     }
     CTeam* Team(std::uint32_t index) {
-        const std::uint32_t checked = static_cast<std::uint32_t>(S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(Teams(), nullptr, static_cast<std::int32_t>(index)));
+        const std::uint32_t checked = static_cast<std::uint32_t>(TeamVector_Index(Teams(), nullptr, static_cast<std::int32_t>(index)));
         return Teams()->Elements() + checked;
     }
 
@@ -245,8 +232,8 @@ void Resolver::SortByStamp() {
                 continue;
             }
             if (players_.length != 0) {  // (always: k is below it)
-                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(players_.Plain(), nullptr,
-                                                                        players_.Plain()->Index(k));
+                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(), nullptr,
+                                                  players_.Plain()->Index(k));
             }
             Append(players_, &player);
             break;
@@ -320,7 +307,7 @@ void Resolver::MovePlayers() {
             // through the inlined clamp; never negative in practice).
             if (players_.length != 0) {
                 const auto last = static_cast<std::int32_t>(players_.length - 1);
-                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(players_.Plain(), nullptr, static_cast<std::uint32_t>(last < 0 ? last : 0));
+                Lobby_DwordVector_RemoveAt_60b1e0(players_.Plain(), nullptr, static_cast<std::uint32_t>(last < 0 ? last : 0));
             }
         } else if (players_.length != 0) {
             // The moved player removed (the inlined removeAt).
@@ -339,7 +326,7 @@ void Resolver::MovePlayers() {
 void Resolver::PlaceWaitingPlayers() {
     for (std::uint32_t i = 0; i < self_->teams->length; ++i) {
         auto team = [this, i] {
-            return InlinedVectorAtResize<false>(Teams(), static_cast<std::int32_t>(i), S3RE_CALL(kTeamResize, TeamVector_ResizeClampLength));
+            return InlinedVectorAtResize<false>(Teams(), static_cast<std::int32_t>(i), &TeamVector_ResizeClampLength);
         };
         team()->PlaceWaitingPlayers();
         for (std::uint32_t m = 0; HasIdAt(team(), m); ++m) {

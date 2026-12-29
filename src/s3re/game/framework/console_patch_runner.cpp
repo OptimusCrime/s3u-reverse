@@ -89,8 +89,8 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
 std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
@@ -102,7 +102,7 @@ void __cdecl HostExit(int code);  // ../host/game_start.cpp
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
@@ -114,27 +114,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kKeyConstruct = 0x00616430;   // Win32::CRegistryKey::CRegistryKey
-constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // Win32::CRegistryKey::~CRegistryKey
-constexpr std::uintptr_t kKeyCreate = 0x006164a0;      // Win32::CRegistryKey::Create
-constexpr std::uintptr_t kKeyOpen = 0x00616900;        // Win32::CRegistryKey::Open
-constexpr std::uintptr_t kKeyClose = 0x00616b20;       // Win32::CRegistryKey::Close
-constexpr std::uintptr_t kKeyAssign = 0x00618260;      // Win32::CRegistryKey::operator=
-constexpr std::uintptr_t kValueExists = 0x00618030;    // Win32::CRegistryKey::ValueExists
-constexpr std::uintptr_t kQueryDword = 0x00617c40;     // Win32::CRegistryKey::QueryDword
-constexpr std::uintptr_t kQueryString = 0x00617a40;    // Win32::CRegistryKey::QueryString (by value)
-constexpr std::uintptr_t kSetDword = 0x00618000;       // Win32::CRegistryKey::SetDword
-constexpr std::uintptr_t kSetString = 0x00617eb0;      // Win32::CRegistryKey::SetString (a string by value)
-constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // Win32::CRegistryKey::GetSubKeyCount
-constexpr std::uintptr_t kEnumKey = 0x00616f90;        // Win32::CRegistryKey::EnumKey
-constexpr std::uintptr_t kGetSubKey = 0x00617220;      // Win32::CRegistryKey::GetSubKey (by value)
-constexpr std::uintptr_t kDeleteDonePatchKeys = 0x00408f10;  // CConsoleThread::DeleteDonePatchKeys
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
-constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi (CRT)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
-constexpr std::uintptr_t kExecl = 0x0061f2fe;          // _execl (CRT)
-constexpr std::uintptr_t kExit = 0x0061f097;           // exit (CRT)
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;        // lastIndex before a pending patch is found
@@ -166,7 +145,7 @@ void Assign(String* target, const String* source) {
 }
 
 [[noreturn]] void Exit(int code) {
-    S3RE_CALL(kExit, host::HostExit)(code);
+    host::HostExit(code);
     S3RE_UNREACHABLE();
 }
 
@@ -174,7 +153,7 @@ const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
 void SetString(framework::CRegistryKey* key, const String& name, const String& value) {
-    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(key, nullptr, ValueName(name), value, 0);
+    Win32_CRegistryKey_SetString(key, nullptr, ValueName(name), value, 0);
 }
 void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
     String value{};
@@ -197,7 +176,7 @@ int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
 // _Tidy_free while it is erased: the original's unwind actions).
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
-    S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString)(key, nullptr, &temp, ValueName(name));
+    Win32_CRegistryKey_QueryString(key, nullptr, &temp, ValueName(name));
     S3RE_TRY {
         if (target != nullptr) {
             Assign(target, &temp);
@@ -242,7 +221,7 @@ void ReadPatchSettings(Runner* r) {
     ReadString(r->patches.get(), g_patchConvertValueName, &r->convertValue);
     if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
         r->converting = true;
-        r->convertNumber = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(CStr(&r->convertValue));
+        r->convertNumber = msvc6::Crt_atoi(CStr(&r->convertValue));
         GameDebugLog(texts::kPatchRunLog, r->convertNumber);
     }
 }
@@ -342,7 +321,7 @@ void FindPendingPatch(Runner* r) {
         if (!AlOf(r->patches->EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
             continue;
         }
-        const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
+        const auto number = static_cast<std::uint32_t>(msvc6::Crt_atoi(name));
         OpenSubKey(r, static_cast<std::uint32_t>(i));
         TryCHResult([&] { ConsiderSubKey(r, number, name); });
     }
@@ -357,8 +336,8 @@ void FindPendingPatch(Runner* r) {
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyDuplicateHandle,
-                                                                       texts::kConsoleFile, line, error, &location);
+        Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
+                                          texts::kConsoleFile, line, error, &location);
     } S3RE_FINALLY {
         Destroy(&location);
     } S3RE_END;
@@ -413,7 +392,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
+    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
     EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);
@@ -460,7 +439,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program{};
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    S3RE_CALL(kExecl, msvc6::HostCrt_Execl)(CStr(&program), updateText, gameText, fileText, number, nullptr);
+    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileText, number, nullptr);
     EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);

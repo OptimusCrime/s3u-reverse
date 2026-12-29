@@ -37,7 +37,7 @@
 #include <cstdint>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
@@ -76,15 +76,10 @@ namespace {
 using namespace lobby_frames;
 using lobby::LobbySession;
 
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock(section)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
-constexpr std::uintptr_t kInfoConstruct = 0x005e2d20;     // Lobby::CGroupInfo::CGroupInfo
 S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);       // ~CGroupInfo (the EH map's)
 S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);     // the message's destructor (the EH map's)
-constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendProtocolMessage
 
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 
@@ -93,7 +88,7 @@ constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
 
 // A finished string (top entry, ~string) erased and freed inline.
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+    c.Retarget(&msvc6::String_TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -123,7 +118,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
     msvc6::ObjectBytes<framework::CLMGeneric> message{};
     Guarded(c, [&] {
         lock.Lock(self->lock);
-        c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+        c.Push(&Win32_CLock_Destroy, &lock);
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) != 0) {
             c.Pop();
@@ -135,10 +130,10 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         BuildString(c, &second, empty, kOtherRecipe);
         BuildString(c, &third, empty, kOtherRecipe);
         const lobby::GroupRecord* const madeInfo = info.ConstructInfo();
-        c.Push(S3RE_CALL(kInfoDestroy, DestroyStringMember14_455170), &info);
+        c.Push(&DestroyStringMember14_455170, &info);
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
-        framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
+        framework::CLMGeneric* const made = Lobby_CLMAddGroupToGroup_Construct(
             message.get(), nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
         c.Push(MessageUnwind(), message.get());
         self->connection->SendProtocolMessage(self->server, made, 0);
@@ -146,7 +141,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         message->Destroy();
         c.Pop();
         String* const host = &info.address->host;
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
+        c.Push(&msvc6::String_Destroy, host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);
         EraseAndFree(c, &second);

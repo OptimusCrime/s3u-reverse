@@ -40,7 +40,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
                                              std::uint32_t n);  // watcom/string_vector.cpp
@@ -60,17 +60,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-constexpr std::uintptr_t kConfigServers = 0x00412110;    // GameConfig::Object3C (the server list)
-constexpr std::uintptr_t kConfigDword28 = 0x004120a0;    // GameConfig::Dword28
-constexpr std::uintptr_t kVectorResize = 0x0040a580;     // WCValVector<String>::resize
-constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;   // WCBareVectorBase<String>::base_copy
-constexpr std::uintptr_t kNewSession = 0x005dcbd0;       // LobbyClient::CLobbyClient::NewSession
-constexpr std::uintptr_t kManagerLogon = 0x00450e60;     // Lobby_sub_450e60 (the lobby manager)
-constexpr std::uintptr_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup::Clear
-
 constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
@@ -81,11 +70,11 @@ void AssignLocal(ServerVector& v, const watcom::VectorBase* from) {
     if (v.Plain() == from) {
         return;
     }
-    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(v.Plain(), nullptr, 0) != 0 &&
+    if (watcom::StringVector_Resize(v.Plain(), nullptr, 0) != 0 &&
         v.length > 0) {
         v.length = 0;
     }
-    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(v.Plain(), nullptr, from);
+    watcom::StringVector_BaseCopy(v.Plain(), nullptr, from);
     v.grow = from->grow;
     v.length = v.data != nullptr ? from->length : 0;
 }

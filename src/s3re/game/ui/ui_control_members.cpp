@@ -115,7 +115,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
@@ -123,7 +123,7 @@ std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
@@ -149,25 +149,6 @@ using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 using MessageHandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-
-constexpr std::uintptr_t kDrawRect = 0x00415af0;              // CScreenElement::DrawRect (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;           // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kAssignText = 0x00413d70;            // std::string::assign_cstr_or_empty (ours)
-constexpr std::uintptr_t kElementOnLButtonDown = 0x00415c80;  // CScreenElement::vf12 (`xor al, al`)
-constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl's handler
-constexpr std::uintptr_t kGroupOnMoved = 0x00417ab0;          // CScreenGroup::OnMoved (ours)
-constexpr std::uintptr_t kGroupSetFlag1F = 0x00417be0;        // CScreenGroup::SetFlag1F (ours)
-constexpr std::uintptr_t kSetRect = 0x004156e0;               // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;        // the game's operator delete
-constexpr std::uintptr_t kDrawClipped = 0x00415aa0;           // CScreenElement::DrawClipped (ours)
-constexpr std::uintptr_t kIntersectRects = 0x00415b20;        // CScreenElement::IntersectRects (ours)
-constexpr std::uintptr_t kElementRect = 0x004156d0;           // CScreenElement::Rect (ours)
-constexpr std::uintptr_t kGroupFillBackground = 0x00417460;   // CScreenGroup::FillBackground (ours)
-constexpr std::uintptr_t kGroupDraw = 0x00417480;             // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;            // DirectX::CSurface::DDBlt (ours)
-constexpr std::uintptr_t kColumnEqual = 0x00427830;           // CListView::CColumn::operator== (ours)
-constexpr std::uintptr_t kLinkDestroy = 0x00428720;           // the links' destructor (an empty function)
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
 constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
@@ -210,7 +191,7 @@ void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
-    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
     tooltipText->AssignTextOrEmpty(text);
 }
@@ -225,7 +206,7 @@ std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void
 std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, void*, Message message) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     if (edit->disabled != 0) {
-        return S3RE_CALL(kElementOnLButtonDown, CScreenElement_OnLButtonDown)(edit->Element(), nullptr, message);
+        return CScreenElement_OnLButtonDown(edit->Element(), nullptr, message);
     }
     return edit->CControl::OnLButtonDown(message);
 }
@@ -447,7 +428,7 @@ void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
     if (link == nullptr) {
         return;
     }
-    S3RE_CALL(0x00428720, EmptyDestructor)(link, nullptr);
+    EmptyDestructor(link, nullptr);
     msvc6::GameOperatorDelete(link);
 }
 

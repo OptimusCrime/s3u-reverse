@@ -53,14 +53,13 @@ using ElementFn = EhElementFn;
 
 }  // namespace
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);  // below
 void __cdecl HostCrt_Terminate();  // msvc6/host_crt_misc.cpp (terminate; the host's)
 
 namespace {
 
-constexpr std::uintptr_t kArrayUnwind = 0x0061f20a;
-const auto CrtTerminate = S3RE_CALL(0x006244ac, HostCrt_Terminate);  // terminate
+const auto CrtTerminate = &HostCrt_Terminate;  // terminate
 constexpr std::uint32_t kCppException = 0xE06D7363;
 
 int UnwindFilter([[maybe_unused]] Thrown thrown) {
@@ -71,7 +70,7 @@ int UnwindFilter([[maybe_unused]] Thrown thrown) {
 }
 
 void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
-    S3RE_CALL(kArrayUnwind, EhVector_ArrayUnwind)(ptr, size, count, dtor);
+    EhVector_ArrayUnwind(ptr, size, count, dtor);
 }
 
 }  // namespace

@@ -68,13 +68,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
@@ -92,13 +92,11 @@ S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, C
 S3RE_CODE_CONSTANT std::uintptr_t kStaticImageConstruct = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);  // CStaticImage::CStaticImage
 S3RE_CODE_CONSTANT std::uintptr_t kStaticFrameConstruct = S3RE_CODE(0x0041d960, CStaticFrame_Construct);  // CStaticFrame::CStaticFrame
 S3RE_CODE_CONSTANT std::uintptr_t kIndexedFrameConstruct = S3RE_CODE(0x0041db90, CStaticColorIndexedFrame_Construct);  // CStaticColorIndexedFrame::CStaticColorIndexedFrame
-constexpr std::uintptr_t kEditConstruct = 0x00418820;         // CEditControl::CEditControl
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonConstruct = S3RE_CODE(0x0041abe0, CImageButton_Construct);  // CImageButton::CImageButton
 S3RE_CODE_CONSTANT std::uintptr_t kTextButtonConstruct = S3RE_CODE(0x0041b470, CTextButton_Construct);   // CTextButton::CTextButton
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownConstruct = S3RE_CODE(0x00422830, CUpDown_Construct);       // CUpDown::CUpDown
 S3RE_CODE_CONSTANT std::uintptr_t kProgressConstruct = S3RE_CODE(0x00422ef0, CProgressBar_Construct);     // CProgressBar::CProgressBar
 S3RE_CODE_CONSTANT std::uintptr_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);            // CControl::SetTooltipTextId (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
 constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
 constexpr std::uint32_t kStaticImageBytes = sizeof(ui::CStaticImage);  // 0x24
@@ -126,7 +124,7 @@ constexpr std::uint32_t kTextButtonStyle = 0x20001;
 constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
 
 [[noreturn]] void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
+    Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
     S3RE_UNREACHABLE();
 }
 
@@ -233,8 +231,8 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             S3RE_TRY {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
-                edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(static_cast<ui::CEditControl*>(block), nullptr,
-                                                                         arguments.rect, text, 1);
+                edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block), nullptr,
+                                              arguments.rect, text, 1);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
                     msvc6::GameOperatorDelete(block);

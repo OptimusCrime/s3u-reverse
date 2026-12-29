@@ -138,7 +138,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -232,57 +232,13 @@ namespace {
 
 using lobby::SocketAddress;
 
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
-constexpr std::uintptr_t kSectionEnter = 0x0060d670;      // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kSectionLeave = 0x0060d680;      // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kLogoutConstruct = 0x005e22d0;   // Lobby::CLMLogout::CLMLogout
-constexpr std::uintptr_t kConnectionSend = 0x00606ff0;    // the connection's send (to, message, 0)
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kProtocolClose = 0x00608ea0;     // Lobby::CLobbyProtocol::Update_608ea0 (id)
-constexpr std::uintptr_t kStringTidy = 0x00402170;        // std::string::_Tidy(bool)
-constexpr std::uintptr_t kStringAssignText = 0x004021c0;  // std::string::assign(const char*, n)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(const string&, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true), out of line
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize
-constexpr std::uintptr_t kVectorDcResize = 0x005df470;    // Lobby_sub_5df470 (the +0xdc vector's resize)
-constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // Lobby_sub_5deca0 (bare resize, CSocketAddress)
 
-constexpr std::uintptr_t kStringCompareChars = 0x0040a140;  // std::string::compare(pos, n, text, count)
-constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
-constexpr std::uintptr_t kGetTextConstruct = 0x005ea2c0;   // Lobby::CLMGetTextMessage (id)
-constexpr std::uintptr_t kGetId = 0x00618250;               // Folded_GetMember4 (the object's +4)
-constexpr std::uintptr_t kPlayerGetName = 0x005da3b0;       // LobbyClient::CPlayer::GetName (hidden result)
-constexpr std::uintptr_t kPlayerGetAddress = 0x005da4e0;    // LobbyClient::CPlayer::GetAddress
-constexpr std::uintptr_t kAddPlayerConstruct = 0x005e4e10;  // Lobby::CLMAddPlayerToGroup (5 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string (the EH map's)
-constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow(n, trim), AL
-constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos(n)
-constexpr std::uintptr_t kMemmove = 0x0061e860;             // the CRT's memmove (cdecl)
 constexpr std::uint8_t kCountFrozen = 0xFF;                 // a buffer's count byte: not shared
-constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;     // Lobby::CGroupEntry::CGroupEntry
-constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;       // its destructor (the EH map's)
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;        // Lobby::CSocketAddress(const CSocketAddress&)
-constexpr std::uintptr_t kAddressDestroy = 0x00411980;     // its destructor (the EH map's)
-constexpr std::uintptr_t kAddressSetPort = 0x005ecec0;     // Lobby::CSocketAddress::SetPortNumber
-constexpr std::uintptr_t kEntryAssignAddress = 0x005ed590;  // LobbyRecord_Assign_5ed590 (the entry's address)
-constexpr std::uintptr_t kAddGroupConstruct = 0x005e3b40;  // Lobby::CLMAddGroupToGroup2 (8 arguments)
-constexpr std::uintptr_t kAppendSizedBlock = 0x005e3c90;   // Lobby::AppendSizedBlock (data, size)
 constexpr std::uint32_t kFlagSizedBlock = 1u << 18;        // 0x40000 (a flag; raw-ok): the message carries a block
 constexpr std::uint32_t kNoParent = 0xFFFFFFFFu;           // CLMAddGroupToGroup2's second argument
-constexpr std::uintptr_t kRand = 0x0061f802;                // the CRT's rand (cdecl)
-constexpr std::uintptr_t kMessageTargetId = 0x00601500;    // the id of the message's +4
-constexpr std::uintptr_t kMessageSize = 0x00601550;        // Lobby_sub_601550 (its size)
-constexpr std::uintptr_t kSendTo = 0x005ee580;             // Lobby::CUDPSession::SendTo (3 arguments)
-constexpr std::uintptr_t kAddressText = 0x005ecee0;        // Lobby_sub_5ecee0 (hidden result, flag)
 constexpr std::int32_t kSendBelow = 40000;                  // the packet-loss simulation's threshold
-constexpr std::uintptr_t kErrorHook = 0x0059f200;          // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kAddressesAssign = 0x005e09d0;    // WCValVector<CSocketAddress>::operator=
-constexpr std::uintptr_t kAddressesCheckIndex = 0x005dee90;  // WCValOrderedVector<CSocketAddress>::CheckIndex
-constexpr std::uintptr_t kAddressesResize1 = 0x005e0a10;   // WCValVector<CSocketAddress>::resize
-constexpr std::uintptr_t kAddSender = 0x005ee8a0;          // Lobby::CUDPSession::AddSender (address)
-constexpr std::uintptr_t kProtocolOpenPlayer = 0x00608a80;  // Lobby::CLobbyProtocol::OpenPlayer (sender)
-constexpr std::uintptr_t kStringSplit = 0x004020a0;        // std::string::_Split
-constexpr std::uintptr_t kLogonConstruct = 0x005e1d50;     // Lobby::CLMLogon (4 arguments)
 constexpr std::uint32_t kStateLogonStarted = 3;
 constexpr std::uint32_t kConnectionLostResult = 2;
 constexpr std::uint32_t kStateLoggedOut = 2;
@@ -293,7 +249,7 @@ constexpr std::uint32_t kChatMessageBytes = 0x20;
 
 void SendLogout(LobbySession* session) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message.get(), nullptr);
+    framework::CLMGeneric* const built = Lobby_CLMLogout_Construct(message.get(), nullptr);
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
@@ -351,16 +307,16 @@ void LogoutUnderSection(LobbySession* session) {
     session->server = nullptr;
     session->textId = kNoValue;
     ClearName(&session->text, 0);
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(
+    watcom::StringVector_Resize(
         session->textArguments->Plain(), nullptr, 0);
     session->textArguments->length = 0;
     session->connectionLost = 0;
     delete session->ownPlayer;
     session->ownPlayer = 0;
-    S3RE_CALL(kVectorDcResize, watcom::LobbyPairVector_BareResize)(
+    watcom::LobbyPairVector_BareResize(
         session->serverData->Plain(), nullptr, 0);
     session->serverData->length = 0;
-    S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
+    watcom::SocketAddressVector_BareResize(
         session->serverAddresses->Plain(), nullptr, 0);
     session->serverAddresses->length = 0;
     ClearInline(&session->groups);
@@ -398,15 +354,15 @@ namespace {
 const char* EmptyText() { return texts::kEmpty.c_str(); }  // "" (0x7a7868)
 
 void ResetStrings(watcom::VectorBase* strings) {
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(strings,
-                                                                nullptr, 0);
+    watcom::StringVector_Resize(strings,
+                                nullptr, 0);
     strings->length = 0;
 }
 
 void RequestText(LobbySession* session, std::uint32_t id) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built =
-        S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(message.get(), nullptr, id);
+        Lobby_CLMGetTextMessage_Construct(message.get(), nullptr, id);
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
@@ -423,12 +379,12 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
     if (target == source) {
         return;
     }
-    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(target,
-                                                                    nullptr, 0) != 0 &&
+    if (watcom::StringVector_Resize(target,
+                                    nullptr, 0) != 0 &&
         target->length > 0) {
         target->length = 0;
     }
-    S3RE_CALL(kStringVectorBaseCopy, watcom::StringVector_BaseCopy)(
+    watcom::StringVector_BaseCopy(
         target, nullptr,
         source);
     target->grow = source->grow;
@@ -512,7 +468,7 @@ std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd
     const std::uint32_t erased = string->len < npos ? string->len : npos;
     if (erased != 0) {
         using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(string->ptr, string->ptr + erased, string->len - erased);
+        msvc6::Crt_memmove(string->ptr, string->ptr + erased, string->len - erased);
         const std::uint32_t rest = string->len - erased;
         if ((static_cast<std::uint32_t>(string->Grow(rest, 0)) & 0xFF) != 0) {
             if (end == EraseEnd::Eos) {
@@ -552,7 +508,7 @@ std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
         stage = Stage::Built;
         const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
         GameDebugLog(texts::kDroppedBytes,
-                     S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(message, nullptr), chars);
+                     Lobby_CLMMessageBlock_GetSize(message, nullptr), chars);
         stage = Stage::Destroying;
         eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
     } S3RE_FINALLY {
@@ -579,7 +535,7 @@ void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t groupId = group->GetId();
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = S3RE_CALL(kAddPlayerConstruct, Lobby_CLMAddPlayerToGroup_Construct)(
+    framework::CLMGeneric* const built = Lobby_CLMAddPlayerToGroup_Construct(
         message.get(), nullptr, groupId, own, a2,
         address, text);
     S3RE_TRY {
@@ -662,11 +618,11 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRec
                   volatile GroupStage* stage) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t parentId = g.parent->GetId();
-    S3RE_CALL(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct)(message.get(), nullptr, parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
+    Lobby_CLMAddGroupToGroup2_Construct(message.get(), nullptr, parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
     *stage = GroupStage::Message;
     S3RE_TRY {
         if ((g.flags & kFlagSizedBlock) != 0) {
-            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message.get(), nullptr, g.data, g.size);
+            Lobby_AppendSizedBlock(message.get(), nullptr, g.data, g.size);
         }
         session->connection
             ->SendProtocolMessage(session->server, message.get(), kSendLast);
@@ -688,7 +644,7 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
         break;
     case GroupStage::Copy:
     case GroupStage::Message:
-        S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(copy, nullptr);
+        DestroyStringMember14_411980(copy, nullptr);
         break;
     case GroupStage::CopyDestroying:
         copy->host.TidyFree();
@@ -697,7 +653,7 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
         entry->address->host.TidyFree();
         return;
     }
-    S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);
+    DestroyStringMember14_450ae0(entry, nullptr);
 }
 
 void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
@@ -705,7 +661,7 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
     msvc6::ObjectBytes<SocketAddress> copy;
     volatile GroupStage stage = GroupStage::None;
     S3RE_TRY {
-        S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&entry, nullptr);
+        Lobby_CGroupEntry_Construct(&entry, nullptr);
         stage = GroupStage::Entry;
         copy->Copy(session->local.get());  // its own address
         stage = GroupStage::Copy;
@@ -768,11 +724,11 @@ S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, decltype(&LobbyClien
 // Purpose: sends one lobby protocol datagram over the session's UDP socket
 // (a disabled packet-loss simulation would log and drop it instead).
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
-    if (static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()) >= kSendBelow) {
+    if (static_cast<std::int32_t>(msvc6::Crt_rand()) >= kSendBelow) {
         return LogDropped(message);
     }
-    const std::uint32_t size = S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(message, nullptr);
-    const void* const bytes = S3RE_CALL(kMessageTargetId, Lobby_CLMMessageBlock_GetBytes)(message, nullptr);
+    const std::uint32_t size = Lobby_CLMMessageBlock_GetSize(message, nullptr);
+    const void* const bytes = Lobby_CLMMessageBlock_GetBytes(message, nullptr);
     lobby::SocketAddress* const to = message->GetAddress();
     return self->Session()->SendTo(to, bytes, size);
 }
@@ -792,7 +748,7 @@ std::int32_t AddressIndexInline(watcom::VectorBase* list, std::int32_t index) {
     }
     watcom::ErrorHook(list);
     watcom::ErrorHook(list);
-    if (list->capacity == 0 && S3RE_CALL(kAddressesResize1, watcom::VectorResize_5e0a10)(list, nullptr, 1) == 0) {
+    if (list->capacity == 0 && watcom::VectorResize_5e0a10(list, nullptr, 1) == 0) {
         return 0;
     }
     list->LengthChanged();
@@ -816,7 +772,7 @@ void LogLogonTarget(lobby::SocketAddress* element) {
         const std::uint32_t erased = text.len < npos ? text.len : npos;
         if (erased != 0) {
             using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
-            S3RE_CALL(kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + erased, text.len - erased);
+            msvc6::Crt_memmove(text.ptr, text.ptr + erased, text.len - erased);
             const std::uint32_t rest = text.len - erased;
             if ((static_cast<std::uint32_t>(text.Grow(rest, 0)) & 0xFF) != 0) {
                 text.len = rest;
@@ -846,7 +802,7 @@ struct LogonArgs {
 
 void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, const LogonArgs& a) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(
+    framework::CLMGeneric* const built = Lobby_CLMLogon_Construct(
         message.get(), nullptr, a.user, a.password, a.version, a.serial);
     S3RE_TRY {
         session->connection
@@ -871,14 +827,14 @@ void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresse
     session->protocolPending = 1;
     lobby::SocketAddressVector* const list = session->serverAddresses.get();
     if (list->Plain() != addresses) {  // operator= inlined
-        if (S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(list->Plain(), nullptr, 0) != 0 &&
+        if (watcom::SocketAddressVector_BareResize(list->Plain(), nullptr, 0) != 0 &&
             list->length > 0) {
             list->length = 0;
         }
-        S3RE_CALL(kAddressesAssign, watcom::VectorAssign_5e09d0)(list->Plain(), nullptr, addresses);
+        watcom::VectorAssign_5e09d0(list->Plain(), nullptr, addresses);
     }
     for (std::uint32_t i = 0; i < list->length; ++i) {
-        const std::uint32_t checked = S3RE_CALL(kAddressesCheckIndex, watcom::SocketAddressVector_CheckIndex)(
+        const std::uint32_t checked = watcom::SocketAddressVector_CheckIndex(
             list->Plain(), nullptr, i);
         SocketAddress* const sender = session->AddSender(&(*list)[checked]);
         session->connection->OpenPlayer(sender);

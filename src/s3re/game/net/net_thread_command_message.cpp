@@ -38,7 +38,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -54,11 +54,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;         // DebugLog (cdecl)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
-constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packet (copy, value)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
-constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
 const std::uintptr_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = sizeof(net::CRequestType);  // 0x14
@@ -128,12 +123,12 @@ extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 // it at once).
 std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
     if (self->debug_log != 0) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
-                                              static_cast<std::uint32_t>(message[2]));
+        Hooked_DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
+                        static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kOutOfMemoryLine);
     }
     std::memcpy(copy, message, 4);
@@ -149,11 +144,11 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
         return 0;
     }
     if (self->ttp_refused != 0) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetLogicRequestBuffered.c_str());
+        Hooked_DebugLog(texts::kNetLogicRequestBuffered.c_str());
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }
-    S3RE_CALL(kSendDirect, tooling::OnNetRequestWithTooling)(
+    tooling::OnNetRequestWithTooling(
         self, nullptr,
         copy, self->local_index);
     return msvc6::GameOperatorDelete(copy);

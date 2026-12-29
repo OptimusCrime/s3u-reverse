@@ -80,8 +80,6 @@ constexpr std::uint16_t kDefaultBpp = 8;
 constexpr std::uint16_t kPalettedLimit = 16;        // a palette below 16 bits per pixel
 constexpr std::uint32_t kHeaderBytes = 0x20;        // GetMemUsed's two fixed parts
 
-constexpr std::uintptr_t kCBmpInitLocals = 0x005a4d50;
-
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
 // allocation is not checked, as in the original).
 char* CopyString(const char* text) {
@@ -308,7 +306,7 @@ CAnyBmp::CAnyBmp() {
     S3RE_ORIGINAL_VTABLE(this, kCAnyBmp);
     bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
     palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
-    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(this, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
+    CBmp_initLocals(this, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
 }
 
 // The hooked constructor (the lobby's banner calls it).
@@ -385,7 +383,7 @@ std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHei
     bits = static_cast<std::uint8_t*>(GameOperatorNew(
         (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(newWidth) * static_cast<std::uint32_t>(newHeight)));
     palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
-    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(this, nullptr, newWidth, newHeight, newBpp, newAlpha);
+    CBmp_initLocals(this, nullptr, newWidth, newHeight, newBpp, newAlpha);
     return 0;
 }
 

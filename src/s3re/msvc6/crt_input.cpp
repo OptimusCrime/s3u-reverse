@@ -68,11 +68,11 @@ constexpr std::size_t kFloatTextSize = 352;
 constexpr char kStringSet[] = " \t-\r]";
 constexpr char kCharSet[] = "]";
 
-const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
-const auto CrtIsSpace = S3RE_CALL(0x0061f84c, Crt_isspace);      // isspace
-const auto CrtFilbuf = S3RE_CALL(0x0062839f, HostCrt_Filbuf);              // _filbuf
-const auto CrtUngetcLocked = S3RE_CALL(0x0062c1af, HostCrt_UngetcLocked);  // _ungetc_lk
-const auto CrtMbtowc = S3RE_CALL(0x00620677, HostCrt_Mbtowc);              // mbtowc
+const auto CrtIsCtype = &HostCrt_Isctype;  // _isctype
+const auto CrtIsSpace = &Crt_isspace;      // isspace
+const auto CrtFilbuf = &HostCrt_Filbuf;              // _filbuf
+const auto CrtUngetcLocked = &HostCrt_UngetcLocked;  // _ungetc_lk
+const auto CrtMbtowc = &HostCrt_Mbtowc;              // mbtowc
 
 // A character of the format as the original compares it: 0..255.
 constexpr std::uint8_t Unsigned(char c) { return static_cast<std::uint8_t>(c); }
@@ -111,10 +111,10 @@ S3RE_HOOK(0x00629011, Crt_Input, InputFn, Original_Crt_Input, Crt_Input);
 namespace {
 
 // The helpers through their S3.EXE addresses, as _input calls them.
-const auto HexToDec = S3RE_CALL(0x00629a36, Crt_InputHexToDec);
-const auto Inc = S3RE_CALL(0x00629a6d, Crt_InputInc);
-const auto UnInc = S3RE_CALL(0x00629a87, Crt_InputUnInc);
-const auto WhiteOut = S3RE_CALL(0x00629a9e, Crt_InputWhiteOut);
+const auto HexToDec = &Crt_InputHexToDec;
+const auto Inc = &Crt_InputInc;
+const auto UnInc = &Crt_InputUnInc;
+const auto WhiteOut = &Crt_InputWhiteOut;
 
 }  // namespace
 

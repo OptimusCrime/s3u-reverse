@@ -32,25 +32,24 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void*, const msvc6::String* name);  // logic/save_game.cpp
 
 namespace {
 
 // SaveGame's result is a bool in AL; it is passed on as the byte it is.
-constexpr std::uintptr_t kSaveGame = 0x00509980;  // CLogicThread::SaveGame (verified)
 
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
     msvc6::String name{};
     msvc6::String_AssignChars(&name, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-    const auto saved = static_cast<std::uint8_t>(S3RE_CALL(kSaveGame, CLogicThread_SaveGame)(thread, nullptr, &name));
+    const auto saved = static_cast<std::uint8_t>(CLogicThread_SaveGame(thread, nullptr, &name));
     msvc6::String_Destroy(&name, nullptr);
     return saved;
 }

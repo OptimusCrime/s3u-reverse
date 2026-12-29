@@ -59,14 +59,14 @@
 #include <cstdint>
 #include <type_traits>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
+// Our replacements called here.
 namespace s3re::msvc6::old_ios {
 Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
 Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
@@ -79,7 +79,7 @@ void __cdecl HostExit(int code);  // ../host/game_start.cpp
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // framework/win32_synchronize.cpp
@@ -87,8 +87,6 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
 
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,   // Win32::CException*
@@ -112,7 +110,7 @@ const char* TextOf(const String* s) {
 }
 
 [[noreturn]] void ExitProcessNow() {
-    S3RE_CALL(kExit, host::HostExit)(kExitCode);
+    host::HostExit(kExitCode);
     // (exit never returns; tests replace it by a stub that raises)
     S3RE_UNREACHABLE();
 }

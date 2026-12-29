@@ -394,10 +394,10 @@ Ostream* __fastcall Host_Ostream_Write(Ostream* self, void* edx, const char* dat
 // Read and write a block of memory of any type (istream::read 0x61d500,
 // ostream::write 0x61d34a, which count it in characters).
 inline Istream* ReadBlock(Istream* stream, void* out, std::int32_t count) {
-    return S3RE_CALL(addr::kIstreamRead, Host_Istream_Read)(stream, nullptr, static_cast<char*>(out), count);
+    return Host_Istream_Read(stream, nullptr, static_cast<char*>(out), count);
 }
 inline Ostream* WriteBlock(Ostream* stream, const void* data, std::int32_t count) {
-    return S3RE_CALL(addr::kOstreamWrite, Host_Ostream_Write)(stream, nullptr, static_cast<const char*>(data), count);
+    return Host_Ostream_Write(stream, nullptr, static_cast<const char*>(data), count);
 }
 
 }  // namespace s3re::msvc6::old_ios

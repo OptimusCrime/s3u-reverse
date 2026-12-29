@@ -39,8 +39,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-
 constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 

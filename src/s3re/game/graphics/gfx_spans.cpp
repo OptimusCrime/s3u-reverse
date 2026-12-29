@@ -67,8 +67,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetShadowSpan = 0x005fcd30;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kInvalidShadowMethodLine = 2847;
 
 constexpr std::uint32_t kShadowMethodHalve = 0;
@@ -464,11 +462,11 @@ void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32
     g_shadowSpan->mask1c = mask1c;
     g_shadowSpan->method = method;
     if (method == kShadowMethodDither) {
-        g_shadowSpan->span = S3RE_CALL(0x005fd080, ShadowSpan_Dither);
+        g_shadowSpan->span = &ShadowSpan_Dither;
     } else if (method == kShadowMethodHalve) {
-        g_shadowSpan->span = S3RE_CALL(0x005fd0c0, ShadowSpan_Halve);
+        g_shadowSpan->span = &ShadowSpan_Halve;
     } else {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidShadowMethod, texts::kGraphicsDataFile,
+        Win32_ThrowAssertmentFailed(texts::kInvalidShadowMethod, texts::kGraphicsDataFile,
                                                             kInvalidShadowMethodLine);
     }
 }
@@ -480,8 +478,8 @@ S3RE_HOOK(0x005faa70, CGraphicsData_SetShadowMethod, SetShadowMethodFn, Original
 // Purpose: the graphics object's way to choose the shadow drawing method
 // (from the game's settings).
 void __fastcall CGraphicsData_SetShadowMethod(void* /*self*/, void* /*edx*/, std::uint32_t method) {
-    S3RE_CALL(kSetShadowSpan, SetShadowSpan)(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
-                                                      g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
+    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
+                           g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
 }
 
 }  // namespace s3re::game

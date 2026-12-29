@@ -19,14 +19,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
-
-namespace {
-
-constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (thiscall)
-
-}  // namespace
 
 // Purpose: Hands the draw data the logic thread just filled to the draw
 // thread (swapping buffers with it) and wakes the draw thread up.

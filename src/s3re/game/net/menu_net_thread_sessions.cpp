@@ -74,7 +74,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 ::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
     framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
@@ -99,19 +99,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
-constexpr std::uintptr_t kEnumSessions = 0x005bbd60;      // DirectX::CDirectPlay::EnumSessions(result*, desc, flags)
-constexpr std::uintptr_t kSessionsResize = 0x00463bc0;    // RunningSessionVector_Resize(n)
-constexpr std::uintptr_t kSessionsAssign = 0x00463b80;    // RunningSessionVector_Assign(other)
-constexpr std::uintptr_t kLeaveSession = 0x00461c00;      // Menus::CNetThread::LeaveSession(a, b)
-constexpr std::uintptr_t kSetNetError = 0x00468200;       // CMenuSharedData::SetNetError(hr)
-constexpr std::uintptr_t kGetPlayers = 0x005bbfe0;        // DirectX::CDirectPlay::GetPlayers(result*, session*)
-constexpr std::uintptr_t kPtrResize437fe0 = 0x00437fe0;   // watcom::PtrVector::resize_437fe0(n)
-constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;  // DwordVector_Assign(other)
-constexpr std::uintptr_t kPtrResize = 0x00429a00;         // watcom::PtrVector::resize(n)
 
 constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
 constexpr std::uint32_t kSessionDescBytes = 0x50;        // DPSESSIONDESC2
@@ -180,11 +167,11 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         msvc6::ObjectBytes<SessionVector> result{};  // built by the callee
-        const VectorBase* const found = S3RE_CALL(kEnumSessions, DirectX_CDirectPlay_EnumSessions)(
+        const VectorBase* const found = DirectX_CDirectPlay_EnumSessions(
             thread->session, nullptr, result->Plain(), *desc, kEnumFlags);
         if (found != list->Plain()) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(list->Plain(), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(list->Plain(), nullptr, found);
+            RunningSessionVector_Resize(list->Plain(), nullptr, 0);
+            RunningSessionVector_Assign(list->Plain(), nullptr, found);
         }
         watcom::DestroyInPlace(result.get());
         return 0;
@@ -325,8 +312,8 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
         }
         SessionVector* const sessions = thread->shared->sessions.get();
         if (sessions != &list) {
-            S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(sessions->Plain(), nullptr, 0);
-            S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(sessions->Plain(), nullptr, list.Plain());
+            RunningSessionVector_Resize(sessions->Plain(), nullptr, 0);
+            RunningSessionVector_Assign(sessions->Plain(), nullptr, list.Plain());
         }
     }
     {

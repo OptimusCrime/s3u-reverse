@@ -71,7 +71,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
@@ -116,7 +116,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kTeamCount = S3RE_CODE(0x00435660, GameSetting
 S3RE_CODE_CONSTANT std::uintptr_t kComputerCount = S3RE_CODE(0x00435ca0, GameSettings_ComputerPlayerCount);      // GameSettings::ComputerPlayerCount
 S3RE_CODE_CONSTANT std::uintptr_t kHumanCount = S3RE_CODE(0x00435ac0, GameSettings_HumanPlayerCount);         // GameSettings::HumanPlayerCount
 S3RE_CODE_CONSTANT std::uintptr_t kTeamLayoutKind = S3RE_CODE(0x00436b90, GameSettings_TeamLayoutKind);     // GameSettings::TeamLayoutKind
-constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
@@ -213,7 +212,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     player->Destroy();
     String text{};
     lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(player.get());
-    Assign(name, S3RE_CALL(kPlayerName, LobbyPlayer_GetText1c)(owner, nullptr, &text));
+    Assign(name, LobbyPlayer_GetText1c(owner, nullptr, &text));
     DestroyString(&text);
     player->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
@@ -226,7 +225,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
     framework::AppendLink(thread->waits.get(),
-                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(thread->waits.get(), nullptr, &value));
+                          watcom::WCPtrListBase_NewLink(thread->waits.get(), nullptr, &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);
@@ -288,7 +287,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
+    watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), nullptr, 0);
     shared->sessions->length = 0;
     watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
     for (std::uint32_t i = 0; i < players->length; ++i) {
@@ -361,7 +360,7 @@ void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, con
     self->shared->EndNetOperation(0);
 
     String result{};
-    const auto* const text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&result, static_cast<std::int32_t>(hr));
+    const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));
     GameDebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);

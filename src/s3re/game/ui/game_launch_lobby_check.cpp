@@ -48,20 +48,20 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_status.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
@@ -76,8 +76,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kSetupClear = 0x005dc810;      // LobbyClient::CStatusMessage::CStatusMessage_empty (ours)
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
 constexpr std::uint32_t kTextAnyLanguage = 0xffffffffu;
@@ -187,7 +185,7 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     S3RE_TRY {
-        S3RE_CALL(kSetupClear, LobbyClient_CStatusMessage_ConstructEmpty)(&frame.status, nullptr);
+        LobbyClient_CStatusMessage_ConstructEmpty(&frame.status, nullptr);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {

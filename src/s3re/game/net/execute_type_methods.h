@@ -18,10 +18,10 @@ std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, 
 namespace s3re::game::net {
 
 __forceinline std::uint32_t CExecuteType::Equal(s3re::game::net::CExecuteType* other) {
-    return S3RE_CALL(0x0049d990, s3re::game::CExecuteType_Equal)(this, nullptr, other);
+    return s3re::game::CExecuteType_Equal(this, nullptr, other);
 }
 __forceinline std::uint32_t CExecuteType::Less(s3re::game::net::CExecuteType* other) {
-    return S3RE_CALL(0x0049d9c0, s3re::game::CExecuteType_Less)(this, nullptr, other);
+    return s3re::game::CExecuteType_Less(this, nullptr, other);
 }
 
 }  // namespace s3re::game::net

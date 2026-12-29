@@ -60,7 +60,7 @@
 #include <cstdint>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);
@@ -76,12 +76,12 @@ constexpr std::uint32_t kStopTimeout = 5000;
 // Step 2.
 void EmptyLists(CLobbyDialog* dialog) {
     for (auto* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
-        S3RE_CALL(0x0044d4e0, watcom::LobbyGroupVector_BareResize)(groups->Plain(), nullptr, 0);
+        watcom::LobbyGroupVector_BareResize(groups->Plain(), nullptr, 0);
         groups->length = 0;
     }
-    S3RE_CALL(0x0044d0d0, watcom::LobbyPlayerVector_BareResize)(dialog->players.Plain(), nullptr, 0);
+    watcom::LobbyPlayerVector_BareResize(dialog->players.Plain(), nullptr, 0);
     dialog->players.length = 0;
-    S3RE_CALL(0x0044d9e0, watcom::LobbyPrivateChatVector_BareResize)(dialog->private_chats.Plain(), nullptr, 0);
+    watcom::LobbyPrivateChatVector_BareResize(dialog->private_chats.Plain(), nullptr, 0);
     dialog->private_chats.length = 0;
 }
 

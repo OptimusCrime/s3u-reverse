@@ -38,7 +38,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
@@ -47,14 +47,6 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionSho
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kLock = 0x00467290;                 // CMenuSharedData::Lock
-constexpr std::uintptr_t kUnlock = 0x004672b0;               // CMenuSharedData::Unlock
-constexpr std::uintptr_t kRequestCreateSession = 0x00467900;  // CMenuSharedData::RequestCreateSession
-constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // DirectX::CTCPConnectionShortcut(string)
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;        // DirectX::CConnectionShortcut::operator=
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;       // ~CConnectionShortcut
-constexpr std::uintptr_t kStringTidy = 0x00402170;            // std::string::_Tidy(built)
 
 constexpr std::uint32_t kCurrentShortcut = 0x7c;  // CMenuSharedData: the current connection shortcut
 constexpr std::uint32_t kShortcutBytes = 0x40;    // a CConnectionShortcut (local)
@@ -121,7 +113,7 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
     // 0x467d9d: the shortcut made current.
     msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut{};
     const framework::CConnectionShortcut* const made =
-        S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
+        DirectX_CTCPConnectionShortcut_Construct(
             shortcut.get(), nullptr, name);
     self->shortcut->Assign(made);
     shortcut->Destroy();

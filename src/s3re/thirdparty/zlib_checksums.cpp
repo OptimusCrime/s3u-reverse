@@ -80,12 +80,12 @@ std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buff
 
 // Purpose: zlib's default allocator (zeroed memory from the C runtime).
 void* __cdecl zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t size) {
-    return S3RE_CALL(calls::kCalloc, msvc6::HostCrt_Calloc)(items, size);
+    return msvc6::HostCrt_Calloc(items, size);
 }
 
 // Purpose: zlib's default deallocator.
 void __cdecl zlib_zcfree(void* /*opaque*/, void* block) {
-    S3RE_CALL(calls::kFree, msvc6::HostCrt_Free)(block);
+    msvc6::HostCrt_Free(block);
 }
 
 }  // namespace s3re::thirdparty

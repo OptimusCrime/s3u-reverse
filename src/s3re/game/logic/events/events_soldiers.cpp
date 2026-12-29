@@ -78,8 +78,6 @@ constexpr std::uint32_t kSpellTooltips[kRaces][kSpells] = {
 // handler for it (re/execute_commands.md), so it does nothing.
 constexpr std::uint8_t kCommandTradeShip = 0x1a;
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
@@ -162,7 +160,7 @@ void SpellButtons(Run& run) {
             Feedback(run, kFeedbackSpell);
             run.world()->ui_2d29c = spell + 1;
             RefreshUi(run);
-            S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSpellChosenLog, run.world()->ui_2d29c);
+            game::Hooked_DebugLog(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
             const std::int32_t race = Value(player.race);
             if (race >= 0 && race < kRaces) {

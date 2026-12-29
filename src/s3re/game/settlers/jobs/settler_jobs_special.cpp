@@ -405,10 +405,10 @@ JobResult ShipUnload(SettlerContext& ctx) {
         // Two tiles from the landing's work point, away from the water.
         const Building& b = BuildingOf(ctx);
         const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
-        const std::uint32_t x1 = S3RE_CALL(kNeighbourX, NeighbourX)(b.work_x, away);
-        const std::uint32_t y1 = S3RE_CALL(kNeighbourY, NeighbourY)(b.work_y, away);
-        x = S3RE_CALL(kNeighbourX, NeighbourX)(x1, away);
-        y = S3RE_CALL(kNeighbourY, NeighbourY)(y1, away);
+        const std::uint32_t x1 = NeighbourX(b.work_x, away);
+        const std::uint32_t y1 = NeighbourY(b.work_y, away);
+        x = NeighbourX(x1, away);
+        y = NeighbourY(y1, away);
     });
     s.counter = 0;
     return JobResult::Next;
@@ -479,13 +479,13 @@ std::uint32_t ShipTileSettler(SettlerContext& ctx, const Building& b) {
     const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
     const std::uint32_t workY = b.work_y;
     ctx.frame.slot14 = workY;
-    const std::uint32_t x1 = S3RE_CALL(kNeighbourX, NeighbourX)(b.work_x, away);
+    const std::uint32_t x1 = NeighbourX(b.work_x, away);
     ctx.frame.slot20 = x1;
-    const std::uint32_t y1 = S3RE_CALL(kNeighbourY, NeighbourY)(workY, away);
+    const std::uint32_t y1 = NeighbourY(workY, away);
     ctx.frame.slot14 = y1;
-    const std::uint32_t x2 = S3RE_CALL(kNeighbourX, NeighbourX)(x1, away);
+    const std::uint32_t x2 = NeighbourX(x1, away);
     ctx.frame.slot20 = x2;
-    const std::uint32_t y2 = S3RE_CALL(kNeighbourY, NeighbourY)(y1, away);
+    const std::uint32_t y2 = NeighbourY(y1, away);
     ctx.frame.slot14 = y2;
     return TileAt(ctx.world, x2, y2).settler;
 }

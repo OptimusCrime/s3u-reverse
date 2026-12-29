@@ -76,7 +76,7 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const 
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     msvc6::ObjectBytes<framework::CLMGeneric> description;
-    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(description.get(), nullptr, name, a, b, c);
+    CLMGameDescription_Construct(description.get(), nullptr, name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {

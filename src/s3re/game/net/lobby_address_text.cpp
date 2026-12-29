@@ -39,7 +39,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
@@ -61,8 +61,6 @@ namespace {
 
 using lobby::SocketAddress;
 
-constexpr std::uintptr_t kResolve = 0x005ed710;     // CSocketAddress::Resolve
-constexpr std::uintptr_t kLtoa = 0x006212f7;         // _ltoa
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr std::uint32_t kRadix = 10;
 
@@ -134,7 +132,7 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
         [&] {
             char digits[20];
             const char* const port =
-                S3RE_CALL(kLtoa, msvc6::Crt_ltoa)(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
+                msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
             String joined;
             msvc6::String_ConcatChars(&joined, &colon, port);
             framework::UndoOnUnwind(  // state 7

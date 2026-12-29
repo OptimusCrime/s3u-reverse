@@ -36,7 +36,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
@@ -44,13 +44,9 @@ struct SLink;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
-
-constexpr std::uintptr_t kHasQueuedMessages = 0x00417f50;  // CScreen::HasQueuedMessages (ours)
-constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kElementOnMessage = 0x00415850;   // CScreenElement::OnMessage (ours)
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 

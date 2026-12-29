@@ -44,7 +44,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
@@ -56,13 +56,6 @@ constexpr std::uint32_t kNoOwner = 0xff;
 constexpr std::uint32_t kFrameMask = 0x7f;
 constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
 constexpr std::uint32_t kSpriteAnimations = 4;
-
-constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
-constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
-constexpr std::uintptr_t kListImageChecked = 0x005fcce0;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
-constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
 
 std::uint32_t AnimationId(std::uint32_t index) {
     return (&g_cellObjectAnimations[0])[index];  // 32-bit index, as the original
@@ -96,13 +89,13 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.
-    const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
+    const std::uint32_t k = Render_Entry204(self, nullptr, owner);
     const gfx::GfxDword shadows = gfx::ShadowAnimation(self->graphics, AnimationId(typeBase + k));
     const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
     self->QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite (the frame's image inlined).
-    const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
+    const std::uint32_t k2 = Render_Entry204(self, nullptr, owner);
     const gfx::GfxDword sprites =
         gfx::Animation(self->graphics, AnimationId(typeBase + kSpriteAnimations + k2));
     self->QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);

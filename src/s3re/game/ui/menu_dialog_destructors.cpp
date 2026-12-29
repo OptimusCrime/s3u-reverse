@@ -85,14 +85,14 @@
 #include <utility>
 
 namespace s3re::game::credits {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/credits_layout.cpp
 void* __fastcall Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void*);
 void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
@@ -101,7 +101,7 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*);
 // watcom/string_vector.cpp
@@ -110,7 +110,7 @@ std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -128,13 +128,6 @@ namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-constexpr std::uintptr_t kCDAudioStop = 0x00615f70;         // Win32::CCDAudio::Stop (ours)
-constexpr std::uintptr_t kViewClearSurface = 0x005a4220;    // Credits::CreditsView::ClearSurface (ours)
-constexpr std::uintptr_t kTextPieceDestroy = 0x005a19a0;    // Credits::TextStueck::~TextStueck (ours)
-constexpr std::uintptr_t kContainerHook = 0x0059f200;       // the containers' exception hook (`ret`)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;      // operator delete
-constexpr std::uintptr_t kConnectionDialogDestroy = 0x0047d7a0;  // CConnectionDialog::~CConnectionDialog
 
 void GameDelete(void* block) {
     msvc6::GameOperatorDelete(block);
@@ -165,7 +158,7 @@ CCreditsDialog::~CCreditsDialog() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
     g_cdAudio.get().Stop();
-    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(&view, nullptr);
+    game::credits::Credits_CreditsView_ClearSurface(&view, nullptr);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CCreditsDialog>, CCreditsDialog_DestroyPart);
@@ -182,7 +175,7 @@ credits::CreditsView::~CreditsView() noexcept(false) {
         GameDelete(text.scroller);
     }
     if (TextPiece* const piece = text.layout.head; piece != nullptr) {
-        S3RE_CALL(kTextPieceDestroy, Credits_TextStueck_Destroy)(piece, nullptr);
+        Credits_TextStueck_Destroy(piece, nullptr);
         GameDelete(piece);
     }
 }

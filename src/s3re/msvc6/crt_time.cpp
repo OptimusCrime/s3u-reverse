@@ -25,7 +25,7 @@ std::uint32_t __cdecl HostCrt_Strftime(char* buffer, std::uint32_t size, const c
 
 namespace {
 
-const auto CrtStrftimeWithNames = S3RE_CALL(0x00620847, HostCrt_Strftime);  // _Strftime
+const auto CrtStrftimeWithNames = &HostCrt_Strftime;  // _Strftime
 
 }  // namespace
 

@@ -62,7 +62,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
 std::size_t __cdecl Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
@@ -88,20 +88,6 @@ namespace {
 
 using msvc6::WString;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;
-constexpr std::uintptr_t kXlen = 0x0061e4fa;                 // std::_Xlen
-constexpr std::uintptr_t kPlusChar = 0x004a1240;             // WString_PlusChar (below)
-constexpr std::uintptr_t kIsAttached = 0x005ff4d0;           // CSoundData::IsEnabled (folded: the byte +0xc)
-constexpr std::uintptr_t kKeysCopyPart = 0x004a1350;         // the ushort vector's copy part
-constexpr std::uintptr_t kKeysBareResize = 0x00463d30;       // WCBareVectorBase<ushort>::resize
-constexpr std::uintptr_t kKeysInsertAt = 0x004a1000;         // WCValOrderedVector<ushort>::insertAt
-constexpr std::uintptr_t kDirectPlayVersion = 0x005c0f70;    // DirectX::CPlayer::GetDirectPlayVersion
-constexpr std::uintptr_t kPlayerdataConstruct = 0x0049ca80;  // Dirk::priv::CLMPlayerdata(8 values)
-constexpr std::uintptr_t kGenericGetSize = 0x006021b0;       // Lobby::CLMGeneric::GetSize
-constexpr std::uintptr_t kGenericGetData = 0x00602580;       // Lobby::CLMGeneric::GetData
-constexpr std::uintptr_t kSetPlayerData = 0x005c0f50;        // DirectX::CPlayer::SetPlayerData
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
 
 constexpr char16_t kKeyClear = 0;
 constexpr char16_t kKeyBackspace = 8;
@@ -139,8 +125,8 @@ using KeyVector = watcom::WCValOrderedVector<unsigned short>;
 // The inlined copy: the copy part, then grow step and length (0 without a
 // block).
 void CopyKeys(VectorBase* to, const VectorBase* from) {
-    S3RE_CALL(kKeysCopyPart, watcom::UShortVector_CopyPart)(to, nullptr,
-                                                            from);
+    watcom::UShortVector_CopyPart(to, nullptr,
+                                  from);
     to->grow = from->grow;
     to->length = to->data != 0 ? from->length : 0;
 }
@@ -185,7 +171,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
     InitEmpty(&local, left->allocator);
     Assign(&local, left, 0, g_wstringNpos.get());
     if (0xFFFFFFFFu - local.len <= 1) {
-        S3RE_CALL(kXlen, msvc6::Std_Xlen)();
+        msvc6::Std_Xlen();
     }
     const std::uint32_t length = local.len + 1;
     if (static_cast<std::uint32_t>((&local)->Grow(length, 0)) & 0xff) {
@@ -219,14 +205,14 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
     if (key == kKeyClear) {
         const char16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
-            S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(text));
+            msvc6::Crt_wcslen(text));
         (&line)->AssignChars(text, length);
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
-                                                                       nullptr, 0);
+            watcom::UShortVectorBareResize(keys,
+                                           nullptr, 0);
             keys->length = 0;
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, 0, &ch);
+            watcom::UShortVectorInsertAt(keys,
+                                         nullptr, 0, &ch);
         }
     } else if (key == kKeyBackspace) {
         const std::uint32_t length = line.len;
@@ -239,17 +225,17 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
             Release(&shorter);
         }
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, &ch);
+            watcom::UShortVectorInsertAt(keys,
+                                         nullptr, keys->length, &ch);
         }
     } else {
         WString longer;
-        S3RE_CALL(kPlusChar, WString_PlusChar)(&longer, &line, ch);
+        WString_PlusChar(&longer, &line, ch);
         AssignWhole(&line, &longer);
         Release(&longer);
         if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, &ch);
+            watcom::UShortVectorInsertAt(keys,
+                                         nullptr, keys->length, &ch);
         }
     }
     // 0x49f88c: the last 100 characters at most.
@@ -269,8 +255,8 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
     VectorBase* const keys = Keys(self);
     KeyVector local(0, 0);
     CopyKeys(local.Plain(), keys);
-    S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
-                                                               nullptr, 0);
+    watcom::UShortVectorBareResize(keys,
+                                   nullptr, 0);
     keys->length = 0;
     ::new (static_cast<void*>(result)) KeyVector(0, 0);
     CopyKeys(result, local.Plain());
@@ -290,7 +276,7 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(
+    CLMPlayerdata_Construct(
         message.get(), nullptr, flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, &setup->textBC);
     const std::uint32_t size = message->GetSize();

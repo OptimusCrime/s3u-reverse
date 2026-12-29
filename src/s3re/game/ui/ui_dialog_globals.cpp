@@ -27,7 +27,7 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
@@ -36,8 +36,6 @@ namespace s3re::game {
 namespace {
 
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
 
 using FontVector = watcom::PointerVector<void>;
 FontVector* Fonts() { return &g_dialogFontHandles; }

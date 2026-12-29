@@ -46,7 +46,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp

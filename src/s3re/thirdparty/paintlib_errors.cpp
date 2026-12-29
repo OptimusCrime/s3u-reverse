@@ -28,7 +28,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct Msvc6File;
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);            // msvc6/host_crt_stdio.cpp
 std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);  // msvc6/host_crt_stdio.cpp
@@ -37,7 +37,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                           
 
 namespace s3re::thirdparty {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
@@ -51,12 +51,12 @@ void TraceMessage(const char* message) {
         return;
     }
     msvc6::Msvc6File* file =
-        S3RE_CALL(0x00621543, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+        msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL(0x006214d6, msvc6::HostCrt_Fprintf)(file, message);
-    S3RE_CALL(0x00621459, msvc6::HostCrt_Fclose)(file);
+    msvc6::HostCrt_Fprintf(file, message);
+    msvc6::HostCrt_Fclose(file);
 }
 
 }  // namespace
@@ -69,7 +69,7 @@ void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
     msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    S3RE_CALL(0x005a4230, CTextException_Construct)(exception.get(), nullptr, code, message);
+    CTextException_Construct(exception.get(), nullptr, code, message);
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
 }
 
@@ -78,13 +78,12 @@ S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder
 
 namespace {
 constexpr std::int32_t kPngErrorCode = 2;
-constexpr std::uintptr_t kRaiseError = 0x005a4c40;  // CPicDecoder::raiseError (ours)
 }  // namespace
 
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
 void __cdecl CPNGDecoder_PngError(PngStruct*, const char* message) {
-    S3RE_CALL(kRaiseError, CPicDecoder_raiseError)(kPngErrorCode, message);
+    CPicDecoder_raiseError(kPngErrorCode, message);
 }
 
 using PngErrorFn = decltype(&CPNGDecoder_PngError);

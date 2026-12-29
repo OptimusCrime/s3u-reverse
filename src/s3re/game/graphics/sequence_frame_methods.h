@@ -25,31 +25,31 @@ std::uint32_t __fastcall SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* s
 namespace s3re::game::gfx {
 
 __forceinline s3re::game::gfx::GfxDword* SequenceFrame::BodyImage(s3re::game::gfx::GfxDword* out) {
-    return S3RE_CALL(0x005fd9a0, s3re::game::SequenceFrame_BodyImage)(this, nullptr, out);
+    return s3re::game::SequenceFrame_BodyImage(this, nullptr, out);
 }
 __forceinline s3re::game::gfx::GfxDword* SequenceFrame::ColorIndexedImage(s3re::game::gfx::GfxDword* out) {
-    return S3RE_CALL(0x005fd9b0, s3re::game::SequenceFrame_ColorIndexedImage)(this, nullptr, out);
+    return s3re::game::SequenceFrame_ColorIndexedImage(this, nullptr, out);
 }
 __forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::Construct(s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record) {
-    return S3RE_CALL(0x005fd800, s3re::game::SequenceFrame_Construct)(this, nullptr, gfx, record);
+    return s3re::game::SequenceFrame_Construct(this, nullptr, gfx, record);
 }
 __forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::ConstructEmpty() {
-    return S3RE_CALL(0x005fd7d0, s3re::game::SequenceFrame_ConstructEmpty)(this, nullptr);
+    return s3re::game::SequenceFrame_ConstructEmpty(this, nullptr);
 }
 __forceinline std::uint32_t SequenceFrame::OffsetX() {
-    return S3RE_CALL(0x005fd980, s3re::game::SequenceFrame_OffsetX)(this, nullptr);
+    return s3re::game::SequenceFrame_OffsetX(this, nullptr);
 }
 __forceinline std::uint32_t SequenceFrame::OffsetY() {
-    return S3RE_CALL(0x005fd990, s3re::game::SequenceFrame_OffsetY)(this, nullptr);
+    return s3re::game::SequenceFrame_OffsetY(this, nullptr);
 }
 __forceinline s3re::game::gfx::GfxDword* SequenceFrame::ShadowImage(s3re::game::gfx::GfxDword* out) {
-    return S3RE_CALL(0x005fd9c0, s3re::game::SequenceFrame_ShadowImage)(this, nullptr, out);
+    return s3re::game::SequenceFrame_ShadowImage(this, nullptr, out);
 }
 __forceinline std::uint32_t SequenceFrame::SoundHighByte() {
-    return S3RE_CALL(0x005fd9f0, s3re::game::SequenceFrame_SoundHighByte)(this, nullptr);
+    return s3re::game::SequenceFrame_SoundHighByte(this, nullptr);
 }
 __forceinline std::uint32_t SequenceFrame::SoundId() {
-    return S3RE_CALL(0x005fd9d0, s3re::game::SequenceFrame_SoundId)(this, nullptr);
+    return s3re::game::SequenceFrame_SoundId(this, nullptr);
 }
 
 }  // namespace s3re::game::gfx

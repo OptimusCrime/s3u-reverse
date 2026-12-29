@@ -31,50 +31,50 @@ void __fastcall CSoundData_SetVolume(s3re::game::sound::CSoundData* self, void* 
 namespace s3re::game::sound {
 
 __forceinline void CSoundData::Close() {
-    return S3RE_CALL(0x005ff1c0, s3re::game::CSoundData_Close)(this, nullptr);
+    return s3re::game::CSoundData_Close(this, nullptr);
 }
 __forceinline s3re::game::sound::CSoundData* CSoundData::Construct() {
-    return S3RE_CALL(0x005fdb60, s3re::game::CSoundData_Construct)(this, nullptr);
+    return s3re::game::CSoundData_Construct(this, nullptr);
 }
 __forceinline s3re::game::sound::CSoundData* CSoundData::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005fdc70, s3re::game::CSoundData_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::CSoundData_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CSoundData::Destroy() {
-    return S3RE_CALL(0x005fdc90, s3re::game::CSoundData_Destroy)(this, nullptr);
+    return s3re::game::CSoundData_Destroy(this, nullptr);
 }
 __forceinline void CSoundData::DetachFromMedium(std::uint32_t otherwise) {
-    return S3RE_CALL(0x005ff230, s3re::game::CSoundData_DetachFromMedium)(this, nullptr, otherwise);
+    return s3re::game::CSoundData_DetachFromMedium(this, nullptr, otherwise);
 }
 __forceinline s3re::msvc6::String* CSoundData::FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file) {
-    return S3RE_CALL(0x005fdfc0, s3re::game::CSoundData_FindDirectoryContainingFile)(this, nullptr, result, folders, file);
+    return s3re::game::CSoundData_FindDirectoryContainingFile(this, nullptr, result, folders, file);
 }
 __forceinline s3re::game::framework::CSoundEffect* CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
-    return S3RE_CALL(0x005ff4f0, s3re::game::CSoundData_GetEffect)(this, nullptr, id, variant);
+    return s3re::game::CSoundData_GetEffect(this, nullptr, id, variant);
 }
 __forceinline std::uint32_t CSoundData::GetSetNumber() {
-    return S3RE_CALL(0x005ff4e0, s3re::game::CSoundData_GetSetNumber)(this, nullptr);
+    return s3re::game::CSoundData_GetSetNumber(this, nullptr);
 }
 __forceinline std::int32_t CSoundData::GetVolume() {
-    return S3RE_CALL(0x005ffa30, s3re::game::CSoundData_GetVolume)(this, nullptr);
+    return s3re::game::CSoundData_GetVolume(this, nullptr);
 }
 __forceinline std::uint8_t CSoundData::IsEnabled() {
-    return S3RE_CALL(0x005ff4d0, s3re::game::CSoundData_IsEnabled)(this, nullptr);
+    return s3re::game::CSoundData_IsEnabled(this, nullptr);
 }
 __forceinline void CSoundData::Open(s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format) {
-    return S3RE_CALL(0x005fe760, s3re::game::CSoundData_Open)(this, nullptr, window, basePath, detachMode, format);
+    return s3re::game::CSoundData_Open(this, nullptr, window, basePath, detachMode, format);
 }
 __forceinline void CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep) {
-    return S3RE_CALL(0x005ff700, s3re::game::CSoundData_PurgeEffects)(this, nullptr, id, variant, keep);
+    return s3re::game::CSoundData_PurgeEffects(this, nullptr, id, variant, keep);
 }
 __forceinline void CSoundData::ReleaseBuffers() {
-    return S3RE_CALL(0x005fde20, s3re::game::CSoundData_ReleaseBuffers)(this, nullptr);
+    return s3re::game::CSoundData_ReleaseBuffers(this, nullptr);
 }
 __forceinline std::uint32_t CSoundData::Restore() {
-    S3RE_CALL(0x005fdef0, s3re::game::CSoundData_Restore)(this, nullptr);
+    s3re::game::CSoundData_Restore(this, nullptr);
     return 0;
 }
 __forceinline void CSoundData::SetVolume(std::int32_t volume) {
-    return S3RE_CALL(0x005ff9f0, s3re::game::CSoundData_SetVolume)(this, nullptr, volume);
+    return s3re::game::CSoundData_SetVolume(this, nullptr, volume);
 }
 
 }  // namespace s3re::game::sound

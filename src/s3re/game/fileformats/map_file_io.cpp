@@ -80,17 +80,17 @@
 #include <new>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct SkipNonTempBase;
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 fileformats::CMapFileStream* __fastcall CMapFileStream_Construct(fileformats::CMapFileStream* self, void*,
                                                                  std::uint32_t rethrow);    // map_file_stream.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -118,9 +118,6 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 }  // namespace fileformats
 
 namespace {
-
-constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 
 constexpr std::int32_t kWriteChunkLine = 494;          // 0x1ee
 constexpr std::int32_t kWriteChunkWithTailLine = 529;  // 0x211
@@ -186,8 +183,8 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
     auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
-                                                             line);
+        Win32_ThrowOutOfMemory(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
+                               line);
     }
     return buffer;
 }
@@ -201,7 +198,7 @@ CMapFile::CMapFile(std::uint32_t rethrow) {
     S3RE_ORIGINAL_VTABLE(this, kCMapFile);
     memory_only = 0;
     open = 0;
-    S3RE_CALL(kStreamConstruct, CMapFileStream_Construct)(&stream, nullptr, rethrow);
+    CMapFileStream_Construct(&stream, nullptr, rethrow);
     path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
     path.ptr = nullptr;
     path.len = 0;

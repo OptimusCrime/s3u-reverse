@@ -46,14 +46,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
 // framework/game_config_serial.cpp
@@ -63,13 +63,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kGetSerial = 0x00411a90;        // GameConfig: the serial number (into a string)
-constexpr std::uintptr_t kSerialValid = 0x00411d10;      // GameConfig: serial number valid
-constexpr std::uintptr_t kStoreSerial = 0x00411bc0;      // GameConfig: store the serial number
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
-constexpr std::uintptr_t kInputBox = 0x00496f20;         // Menus::CDrawThread input box
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 
 constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
 constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id

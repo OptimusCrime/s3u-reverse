@@ -114,11 +114,7 @@ std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void* ed
 
 namespace {
 
-constexpr std::uintptr_t kAddressDeleting = 0x005e04c0;  // CSocketAddress's deleting destructor
 constexpr std::uint32_t kFindModeIndex = 1;
-constexpr std::uintptr_t kResizeAddresses = 0x005deca0;  // the bare resizes the index checks call
-constexpr std::uintptr_t kResize5df470 = 0x005df470;
-constexpr std::uintptr_t kResize5e1460 = 0x005e1460;
 
 using game::lobby::Group;
 using game::lobby::Player;
@@ -157,7 +153,7 @@ void DestroyElement(T* element) {
 }
 // ... except a CSocketAddress: a direct call of its deleting destructor.
 void DestroyElement(SocketAddress* address) {
-    S3RE_CALL(kAddressDeleting, msvc6::ScalarDeletingDestructor_5e04c0)(address, nullptr, 0);
+    msvc6::ScalarDeletingDestructor_5e04c0(address, nullptr, 0);
 }
 
 // The shift and the destruction of the last element; EAX of the original:
@@ -351,7 +347,7 @@ S3RE_HOOK(0x005dee90, SocketAddressVector_CheckIndex, decltype(&SocketAddressVec
 // empty vector gets a first element).
 std::uint32_t __fastcall SocketAddressVector_CheckIndex(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return CheckIndex(self, static_cast<std::int32_t>(index),
-                      S3RE_CALL(kResizeAddresses, SocketAddressVector_BareResize));
+                      &SocketAddressVector_BareResize);
 }
 
 S3RE_HOOK(0x005df6b0, LobbyVector_CheckIndex_5df6b0, decltype(&LobbyVector_CheckIndex_5df6b0), Original_LobbyVector_CheckIndex_5df6b0,
@@ -360,7 +356,7 @@ S3RE_HOOK(0x005df6b0, LobbyVector_CheckIndex_5df6b0, decltype(&LobbyVector_Check
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
 std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return CheckIndex(self, static_cast<std::int32_t>(index), S3RE_CALL(kResize5df470, LobbyPairVector_BareResize));
+    return CheckIndex(self, static_cast<std::int32_t>(index), &LobbyPairVector_BareResize);
 }
 
 S3RE_HOOK(0x005e00e0, LobbyVector_CheckIndex_5e00e0, decltype(&LobbyVector_CheckIndex_5e00e0), Original_LobbyVector_CheckIndex_5e00e0,
@@ -369,7 +365,7 @@ S3RE_HOOK(0x005e00e0, LobbyVector_CheckIndex_5e00e0, decltype(&LobbyVector_Check
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return CheckIndex(self, static_cast<std::int32_t>(index), S3RE_CALL(kResize5e1460, LobbyPairVector_BareResize));
+    return CheckIndex(self, static_cast<std::int32_t>(index), &LobbyPairVector_BareResize);
 }
 
 S3RE_HOOK(0x005de1a0, DwordVector_AssignFull_5de1a0, decltype(&DwordVector_AssignFull_5de1a0), Original_DwordVector_AssignFull_5de1a0,

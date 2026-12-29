@@ -34,8 +34,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kWriteSettings = 0x0040f4a0;  // GameConfig::WriteSettings (ours)
-
 void AssignWhole(msvc6::String* target, const msvc6::String* source) {
     msvc6::String_AssignSubstr(target, nullptr, source, 0, msvc6::detail::Npos());
 }

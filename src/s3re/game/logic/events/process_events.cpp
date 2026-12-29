@@ -59,7 +59,7 @@ bool NextEvent(Run& run) {
         return true;
     }
     for (std::uint32_t& dword : run.frame->event.dwords) {
-        dword = *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->ui_events, nullptr);
+        dword = *MessageQueue_Pop(thread->ui_events, nullptr);
     }
     return true;
 }

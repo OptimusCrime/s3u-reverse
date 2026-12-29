@@ -88,20 +88,20 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
@@ -151,17 +151,6 @@ constexpr std::uint8_t kSavedType3 = 3;        // -> 2 (computer)
 constexpr std::uint32_t kHuman = 0;
 constexpr std::uint32_t kComputer = 2;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
-constexpr std::uintptr_t kTeamResize = 0x00437d00;
-constexpr std::uintptr_t kPlayerResize = 0x00437820;
-constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;
-constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;
-constexpr std::uintptr_t kTeamInsertAt = 0x00438090;
-constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;
-constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;
-constexpr std::uintptr_t kSetupSet = 0x0049f120;
-
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type) {
     return static_cast<const Chunk*>(file->GetChunk(static_cast<std::uint32_t>(type), 0));
@@ -209,8 +198,8 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     const std::int32_t result = NewUniqueNumber(&self->game_guid);
     using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::int32_t result,
                                       const msvc6::String* message);
-    S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
-                                                 result, &error.text);
+    Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
+                       result, &error.text);
 }
 
 namespace {
@@ -261,18 +250,18 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     TeamVector* const teams = self->teams.get();
     while (party >= teams->length) {
         CTeam team;
-        S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, teams->length);
+        CTeam_ConstructId(&team, nullptr, teams->length);
         std::int32_t position = 0;
         if (teams->length != 0) {
             teams->Find(&team, watcom::FindMode::AfterLast, &position);
         }
-        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, position, &team);
-        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
+        TeamVector_InsertAt(teams, nullptr, position, &team);
+        CTeam_Destroy(&team, nullptr);
     }
     std::uint32_t id = netId;
     watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId)(teams->Elements() + teamIndex, nullptr, static_cast<std::int32_t>(slot));
+    CTeam_AddPlayerId(teams->Elements() + teamIndex, nullptr, static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
@@ -281,7 +270,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     }
     PlayerSetupVector* const players = self->player_setups.get();
     DirkPlayer* setup = SetupAt(players, slot);
-    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(setup, nullptr, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
+    DirkPlayer_SetHook(setup, nullptr, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
     SetupAt(players, slot)->LogSlot();
 }
 
@@ -290,7 +279,7 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         DirkPlayer setup;
         setup.Construct();
-        S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
+        PlayerVector_InsertAt(
             self->player_setups.get(), nullptr,
             static_cast<std::int32_t>(self->player_setups->length), &setup);
         setup.Destruct();
@@ -308,9 +297,9 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
+    TeamVector_Resize(self->teams.get(), nullptr, 0);
     self->teams->length = 0;
-    S3RE_CALL(kPlayerResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
+    PlayerVector_Resize(self->player_setups.get(), nullptr, 0);
     self->player_setups->length = 0;
     self->net_ids->Plain()->Resize(0);
     self->net_ids->length = 0;
@@ -378,7 +367,7 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
     self->map_file = file;
     if (file == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
     }
     self->map_file->Open(path, fileformats::kOpenRead);

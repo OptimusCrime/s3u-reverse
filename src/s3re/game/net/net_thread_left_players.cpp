@@ -81,7 +81,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 namespace rtti {
 struct TypeDescriptor;
@@ -111,14 +111,6 @@ namespace s3re::game {
 namespace {
 
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kIsNetPlayer = 0x00470440;       // Net_IsLocalPlayerId(p) (AL)
-constexpr std::uintptr_t kAcknowledge = 0x0049d890;       // CAnnounceType::Acknowledge(p) (AL)
-constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;    // CAnnounceType::IsAcknowledged(p) (AL)
-constexpr std::uintptr_t kFreeData = 0x0049d870;          // CAnnounceType::FreeData
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (cdecl, 5 arguments)
-constexpr std::uintptr_t kMayBecomeHost = 0x00470e00;     // a forwarder to GameSettings 0x4318a0 (AL)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 
 constexpr int kPlayers = 20;
 constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
@@ -254,7 +246,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     GameDebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(S3RE_CALL(kMayBecomeHost, CNetSession_IsTimeServer)(thread->session, nullptr))) {
+    if (!Flag(CNetSession_IsTimeServer(thread->session, nullptr))) {
         return;
     }
     GameDebugLog(texts::kNetNewTimeServer);
@@ -292,7 +284,7 @@ void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
         std::uint8_t alive = 0;
         if (self->player_marks[p] == 0 && wasActive != 0) {
             alive =
-                static_cast<std::uint8_t>(S3RE_CALL(kIsNetPlayer, CNetSession_IsNetPlayer)(self->session, nullptr, p));
+                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(self->session, nullptr, p));
         }
         if (p == self->local_index && alive == 0) {
             GameDebugLog(texts::kNetLocalPlayerNotActive, p);
@@ -301,8 +293,8 @@ void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
         self->player_active[p] = alive;
         if (alive != 0) {
             if (wasActive == 0) {
-                S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kNetNoPlayersMayJoin,
-                                                                               texts::kNetCppFile, kAssertLine);
+                Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin,
+                                            texts::kNetCppFile, kAssertLine);
             }
             continue;
         }

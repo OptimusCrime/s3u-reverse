@@ -57,13 +57,13 @@ std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t f
 
 namespace {
 
-const auto CrtCftoe = S3RE_CALL(0x006246da, HostCftoe);                       // _cftoe
-const auto CrtCftof = S3RE_CALL(0x006247fd, HostCftof);                       // _cftof
-const auto CrtCftog = S3RE_CALL(0x006248f9, HostCftog);                       // _cftog
-const auto CrtAtodbl = S3RE_CALL(0x0062b5d9, HostAtodbl);                     // _atodbl
-const auto CrtAtoflt = S3RE_CALL(0x0062b606, HostAtoflt);                     // _atoflt
-const auto CrtAddl = S3RE_CALL(0x0062d4f2, HostAddLong);                      // ___addl: carry out
-const auto CrtCompareStringA = S3RE_CALL(0x0062e9ce, HostCrtCompareStringA);  // __crtCompareStringA
+const auto CrtCftoe = &HostCftoe;                       // _cftoe
+const auto CrtCftof = &HostCftof;                       // _cftof
+const auto CrtCftog = &HostCftog;                       // _cftog
+const auto CrtAtodbl = &HostAtodbl;                     // _atodbl
+const auto CrtAtoflt = &HostAtoflt;                     // _atoflt
+const auto CrtAddl = &HostAddLong;                      // ___addl: carry out
+const auto CrtCompareStringA = &HostCrtCompareStringA;  // __crtCompareStringA
 
 constexpr std::uint32_t kIgnoreCase = 1;           // NORM_IGNORECASE
 constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR

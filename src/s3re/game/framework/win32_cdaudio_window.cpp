@@ -35,7 +35,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
@@ -47,7 +47,6 @@ using msvc6::String;
 
 using framework::CCDAudio;
 
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
 constexpr std::uint32_t kLineCreateWindow = 107;
 
@@ -59,7 +58,7 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
     });
 }
@@ -91,7 +90,7 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;
-    windowClass.procedure = S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);
+    windowClass.procedure = &Win32_CCDAudio_CallbackWindowProc;
     windowClass.class_extra_bytes = 0;
     windowClass.window_extra_bytes = 0;
     windowClass.program = self->instance;

@@ -119,12 +119,12 @@ Streambuf::Streambuf() {
     gptr = nullptr;
     egptr = nullptr;
     S3RE_ORIGINAL_VTABLE(this, kOldStreambuf);
-    S3RE_CALL(addr::kMtLockInit, Host_MtLockInit)(lock);
+    Host_MtLockInit(lock);
 }
 
 Streambuf::~Streambuf() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kOldStreambuf);
-    S3RE_CALL(addr::kMtLockTerm, Host_MtLockTerm)(lock);
+    Host_MtLockTerm(lock);
     Streambuf::Sync();
     if (allocated != 0 && base != nullptr) {
         GameOperatorDelete(base);
@@ -137,13 +137,13 @@ std::int32_t Streambuf::BufferLength() const {
 
 void Streambuf::Lock() {
     if (lockFlag < 0) {
-        S3RE_CALL(addr::kMtLock, Host_MtLock)(lock);
+        Host_MtLock(lock);
     }
 }
 
 void Streambuf::Unlock() {
     if (lockFlag < 0) {
-        S3RE_CALL(addr::kMtUnlock, Host_MtUnlock)(lock);
+        Host_MtUnlock(lock);
     }
 }
 
@@ -172,7 +172,7 @@ void __fastcall Host_Streambuf_Dtor(Streambuf* self, void*) {
 
 // Purpose: Old iostream: streambuf's deleting destructor (vtable slot 0).
 Streambuf* __fastcall Host_Streambuf_DeletingDtor(Streambuf* self, void*, std::uint32_t flags) {
-    S3RE_CALL(addr::kStreambufDtor, Host_Streambuf_Dtor)(self, nullptr);
+    Host_Streambuf_Dtor(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -342,7 +342,7 @@ std::int32_t Streambuf::Pbackfail(std::int32_t c) {
         return kEof;
     }
     if (unbuffered == 0 && egptr != nullptr) {
-        S3RE_CALL(addr::kMemmove, Crt_memmove)(gptr + 1, gptr,
+        Crt_memmove(gptr + 1, gptr,
                          static_cast<std::uint32_t>(egptr - gptr - 1));
         *gptr = static_cast<char>(c);
     }
@@ -495,7 +495,7 @@ void __fastcall Host_Filebuf_Dtor(Filebuf* self, void*) {
 
 // Purpose: Old iostream: filebuf's deleting destructor (vtable slot 0).
 Filebuf* __fastcall Host_Filebuf_DeletingDtor(Filebuf* self, void*, std::uint32_t flags) {
-    S3RE_CALL(addr::kFilebufDtor, Host_Filebuf_Dtor)(self, nullptr);
+    Host_Filebuf_Dtor(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -628,7 +628,7 @@ std::int32_t Filebuf::Sync() {
                 if (epptr != nullptr) {
                     pptr -= written;
                 }
-                S3RE_CALL(addr::kMemmove, Crt_memmove)(pbase, pbase + written,
+                Crt_memmove(pbase, pbase + written,
                                  static_cast<std::uint32_t>(pending - written));
             }
             return kEof;
@@ -787,7 +787,7 @@ Strstreambuf::Strstreambuf(char* text, std::int32_t size, char* putStart) {
     isStatic = 1;
     char* end;
     if (size == 0) {
-        end = text + S3RE_CALL(addr::kStrlen, Crt_strlen)(text);
+        end = text + Crt_strlen(text);
     } else if (size < 0) {
         end = UnboundedEnd();
     } else {
@@ -833,7 +833,7 @@ void __fastcall Host_Strstreambuf_Dtor(Strstreambuf* self, void*) {
 
 // Purpose: Old iostream: strstreambuf's deleting destructor (vtable slot 0).
 Strstreambuf* __fastcall Host_Strstreambuf_DeletingDtor(Strstreambuf* self, void*, std::uint32_t flags) {
-    S3RE_CALL(addr::kStrstreambufDtor, Host_Strstreambuf_Dtor)(self, nullptr);
+    Host_Strstreambuf_Dtor(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }

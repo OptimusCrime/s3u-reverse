@@ -74,7 +74,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
@@ -106,7 +106,6 @@ static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, ehState) == 0x2
 
 namespace {
 
-constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
 
 // CThread::state (+0x18) values.
@@ -159,7 +158,7 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
     ::new (copy) CStructuredException(*frame->caughtStructured);
     copy->message.allocator = frame->allocatorByte;
-    S3RE_CALL(kAtExit, msvc6::Crt_atexit)(kDestroyCaughtStatic);
+    msvc6::Crt_atexit(kDestroyCaughtStatic);
 }
 
 // The catch blocks' work.
@@ -197,7 +196,7 @@ std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
-std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
+std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this, nullptr); }
 
 S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CThread_Execute,
           Win32_CThread_Execute);

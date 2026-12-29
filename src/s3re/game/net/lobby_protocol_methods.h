@@ -34,58 +34,58 @@ void __fastcall Lobby_CLobbyProtocol_Update_608ec0(s3re::game::lobby_protocol::L
 namespace s3re::game::lobby_protocol {
 
 __forceinline void LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00608c90, s3re::game::Lobby_CLobbyProtocol_AnswerPlayer)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_AnswerPlayer(this, nullptr, key);
 }
 __forceinline void LobbyProtocol::Destroy() {
-    return S3RE_CALL(0x00606ef0, s3re::game::Lobby_CLobbyProtocol_Destroy)(this, nullptr);
+    return s3re::game::Lobby_CLobbyProtocol_Destroy(this, nullptr);
 }
 __forceinline void LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages) {
-    return S3RE_CALL(0x006081b0, s3re::game::Lobby_CLobbyProtocol_FilterReceivedBlock)(this, nullptr, key, msg, messages);
+    return s3re::game::Lobby_CLobbyProtocol_FilterReceivedBlock(this, nullptr, key, msg, messages);
 }
 __forceinline s3re::game::lobby_protocol::PlayerProtocol* LobbyProtocol::GetPlayer(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00609010, s3re::game::Lobby_CLobbyProtocol_GetPlayer)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_GetPlayer(this, nullptr, key);
 }
 __forceinline std::uint32_t LobbyProtocol::GetPlayerCount() {
-    return S3RE_CALL(0x00608f70, s3re::game::Lobby_CLobbyProtocol_GetPlayerCount)(this, nullptr);
+    return s3re::game::Lobby_CLobbyProtocol_GetPlayerCount(this, nullptr);
 }
 __forceinline s3re::game::lobby::SocketAddress* LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
-    return S3RE_CALL(0x00608f80, s3re::game::Lobby_CLobbyProtocol_GetPlayerKeyAt)(this, nullptr, index);
+    return s3re::game::Lobby_CLobbyProtocol_GetPlayerKeyAt(this, nullptr, index);
 }
 __forceinline void LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver) {
-    return S3RE_CALL(0x006079d0, s3re::game::Lobby_CLobbyProtocol_HandleBlockMessages)(this, nullptr, key, msg, messages, haveMessages, updatePlayer, index, deliver);
+    return s3re::game::Lobby_CLobbyProtocol_HandleBlockMessages(this, nullptr, key, msg, messages, haveMessages, updatePlayer, index, deliver);
 }
 __forceinline std::uint32_t LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00608ee0, s3re::game::Lobby_CLobbyProtocol_HasPlayer)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_HasPlayer(this, nullptr, key);
 }
 __forceinline void LobbyProtocol::OnCloseConnection(s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused) {
-    return S3RE_CALL(0x006095e0, s3re::game::Lobby_CLobbyProtocol_OnCloseConnection)(this, nullptr, key, unused);
+    return s3re::game::Lobby_CLobbyProtocol_OnCloseConnection(this, nullptr, key, unused);
 }
 __forceinline void LobbyProtocol::OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message) {
-    return S3RE_CALL(0x006095b0, s3re::game::Lobby_CLobbyProtocol_OnMinMissingAcknowledge)(this, nullptr, key, message);
+    return s3re::game::Lobby_CLobbyProtocol_OnMinMissingAcknowledge(this, nullptr, key, message);
 }
 __forceinline void LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept) {
-    return S3RE_CALL(0x00609600, s3re::game::Lobby_CLobbyProtocol_OnOpenConnection)(this, nullptr, key, message, accept);
+    return s3re::game::Lobby_CLobbyProtocol_OnOpenConnection(this, nullptr, key, message, accept);
 }
 __forceinline void LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00608a80, s3re::game::Lobby_CLobbyProtocol_OpenPlayer)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_OpenPlayer(this, nullptr, key);
 }
 __forceinline void LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size) {
-    return S3RE_CALL(0x006075b0, s3re::game::Lobby_CLobbyProtocol_ReceiveData)(this, nullptr, key, data, size);
+    return s3re::game::Lobby_CLobbyProtocol_ReceiveData(this, nullptr, key, data, size);
 }
 __forceinline s3re::game::lobby_protocol::LobbyProtocol* LobbyProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x00606ed0, s3re::game::Lobby_CLobbyProtocol_ScalarDeletingDestructor)(this, nullptr, flags);
+    return s3re::game::Lobby_CLobbyProtocol_ScalarDeletingDestructor(this, nullptr, flags);
 }
 __forceinline std::uint32_t LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct) {
-    return S3RE_CALL(0x00606ff0, s3re::game::Lobby_CLobbyProtocol_SendProtocolMessage)(this, nullptr, key, message, direct);
+    return s3re::game::Lobby_CLobbyProtocol_SendProtocolMessage(this, nullptr, key, message, direct);
 }
 __forceinline void LobbyProtocol::UpdatePlayers() {
-    return S3RE_CALL(0x00607390, s3re::game::Lobby_CLobbyProtocol_UpdatePlayers)(this, nullptr);
+    return s3re::game::Lobby_CLobbyProtocol_UpdatePlayers(this, nullptr);
 }
 __forceinline void LobbyProtocol::Update_608ea0(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00608ea0, s3re::game::Lobby_CLobbyProtocol_Update_608ea0)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_Update_608ea0(this, nullptr, key);
 }
 __forceinline void LobbyProtocol::Update_608ec0(s3re::game::lobby::SocketAddress* key) {
-    return S3RE_CALL(0x00608ec0, s3re::game::Lobby_CLobbyProtocol_Update_608ec0)(this, nullptr, key);
+    return s3re::game::Lobby_CLobbyProtocol_Update_608ec0(this, nullptr, key);
 }
 
 }  // namespace s3re::game::lobby_protocol

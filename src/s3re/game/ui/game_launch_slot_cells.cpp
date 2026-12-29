@@ -65,19 +65,19 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_game_update.cpp
 // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);

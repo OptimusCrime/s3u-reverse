@@ -29,14 +29,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 
 namespace {
 
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::GraphicsData (ours, no arguments)
 
 }  // namespace
 
@@ -58,7 +57,7 @@ ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isTog
         frame = kNoFrame;
         return;
     }
-    auto* const graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    auto* const graphics = Dialog_GraphicsData();
     frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 

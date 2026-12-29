@@ -38,10 +38,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;     // resize (verified)
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign (verified)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check (verified)
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
 }  // namespace

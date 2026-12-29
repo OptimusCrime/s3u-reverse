@@ -55,7 +55,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);  // ai/ai_computer_player.cpp
 void __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
@@ -68,27 +68,19 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.
 
 namespace {
 
-constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
-constexpr std::uintptr_t kCreateAgent = 0x0056f6d0;            // AI::CreateAgent (fastcall)
-constexpr std::uintptr_t kAcquire = 0x00553d30;                // CEvaLand::Acquire (cdecl)
-constexpr std::uintptr_t kToolSetting10 = 0x0058eb40;          // AI::SendToolSetting10 (fastcall)
-constexpr std::uintptr_t kChangeTransportOrder = 0x0058ebc0;   // AI::SendChangeTransportOrder (fastcall)
-constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;       // AI::SendSetAreaCondition (fastcall)
-constexpr std::uintptr_t kMarkBuildingTypes = 0x005723a0;      // AI::MarkBuildingTypesInLandGrid (cdecl)
-
 constexpr std::uint16_t kEndOfKinds = 0xffff;
 constexpr std::uint32_t kNoArea = 0xffffffff;
 
 void SendToolSetting(std::uint8_t player, const std::uint32_t* area, std::uint8_t value) {
-    S3RE_CALL(kToolSetting10, AI_SendToolSetting10)(&player, area, &value);
+    AI_SendToolSetting10(&player, area, &value);
 }
 
 void SendTransportOrder(std::uint8_t player, const std::uint32_t* area, std::uint8_t first, std::uint8_t second) {
-    S3RE_CALL(kChangeTransportOrder, AI_SendChangeTransportOrder)(&player, area, &first, &second);
+    AI_SendChangeTransportOrder(&player, area, &first, &second);
 }
 
 void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint8_t kind, std::uint8_t value) {
-    S3RE_CALL(kSetAreaCondition, AI_SendSetAreaCondition)(&player, area, &kind, &value);
+    AI_SendSetAreaCondition(&player, area, &kind, &value);
 }
 
 // 0x550b77..0x550ecb: the records and starting settings of an area the
@@ -178,7 +170,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     self->timer278 = 0;
     self->unk27a = 0;
     self->timer27c = 0;
-    S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
+    AI_SetCurrentPlayer(self);
     std::fill(std::begin(self->handlers), std::end(self->handlers), kNoAgent);
     std::fill(std::begin(self->notes), std::end(self->notes), nullptr);
     std::fill(std::begin(self->agents), std::end(self->agents), nullptr);
@@ -197,11 +189,11 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     // (ECX was reloaded with it for AddAgent).
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
-        ai::BlackBoardAgent* const agent = S3RE_CALL(kCreateAgent, AI_CreateAgent)(upper | g_aiAgentKinds[k]);
+        ai::BlackBoardAgent* const agent = AI_CreateAgent(upper | g_aiAgentKinds[k]);
         upper = msvc6::WordOverLeftover(self, 0);
         self->AddAgent(agent);
     }
-    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL(kAcquire, AI_CEvaLand_Acquire)());
+    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
@@ -213,7 +205,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         }
     }
     if (g_aiMarkBuildingTypesPending == 1) {
-        S3RE_CALL(kMarkBuildingTypes, AI_MarkBuildingTypesInLandGrid)();
+        AI_MarkBuildingTypesInLandGrid();
         g_aiMarkBuildingTypesPending = 0;
     }
     self->area = kNoArea;

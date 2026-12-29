@@ -9,7 +9,7 @@ Starts from the RTTI locators of the vtables in game/vtables.h
 (S3RE_VTABLE) and from its S3RE_DATA_CONSTANT and S3RE_CLASS_RECORD entries, follows every
 pointer, and writes each structure as an array g_class_0x<address> of the
 same words in src/s3re/msvc6/class_data.cpp: a pointer to another structure
-as that array's address, a function as ours (S3RE_CALL), a type
+as that array's address, a function as ours, a type
 descriptor's name as text. Only the direct build uses them
 (S3RE_DATA_CONSTANT there, and vtable_tables.cpp's locators).
 
@@ -909,7 +909,7 @@ class Builder:
         except declare_callees.NotDeclarable:
             self.not_ours.append(address)
             return f"0x{address:08x}"
-        return f"reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x{address:08x}, {name}))"
+        return f"reinterpret_cast<std::uintptr_t>(&{name})"
 
     def catchable_type(self, address):
         if address not in self.structures:

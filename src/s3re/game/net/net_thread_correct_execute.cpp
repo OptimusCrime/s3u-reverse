@@ -58,7 +58,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
@@ -101,15 +101,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kOnNetExecuteTo = 0x0046d370;   // CNetThread::OnNetExecuteTo(message)
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: the current node's key (pointer)
-constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
-constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // CExecuteType's scalar deleting destructor (folded)
-constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
-constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
-constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (unwinding)
-
 constexpr std::uint32_t kStepsCapacity = 10;
 constexpr std::uint32_t kStepsGrow = 5;
 constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
@@ -125,7 +116,7 @@ std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
         watcom::ErrorHook(iterator);
         return 0;
     }
-    return S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr)->key;
+    return Net_IsvListFirst20(iterator, nullptr)->key;
 }
 
 // The element `i` of a vector of steps through the checked operator[].
@@ -143,20 +134,20 @@ net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
 void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     VectorBase types;
     auto* const copy = static_cast<watcom::PointerVector<net::CExecuteType>*>(
-        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator, nullptr, &types));
+        watcom::SkipIterValue_472ef0(iterator, nullptr, &types));
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
                 net::CExecuteType* const type = (*copy)[i];
                 if (type != nullptr) {
-                    S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
+                    msvc6::ScalarDeletingDestructor_46db20(type, nullptr, 1);
                 }
             }
             copy->Resize(0);
             copy->length = 0;
         },
         [&] {
-            S3RE_CALL(kTypesSortedDestroy, watcom::VectorDestructor_4721c0)(
+            watcom::VectorDestructor_4721c0(
                 &types, nullptr);
         });
     watcom::DestroyVectorOf<net::ExecuteTypes>(&types);
@@ -193,7 +184,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
     self->acknowledge_vector.Plain()->Resize(0);
     self->acknowledge_vector.length = 0;
     // 0x46d903: the entries after the step.
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
+    while (watcom::SkipListIter_Increment(
                &iterator, nullptr) != 0) {
         if (CurrentKey(&iterator) <= message->step) {
             continue;
@@ -216,7 +207,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
     if (self->is_host != 0) {
         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
             const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
-            S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
+            tooling::OnNetRequestWithTooling(
                 self, nullptr,
                 request->packet,
                 self->local_index);

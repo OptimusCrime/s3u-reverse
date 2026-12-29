@@ -35,7 +35,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // map/map.cpp
 std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
@@ -56,13 +56,6 @@ namespace {
 using layout::MapEffect;
 using layout::MapEffectTable;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kMake3 = 0x00543f70;
-constexpr std::uintptr_t kMake6 = 0x00543930;
-constexpr std::uintptr_t kMake7 = 0x00543e80;
-constexpr std::uintptr_t kAdd = 0x005445e0;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
 
 enum class Make : std::uint8_t { Stationary, Moving, Moving7 };
 
@@ -155,9 +148,9 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
     if (spell >= kSpellCount) {
         return;
     }
-    const auto screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX);
-    const auto screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY);
-    const auto add = S3RE_CALL(kAdd, MapEffects_Add);
+    const auto screenX = &CGameData_TileScreenX;
+    const auto screenY = &CGameData_TileScreenY;
+    const auto add = &MapEffects_Add;
     MapEffectTable* table = &world->map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
@@ -169,12 +162,12 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
         const U tx = static_cast<U>(x + s.dx);
         const U ty = static_cast<U>(y + s.dy);
         switch (s.make) {
-        case Make::Stationary: S3RE_CALL(kMake3, MapEffect_Make_543f70)(&effect, tick, sx, sy, s.value); break;
+        case Make::Stationary: MapEffect_Make_543f70(&effect, tick, sx, sy, s.value); break;
         case Make::Moving:
-            S3RE_CALL(kMake6, MapEffect_Make_543930)(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
+            MapEffect_Make_543930(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
             break;
         case Make::Moving7:
-            S3RE_CALL(kMake7, MapEffect_Make_543e80)(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
+            MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
             break;
         }
         add(table, nullptr, &effect);

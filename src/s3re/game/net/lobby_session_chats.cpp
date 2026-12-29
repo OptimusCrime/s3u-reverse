@@ -77,7 +77,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_434680();                                             // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
@@ -116,30 +116,6 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySessio
 
 namespace {
 
-constexpr std::uintptr_t kChatConstruct = 0x005dc4e0;  // LobbyClient::CPrivateChat::CPrivateChat()
-constexpr std::uintptr_t kChatAssign = 0x005dc7a0;     // LobbyClient::CPrivateChat::operator=
-constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;    // LobbyClient::CPrivateChat::~CPrivateChat
-constexpr std::uintptr_t kChatIdAddress = 0x005dc770;  // CPrivateChat::GetAddress (its id)
-constexpr std::uintptr_t kProtocolClose = 0x00608ea0;  // Lobby::CLobbyProtocol::Update_608ea0 (id)
-constexpr std::uintptr_t kSectionEnter = 0x0060d670;   // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kSectionLeave = 0x0060d680;   // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
-constexpr std::uintptr_t kGetId = 0x00618250;             // Folded_GetMember4 (the object's +4)
-constexpr std::uintptr_t kChatPartner = 0x005dc760;       // CPrivateChat::GetPartner
-constexpr std::uintptr_t kChatMessage2Construct = 0x005e2ad0;  // Lobby::CLMChatMessage2 (4 arguments)
-constexpr std::uintptr_t kConnectionSend = 0x00606ff0;    // the connection's send (to, message, 0)
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kChatMessageConstruct = 0x005dc210;  // LobbyClient::CChatMessage (4 arguments)
-constexpr std::uintptr_t kChatMessageDestroy = 0x005dc350;    // LobbyClient::CChatMessage::~CChatMessage
-constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession::AddChatMessage (the message)
-constexpr std::uintptr_t kResultConstruct = 0x005e1dd0;  // Lobby::CLMResult (code, player id)
-constexpr std::uintptr_t kChatsIndexCheck = 0x0044db00;  // the private chats' base_index_check
-constexpr std::uintptr_t kChatsBareResize = 0x0044d9e0;  // the private chats' bare_resize
-constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kChatSetFlag = 0x005dc800;      // CPrivateChat::SetFlag174
-constexpr std::uintptr_t kRemovePlayerConstruct = 0x005e7af0;  // Lobby::CLMRemovePlayerFromGroup (group, player)
-constexpr std::uintptr_t kChatGroupField = 0x005bac80;  // the chat's +4 (a folded getter, GetServiceProvider)
-constexpr std::uintptr_t kEqualField4 = 0x00606ac0;     // Lobby::EqualField4 (other, AL)
 constexpr std::uint32_t kResultAccepted = 100;
 constexpr std::uint32_t kResultDeclined = 101;
 constexpr std::uint32_t kChatBytes = 0x17c;
@@ -209,7 +185,7 @@ namespace {
 // The lobby message to the server, sent to the chat's id.
 void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = S3RE_CALL(kChatMessage2Construct, Lobby_CLMChatMessage2_Construct)(
+    framework::CLMGeneric* const built = Lobby_CLMChatMessage2_Construct(
         message.get(), nullptr, kChatMessage2First,
         session->ownPlayer->GetId(),
         text, kChatMessage2Last);
@@ -291,7 +267,7 @@ std::int32_t CheckedIndexInline(lobby::PrivateChatVector* chats, std::int32_t in
     watcom::ErrorHook(chats);
     constexpr std::uint32_t kOne = 1;
     if (chats->capacity == 0) {
-        if (S3RE_CALL(kChatsBareResize, watcom::LobbyPrivateChatVector_BareResize)(
+        if (watcom::LobbyPrivateChatVector_BareResize(
                 chats, nullptr, kOne) == 0) {
             return 0;
         }
@@ -312,7 +288,7 @@ lobby::PrivateChat* ChatAt(const lobby::PrivateChatVector* chats, std::int32_t i
 template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = S3RE_CALL(kResultConstruct, Lobby_CLMResult_Construct)(
+    framework::CLMGeneric* const built = Lobby_CLMResult_Construct(
         message.get(), nullptr, code,
         session->ownPlayer->GetId());
     S3RE_TRY {
@@ -348,7 +324,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::Lobb
     }
     if ((accept & 0xFF) != 0) {
         SendResult(session, kResultAccepted, [&] {
-            const std::uint32_t at = S3RE_CALL(kChatsIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
+            const std::uint32_t at = watcom::LobbyPrivateChatVector_FixIndex(
                 chats, nullptr, static_cast<std::uint32_t>(found));
             return &(*chats)[at];
         });
@@ -389,8 +365,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
         const std::uint32_t own = session->ownPlayer->GetId();
         const std::uint32_t groupId = group->GetId();
         msvc6::ObjectBytes<framework::CLMGeneric> message;
-        framework::CLMGeneric* const built = S3RE_CALL(
-            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message.get(), nullptr, groupId, own);
+        framework::CLMGeneric* const built = Lobby_CLMRemovePlayerFromGroup_Construct(message.get(), nullptr, groupId, own);
         S3RE_TRY {
             session->connection->SendProtocolMessage(session->server, built, kSendLast);
         } S3RE_FINALLY {
@@ -403,7 +378,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
             lobby::PrivateChat* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
-            if ((S3RE_CALL(kEqualField4, LobbyClient_CGroup_IsSame)(chat->GetGroup(), nullptr, group) & 0xFF) != 0) {
+            if ((LobbyClient_CGroup_IsSame(chat->GetGroup(), nullptr, group) & 0xFF) != 0) {
                 RemoveChatAt(chats, i);
             } else {
                 ++i;

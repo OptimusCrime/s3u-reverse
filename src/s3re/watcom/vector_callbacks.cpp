@@ -93,7 +93,7 @@ struct DirkPlayer;
 using framework::CConnectionShortcut;
 using framework::CRunningSession;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CTeam_Less(const CTeam* self, void*, const CTeam* other);                  // ui/game_teams.cpp
 std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const DirkPlayer* other);  // ui/game_teams.cpp
 bool __fastcall DirectX_CConnectionShortcut_SameConnection(
@@ -152,111 +152,103 @@ namespace {
 std::uint32_t LowByte(std::uint32_t result) { return result & 0xFF; }
 std::uint32_t LowByte(bool result) { return result; }
 
-constexpr std::uintptr_t kPlayerEqual = 0x0049f100;  // Dirk::CPlayer::operator== (ours)
-constexpr std::uintptr_t kTeamLess = 0x004a05a0;     // Dirk::CTeam::operator< (ours)
-constexpr std::uintptr_t kLobbyEqual = 0x00606ac0;   // Lobby::EqualField4 (ours)
-
 }  // namespace
 
 // Purpose: Equality callback of the vector of player setups.
 std::uint32_t __stdcall PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b) {
-    return LowByte(S3RE_CALL(kPlayerEqual, game::DirkPlayer_Equal)(a, nullptr, b));
+    return LowByte(game::DirkPlayer_Equal(a, nullptr, b));
 }
 
 // Purpose: Ordering callback of the sorted vector of teams.
 std::uint32_t __stdcall TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b) {
-    return LowByte(S3RE_CALL(kTeamLess, game::CTeam_Less)(a, nullptr, b));
+    return LowByte(game::CTeam_Less(a, nullptr, b));
 }
 
 // Purpose: Equality callback of a lobby vector.
 std::uint32_t __stdcall LobbyVectorEquivalent(const s3re::game::framework::LobbyIdObject* a, const s3re::game::framework::LobbyIdObject* b) {
-    return LowByte(S3RE_CALL(kLobbyEqual, game::Lobby_EqualField4)(a, nullptr, b));
+    return LowByte(game::Lobby_EqualField4(a, nullptr, b));
 }
 
 // Purpose: Equality and ordering callbacks of the network's, the lobby's
 // and the display code's value vectors.
 std::uint32_t __stdcall VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b) {
-    return LowByte(S3RE_CALL(0x005dc780, game::LobbyClient_CPrivateChat_Equal)(a, nullptr, b));
+    return LowByte(game::LobbyClient_CPrivateChat_Equal(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_44cbc0(s3re::game::lobby::ChatMessage* a, const s3re::game::lobby::ChatMessage* b) {
-    return LowByte(S3RE_CALL(0x005dc460, game::LobbyClient_CChatMessage_Equal)(a, nullptr, b));
+    return LowByte(game::LobbyClient_CChatMessage_Equal(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_462960(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b) {
-    return LowByte(S3RE_CALL(0x005bb340, game::DirectX_CRunningSession_Equals)(a, nullptr, b));
+    return LowByte(game::DirectX_CRunningSession_Equals(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_462980(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b) {
-    return LowByte(S3RE_CALL(0x005bb3a0, game::DirectX_CRunningSession_Less)(a, nullptr, b));
+    return LowByte(game::DirectX_CRunningSession_Less(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b) {
-    return LowByte(S3RE_CALL(0x005ba970, game::DirectX_CConnectionShortcut_SameConnection)(a, nullptr, b));
+    return LowByte(game::DirectX_CConnectionShortcut_SameConnection(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
-    return LowByte(S3RE_CALL(0x005ec200, game::Lobby_CGamePlayerStatus_Equal)(a, nullptr, b));
+    return LowByte(game::Lobby_CGamePlayerStatus_Equal(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
-    return LowByte(S3RE_CALL(0x005ec250, game::Lobby_CGamePlayerStatus_Less)(a, nullptr, b));
+    return LowByte(game::Lobby_CGamePlayerStatus_Less(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5b7aa0(const game::framework::DirectDrawDevice* a, const game::framework::DirectDrawDevice* b) {
-    return LowByte(S3RE_CALL(0x005b69c0, game::DirectX_CDirectDrawDevice_IsEqual)(a, nullptr, b));
+    return LowByte(game::DirectX_CDirectDrawDevice_IsEqual(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5b7bf0(const game::ddraw::SurfaceDesc* a, const game::ddraw::SurfaceDesc* b) {
-    return LowByte(S3RE_CALL(0x005b6c60, game::DirectX_CDisplayMode_IsEqual)(a, nullptr, b));
+    return LowByte(game::DirectX_CDisplayMode_IsEqual(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b) {
-    return LowByte(S3RE_CALL(0x005bd260, game::DirectX_CPlayerIndex_Less)(a, nullptr, b));
+    return LowByte(game::DirectX_CPlayerIndex_Less(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b) {
-    return LowByte(S3RE_CALL(0x005ebfd0, game::Lobby_CImageDescription_Equal)(a, nullptr, b));
+    return LowByte(game::Lobby_CImageDescription_Equal(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5dd880(s3re::game::lobby::SocketAddress* a, const s3re::game::lobby::SocketAddress* b) {
-    return LowByte(S3RE_CALL(0x005ed220, game::Lobby_CSocketAddress_Equal)(a, nullptr, b));
+    return LowByte(game::Lobby_CSocketAddress_Equal(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a, const s3re::game::framework::CLobbyServer* b) {
-    return LowByte(S3RE_CALL(0x005c4830, game::LobbyClient_CLobbyServer_Less)(a, nullptr, b));
+    return LowByte(game::LobbyClient_CLobbyServer_Less(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b) {
-    return LowByte(S3RE_CALL(0x006027d0, game::Lobby_CLMGeneric_Equal)(a, nullptr, b));
+    return LowByte(game::Lobby_CLMGeneric_Equal(a, nullptr, b));
 }
 
 // Purpose: Equality and ordering callbacks of the network's and the
 // lobby's pointer vectors and the game-thread list.
 std::uint32_t __stdcall VectorCallback_472180(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b) {
-    return S3RE_CALL(0x0049d990, game::CExecuteType_Equal)(*a, nullptr, *b);
+    return game::CExecuteType_Equal(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b) {
-    return S3RE_CALL(0x0049d9c0, game::CExecuteType_Less)(*a, nullptr, *b);
+    return game::CExecuteType_Less(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b) {
-    return S3RE_CALL(0x0049d7f0, game::CRequestType_Equal)(*a, nullptr, *b);
+    return game::CRequestType_Equal(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b) {
-    return S3RE_CALL(0x0049d940, game::CAnnounceType_Equal)(*a, nullptr, *b);
+    return game::CAnnounceType_Equal(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b) {
-    return S3RE_CALL(0x0049d900, game::CAnnounceType_Less)(*a, nullptr, *b);
+    return game::CAnnounceType_Less(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a, s3re::game::net::CAcknowledgeType* const* b) {
-    return S3RE_CALL(0x0049d9f0, game::CAcknowledgeType_Equal)(*a, nullptr, *b);
+    return game::CAcknowledgeType_Equal(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_5b7930(s3re::game::framework::CThread* const* a, s3re::game::framework::CThread* const* b) {
-    return S3RE_CALL(0x0060ec00, game::Win32_CThread_Equal)(*a, nullptr, *b);
+    return game::Win32_CThread_Equal(*a, nullptr, *b);
 }
 std::uint32_t __stdcall VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b) {
-    return LowByte(S3RE_CALL(0x005c0f80, game::DirectX_CPlayer_Equals)(*a, nullptr, *b));
+    return LowByte(game::DirectX_CPlayer_Equals(*a, nullptr, *b));
 }
 std::uint32_t __stdcall VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b) {
-    return LowByte(S3RE_CALL(0x005c0fa0, game::DirectX_CPlayer_Less)(*a, nullptr, *b));
+    return LowByte(game::DirectX_CPlayer_Less(*a, nullptr, *b));
 }
 std::uint32_t __stdcall VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b) {
-    return LowByte(S3RE_CALL(0x005ed220, game::Lobby_CSocketAddress_Equal)(*a, nullptr, *b));
+    return LowByte(game::Lobby_CSocketAddress_Equal(*a, nullptr, *b));
 }
 std::uint32_t __stdcall VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b) {
-    return LowByte(S3RE_CALL(0x005ed3e0, game::Lobby_CSocketAddress_Less)(*a, nullptr, *b));
+    return LowByte(game::Lobby_CSocketAddress_Less(*a, nullptr, *b));
 }
-
-namespace {
-constexpr std::uintptr_t kStrncmp = 0x006213d0;  // the CRT's strncmp
-}  // namespace
 
 // Purpose: Equality callback of a vector of 16-bit values.
 std::uint32_t __stdcall UShortVectorEquivalent(const std::uint16_t* a, const std::uint16_t* b) {
@@ -282,7 +274,7 @@ std::uint32_t __stdcall StringVectorLessThan(const s3re::msvc6::String* left, co
 std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left,
                                                    const s3re::game::fileformats::SaveHeaderChunk* right) {
     const bool same = left->mission_minus_one == right->mission_minus_one && left->save_time == right->save_time &&
-                      S3RE_CALL(kStrncmp, msvc6::Crt_strncmp)(left->map_name, right->map_name, sizeof(left->map_name)) == 0 &&
+                      msvc6::Crt_strncmp(left->map_name, right->map_name, sizeof(left->map_name)) == 0 &&
                       left->key == right->key && left->size == right->size;
     return same ? 1 : 0;
 }
@@ -348,8 +340,8 @@ std::uint32_t __stdcall IntVectorLessThan(const std::int32_t* a, const std::int3
 // Purpose: Equality callback of the lobby's vector of message blocks.
 std::uint32_t __stdcall MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBlock* a,
                                                      s3re::game::framework::CLMMessageBlock* b) {
-    const std::uint8_t* const dataA = S3RE_CALL(0x00601500, game::Lobby_CLMMessageBlock_GetBytes)(a, nullptr);
-    return dataA == S3RE_CALL(0x00601500, game::Lobby_CLMMessageBlock_GetBytes)(b, nullptr) ? 1 : 0;
+    const std::uint8_t* const dataA = game::Lobby_CLMMessageBlock_GetBytes(a, nullptr);
+    return dataA == game::Lobby_CLMMessageBlock_GetBytes(b, nullptr) ? 1 : 0;
 }
 
 S3RE_HOOK(0x00462850, UShortVectorEquivalent, decltype(&UShortVectorEquivalent), Original_UShortVectorEquivalent,

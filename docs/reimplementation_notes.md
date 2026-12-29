@@ -239,7 +239,7 @@ on 2026-11-24.
       class record as `std::type_info`; there the records are the
       compiler's own: catch_match.
   - The mechanism itself (`MECHANISM` in `tools/idiomatic.py`): what
-    `S3RE_CALL`, `S3RE_GLOBAL` and `S3RE_VTABLE` expand to
+    `S3RE_CODE`, `S3RE_GLOBAL` and `S3RE_VTABLE` expand to
     (`game/call.h`, `global_access.h`, `vtables.h`, `debug_log.h`), storage
     for an object that is built later (`msvc6/virtual_class.h`,
     `virtual_base.h`), the compiler's exception tables

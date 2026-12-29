@@ -88,7 +88,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060
@@ -122,14 +122,12 @@ S3RE_CODE_CONSTANT std::uintptr_t kLock = S3RE_CODE(0x00467290, CMenuSharedData_
 S3RE_CODE_CONSTANT std::uintptr_t kUnlock = S3RE_CODE(0x004672b0, CMenuSharedData_Unlock);              // CMenuSharedData::Unlock (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutResize = S3RE_CODE(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);      // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kTcpShortcutConstruct = 0x005bacb0;  // CTCPConnectionShortcut(string)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
 S3RE_CODE_CONSTANT std::uintptr_t kSessionDestroy = S3RE_CODE(0x0045f060, DestroyStringMember50_45f060);      // ~CRunningSession (DestroyStringMember50_45f060)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);          // LobbyClient::CGroup::Clear
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);         // LobbyClient::CGroup::operator=
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error
 
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
@@ -217,10 +215,10 @@ void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volati
         f.flags = 1;
         state = thrownState;
         const std::uint32_t error = LastSystemError();
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                           texts::kSynchronizeIpp.c_str(),
-                                                           static_cast<std::int32_t>(kLinePulseEvent), error,
-                                                           &f.location);
+        Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(),
+                              texts::kSynchronizeIpp.c_str(),
+                              static_cast<std::int32_t>(kLinePulseEvent), error,
+                              &f.location);
     }
     state = -1;
     if ((f.flags & 1) != 0) {  // only after ThrowWin32Error returned
@@ -295,7 +293,7 @@ void UnwindOpen(OpenFrame& f, int state) {
         if (e.action == Undo::kShortcut) {
             f.local.shortcut->Destroy();
         } else if (e.action == Undo::kSession) {
-            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&f.local.session, nullptr);
+            DestroyStringMember50_45f060(&f.local.session, nullptr);
         } else {
             UndoString(e.action, OpenString(f, e.local), f.pulse);
         }
@@ -316,7 +314,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     }
     watcom::ErrorHook(&list);
     watcom::ErrorHook(&list);
-    if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(&list, nullptr, 1) == 0) {
+    if (list.capacity == 0 && WCValOrderedVector_CConnectionShortcut_resize(&list, nullptr, 1) == 0) {
         return 0;
     }
     list.LengthChanged();
@@ -332,13 +330,13 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     volatile int state = -1;
     S3RE_TRY {
         self->Lock();
-        const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
+        const std::uint32_t checked = WCValOrderedVector_CConnectionShortcut_IndexCheck(
             shared.shortcuts->Plain(), nullptr, static_cast<std::int32_t>(providerIndex));
         if (IsTcpIp(shared.shortcuts->Elements() + checked)) {
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
-            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.shortcut.get(), nullptr, name);
+            const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(f.local.shortcut.get(), nullptr, name);
             state = 0;
             shared.shortcut->Assign(made);
             state = -1;
@@ -441,7 +439,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
             String name;
             BuildEmptyArgument(f, &name, state);
             state = -1;
-            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.get(), nullptr, name);
+            const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(f.local.get(), nullptr, name);
             state = 3;
             shared.shortcut->Assign(made);
             state = -1;
@@ -498,7 +496,7 @@ void UnwindJoin(JoinFrame& f, int state) {
             continue;
         }
         if (e.action == Undo::kSession) {
-            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&f.local.session, nullptr);
+            DestroyStringMember50_45f060(&f.local.session, nullptr);
             continue;
         }
         String* const s2 = e.local == kJoinText        ? &f.text
@@ -528,7 +526,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         String name;
         MakeEmpty(&name);
         msvc6::String_AssignSubstr(&name, nullptr, host, 0, kAllChars);
-        const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.shortcut.get(), nullptr, name);
+        const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(f.local.shortcut.get(), nullptr, name);
         state = 1;
         shared.shortcut->Assign(made);
         state = 0;

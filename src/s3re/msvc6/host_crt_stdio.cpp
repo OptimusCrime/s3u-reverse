@@ -51,7 +51,7 @@
 
 namespace s3re::msvc6 {
 
-// Outside the anonymous namespace: other files call the host's stdio functions (S3RE_CALL).
+// Outside the anonymous namespace: other files call the host's stdio functions.
 
 namespace {
 
@@ -280,7 +280,7 @@ std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentL
 
 namespace {
 
-const auto CrtOutput = S3RE_CALL(0x00624cb0, Crt_Output);  // _output (verified, crt_output.cpp)
+const auto CrtOutput = &Crt_Output;  // _output (verified, crt_output.cpp)
 
 constexpr std::int32_t kStringWrite = kWrite | kString;
 constexpr std::uint32_t kFirstFormatSize = 512;

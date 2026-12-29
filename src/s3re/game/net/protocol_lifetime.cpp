@@ -126,7 +126,7 @@
 #include <new>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
@@ -157,27 +157,9 @@ using lobby_protocol::PlayerIndex;
 
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;    // CLMMessageBlock(a, b)
-constexpr std::uintptr_t kResetRecord = 0x00603ef0;              // Lobby_ResetRecord_603ef0
-constexpr std::uintptr_t kPlayerProtocolConstruct = 0x00603f20;
-constexpr std::uintptr_t kPlayerProtocolOpen = 0x00604420;
-constexpr std::uintptr_t kPlayerProtocolAnswer = 0x006045c0;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kGenericVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;            // WCSkipNonTempBase::clear
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;          // watcom::PtrVector::resize
-constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;        // ~WCBareVectorBase<unsigned int>
-constexpr std::uintptr_t kUIntSortedDestroy = 0x00457a10;        // ~WCValSortedVector<unsigned int> (unwinding)
-constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;      // ~CLMMessageBlock
-constexpr std::uintptr_t kHasPlayer = 0x00608ee0;                // CLobbyProtocol::HasPlayer(key)
-constexpr std::uintptr_t kGetPlayer = 0x00609010;                // CLobbyProtocol::GetPlayer(key)
-constexpr std::uintptr_t kAdjustConnectionTimeout = 0x00606580;  // CPlayerProtocol::AdjustConnectionTimeout(v)
 constexpr std::int32_t kPlayerContainedLine = 2135;
-constexpr std::uintptr_t kIsIdle = 0x00606550;                   // CPlayerProtocol::IsIdle
-constexpr std::uintptr_t kThrowSyncError = 0x00600170;           // Lobby::ThrowSyncError(text, file; line)
 constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
-constexpr std::uintptr_t kAcknowledgeId = 0x006051d0;            // CPlayerProtocol: (id)
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
@@ -213,7 +195,7 @@ lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol
     bool constructed = false;
     S3RE_TRY {
         protocol =
-            S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(block, nullptr, a, b, key, c);
+            Lobby_CPlayerProtocol_Construct(block, nullptr, a, b, key, c);
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
@@ -237,8 +219,8 @@ void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::Socke
     }
     self->protocol = protocol;
     if (protocol == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
-                                                             texts::kProtocolFile.c_str(), checkLine);
+        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
+                               texts::kProtocolFile.c_str(), checkLine);
     }
 }
 
@@ -255,7 +237,7 @@ s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Con
 }
 
 lobby_protocol::ProtocolRecord::ProtocolRecord() {
-    S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(this, nullptr);
+    Lobby_ResetRecord_603ef0(this, nullptr);
 }
 
 lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_, lobby::SocketAddress* localAddress_,
@@ -310,7 +292,7 @@ void __fastcall Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
 
 lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);
-    S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(sendQueue.Plain(), nullptr, 0);
+    watcom::LobbyMessageVector_BareResize(sendQueue.Plain(), nullptr, 0);
     sendQueue.length = 0;
     sentBlocks.Clear();
     sends.Clear();
@@ -418,8 +400,8 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::Lobby
                 watcom::IntVectorOf(local.Plain())->Assign(result);
             }
         },
-        [&] { S3RE_CALL(kUIntSortedDestroy, watcom::VectorDestructor_457a10)(temporary->Plain(), nullptr); });
-    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(temporary->Plain(), nullptr);
+        [&] { watcom::VectorDestructor_457a10(temporary->Plain(), nullptr); });
+    WCUIntVector_Destroy(temporary->Plain(), nullptr);
     for (std::uint32_t i = 0; i < local.length; ++i) {
         const std::uint32_t at = watcom::CheckedIndex(local.Plain(), static_cast<std::int32_t>(i), [&] {
             return local.Plain()->Resize(1);
@@ -435,7 +417,7 @@ void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* 
     static_cast<void>(edx);
     const std::uint32_t idle = self->IsIdle_606550();
     if ((idle & 0xFF) == 0) {
-        protocol::CheckFailedThrowing(S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), texts::kFalse, kIdleCheckLine);
+        protocol::CheckFailedThrowing(&Lobby_ThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
 }
 

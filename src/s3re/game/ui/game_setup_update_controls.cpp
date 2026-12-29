@@ -60,7 +60,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/deleting_destructors.cpp
@@ -71,7 +71,7 @@ String* __fastcall String_FromText(String* self, void*, const char* s, const std
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct SkipListIterBase;
 // watcom/vectors_*.cpp
 VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
@@ -86,7 +86,7 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // graphics/graphics_helpers.cpp
@@ -113,9 +113,6 @@ using watcom::PtrVector;
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 
 // The dialog.
 
@@ -169,12 +166,12 @@ static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 61);
 void UndoSlot(Frame& f, const FrameUnwind& entry) {
     switch (entry.slot) {
         case kItems:
-            S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(f.items->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(f.items->Plain(), nullptr);
             break;
         case kBareItems:  // only its empty base is left
-            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(f.items.get(), nullptr);
+            watcom::WCSkipNonTempBase_Destroy(f.items.get(), nullptr);
             break;
-        case kIter: S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(watcom::IteratorOf<int, String>(&f.iter), nullptr); break;
+        case kIter: watcom::WCIterExcept_Destroy(watcom::IteratorOf<int, String>(&f.iter), nullptr); break;
         case kT1c: Undo(f.t1c, entry.undo); break;
         case kT2c: Undo(f.t2c, entry.undo); break;
         case kT3c: Undo(f.t3c, entry.undo); break;
@@ -237,8 +234,8 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
             return;
         }
         // 0x488f55: the party setups' names.
-        while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&f.iter, nullptr) != 0) {
-            const auto* const name = S3RE_CALL(kIterValue, StringDictIter_Value)(&f.iter, nullptr, &f.t2c);
+        while (watcom::SkipListIter_Increment(&f.iter, nullptr) != 0) {
+            const auto* const name = StringDictIter_Value(&f.iter, nullptr, &f.t2c);
             state = 7;
             watcom::StringVectorOf(f.items.get())->Append(name);
             state = 8;
@@ -300,7 +297,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
 // 0x489e7f / 0x489eb4: a static text set from a string (argument built in
 // place; the callee owns it).
 void SetStatic(ui::CStaticText& label, const String& text) {
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(&label, nullptr, text);
+    CStaticText_SetText(&label, nullptr, text);
 }
 
 void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {

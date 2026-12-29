@@ -38,7 +38,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
@@ -129,7 +129,6 @@ S3RE_HOOK(0x00544030, MapEffect_IsVisibleIn, VisibleFn, Original_MapEffect_IsVis
 
 namespace {
 
-constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // DrawExtraSprite::DrawExtraSprite (a1..a9)
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 
 using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
@@ -158,7 +157,7 @@ DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawReco
     }
     const std::uint32_t shade = self->brightness != 0 ? self->brightness : brightness;
     DrawRecord record;
-    const DrawRecord* built = S3RE_CALL(kDrawRecordConstruct, DrawExtraSprite_Construct_args)(
+    const DrawRecord* built = DrawExtraSprite_Construct_args(
         &record, nullptr, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
         static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic, static_cast<std::uint32_t>(frame),
         self->colour, shade, self->sound);
@@ -186,7 +185,6 @@ S3RE_HOOK(0x00544100, MapEffect_MakeDrawRecord, MakeDrawRecordFn, Original_MapEf
 //   and its MakeDrawRecord into a stack temporary, copied to out[count].
 namespace {
 
-constexpr std::uintptr_t kMakeDrawRecord = 0x00544100;
 constexpr std::uint32_t kOffMapBrightness = 0xff;
 constexpr std::uint32_t kBrightnessPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
@@ -239,7 +237,7 @@ std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, C
                         brightness = (world->tiles[tileX][tileY].draw_flags & kFogLevelMask) * kBrightnessPerFogLevel;
                     }
                     DrawRecord record;
-                    const DrawRecord* made = S3RE_CALL(kMakeDrawRecord, MapEffect_MakeDrawRecord)(
+                    const DrawRecord* made = MapEffect_MakeDrawRecord(
                         &effect, nullptr, &record, tick, brightness);
                     out[count] = *made;
                     ++count;

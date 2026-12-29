@@ -38,7 +38,7 @@ namespace s3re::game {
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
 

@@ -20,7 +20,7 @@ inline constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's seco
 // The text with this id from the graphics data the element `element` sees
 // (null when there is none).
 inline const char* TextById(const ui::CScreenElement* element, std::uint32_t textId) {
-    auto* graphics = S3RE_CALL(0x004168c0, Dialog_GraphicsData)();
+    auto* graphics = Dialog_GraphicsData();
     return (graphics)->TextAddress(textId, kAllTextIds);
 }
 

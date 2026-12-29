@@ -160,7 +160,7 @@ private:
 // The EH maps' destructor of a CLMGeneric: the thunk 0x434680 (jmp to
 // ~CLMGeneric 0x602190; msvc6/thunks_adjustor.cpp registers that as its
 // type).
-inline auto MessageUnwind() { return S3RE_CALL(0x00434680, Lobby_CLMGeneric_Destroy); }
+inline auto MessageUnwind() { return &Lobby_CLMGeneric_Destroy; }
 
 // Runs `body`; a game C++ exception leaving it first unwinds `cleanups`.
 template <class Body>
@@ -196,9 +196,9 @@ inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* te
         first.Tidy(0);
         first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &first);
+    c.Push(&msvc6::String_TidyFree, &first);
     second.FromSubstr(&first, 0, Npos(), &allocator);
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &second);
+    c.Push(&msvc6::String_TidyFree, &second);
     target->AssignSubstr(&second, 0, Npos());
     c.Pop();
     second.Tidy(1);
@@ -225,7 +225,7 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
     switch (recipe.make) {
     case Make::FromChars:
         s->FromChars(text, 0xFFFFFFFFu);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s);
+        c.Push(&msvc6::String_Destroy, s);
         return;
     case Make::TidyThenTemps:
         s->allocator = allocator;
@@ -235,13 +235,13 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
         s->Default(&allocator);
         break;
     }
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s);
+    c.Push(&msvc6::String_TidyFree, s);
     AssignThroughTemporaries(c, s, text, recipe.temp);
-    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+    c.Retarget(&msvc6::String_Destroy);
 }
 
-// The throwers: S3RE_CALL(kThrowDataError, Lobby_ThrowDataError) or
-// S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError).
+// The throwers: &Lobby_ThrowDataError or
+// &Lobby_ThrowSyncError.
 using ThrowFn = void(__fastcall*)(const String* condition, const String* file, std::int32_t line);
 
 struct AssertSite {

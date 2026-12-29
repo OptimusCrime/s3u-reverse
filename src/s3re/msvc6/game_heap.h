@@ -21,12 +21,12 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Cr
 inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 
 inline void* GameOperatorNew(std::uint32_t size) {
-    return S3RE_CALL(kOperatorNew, Crt_OperatorNew)(size);
+    return Crt_OperatorNew(size);
 }
 
 // EAX after the call (some originals return it unchanged).
 inline std::uint32_t GameOperatorDelete(void* block) {
-    return S3RE_CALL(kOperatorDelete, Crt_OperatorDelete)(block);
+    return Crt_OperatorDelete(block);
 }
 
 }  // namespace s3re::msvc6

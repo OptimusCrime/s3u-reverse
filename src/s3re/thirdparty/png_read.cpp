@@ -53,40 +53,7 @@ namespace {
 
 using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
 
-constexpr std::uintptr_t kPngSigCmp = 0x005a4de0;
-constexpr std::uintptr_t kPngGetUint32 = 0x005aa8d0;
-constexpr std::uintptr_t kPngResetCrc = 0x005a4ec0;
-constexpr std::uintptr_t kPngCrcRead = 0x005aa900;
-constexpr std::uintptr_t kPngCrcFinish = 0x005aa930;
-constexpr std::uintptr_t kPngReadStartRow = 0x005b01c0;
-constexpr std::uintptr_t kPngReadFinishRow = 0x005afe20;
-constexpr std::uintptr_t kPngReadFilterRow = 0x005afc40;
-constexpr std::uintptr_t kPngMemcpyCheck = 0x005aa0c0;
-constexpr std::uintptr_t kPngDoReadTransformations = 0x005a6c30;
-constexpr std::uintptr_t kPngDoReadInterlace = 0x005af7f0;
-constexpr std::uintptr_t kPngCombineRow = 0x005af4d0;
-constexpr std::uintptr_t kPngSetInterlaceHandling = 0x005a5df0;
-constexpr std::uintptr_t kPngReadRow = 0x005a5440;
-constexpr std::uintptr_t kInflate = 0x005aa4a0;
-
 // The chunk handlers (png_rutil_chunks.cpp, png_rutil_chunks2.cpp).
-constexpr std::uintptr_t kHandleIhdr = 0x005aab20;
-constexpr std::uintptr_t kHandlePlte = 0x005aaea0;
-constexpr std::uintptr_t kHandleIend = 0x005ab300;
-constexpr std::uintptr_t kHandleBkgd = 0x005ad3b0;
-constexpr std::uintptr_t kHandleChrm = 0x005abd00;
-constexpr std::uintptr_t kHandleGama = 0x005ab470;
-constexpr std::uintptr_t kHandleHist = 0x005ad860;
-constexpr std::uintptr_t kHandleOffs = 0x005ae070;
-constexpr std::uintptr_t kHandlePcal = 0x005ae430;
-constexpr std::uintptr_t kHandlePhys = 0x005adcb0;
-constexpr std::uintptr_t kHandleSbit = 0x005ab8b0;
-constexpr std::uintptr_t kHandleSrgb = 0x005ac920;
-constexpr std::uintptr_t kHandleText = 0x005aed30;
-constexpr std::uintptr_t kHandleTime = 0x005ae970;
-constexpr std::uintptr_t kHandleTrns = 0x005ace60;
-constexpr std::uintptr_t kHandleZtxt = 0x005aeec0;
-constexpr std::uintptr_t kHandleUnknown = 0x005af300;
 
 constexpr std::uint8_t kSignatureBytes = 8;
 constexpr std::uint8_t kAsciiCheckBytes = 4;  // a mismatch here: not a PNG; after: line-end conversion
@@ -98,7 +65,7 @@ constexpr std::uint8_t kLastPass = 6;
 constexpr std::uint8_t kSparsePasses = 6;  // png_do_read_interlace for passes 0..5
 
 void Error(PngStruct* png, const char* message) {
-    S3RE_CALL(calls::kPngError, png_error)(png, message);
+    png_error(png, message);
 }
 
 std::uint32_t ChunkName(const PngStruct* png) {
@@ -114,10 +81,10 @@ bool IsIdat(std::uint32_t name) {
 // The next chunk's length and name (png_reset_crc before the name).
 std::uint32_t ReadChunkHeader(PngStruct* png) {
     std::uint8_t lengthBytes[4];
-    S3RE_CALL(calls::kPngReadData, png_read_data)(png, lengthBytes, 4);
-    const std::uint32_t length = S3RE_CALL(kPngGetUint32, png_get_uint_32)(lengthBytes);
-    S3RE_CALL(kPngResetCrc, png_reset_crc)(png);
-    S3RE_CALL(kPngCrcRead, png_crc_read)(png, png->chunk_name, 4);
+    png_read_data(png, lengthBytes, 4);
+    const std::uint32_t length = png_get_uint_32(lengthBytes);
+    png_reset_crc(png);
+    png_crc_read(png, png->chunk_name, 4);
     return length;
 }
 
@@ -126,37 +93,37 @@ std::uint32_t ReadChunkHeader(PngStruct* png) {
 ChunkHandlerFn HandlerOf(std::uint32_t name) {
     using namespace game;
     const std::pair<std::uint32_t, ChunkHandlerFn> handlers[] = {
-        {g_pngIhdrName, S3RE_CALL(kHandleIhdr, png_handle_IHDR)},
-        {g_pngPlteName, S3RE_CALL(kHandlePlte, png_handle_PLTE)},
-        {g_pngIendName, S3RE_CALL(kHandleIend, png_handle_IEND)},
-        {g_pngBkgdName, S3RE_CALL(kHandleBkgd, png_handle_bKGD)},
-        {g_pngChrmName, S3RE_CALL(kHandleChrm, png_handle_cHRM)},
-        {g_pngGamaName, S3RE_CALL(kHandleGama, png_handle_gAMA)},
-        {g_pngHistName, S3RE_CALL(kHandleHist, png_handle_hIST)},
-        {g_pngOffsName, S3RE_CALL(kHandleOffs, png_handle_oFFs)},
-        {g_pngPcalName, S3RE_CALL(kHandlePcal, png_handle_pCAL)},
-        {g_pngPhysName, S3RE_CALL(kHandlePhys, png_handle_pHYs)},
-        {g_pngSbitName, S3RE_CALL(kHandleSbit, png_handle_sBIT)},
-        {g_pngSrgbName, S3RE_CALL(kHandleSrgb, png_handle_sRGB)},
-        {g_pngTextName, S3RE_CALL(kHandleText, png_handle_tEXt)},
-        {g_pngTimeName, S3RE_CALL(kHandleTime, png_handle_tIME)},
-        {g_pngTrnsName, S3RE_CALL(kHandleTrns, png_handle_tRNS)},
-        {g_pngZtxtName, S3RE_CALL(kHandleZtxt, png_handle_zTXt)},
+        {g_pngIhdrName, &png_handle_IHDR},
+        {g_pngPlteName, &png_handle_PLTE},
+        {g_pngIendName, &png_handle_IEND},
+        {g_pngBkgdName, &png_handle_bKGD},
+        {g_pngChrmName, &png_handle_cHRM},
+        {g_pngGamaName, &png_handle_gAMA},
+        {g_pngHistName, &png_handle_hIST},
+        {g_pngOffsName, &png_handle_oFFs},
+        {g_pngPcalName, &png_handle_pCAL},
+        {g_pngPhysName, &png_handle_pHYs},
+        {g_pngSbitName, &png_handle_sBIT},
+        {g_pngSrgbName, &png_handle_sRGB},
+        {g_pngTextName, &png_handle_tEXt},
+        {g_pngTimeName, &png_handle_tIME},
+        {g_pngTrnsName, &png_handle_tRNS},
+        {g_pngZtxtName, &png_handle_zTXt},
     };
     for (const auto& [chunk, handler] : handlers) {
         if (name == chunk) {
             return handler;
         }
     }
-    return S3RE_CALL(kHandleUnknown, png_handle_unknown);
+    return &png_handle_unknown;
 }
 
 void CombineRow(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
-    S3RE_CALL(kPngCombineRow, png_combine_row)(png, row, mask);
+    png_combine_row(png, row, mask);
 }
 
 void FinishRow(PngStruct* png) {
-    S3RE_CALL(kPngReadFinishRow, png_read_finish_row)(png);
+    png_read_finish_row(png);
 }
 
 // With Adam7 handled by libpng: true when the current pass has no pixels in
@@ -226,12 +193,12 @@ void InflateRow(PngStruct* png) {
     do {
         if (z.avail_in == 0) {
             while (png->idat_size == 0) {  // the next IDAT chunk
-                S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, 0);
+                png_crc_finish(png, 0);
                 std::uint8_t lengthBytes[4];
-                S3RE_CALL(calls::kPngReadData, png_read_data)(png, lengthBytes, 4);
-                png->idat_size = S3RE_CALL(kPngGetUint32, png_get_uint_32)(lengthBytes);
-                S3RE_CALL(kPngResetCrc, png_reset_crc)(png);
-                S3RE_CALL(kPngCrcRead, png_crc_read)(png, png->chunk_name, 4);
+                png_read_data(png, lengthBytes, 4);
+                png->idat_size = png_get_uint_32(lengthBytes);
+                png_reset_crc(png);
+                png_crc_read(png, png->chunk_name, 4);
                 if (!IsIdat(ChunkName(png))) {
                     Error(png, game::texts::kPngNotEnoughImageData);
                 }
@@ -241,10 +208,10 @@ void InflateRow(PngStruct* png) {
             if (png->zbuf_size > png->idat_size) {
                 z.avail_in = png->idat_size;
             }
-            S3RE_CALL(kPngCrcRead, png_crc_read)(png, png->zbuf, z.avail_in);
+            png_crc_read(png, png->zbuf, z.avail_in);
             png->idat_size -= z.avail_in;
         }
-        const std::int32_t ret = S3RE_CALL(kInflate, zlib_inflate)(&z, kZPartialFlush);
+        const std::int32_t ret = zlib_inflate(&z, kZPartialFlush);
         if (ret == kZStreamEnd) {
             if (z.avail_out != 0 || z.avail_in != 0 || png->idat_size != 0) {
                 Error(png, game::texts::kPngExtraCompressedData);
@@ -268,9 +235,9 @@ void __cdecl png_read_info(PngStruct* png, PngInfo* info) {
     if (png->sig_bytes < kSignatureBytes) {
         const std::uint32_t checked = png->sig_bytes;
         const std::uint32_t toCheck = kSignatureBytes - checked;
-        S3RE_CALL(calls::kPngReadData, png_read_data)(png, info->signature + checked, toCheck);
+        png_read_data(png, info->signature + checked, toCheck);
         png->sig_bytes = kSignatureBytes;
-        const auto sigCmp = S3RE_CALL(kPngSigCmp, png_sig_cmp);
+        const auto sigCmp = &png_sig_cmp;
         if (sigCmp(info->signature, checked, toCheck) != 0) {
             if (checked < kAsciiCheckBytes && sigCmp(info->signature, checked, kAsciiCheckBytes - checked) != 0) {
                 Error(png, t::kPngNotAPngFile);
@@ -300,7 +267,7 @@ void __cdecl png_read_info(PngStruct* png, PngInfo* info) {
 // (the final pixels) and/or `dsp_row` (a progressive display row).
 void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow) {
     if ((png->flags & kPngFlagRowInit) == 0) {
-        S3RE_CALL(kPngReadStartRow, png_read_start_row)(png);
+        png_read_start_row(png);
     }
     const bool adam7 = png->interlaced != 0 && (png->transformations & kPngInterlace) != 0;
     if (adam7 && SkipRowOfPass(png, dspRow)) {
@@ -318,15 +285,15 @@ void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRo
     info.bit_depth = png->bit_depth;
     info.pixel_depth = png->pixel_depth;
     info.rowbytes = (info.width * info.pixel_depth + 7) >> 3;
-    S3RE_CALL(kPngReadFilterRow, png_read_filter_row)(png, &info, png->row_buf + 1, png->prev_row + 1, png->row_buf[0]);
-    S3RE_CALL(kPngMemcpyCheck, png_memcpy_check)(png, png->prev_row, png->row_buf, png->rowbytes + 1);
+    png_read_filter_row(png, &info, png->row_buf + 1, png->prev_row + 1, png->row_buf[0]);
+    png_memcpy_check(png, png->prev_row, png->row_buf, png->rowbytes + 1);
     if (png->transformations != 0) {
-        S3RE_CALL(kPngDoReadTransformations, png_do_read_transformations)(png);
+        png_do_read_transformations(png);
     }
     if (png->interlaced != 0 && (png->transformations & kPngInterlace) != 0) {
         if (png->pass < kSparsePasses) {
-            S3RE_CALL(kPngDoReadInterlace, png_do_read_interlace)(&info, png->row_buf + 1, png->pass,
-                                                                  png->transformations);
+            png_do_read_interlace(&info, png->row_buf + 1, png->pass,
+                                  png->transformations);
         }
         if (dspRow != nullptr) {
             CombineRow(png, dspRow, game::g_pngPassDspMask[png->pass]);
@@ -350,13 +317,13 @@ void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRo
 
 // Purpose: Reads the whole image into the row pointers (all passes).
 void __cdecl png_read_image(PngStruct* png, std::uint8_t** image) {
-    const std::int32_t passes = S3RE_CALL(kPngSetInterlaceHandling, png_set_interlace_handling)(png);
+    const std::int32_t passes = png_set_interlace_handling(png);
     const std::uint32_t height = png->height;
     png->num_rows = height;
     for (std::int32_t pass = 0; pass < passes; ++pass) {
         std::uint8_t** rows = image;
         for (std::uint32_t i = 0; i < height; ++i) {
-            S3RE_CALL(kPngReadRow, png_read_row)(png, *rows, nullptr);
+            png_read_row(png, *rows, nullptr);
             ++rows;
         }
     }
@@ -364,7 +331,7 @@ void __cdecl png_read_image(PngStruct* png, std::uint8_t** image) {
 
 // Purpose: Reads the chunks after the image data up to IEND.
 void __cdecl png_read_end(PngStruct* png, PngInfo* info) {
-    S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, 0);  // the end of the last IDAT chunk
+    png_crc_finish(png, 0);  // the end of the last IDAT chunk
     do {
         const std::uint32_t length = ReadChunkHeader(png);
         const std::uint32_t name = ChunkName(png);
@@ -373,7 +340,7 @@ void __cdecl png_read_end(PngStruct* png, PngInfo* info) {
             if (length > 0 || (png->mode & kPngAfterIdat) != 0) {
                 Error(png, game::texts::kPngTooManyIdats);
             } else {
-                S3RE_CALL(kPngCrcFinish, png_crc_finish)(png, 0);
+                png_crc_finish(png, 0);
             }
         } else {
             HandlerOf(name)(png, info, length);

@@ -40,12 +40,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kSetIsHost = 0x005b7160;           // SetMemberByte7CToOne (+0x7c = 1)
-constexpr std::uintptr_t kDestroyPlayer = 0x00434a00;       // GameSettings::DestroyPlayer(id, flag)
 constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
 constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType(3)
 
@@ -65,7 +59,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, const std::
     watcom::WCValSortedVector<int> ids;
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = nullptr;
-        S3RE_CALL(0x005b7160, GameSettings_SetIsHost)(&g_gameSettings.get(), nullptr, kSetIsHostArgument);
+        GameSettings_SetIsHost(&g_gameSettings.get(), nullptr, kSetIsHostArgument);
         watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =

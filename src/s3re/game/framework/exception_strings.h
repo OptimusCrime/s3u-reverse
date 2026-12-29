@@ -16,7 +16,7 @@
 
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 

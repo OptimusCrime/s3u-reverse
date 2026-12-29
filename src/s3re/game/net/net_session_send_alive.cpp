@@ -41,7 +41,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -51,7 +51,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
 constexpr std::uint8_t kMessageAlive = 0x10;
 constexpr std::uint32_t kMessageBytes = 12;
 constexpr std::uint8_t kNoPlayerByte = 0xff;

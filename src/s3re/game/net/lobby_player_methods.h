@@ -24,28 +24,28 @@ std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player*
 namespace s3re::game::lobby {
 
 __forceinline s3re::game::lobby::Player* Player::Assign(const s3re::game::lobby::Player* other) {
-    return S3RE_CALL(0x005da500, s3re::game::LobbyClient_CPlayer_Assign)(this, nullptr, other);
+    return s3re::game::LobbyClient_CPlayer_Assign(this, nullptr, other);
 }
 __forceinline s3re::game::lobby::Player* Player::Construct() {
-    return S3RE_CALL(0x005d9e20, s3re::game::LobbyClient_CPlayer_Construct)(this, nullptr);
+    return s3re::game::LobbyClient_CPlayer_Construct(this, nullptr);
 }
 __forceinline s3re::game::lobby::Player* Player::ConstructWithId(std::uint32_t id) {
-    return S3RE_CALL(0x005d9ec0, s3re::game::LobbyClient_CPlayer_ConstructWithId)(this, nullptr, id);
+    return s3re::game::LobbyClient_CPlayer_ConstructWithId(this, nullptr, id);
 }
 __forceinline s3re::game::lobby::Player* Player::Copy(const s3re::game::lobby::Player* other) {
-    return S3RE_CALL(0x005da0a0, s3re::game::LobbyClient_CPlayer_Copy)(this, nullptr, other);
+    return s3re::game::LobbyClient_CPlayer_Copy(this, nullptr, other);
 }
 __forceinline void Player::Destroy() {
-    return S3RE_CALL(0x005da200, s3re::game::LobbyClient_CPlayer_Destroy)(this, nullptr);
+    return s3re::game::LobbyClient_CPlayer_Destroy(this, nullptr);
 }
 __forceinline s3re::game::lobby::SocketAddress* Player::GetAddress() {
-    return S3RE_CALL(0x005da4e0, s3re::game::LobbyClient_CPlayer_GetAddress)(this, nullptr);
+    return s3re::game::LobbyClient_CPlayer_GetAddress(this, nullptr);
 }
 __forceinline s3re::msvc6::String* Player::GetName(s3re::msvc6::String* result) {
-    return S3RE_CALL(0x005da3b0, s3re::game::LobbyClient_CPlayer_GetName)(this, nullptr, result);
+    return s3re::game::LobbyClient_CPlayer_GetName(this, nullptr, result);
 }
 __forceinline std::uint32_t Player::GetUnk50() {
-    return S3RE_CALL(0x005da4f0, s3re::game::LobbyClient_CPlayer_GetUnk50)(this, nullptr);
+    return s3re::game::LobbyClient_CPlayer_GetUnk50(this, nullptr);
 }
 
 }  // namespace s3re::game::lobby

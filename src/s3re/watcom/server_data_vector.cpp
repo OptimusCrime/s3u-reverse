@@ -52,7 +52,6 @@ using game::lobby::ServerData;
 
 namespace {
 
-constexpr std::uintptr_t kServerDataBareResize = 0x005df470;  // the CServerData vector's bare resize (original)
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the inlined copies pass a literal -1
 
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
@@ -94,8 +93,6 @@ S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, decltype(&LobbyPairVector_Inser
           LobbyPairVector_InsertAt2);
 
 namespace {
-
-constexpr std::uintptr_t kPairBareResize2 = 0x005e1460;  // the second pair vector's bare resize
 
 std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData* value, ResizeFn bareResize) {
     if (index > static_cast<std::int32_t>(self->length)) {
@@ -152,13 +149,13 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
 // server list's vector at a position, growing it when full.
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    const ServerData* value) {
-    return InsertPair(self, index, value, S3RE_CALL(kServerDataBareResize, LobbyPairVector_BareResize));
+    return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    const ServerData* value) {
-    return InsertPair(self, index, value, S3RE_CALL(kPairBareResize2, LobbyPairVector_BareResize));
+    return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }
 
 }  // namespace s3re::watcom

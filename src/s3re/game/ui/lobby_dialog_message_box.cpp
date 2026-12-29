@@ -44,7 +44,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
@@ -134,7 +134,7 @@ void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::ui
         // 0x443549..0x443588: the inlined erase(0, npos).
         const std::uint32_t n = text.len < npos ? text.len : npos;
         if (n != 0) {
-            S3RE_CALL(mb::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
+            msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
             if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
                 text.len = rest;

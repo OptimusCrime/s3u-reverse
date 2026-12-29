@@ -51,7 +51,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_isdigit(std::int32_t c);  // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
@@ -59,9 +59,6 @@ std::int32_t __cdecl Crt_isdigit(std::int32_t c);  // ../msvc6/crt_misc.cpp
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;   // Win32::ThrowAssertmentFailed (ours)
-constexpr std::uintptr_t kIsDigit = 0x0061f824;                 // the CRT's isdigit
 
 constexpr std::int32_t kFirstMissionCDMission = 24;  // missions 0..23: CD 3
 constexpr std::int32_t kSecondMissionCDMission = 48;  // 24..47: CD 4, then 5
@@ -165,7 +162,7 @@ std::int32_t __fastcall GameConfig_PathIndexForFileKind(const GameConfig*, void*
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
     }
-    S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+    Win32_ThrowAssertmentFailed(
         texts::kUnknownFunction, texts::kDGlobalsFile, group61 ? kAssertLineGroup61 : kAssertLineDefault);
     return 0;  // (not reached: the assert throws)
 }
@@ -223,7 +220,7 @@ std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig*, void*, const c
     std::int32_t separator = -1;
     for (std::int32_t i = 0; text[i] != 0; ++i) {
         const int c = static_cast<signed char>(text[i]);
-        if (S3RE_CALL(kIsDigit, msvc6::Crt_isdigit)(c) != 0 && i != separator) {
+        if (msvc6::Crt_isdigit(c) != 0 && i != separator) {
             // The character code, not the digit, indexes the row (reads
             // past the position table; reproduced).
             const std::int32_t permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);

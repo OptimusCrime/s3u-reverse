@@ -19,7 +19,7 @@ void __cdecl Hooked_DebugLog(const char* format, ...);
 
 template <typename... Args>
 void GameDebugLog(const GameText& format, Args... args) {
-    S3RE_CALL(0x00428720, Hooked_DebugLog)(format.c_str(), args...);
+    Hooked_DebugLog(format.c_str(), args...);
 }
 
 // A call of 0x428720 that is not a log message: the linker folded empty
@@ -36,7 +36,7 @@ void GameDebugLog(const GameText& format, Args... args) {
 // The same folded `ret` as typed aliases (S3RE_FOLDED, debug_log.cpp): an
 // empty destructor (ECX = the object) and an empty cleanup the unwinding
 // code calls with two stack arguments. Call them as
-//   S3RE_CALL(0x00428720, EmptyDestructor)(object, nullptr);
+//   EmptyDestructor(object, nullptr);
 // the injected build calls 0x428720 as the original does, the direct build
 // the empty alias. (S3RE_CALL_FOLDED_RET stays for callers that still hold
 // the object as a number.)

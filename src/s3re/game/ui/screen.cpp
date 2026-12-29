@@ -48,7 +48,6 @@ constexpr std::uint32_t kAllExceptions = 127;
 constexpr std::int32_t kScreenWidth = 800;   // a screen's rect: the menu resolution
 constexpr std::int32_t kScreenHeight = 600;
 constexpr std::uint32_t kLinkBytes = sizeof(ui::MessageLink);
-constexpr std::uintptr_t kNewLink = 0x00429900;               // WCValSList<MsgConsole>::NewLink (ours)
 
 }  // namespace
 
@@ -97,7 +96,7 @@ watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, 
 std::uint32_t __fastcall CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     watcom::IsvSList* const queue = screen->messages.get();
-    watcom::SLink* const link = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
+    watcom::SLink* const link = MsgConsoleList_NewLink(queue, nullptr, &message);
     if (link == nullptr) {
         watcom::ErrorHook(queue);
         return 0;

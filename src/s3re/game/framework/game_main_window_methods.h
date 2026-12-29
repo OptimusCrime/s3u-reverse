@@ -24,28 +24,28 @@ std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framewo
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CGameMainWindow* CGameMainWindow::Construct() {
-    return S3RE_CALL(0x005b5cf0, s3re::game::DirectX_CGameMainWindow_Construct)(this, nullptr);
+    return s3re::game::DirectX_CGameMainWindow_Construct(this, nullptr);
 }
 __forceinline void CGameMainWindow::Create(const s3re::msvc6::String* title) {
-    return S3RE_CALL(0x005b5d50, s3re::game::DirectX_CGameMainWindow_Create)(this, nullptr, title);
+    return s3re::game::DirectX_CGameMainWindow_Create(this, nullptr, title);
 }
 __forceinline void CGameMainWindow::Destructor() {
-    return S3RE_CALL(0x005b5d30, s3re::game::DirectX_CGameMainWindow_Destructor)(this, nullptr);
+    return s3re::game::DirectX_CGameMainWindow_Destructor(this, nullptr);
 }
 __forceinline std::uint32_t CGameMainWindow::OnClose(s3re::SystemWindow* hwnd) {
-    return S3RE_CALL(0x005b5dc0, s3re::game::DirectX_CGameMainWindow_OnClose)(this, nullptr, hwnd);
+    return s3re::game::DirectX_CGameMainWindow_OnClose(this, nullptr, hwnd);
 }
 __forceinline std::uint32_t CGameMainWindow::OnPaint(s3re::SystemWindow* hwnd) {
-    return S3RE_CALL(0x005b5df0, s3re::game::DirectX_CGameMainWindow_OnPaint)(this, nullptr, hwnd);
+    return s3re::game::DirectX_CGameMainWindow_OnPaint(this, nullptr, hwnd);
 }
 __forceinline std::uint32_t CGameMainWindow::OnSetCursor(s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message) {
-    return S3RE_CALL(0x005b5e20, s3re::game::DirectX_CGameMainWindow_OnSetCursor)(this, nullptr, hwnd, cursorWindow, hitTest, message);
+    return s3re::game::DirectX_CGameMainWindow_OnSetCursor(this, nullptr, hwnd, cursorWindow, hitTest, message);
 }
 __forceinline std::uint32_t CGameMainWindow::OnSysCommand(s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005b5e50, s3re::game::DirectX_CGameMainWindow_OnSysCommand)(this, nullptr, hwnd, command, x, y);
+    return s3re::game::DirectX_CGameMainWindow_OnSysCommand(this, nullptr, hwnd, command, x, y);
 }
 __forceinline std::uintptr_t CGameMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x005b5ea0, s3re::game::DirectX_CGameMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
+    return s3re::game::DirectX_CGameMainWindow_WindowProc(this, nullptr, hwnd, message, wParam, lParam);
 }
 
 }  // namespace s3re::game::framework

@@ -42,13 +42,13 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
@@ -61,11 +61,6 @@ using watcom::PtrVector;
 using ui::setup::Grow;
 using ui::setup::InlineAt;
 using ui::setup::kVectorError;
-
-constexpr std::uintptr_t kReadControls = 0x00488ac0;          // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kGetLineCount = 0x00424580;           // CListView::GetLineCount
 
 constexpr std::size_t kPlayersPerTeam = 0x24f8;  // the up-down sending "players per team"
 constexpr std::size_t kSecondUpDown = 0x2780;    // the other up-down

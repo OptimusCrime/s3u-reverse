@@ -48,7 +48,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // framework/win32_errors.cpp
@@ -62,14 +62,14 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
@@ -110,12 +110,12 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
     const bool known = a.stats[0] != 0;
     char buffer[256];
     if (!known) {
-        S3RE_CALL(si::kSprintf, msvc6::Crt_sprintf)(buffer,
-                                                                  texts::kDash.c_str());  // once, for every cell
+        msvc6::Crt_sprintf(buffer,
+                                         texts::kDash.c_str());  // once, for every cell
     }
     for (int k = 0; k < 6; ++k) {
         if (known) {
-            S3RE_CALL(si::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
+            msvc6::Crt_sprintf(buffer, texts::kIntFormat.c_str(), a.stats[k]);
         }
         // The first four numbers start with _Tidy(false), the rest (and
         // every "-") with string(allocator).
@@ -127,15 +127,15 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
 }
 
 void InsertLine(watcom::VectorBase* lines, std::uint32_t index, const String* line) {
-    S3RE_CALL(si::kInsertAt, watcom::StringVector_InsertAt)(lines, nullptr,
-                                                              static_cast<std::int32_t>(index), line);
+    watcom::StringVector_InsertAt(lines, nullptr,
+                                    static_cast<std::int32_t>(index), line);
 }
 
 void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
     watcom::VectorBase& lines = a.lines;
     self->message_view.Clear();
     const bool emptyTitle =
-        (S3RE_CALL(si::kEqualsText, msvc6::String_EqualsText)(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
+        (msvc6::String_EqualsText(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
     if (emptyTitle && lines.length == 0) {
         String none;
         none.FromChars(texts::kNoMessageOfTheDay.c_str(), kAllChars);
@@ -149,7 +149,7 @@ void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
         Destroy(&gap);
     }
     for (std::int32_t i = 0; static_cast<Dword>(i) < lines.length; ++i) {
-        const Dword index = S3RE_CALL(si::kIndexCheck, WCValOrderedVector_String_IndexCheck)(&lines, nullptr, i);
+        const Dword index = WCValOrderedVector_String_IndexCheck(&lines, nullptr, i);
         self->message_view.AppendLine(static_cast<const String*>(lines.data) + index, 1);
     }
     self->message_view.ScrollTo(0);
@@ -159,20 +159,20 @@ const char* TextOrEmpty(const char* text) { return text != nullptr ? text : g_st
 
 void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     game::lobby::ImageDescription& shown = self->banner_image;
-    S3RE_CALL(si::kDebugLog, Hooked_DebugLog)(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr), shown.id, shown.second, TextOrEmpty(shown.name.ptr));
+    Hooked_DebugLog(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second, TextOrEmpty(a.banner.name.ptr), shown.id, shown.second, TextOrEmpty(shown.name.ptr));
     if (self->download != nullptr) {
         return;
     }
-    void* memory = S3RE_CALL(si::kOperatorNew, msvc6::Crt_OperatorNew)(si::kThreadBytes);
+    void* memory = msvc6::Crt_OperatorNew(si::kThreadBytes);
     self->download = memory != nullptr
                          ? static_cast<menus::CFTPThread*>(memory)->ConstructFile(&a.banner.name, 0, 1, 1)
                          : nullptr;
     if (self->download == nullptr) {
-        S3RE_CALL(si::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(), si::kOutOfMemoryLine);
     }
     self->download->Start(framework::AppThread());
-    S3RE_CALL(si::kAssignBanner, AssignTwoDwordsAndString_4499e0)(&shown, nullptr, &a.banner);
+    AssignTwoDwordsAndString_4499e0(&shown, nullptr, &a.banner);
 }
 
 }  // namespace
@@ -197,11 +197,11 @@ std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, 
         ShowMessageOfTheDay(self, args);
     }
     if (args.banner.id != 0 &&
-        (S3RE_CALL(si::kImageEquals, Lobby_CImageDescription_Equal)(&args.banner, nullptr, &self->banner_image) &
+        (Lobby_CImageDescription_Equal(&args.banner, nullptr, &self->banner_image) &
          0xff) == 0) {
         StartBannerDownload(self, args);
     }
-    S3RE_CALL(si::kVectorDestroy, watcom::StringVectorDestructor_409d50)(&args.lines, nullptr);
+    watcom::StringVectorDestructor_409d50(&args.lines, nullptr);
     Destroy(&args.banner.name);
     return 0;
 }

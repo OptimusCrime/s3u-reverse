@@ -60,7 +60,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 }  // namespace s3re::msvc6
@@ -83,7 +83,7 @@ CMemoryBlock* Block(framework::CMemoryBlock* self) {
 }
 
 void* GameNew(std::uint32_t size) {
-    return S3RE_CALL(0x0061efb9, msvc6::Crt_OperatorNew)(size);
+    return msvc6::Crt_OperatorNew(size);
 }
 
 void GameDelete(void* block) {

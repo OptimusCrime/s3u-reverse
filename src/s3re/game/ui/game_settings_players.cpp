@@ -121,13 +121,13 @@
 #include <iterator>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct UShortVectorBase;
 // watcom/ushort_vector.cpp
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*, std::uint32_t n);
@@ -135,7 +135,7 @@ UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase*
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // ui/game_settings_players.cpp
@@ -482,7 +482,7 @@ using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx,
 bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, watcom::FindMode mode, std::int32_t* index) {
     alignas(void*) DirkPlayer keyBytes;
     auto* key =
-        S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&keyBytes, nullptr, id);
+        DirkPlayer_ConstructId(&keyBytes, nullptr, id);
     bool found = false;
     if (vector->length != 0) {
         found = vector->Find(key, mode, index) != 0;

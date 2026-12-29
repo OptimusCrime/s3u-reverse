@@ -53,7 +53,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -64,14 +64,14 @@ void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // fileformats/map_file_io.cpp
@@ -90,23 +90,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
-constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kConcatChars = 0x00401c70;         // string = string + text
-constexpr std::uintptr_t kConcatString = 0x004077f0;        // string = string + string
-constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::Open
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
-constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
 constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 626;
@@ -150,7 +133,7 @@ bool CdPresent(const CMainMenu* menu) {
 }
 
 fileformats::CMapFile* NewMapFile() {
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
+    void* block = msvc6::Crt_OperatorNew(kMapFileBytes);
     if (block == nullptr) {
         return nullptr;
     }
@@ -202,8 +185,8 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
     }
     fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineNewMap);
     }
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)

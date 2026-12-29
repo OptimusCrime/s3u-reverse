@@ -34,7 +34,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
@@ -61,16 +61,6 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
 
 namespace {
 
-constexpr std::uintptr_t kGetErrorCode = 0x00613900;       // GetMemberDword18 (the exception's +0x18)
-constexpr std::uintptr_t kStatusMessageConstruct = 0x005dc820;  // CStatusMessage(a, b, c)
-constexpr std::uintptr_t kStatusMessageEmpty = 0x005dc810;      // CStatusMessage() (three zeros)
-constexpr std::uintptr_t kStatusListNewLink = 0x005e0c80;  // WCValSList<CStatusMessage>::base_new_link
-constexpr std::uintptr_t kIsvListInsert = 0x0060b430;      // WCIsvList::insert(link)
-constexpr std::uintptr_t kListErrorHook = 0x0059f200;      // the Watcom library's error hook (empty)
-constexpr std::uintptr_t kIsvListGet = 0x0060b500;         // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kPlayerConstruct = 0x005d9e20;    // CPlayer::CPlayer()
-constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;         // CPlayer::CPlayer(const CPlayer&)
-
 constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's first value ...
 constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lost connection
 
@@ -87,11 +77,11 @@ void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySess
     session->connectionLost = 1;
     const std::uint32_t code = error->GetCode();
     StatusMessage message;
-    S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
+    LobbyClient_CStatusMessage_Construct(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
     lobby::StatusMessageQueue* const list = session->statusList.get();
     watcom::SLink* const link =
-        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
+        watcom::StatusList_NewLink(list, nullptr, &message);
     if (link == nullptr) {
         watcom::ErrorHook(list);
         return;  // the null link (the hook is a bare `ret`)
@@ -126,14 +116,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     StatusMessage* const out = message;
     StatusMessage value;
     if (session->statusList->count == 0) {
-        S3RE_CALL(kStatusMessageEmpty, LobbyClient_CStatusMessage_ConstructEmpty)(&value, nullptr);
+        LobbyClient_CStatusMessage_ConstructEmpty(&value, nullptr);
         *out = value;
         return 0;
     }
     lobby::StatusMessageQueue* const list = session->statusList.get();
     watcom::SLink* const link = list->Get(0);
     if (link == nullptr) {
-        S3RE_CALL(kStatusMessageEmpty, LobbyClient_CStatusMessage_ConstructEmpty)(&value, nullptr);
+        LobbyClient_CStatusMessage_ConstructEmpty(&value, nullptr);
     } else {
         value = list->ValueOf(link);
         list->DestroyLink(link);

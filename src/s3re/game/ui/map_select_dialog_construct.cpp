@@ -89,14 +89,14 @@
 #include <initializer_list>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
 std::uint32_t __cdecl Crt_rand();                                         // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -122,7 +122,7 @@ constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, 
 // A number as text, on the stack.
 struct NumberText {
     explicit NumberText(std::int32_t number) {
-        S3RE_CALL(0x0061f27e, msvc6::Crt_sprintf)(chars, texts::kIntFormat.c_str(), number);
+        msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number);
     }
     char chars[32];
 };
@@ -131,7 +131,7 @@ struct NumberText {
 fileformats::CMapFile* NewMapFile() {
     auto* const map = new fileformats::CMapFile(0);
     if (map == nullptr) {
-        S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
     }
     return map;
 }
@@ -159,7 +159,7 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
     page.AddChild(&dialog->size_caption);
 
     fileformats::RandomMapChunk& settings = dialog->random_chunk;
-    settings.seed = static_cast<std::int32_t>(S3RE_CALL(0x0061f802, msvc6::Crt_rand)());
+    settings.seed = static_cast<std::int32_t>(msvc6::Crt_rand());
     settings.map_size = static_cast<std::uint32_t>(kMinMapSize);
     settings.field0c = 0;
     settings.symmetry = 0;
@@ -229,10 +229,10 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       saved_text2(Place{ValuePlace(45)}, &kNoCaption, kFont),
       saved_caption3(Place{CaptionPlace(55)}, 0x9012d, kFont),
       player_list(Scaled(105, 55, 145, 101), 0),
-      tab_functor(this, S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton)),
-      ok_functor(this, S3RE_CALL(0x00482c30, CMapSelectDialog_OnOk)),
-      cancel_functor(this, S3RE_CALL(0x00482c10, CMapSelectDialog_OnCancel)),
-      select_functor(this, S3RE_CALL(0x004833a0, CMapSelectDialog_OnMapSelected)),
+      tab_functor(this, &CMapSelectDialog_OnTabButton),
+      ok_functor(this, &CMapSelectDialog_OnOk),
+      cancel_functor(this, &CMapSelectDialog_OnCancel),
+      select_functor(this, &CMapSelectDialog_OnMapSelected),
       map_type(0),
       directory(0),
       map_name(0),

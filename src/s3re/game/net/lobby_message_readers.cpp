@@ -55,7 +55,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 ::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
@@ -77,13 +77,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
-constexpr std::uintptr_t kImageVectorCopy = 0x005e07b0;       // its base copy
-constexpr std::uintptr_t kImageVectorInsertAt = 0x005f4390;   // its insertAt
-constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::CImageDescription::CImageDescription (CImageDescription())
-constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
-constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 
 constexpr std::int32_t kFirstField = 4;  // the cursor's start (after the message header's id)
 
@@ -147,7 +140,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
     bool tempLive = false;
     bool resultBegun = false;
     std::int32_t cursor = kFirstField;
-    S3RE_CALL(kImageInit, Lobby_CImageDescription_Construct)(&image, nullptr);
+    Lobby_CImageDescription_Construct(&image, nullptr);
     framework::UndoOnUnwind(
         [&] {
             const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
@@ -159,11 +152,11 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
                 msvc6::String_AssignSubstr(&image.name, nullptr, read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
-                S3RE_CALL(kImageVectorInsertAt, watcom::LobbyImageVector_InsertAt)(
+                watcom::LobbyImageVector_InsertAt(
                     list.Plain(), nullptr, static_cast<std::int32_t>(list.length), &image);
             }
             resultBegun = true;
-            CopyResult(images, list, S3RE_CALL(kImageVectorCopy, watcom::LobbyImageVector_CopyPart));
+            CopyResult(images, list, &watcom::LobbyImageVector_CopyPart);
             FixAllocators(images, returnSlot);
         },
         [&] {
@@ -192,7 +185,7 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
         [&] {
             std::int32_t cursor = kFirstField;
             tempLive = true;
-            const String* first = S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(self, nullptr, &temp);
+            const String* first = Lobby_CLMMessage21_GetText(self, nullptr, &temp);
             cursor += first->len + 1;
             tempLive = false;
             DestroyWithCall(&temp);
@@ -200,13 +193,13 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
             for (std::int32_t i = count; i > 0; --i) {
                 tempLive = true;
                 const String* read = self->ReadString(&temp, &cursor);
-                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+                watcom::StringVector_InsertAt(
                     list.Plain(), nullptr, static_cast<std::int32_t>(list.length), read);
                 tempLive = false;
                 DestroyInline(&temp);
             }
             resultBegun = true;
-            CopyResult(texts, list, S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy));
+            CopyResult(texts, list, &watcom::StringVector_BaseCopy);
             FixAllocators(texts, returnSlot);
         },
         [&] {

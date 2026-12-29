@@ -35,31 +35,31 @@ private:
 // The building with that id; null for a free record. *error = 1: the id is
 // above the highest one used.
 inline layout::Building* BuildingOf(std::uint32_t id, std::uint32_t* error) {
-    return S3RE_CALL(0x0058e170, AI_GetBuilding)(id, error);
+    return AI_GetBuilding(id, error);
 }
 
 // The economy area at (x, y); on a tile without one it looks a few tiles
 // further in +x (0xffff: off the map). Only the low word is the area (some
 // callers pass the whole value on).
 inline std::uint32_t AreaAlongRow(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005996c0, AI_AreaAlongRow)(x, y);
+    return AI_AreaAlongRow(x, y);
 }
 
 // The kind of site a building of that type needs.
 inline std::uint8_t SiteKindOf(std::uint32_t type) {
-    return static_cast<std::uint8_t>(S3RE_CALL(0x0058ed70, AI_SiteKindOf)(type));
+    return static_cast<std::uint8_t>(AI_SiteKindOf(type));
 }
 
 // The owner of the tile in the middle of a cell of the land evaluation's grid.
 // The original calls this and CellCentre on the evaluation, which neither uses.
 inline std::uint16_t CellCentreOwner(AiLandEvaluation* land, std::uint32_t cellX, std::uint32_t cellY) {
-    return static_cast<std::uint16_t>(S3RE_CALL(0x00554850, AI_CellCentreOwner)(land, nullptr, cellX, cellY));
+    return static_cast<std::uint16_t>(AI_CellCentreOwner(land, nullptr, cellX, cellY));
 }
 
 // The tile in the middle of a cell.
 inline void CellCentre(AiLandEvaluation* land, std::uint32_t cellX, std::uint32_t cellY, std::uint16_t* x,
                        std::uint16_t* y) {
-    S3RE_CALL(0x00554880, AI_TileCentre_554880)(land, nullptr, cellX, cellY, x, y);
+    AI_TileCentre_554880(land, nullptr, cellX, cellY, x, y);
 }
 
 }  // namespace s3re::game::ai

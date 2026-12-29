@@ -50,11 +50,11 @@
 #include <initializer_list>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
@@ -150,10 +150,6 @@ constexpr std::int32_t kRequestCounterTotal = 2;  // Player::settler_lists[2] (+
 constexpr std::int32_t kOwnerValues = 256;  // Building::owner
 constexpr std::int32_t kRaces = 4;
 
-// Callees by address.
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;    // (ECX = out wstring, EDX = text)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
@@ -166,7 +162,6 @@ bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     }
     return false;
 }
-
 
 Building& BuildingAt(CGameData* world, std::int32_t number) {
     return *(world->buildings + number);
@@ -468,7 +463,7 @@ void GoodsChoicePage(Run& run) {
     if (good == 0) {
         return;
     }
-    if ((S3RE_CALL(callee::kGoodAllowedForRace, GoodAllowedForRace)(LocalRaceByte(world), static_cast<std::uint32_t>(good)) & 0xff) == 0) {
+    if ((GoodAllowedForRace(LocalRaceByte(world), static_cast<std::uint32_t>(good)) & 0xff) == 0) {
         return;
     }
     Feedback(run, kFeedbackStorehouseGood);
@@ -480,7 +475,7 @@ void GoodsChoicePage(Run& run) {
     command[7] = static_cast<std::uint8_t>(good);
     Send(run, 2);
     const std::uint16_t area = NearestArea(run, world, Selected());
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
+    game::Hooked_DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
                                        thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
     command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
@@ -632,7 +627,7 @@ void ShowLastMilitaryBuildingText(Run& run) {
     String text;
     text.FromChars(buffer, kWholeString);
     WString wide;
-    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
     text.Destroy();
 }

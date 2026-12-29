@@ -60,14 +60,14 @@ void __fastcall GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_
 }
 S3RE_FOLDED(0x0049ded0, CEventFile_SetHeaderValue, GameConfig_SetScreenLayout);
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
 std::size_t __cdecl Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
@@ -116,12 +116,6 @@ constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
 S3RE_CODE_CONSTANT std::uintptr_t kSetDisplayMode = S3RE_CODE(0x0049ded0, GameConfig_SetScreenLayout);       // Net_sub_49ded0 on g_config (mode - 1) ret 4
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;         // (ECX = out wstring, EDX = text)
-constexpr std::uintptr_t kConcatWcs = 0x00534e50;            // cdecl (out, wstring, wchar text)
-constexpr std::uintptr_t kWcscpy = 0x00621582;
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 }  // namespace
 
@@ -136,7 +130,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
 
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
-    S3RE_CALL(callee::kShowMessage, CLogicThread_ShowMessage)(run.thread, nullptr, text, colour);
+    CLogicThread_ShowMessage(run.thread, nullptr, text, colour);
 }
 
 namespace {
@@ -180,9 +174,9 @@ void ChatEnter(Run& run) {
         // the slot (ret 4).
         const String* const lobbyName = g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name(&name);
         WString wide{};
-        WString* widened = S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, lobbyName);
+        WString* widened = game::NarrowToWideString(&wide, lobbyName);
         WString prompt{};
-        WString* joined = S3RE_CALL(kConcatWcs, msvc6::WString_ConcatWcs)(&prompt, widened, texts::kChatPromptSuffix.c_str());
+        WString* joined = msvc6::WString_ConcatWcs(&prompt, widened, texts::kChatPromptSuffix.c_str());
         chat->AssignSubstr(joined, 0, g_wstringNpos.get());
         prompt.Tidy(1);
         wide.Tidy(1);
@@ -212,9 +206,9 @@ void ChatEnter(Run& run) {
         message.recipients = recipients;
         message.length = static_cast<std::uint8_t>(chat->len);
         const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
-        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(message.text, text);
-        S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, &message,
-                                                                          message.size >> 2, 1);
+        msvc6::Crt_wcscpy(message.text, text);
+        replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, &message,
+                                         message.size >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy;
         copy.CopyConstruct(chat);
@@ -222,7 +216,7 @@ void ChatEnter(Run& run) {
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    const auto length = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(g_setupWideText.get()));
+    const auto length = static_cast<std::uint32_t>(msvc6::Crt_wcslen(g_setupWideText.get()));
     chat->AssignChars(g_setupWideText.get(), length);
     thread->chat_dirty = 1;
 }
@@ -233,13 +227,13 @@ void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    S3RE_CALL(kSetDisplayMode, GameConfig_SetScreenLayout)(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
+    GameConfig_SetScreenLayout(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         String message;
         message.FromChars(texts::kEmpty.c_str(), kWholeString);
         const std::uint32_t error = LastSystemError();
-        S3RE_CALL(kThrowWin32Error, game::Win32_ThrowWin32Error)(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp,
+        game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp,
                                                      kLineReleaseSemaphore, error, &message);
     }
     g_logicStartState = static_cast<std::uint32_t>(mode);
@@ -309,11 +303,11 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
     copy.Tidy(1);
     fromBuffer.Tidy(1);
     WString wide;
-    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
     text.Erase(0, g_stringNpos.get());
     text.Tidy(1);
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
+    game::Hooked_DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.

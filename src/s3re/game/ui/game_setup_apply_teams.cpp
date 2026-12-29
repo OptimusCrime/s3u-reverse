@@ -47,13 +47,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 // watcom/vector_insert.cpp
@@ -62,7 +62,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_party_setup.cpp
 std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
                                                  watcom::VectorBase* parties, watcom::VectorBase* computers,
@@ -72,8 +72,6 @@ namespace {
 
 using namespace ui::dialog;
 using watcom::PtrVector;
-
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;  // Dirk::CMapFile::ReadPartySetup
 
 constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;

@@ -27,14 +27,14 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atoi(const char* text);                                  // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig* self, void*, const char* text);  // framework/game_config.cpp
 
 namespace {
@@ -50,7 +50,6 @@ constexpr std::uint32_t kSecondCheckPosition = 3;
 
 using CheckDigitFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const char* text);
 S3RE_CODE_CONSTANT std::uintptr_t kCheckDigit = S3RE_CODE(0x00411fd0, GameConfig_SerialCheckDigit);   // GameConfig::SerialCheckDigit (verified)
-constexpr std::uintptr_t kAtoi = 0x0061f39d;         // the CRT's atoi
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
     return serial->IndexConst(pos)[0];
@@ -117,8 +116,8 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.
-    S3RE_CALL(kAtoi, msvc6::Crt_atoi)(firstPart);
-    S3RE_CALL(kAtoi, msvc6::Crt_atoi)(secondPart);
+    msvc6::Crt_atoi(firstPart);
+    msvc6::Crt_atoi(secondPart);
     return 1;
 }
 

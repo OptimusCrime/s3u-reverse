@@ -36,7 +36,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -46,20 +46,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kSettingsPlayerIndex = 0x00434ec0;  // GameSetup_sub_434ec0 (net id -> index; -1)
-constexpr std::uintptr_t kGetPlayer = 0x005bd080;            // DirectX::CGameNetSession::GetPlayer (ours)
-constexpr std::uintptr_t kHasPlayerId = 0x00435590;          // GameSettings::HasPlayerId (ours; AL)
-constexpr std::uintptr_t kSettings434a00 = 0x00434a00;       // GameSetup_sub_434a00(index, closed)
-constexpr std::uintptr_t kBaseOnDeletePlayer = 0x005bcad0;   // DirectX::CGameNetSession::vf04
-constexpr std::uintptr_t kSkipListFind = 0x0060bab0;         // WCSkipNonTempBase::base_find (ours)
-constexpr std::uintptr_t kSkipListRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove (ours)
-
 constexpr std::uint32_t kNoIndex = 0xffffffffu;
 constexpr std::size_t kMessageId = 2;  // DPMSG_DESTROYPLAYERORGROUP: the DirectPlay id (+8)
 
 void Log(const GameText& format, std::uint32_t value) {
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(format.c_str(), value);
+    Hooked_DebugLog(format.c_str(), value);
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
@@ -106,7 +97,7 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
             g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
         }
     }
-    S3RE_CALL(kBaseOnDeletePlayer, DirectX_CGameNetSession_OnDestroyPlayer)(self, nullptr, message);
+    DirectX_CGameNetSession_OnDestroyPlayer(self, nullptr, message);
     self->sync_list->last.key = *leaving;
     if (self->sync_list->Plain()->BaseFind(&self->sync_list->last.key) == nullptr) {
         return 0;

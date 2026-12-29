@@ -65,7 +65,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config_lobby.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -76,7 +76,7 @@ msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, ms
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -147,8 +147,8 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
     if (text != nullptr) {
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(&self->status_text, nullptr,
-                                                           argument);
+    CStaticText_SetText(&self->status_text, nullptr,
+                        argument);
     return 0;  // EAX unused
 }
 
@@ -156,11 +156,11 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
 // lobby) modally, then ends the status dialog with its outcome.
 void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
     auto* const block = static_cast<CDownloadDialog*>(
-        S3RE_CALL(callee::kOperatorNew, msvc6::Crt_OperatorNew)(logon_status::kDownloadDialogBytes));
+        msvc6::Crt_OperatorNew(logon_status::kDownloadDialogBytes));
     CDownloadDialog* const dialog = block != nullptr ? ConstructDownloadDialog(block, self) : nullptr;
     if (dialog == nullptr) {
-        S3RE_CALL(callee::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                                     logon_status::kOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,
+                               logon_status::kOutOfMemoryLine);
     }
     const std::uint32_t result =
         self->draw_thread->RunModalDialog(dialog);

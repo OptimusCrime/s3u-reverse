@@ -50,19 +50,19 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -74,8 +74,6 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
@@ -199,8 +197,8 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
     frame.flag = 1;
     state = 9;
     const std::uint32_t code = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                       kPulseEventLine, code, &frame.second);
+    Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
+                          kPulseEventLine, code, &frame.second);
     // 0x47ef79: only reached if the thrower returned.
     state = 5;
     state = 10;

@@ -68,7 +68,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
@@ -80,15 +80,11 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kItoa = 0x00621380;
-constexpr std::uintptr_t kUltoa = 0x006213aa;
 // Sizes of the exception objects these throw helpers allocate.
 constexpr std::uint32_t kAssertmentFailedBytes = sizeof(framework::CAssertmentFailed);  // 0x24
 constexpr std::uint32_t kOutOfMemoryBytes = sizeof(framework::COutOfMemory);            // 0x18
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::uintptr_t kAssertmentFailedCtor = 0x00612a20;
-constexpr std::uintptr_t kOutOfMemoryCtor = 0x006124a0;
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 using framework::CAssertmentFailed;
@@ -188,7 +184,7 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     msvc6::String_ConcatChars2(&withFile, &withFileText, file);
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
     char digits[16];
-    const char* number = S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(line, digits, kDecimal);
+    const char* number = msvc6::Crt_ultoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&withNumber, &withLineText, number);
     msvc6::String_ConcatString(&whole, &withNumber, &newline);
     msvc6::String_FromSubstrDefault(result, nullptr, &whole, 0, 0xFFFFFFFFu);
@@ -227,7 +223,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
     // The block is freed if the constructor throws (the original's EH state
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
-        return S3RE_CALL(kAssertmentFailedCtor, Win32_CAssertmentFailed_Construct)(
+        return Win32_CAssertmentFailed_Construct(
             static_cast<s3re::game::framework::CAssertmentFailed*>(block), nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
     });
     framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
@@ -281,7 +277,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     msvc6::String_ConcatChars2(&withFile, &withFileText, file);
     msvc6::String_ConcatChars(&withLineText, &withFile, texts::kCommaLine.c_str());
     char digits[16];
-    const char* number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
+    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLineText, number);
     msvc6::String_AssignSubstr(message, nullptr, &whole, 0, msvc6::detail::Npos());
     CallEraseAndFree(&whole);
@@ -300,7 +296,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
     framework::ThrowWithMessage(
         &message, kOutOfMemoryBytes,
         [&](void* block) {
-            return S3RE_CALL(kOutOfMemoryCtor, Win32_COutOfMemory_Construct)(static_cast<framework::COutOfMemory*>(block), nullptr, &message, 1);
+            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), nullptr, &message, 1);
         },
         throw_info::kCOutOfMemory);
 }

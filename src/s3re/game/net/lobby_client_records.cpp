@@ -52,7 +52,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void*,
                                            const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
@@ -65,12 +65,6 @@ using lobby::Group;
 using lobby::Player;
 using lobby::PrivateChat;
 using lobby::StatusMessage;
-
-namespace {
-
-constexpr std::uintptr_t kEqualField4 = 0x00606ac0;  // Lobby::EqualField4 (other) thiscall
-
-}  // namespace
 
 // The replacements are declared here so that the tests below can name them.
 lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* edx);
@@ -292,8 +286,8 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPri
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
-    return S3RE_CALL(kEqualField4, LobbyClient_CPlayer_IsSame)(self->partner.get(), nullptr,
-                                                               other->partner.get());
+    return LobbyClient_CPlayer_IsSame(self->partner.get(), nullptr,
+                                      other->partner.get());
 }
 
 // Lobby::EqualField4 (0x606ac0) under the record classes that compare by

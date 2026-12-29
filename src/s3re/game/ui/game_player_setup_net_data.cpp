@@ -46,13 +46,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
@@ -76,12 +76,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kPlayerdataConstruct = 0x0049cb70;  // CLMPlayerdata(data, size)
-constexpr std::uintptr_t kPlayerdataIsFlagSet = 0x0049cba0;
-constexpr std::uintptr_t kPlayerdataValue4 = 0x0049cbc0;
-constexpr std::uintptr_t kPlayerdataValue5 = 0x0049cbe0;
-constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
-constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
@@ -106,15 +100,15 @@ void AssignText(String* to, String* local) {
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     S3RE_TRY {
         setup->flag54 =
-            static_cast<std::uint8_t>(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet)(message, nullptr));
+            static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message, nullptr));
         setup->value58 = message->DwordAt4();
         setup->party70 = message->DwordAt12();
-        setup->request74 = S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4)(message, nullptr);
+        setup->request74 = CLMPlayerdata_Value4(message, nullptr);
         setup->race6c = message->DwordAt8();
-        setup->version = S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5)(message, nullptr);
-        setup->clan = S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack)(message, nullptr);
+        setup->version = CLMPlayerdata_Value5(message, nullptr);
+        setup->clan = CLMPlayerdata_ClanPack(message, nullptr);
         String local{};
-        AssignText(&setup->textBC, S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text)(message, nullptr, &local));
+        AssignText(&setup->textBC, CLMPlayerdata_Text(message, nullptr, &local));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
         local.Split();
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
@@ -134,7 +128,7 @@ void ReadInto(DirkPlayer* setup) {
         return;
     }
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
+    CLMPlayerdata_ConstructFromData(message.get(), nullptr, data, size);
     CopyFields(setup, message.get());
     message->Destroy();
 }
@@ -157,10 +151,6 @@ S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData,decltype(&DirkPlayer_ReadNetP
 
 namespace {
 
-constexpr std::uintptr_t kSetupSetType = 0x0049f360;
-constexpr std::uintptr_t kSetupSendSetup = 0x0049fdf0;
-constexpr std::uintptr_t kSetupReadNetPlayerData = 0x0049fbc0;
-constexpr std::uintptr_t kPlayerGetName = 0x005c0f20;  // DirectX::CPlayer::GetName: const string*
 constexpr std::uint32_t kTypeHuman = 0;
 
 }  // namespace

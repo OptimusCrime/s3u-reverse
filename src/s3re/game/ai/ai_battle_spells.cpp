@@ -102,17 +102,11 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 bool __fastcall AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kSendCastSpell = 0x00590990;  // AI::SendCastSpell (thiscall, 5 args)
-constexpr std::uintptr_t kIsOnMap = 0x00572090;        // AI::IsOnMap (fastcall)
-constexpr std::uintptr_t kRandom = 0x004feb70;         // CGameData::Random (thiscall)
-constexpr std::uintptr_t kCountEnemySoldiersNear = 0x0058a2c0;  // AI::CountEnemySoldiersNear (thiscall, 4 args)
 
 // The casters, called through their S3.EXE addresses by CastBattleSpells.
 S3RE_CODE_CONSTANT std::uintptr_t kRomanSpell10 = S3RE_CODE(0x005957c0, AI_CastRomanSpell10);
@@ -169,7 +163,7 @@ std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side sid
         world = g_aiMapWorld;
         const std::int32_t x = world->offsets[i].dx + mageX;
         const std::int32_t y = world->offsets[i].dy + mageY;
-        if (!S3RE_CALL(kIsOnMap, AI_IsOnMap)(x) || !S3RE_CALL(kIsOnMap, AI_IsOnMap)(y)) {
+        if (!AI_IsOnMap(x) || !AI_IsOnMap(y)) {
             continue;
         }
         world = g_aiMapWorld;
@@ -369,16 +363,16 @@ enum class Caster : std::uint8_t { RomanSpell10, RomanSpell11, EgyptianSpell12, 
 void StartCaster(Caster caster, AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                  std::int32_t minimum) {
     switch (caster) {
-    case Caster::RomanSpell10: S3RE_CALL(kRomanSpell10, AI_CastRomanSpell10)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::RomanSpell11: S3RE_CALL(kRomanSpell11, AI_CastRomanSpell11)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell12: S3RE_CALL(kEgyptianSpell12, AI_CastEgyptianSpell12)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell13: S3RE_CALL(kEgyptianSpell13, AI_CastEgyptianSpell13)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell15: S3RE_CALL(kEgyptianSpell15, AI_CastEgyptianSpell15)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell16: S3RE_CALL(kAsianSpell16, AI_CastAsianSpell16)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell17: S3RE_CALL(kAsianSpell17, AI_CastAsianSpell17)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell14: S3RE_CALL(kAsianSpell14, AI_CastAsianSpell14)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::AmazonSpell24: S3RE_CALL(kAmazonSpell24, AI_CastAmazonSpell24)(self, nullptr, player, mage, enemies, minimum); break;
-    case Caster::AmazonSpell25: S3RE_CALL(kAmazonSpell25, AI_CastAmazonSpell25)(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::RomanSpell10: AI_CastRomanSpell10(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::RomanSpell11: AI_CastRomanSpell11(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell12: AI_CastEgyptianSpell12(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell13: AI_CastEgyptianSpell13(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell15: AI_CastEgyptianSpell15(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::AsianSpell16: AI_CastAsianSpell16(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::AsianSpell17: AI_CastAsianSpell17(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::AsianSpell14: AI_CastAsianSpell14(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::AmazonSpell24: AI_CastAmazonSpell24(self, nullptr, player, mage, enemies, minimum); break;
+    case Caster::AmazonSpell25: AI_CastAmazonSpell25(self, nullptr, player, mage, enemies, minimum); break;
     }
 }
 
@@ -435,7 +429,7 @@ void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage)
     if (bits == 0) {
         return;
     }
-    const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiersNear, AI_CountEnemySoldiersNear)(
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(
         &g_aiEnemySearch.get(), nullptr, x, y, kEnemySearchDistance, player);
     for (std::size_t i = 0; i < raceOptions.count; ++i) {
         const CastOption& option = raceOptions.options[i];

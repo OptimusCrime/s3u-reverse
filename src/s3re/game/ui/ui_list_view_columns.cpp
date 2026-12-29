@@ -48,13 +48,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
@@ -75,13 +75,6 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kColumnConstruct = S3RE_CODE(0x004274c0, CListView_CColumn_CColumn);  // CListView::CColumn::CColumn (ours)
-constexpr std::uintptr_t kColumnInsertAt = 0x00429210;   // WCValOrderedVector<CColumn>::insertAt (ours)
-constexpr std::uintptr_t kColumnDestroy = 0x004275e0;    // CColumn::~CColumn (ours)
-constexpr std::uintptr_t kCreateCell = 0x00425ca0;       // CListView::CreateCell
-constexpr std::uintptr_t kLayoutColumns = 0x00425150;    // CListView::LayoutColumns (ours)
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCells (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours, no arguments)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
@@ -107,10 +100,10 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = S3RE_CALL(kColumnConstruct, CListView_CColumn_CColumn)(&temporary, nullptr, index, caption,
-                                                                                      type, width, a);
-    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(&self->columns, nullptr, self->columns.length,
-                                                                    column);
+    ListColumn* const column = CListView_CColumn_CColumn(&temporary, nullptr, index, caption,
+                                                         type, width, a);
+    WCValOrderedVector_CColumn_insertAt(&self->columns, nullptr, self->columns.length,
+                                        column);
     temporary.Destroy();
     return index;
 }
@@ -153,7 +146,7 @@ void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t ty
 void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
                                               std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(textId);
-    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
     if (text != nullptr) {
         String temporary = EmptyString(textId);

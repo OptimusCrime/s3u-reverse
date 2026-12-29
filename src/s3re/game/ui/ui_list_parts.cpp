@@ -29,16 +29,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
 
 namespace {
-
-constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;   // CStaticText::CStaticText (ours)
-constexpr std::uintptr_t kScreenGroupConstruct = 0x00416c70;  // CScreenGroup::CScreenGroup (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
 constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
 constexpr std::uint32_t kScreenGroupBytes = sizeof(ui::CScreenGroup);  // 0xa0
@@ -48,7 +44,7 @@ constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of
 constexpr std::uint32_t kGroupLine = 0x1079;
 
 void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
+    Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
 }
 
 // operator new(size) and `construct` run on the block (none: null); the

@@ -19,13 +19,13 @@ s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* se
 namespace s3re::game::gfx {
 
 __forceinline s3re::game::gfx::Point16* Point16::Add(s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other) {
-    return S3RE_CALL(0x005fdb00, s3re::game::Point16_Add)(this, nullptr, out, other);
+    return s3re::game::Point16_Add(this, nullptr, out, other);
 }
 __forceinline s3re::game::gfx::Point16* Point16::Construct(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005fdab0, s3re::game::Point16_Construct)(this, nullptr, x, y);
+    return s3re::game::Point16_Construct(this, nullptr, x, y);
 }
 __forceinline s3re::game::gfx::Point16* Point16::Negate(s3re::game::gfx::Point16* out) {
-    return S3RE_CALL(0x005fdad0, s3re::game::Point16_Negate)(this, nullptr, out);
+    return s3re::game::Point16_Negate(this, nullptr, out);
 }
 
 }  // namespace s3re::game::gfx

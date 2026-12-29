@@ -27,37 +27,37 @@ void __fastcall CVScrollBar_SetRange(s3re::game::CVScrollBar* self, void* edx, s
 namespace s3re::game {
 
 __forceinline s3re::game::CVScrollBar* CVScrollBar::Construct(const s3re::PixelRect* rect, std::uint32_t unused, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0041df70, CVScrollBar_Construct)(this, nullptr, rect, unused, mostDerived);
+    return CVScrollBar_Construct(this, nullptr, rect, unused, mostDerived);
 }
 __forceinline void CVScrollBar::Destroy() {
-    return S3RE_CALL(0x0041f010, CVScrollBar_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return CVScrollBar_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CVScrollBar::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* rect) {
-    return static_cast<std::uint32_t>(S3RE_CALL(0x0041e580, CVScrollBar_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, rect));
+    return static_cast<std::uint32_t>(CVScrollBar_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, rect));
 }
 __forceinline std::uint32_t CVScrollBar::GetPosition() const {
-    return S3RE_CALL(0x0041e400, CVScrollBar_GetPosition)(this, nullptr);
+    return CVScrollBar_GetPosition(this, nullptr);
 }
 __forceinline void CVScrollBar::OnButtonClicked(const s3re::game::ui::CScreenElement* sender) {
-    return S3RE_CALL(0x0041e410, CVScrollBar_OnButtonClicked)(this, nullptr, sender);
+    return CVScrollBar_OnButtonClicked(this, nullptr, sender);
 }
 __forceinline std::uint32_t CVScrollBar::OnLButtonDown(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x0041e470, CVScrollBar_OnLButtonDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return CVScrollBar_OnLButtonDown(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CVScrollBar::OnMoved(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return S3RE_CALL(0x0041e9e0, CVScrollBar_OnMoved)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
+    return CVScrollBar_OnMoved(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
 __forceinline std::uint32_t CVScrollBar::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return S3RE_CALL(0x0041e940, CVScrollBar_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
+    return CVScrollBar_OnResized(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
 __forceinline std::uint32_t CVScrollBar::ScrollBy(std::int32_t delta) {
-    return S3RE_CALL(0x0041e290, CVScrollBar_ScrollBy)(this, nullptr, delta);
+    return CVScrollBar_ScrollBy(this, nullptr, delta);
 }
 __forceinline void CVScrollBar::SetPosition(std::int32_t position) {
-    return S3RE_CALL(0x0041e330, CVScrollBar_SetPosition)(this, nullptr, position);
+    return CVScrollBar_SetPosition(this, nullptr, position);
 }
 __forceinline void CVScrollBar::SetRange(std::int32_t position, std::int32_t range, std::int32_t page) {
-    return S3RE_CALL(0x0041e380, CVScrollBar_SetRange)(this, nullptr, position, range, page);
+    return CVScrollBar_SetRange(this, nullptr, position, range, page);
 }
 
 }  // namespace s3re::game

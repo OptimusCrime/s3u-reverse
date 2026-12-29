@@ -59,10 +59,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;    // CNetThread::SetTimesFromPing
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kRingSize = 30;

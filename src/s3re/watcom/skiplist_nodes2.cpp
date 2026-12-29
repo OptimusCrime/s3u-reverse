@@ -68,7 +68,7 @@
 
 namespace s3re::watcom {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
 
 // The values of the dictionaries of strings and of string lists
@@ -136,10 +136,6 @@ S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, decltype(&SkipNewNode_4a6d40), Origina
 
 namespace {
 
-constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;  // Lobby::CLMMessageBlock's copy constructor (ours)
-constexpr std::uintptr_t kSkipBaseConstruct = 0x0060b9f0;  // WCSkipNonTempBase::WCSkipNonTempBase (ours)
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // Lobby::CLMMessageBlock(int, int)
-constexpr std::uintptr_t kSkipBaseAssign = 0x0060ba60;        // WCSkipNonTempBase::base_assign (original)
 constexpr std::uint32_t kDefaultCapacity = 10;
 constexpr std::uint32_t kDefaultGrow = 5;
 

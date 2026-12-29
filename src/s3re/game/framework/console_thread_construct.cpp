@@ -61,8 +61,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kStringAssign = 0x00401d60;          // std::string::assign(x, pos, n)
-
 constexpr std::uint32_t kWholeString = 0xffffffffu;  // the literal -1 some calls push instead of npos
 constexpr std::uint32_t kFolderChars = 150;
 constexpr std::uint32_t kStateB4 = 1;

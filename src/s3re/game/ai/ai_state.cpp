@@ -58,7 +58,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
 std::uint32_t __cdecl AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
@@ -66,17 +66,6 @@ s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
 
 namespace {
-
-constexpr std::uintptr_t kResetEvaLandGlobals = 0x00553e00;    // AI::CEvaLand::ResetGlobals (cdecl)
-constexpr std::uintptr_t kCountPlayersTakingPart = 0x00572370;  // AI::CountPlayersTakingPart (cdecl)
-constexpr std::uintptr_t kWriteChunkData = 0x004a66d0;          // Dirk::CMapFile::WriteChunkData (thiscall)
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;                // Dirk::CMapFile::GetChunk (thiscall)
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;            // Dirk::CMapFile::ReleaseChunk (thiscall)
-constexpr std::uintptr_t kArmyReset = 0x00591e00;               // AI::Army::Reset (thiscall)
-constexpr std::uintptr_t kArmyStateReset = 0x00593f50;          // AI::ArmyState_Reset (thiscall)
-constexpr std::uintptr_t kResetAgentData = 0x0055b770;          // AI::ResetAgentData (thiscall)
-constexpr std::uintptr_t kLoadState = 0x00596380;
-constexpr std::uintptr_t kSaveState = 0x00596330;
 
 using fileformats::CMapFile;
 
@@ -115,9 +104,9 @@ void __fastcall CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* /*
     g_aiPlayer = nullptr;
     g_aiMapSizeY = size;
     g_aiLandEvaluation = nullptr;
-    S3RE_CALL(kResetEvaLandGlobals, AI_CEvaLand_ResetGlobals)();
+    AI_CEvaLand_ResetGlobals();
     g_aiMarkBuildingTypesPending = 1;
-    const std::uint32_t players = S3RE_CALL(kCountPlayersTakingPart, AI_CountPlayersTakingPart)();
+    const std::uint32_t players = AI_CountPlayersTakingPart();
     g_aiPlayersTakingPart = players;
     g_aiUnk7e340c = 0;
 }
@@ -168,9 +157,9 @@ std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* /*edx*/) {
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
-        S3RE_CALL(kArmyReset, AI_Army_Reset)(&g_aiGroupOrders.get(), nullptr);
-        S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(&g_aiArmyState.get(), nullptr);
-        S3RE_CALL(kResetAgentData, AI_ResetAgentData)(&g_aiCensus.get(), nullptr);
+        AI_Army_Reset(&g_aiGroupOrders.get(), nullptr);
+        AI_ArmyState_Reset(&g_aiArmyState.get(), nullptr);
+        AI_ResetAgentData(&g_aiCensus.get(), nullptr);
         g_aiCommandSender->InitBattleSpellSlots();
         eax = msvc6::ByteOverLeftover(g_aiCatapultVectors[layout::kPlayers - 1].end, 0);  // (the leftover pointer's bytes)
         EmptyMilitaryVectors();
@@ -192,13 +181,13 @@ std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* /*edx*/) {
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
 std::uint32_t __fastcall AI_LoadGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
-    return S3RE_CALL(kLoadState, AI_LoadState)(file, nullptr);
+    return AI_LoadState(file, nullptr);
 }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
 std::uint32_t __fastcall AI_SaveGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
-    return S3RE_CALL(kSaveState, AI_SaveState)(file, nullptr);
+    return AI_SaveState(file, nullptr);
 }
 
 }  // namespace s3re::game

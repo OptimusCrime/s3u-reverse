@@ -120,14 +120,14 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
@@ -138,31 +138,25 @@ namespace {
 using B = BuildingType;
 using Agent = EconomyAgent;
 
-// Callees, called through their S3.EXE addresses (verified replacements;
-// the tests and emulator specs run the same callees for both sides).
-constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCandidate
-constexpr std::uintptr_t kCountBuildings = 0x0059dac0;       // AI_CountBuildings
-constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;      // AI_AreaGoodsAmount
-
 constexpr std::uint32_t kAnyPlace = 0xffffffff;  // the position arguments (-1, -1)
 constexpr std::size_t kStages = 4;               // population stages 0..3
 
 // Asks for a building type with a priority (the agent doesn't choose a place).
 void Request(B type, std::uint32_t priority) {
-    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(type), priority, kAnyPlace, kAnyPlace);
+    AI_RecordBestCandidate(Value(type), priority, kAnyPlace, kAnyPlace);
 }
 
 // The computer player's finished buildings of a type in the agent's area
 // (AX of AI_CountBuildings).
 std::uint16_t FinishedInArea(const Agent& agent, B type) {
     return static_cast<std::uint16_t>(
-        S3RE_CALL(kCountBuildings, AI_CountBuildings)(g_aiPlayerNumber, Value(type), agent.area));
+        AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area));
 }
 
 // Units of a goods type on the piles of the agent's area.
 std::uint32_t GoodsInArea(const Agent& agent, Good good) {
     const std::uint8_t goods = Value(good);
-    return S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, &agent.area);
+    return AI_AreaGoodsAmount(&goods, &agent.area);
 }
 
 std::uint16_t PopulationStage(std::uint16_t population) {
@@ -952,8 +946,6 @@ S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, decltype(&T_ECONOMY_AG
 
 namespace {
 
-constexpr std::uintptr_t kCountSitesOfType = 0x0059db30;  // AI::CountSitesOfType (fastcall)
-constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
 constexpr std::size_t kTextBytes = 256;                   // the original's stack buffer (0x100 bytes)
 
 constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
@@ -961,7 +953,7 @@ constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResi
 // AI::CountSitesOfType(&g_aiPlayerNumber, &type, &agent.area) != 0 (AX).
 bool HasSiteOfType(Agent& agent, B type) {
     const std::uint8_t typeByte = Value(type);
-    return static_cast<std::uint16_t>(S3RE_CALL(kCountSitesOfType, AI_CountSitesOfType)(
+    return static_cast<std::uint16_t>(AI_CountSitesOfType(
                &g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
 }
 
@@ -1035,7 +1027,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
         static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
     msvc6::Sprintf(text, texts::kAiResidentialRandom.c_str(), draw);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+    Hooked_DebugLog(text);
     const B type = ResidenceFor(agent->population, draw);
     Request(type, static_cast<std::uint16_t>(agent->last_priority));
 }

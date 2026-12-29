@@ -74,7 +74,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 // The functions called here.
 namespace s3re::game {
 void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
@@ -115,11 +115,8 @@ s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::gam
 namespace {
 
 using lobby::CLobbyClientError;
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;    // Lobby::CSocketAddress(const CSocketAddress&)
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
-constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's operator=
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
-constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uint32_t kDescribeBytes = 0x400;
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
@@ -210,7 +207,7 @@ void BuildPlayerFromParameter(Player* player, const String* name, const String* 
         BuildPlayerStrings(player, name, text, allocator, address);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(address, nullptr);
+            DestroyStringMember14_411980(address, nullptr);
         }
     } S3RE_END;
 }
@@ -269,7 +266,7 @@ void DestroyPlayer(Player* player) {
 
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
-    S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, &local);
+    LobbyClient_CLobbyClientError_Describe(self, nullptr, &local);
     S3RE_TRY {
         EraseAll(&local);
     } S3RE_FINALLY {

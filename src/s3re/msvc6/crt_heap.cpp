@@ -31,13 +31,11 @@ void __cdecl HostCrt_Free(void* block);
 
 namespace {
 
-constexpr std::uintptr_t kNhMalloc = 0x00621796;
-
 // The new handler is called when the heap is full (operator new's mode).
 constexpr std::int32_t kCallNewHandler = 1;
 
 void* NhMalloc(std::uint32_t size, std::int32_t newMode) {
-    return S3RE_CALL(kNhMalloc, HostCrt_NhMalloc)(size, newMode);
+    return HostCrt_NhMalloc(size, newMode);
 }
 
 }  // namespace

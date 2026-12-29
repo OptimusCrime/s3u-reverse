@@ -49,13 +49,10 @@ using layout::Building;
 using layout::kMapRowTiles;
 using layout::Tile;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kBuildingArea = 0x00599610;  // AI_BuildingArea
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint16_t kAreaZero = 0;
@@ -69,7 +66,7 @@ const Building* GetBuilding(std::uint32_t id, std::uint32_t* error) {
 
 std::uint16_t BuildingArea(const std::uint32_t* id) {
     using Fn = std::uint32_t(__fastcall*)(const std::uint32_t* id);
-    return static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(*id)));
+    return static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(*id)));
 }
 
 // The area word of a building's door tile, addressed like the original

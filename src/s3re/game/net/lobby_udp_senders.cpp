@@ -37,7 +37,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -49,7 +49,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uint32_t kSocketAddressBytes = sizeof(lobby::SocketAddress);  // 0x24
 constexpr std::uint32_t kSendersAt = 0x2c;
 constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
@@ -135,8 +134,8 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CUDPSession_AddSender(s3re::g
     if (senders->length == 0 || senders->Find(&key, kFindExact, &index) == 0) {
         lobby::SocketAddress* const copy = NewCopy(address);
         if (copy == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
-                                                                 kLineAddSender);
+            Win32_ThrowOutOfMemory(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
+                                   kLineAddSender);
         }
         Insert(senders, copy);
     }

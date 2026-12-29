@@ -47,7 +47,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
@@ -113,7 +113,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_Enter
 void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
-    S3RE_CALL(kSessionCall, Net_CallSession5bb910)(self->session, nullptr);
+    Net_CallSession5bb910(self->session, nullptr);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
@@ -125,7 +125,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
     framework::AppendLink(self->waits.get(),
-                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(self->waits.get(), nullptr, &link));
+                          watcom::WCPtrListBase_NewLink(self->waits.get(), nullptr, &link));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
@@ -136,7 +136,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
+        watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), nullptr, 0);
         shared->sessions->length = 0;
         watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {

@@ -27,15 +27,15 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::size_t __cdecl Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
 
 namespace {
 
-const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
-const auto StringTidy = S3RE_CALL(0x00402170, String_Tidy);
-const auto StringTidyFree = S3RE_CALL(0x00401d20, String_TidyFree);
-const auto StringAssignChars = S3RE_CALL(0x004021c0, String_AssignChars);
+const auto CrtStrlen = &Crt_strlen;
+const auto StringTidy = &String_Tidy;
+const auto StringTidyFree = &String_TidyFree;
+const auto StringAssignChars = &String_AssignChars;
 
 // The message string; the unwinding of the throw destroys it.
 struct MessageString {

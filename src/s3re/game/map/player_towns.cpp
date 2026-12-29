@@ -75,7 +75,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // buildings/building_sites.cpp
 // buildings/building_done.cpp
 // world/player_queries.cpp
@@ -94,17 +94,13 @@ using B = BuildingType;
 using G = Good;
 using S = SettlerType;
 
-// The callees, at their S3.EXE addresses (all replaced; called there so
-// that tests and the emulator can probe them).
-constexpr std::uintptr_t kTileDistance = 0x004ff320;         // stdcall (x1, y1, x2, y2), ECX = world
-
 // TileDistance: stdcall, called with ECX = world. A __fastcall with the
 // world in ECX and the four values on the stack (callee-popped) is the same
 // call.
 std::uint32_t Distance(CGameData* world, std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t);
-    return S3RE_CALL(kTileDistance, TileDistance)(x1, y1, x2, y2);
+    return TileDistance(x1, y1, x2, y2);
 }
 
 // The start building: a small tower (the castle would be 18).

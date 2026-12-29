@@ -33,7 +33,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void* edx);  // ai/ai_economy_conditions.cpp
 void __fastcall T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
@@ -72,40 +72,6 @@ namespace {
 
 using B = BuildingType;
 
-// The conditions (thiscall on the agent), by their S3.EXE addresses.
-constexpr std::uintptr_t kWoodcutter = 0x00567e00;
-constexpr std::uintptr_t kStonecutter = 0x00568420;
-constexpr std::uintptr_t kSawmill = 0x00568250;
-constexpr std::uintptr_t kForester = 0x005682b0;
-constexpr std::uintptr_t kResidences = 0x00568890;
-constexpr std::uintptr_t kCoalMine = 0x00568bc0;
-constexpr std::uintptr_t kIronMine = 0x00568d80;
-constexpr std::uintptr_t kIronSmelter = 0x00568f40;
-constexpr std::uintptr_t kToolsmith = 0x00569160;
-constexpr std::uintptr_t kWeaponsmith = 0x005691b0;
-constexpr std::uintptr_t kFishery = 0x005693c0;
-constexpr std::uintptr_t kFarm = 0x00569430;
-constexpr std::uintptr_t kMill = 0x00569490;
-constexpr std::uintptr_t kBakery = 0x005694f0;
-constexpr std::uintptr_t kWaterworks = 0x005695e0;
-constexpr std::uintptr_t kPigFarm = 0x00569520;
-constexpr std::uintptr_t kSlaughterhouse = 0x00569590;
-constexpr std::uintptr_t kBarracks = 0x00569640;
-constexpr std::uintptr_t kGoldMine = 0x005696d0;
-constexpr std::uintptr_t kGoldSmelter = 0x00569860;
-constexpr std::uintptr_t kStorehouse = 0x00569900;
-constexpr std::uintptr_t kHospital = 0x005699d0;
-constexpr std::uintptr_t kCharcoalBurner = 0x00569b00;
-constexpr std::uintptr_t kDrinkBuilding = 0x00569d20;
-constexpr std::uintptr_t kSmallTemple = 0x00569b30;
-constexpr std::uintptr_t kLargeTemple = 0x00569c00;
-constexpr std::uintptr_t kGemMine = 0x00569a00;
-constexpr std::uintptr_t kSulfurMine = 0x00569a30;
-constexpr std::uintptr_t kPowderMaker = 0x00569aa0;
-constexpr std::uintptr_t kRiceFarm = 0x00569330;
-constexpr std::uintptr_t kApiary = 0x00569c90;
-constexpr std::uintptr_t kNoOp = 0x0059f200;  // types without a condition
-
 // The types without a condition: the original calls the shared empty function.
 void __fastcall NoCondition(EconomyAgent* /*agent*/, void* /*edx*/) {}
 S3RE_FOLDED(0x0059f200, NoOp, NoCondition);
@@ -128,71 +94,71 @@ void Consider(EconomyAgent* agent, B type, ConditionFn condition) {
 // 0x56a1a8..0x56a510, in the original's order (the residences' entry
 // 0x56a228 is checked separately: it needs all three types free).
 void ConsiderCommonBeforeResidences(EconomyAgent* agent) {
-    Consider(agent, B::Woodcutter, S3RE_CALL(kWoodcutter, T_ECONOMY_AGENT_ConsiderWoodcutter));
-    Consider(agent, B::Stonecutter, S3RE_CALL(kStonecutter, T_ECONOMY_AGENT_ConsiderStonecutter));
-    Consider(agent, B::Sawmill, S3RE_CALL(kSawmill, T_ECONOMY_AGENT_ConsiderSawmill));
-    Consider(agent, B::Forester, S3RE_CALL(kForester, T_ECONOMY_AGENT_ConsiderForester));
+    Consider(agent, B::Woodcutter, &T_ECONOMY_AGENT_ConsiderWoodcutter);
+    Consider(agent, B::Stonecutter, &T_ECONOMY_AGENT_ConsiderStonecutter);
+    Consider(agent, B::Sawmill, &T_ECONOMY_AGENT_ConsiderSawmill);
+    Consider(agent, B::Forester, &T_ECONOMY_AGENT_ConsiderForester);
 }
 
 void ConsiderCommonAfterResidences(EconomyAgent* agent) {
-    Consider(agent, B::CoalMine, S3RE_CALL(kCoalMine, T_ECONOMY_AGENT_ConsiderCoalMine));
-    Consider(agent, B::IronMine, S3RE_CALL(kIronMine, T_ECONOMY_AGENT_ConsiderIronMine));
-    Consider(agent, B::IronSmelter, S3RE_CALL(kIronSmelter, T_ECONOMY_AGENT_ConsiderIronSmelter));
-    Consider(agent, B::Toolsmith, S3RE_CALL(kToolsmith, T_ECONOMY_AGENT_ConsiderToolsmith));
-    Consider(agent, B::Weaponsmith, S3RE_CALL(kWeaponsmith, T_ECONOMY_AGENT_ConsiderWeaponsmith));
-    Consider(agent, B::Fishery, S3RE_CALL(kFishery, T_ECONOMY_AGENT_ConsiderFishery));
-    Consider(agent, B::Farm, S3RE_CALL(kFarm, T_ECONOMY_AGENT_ConsiderFarm));
-    Consider(agent, B::Mill, S3RE_CALL(kMill, T_ECONOMY_AGENT_ConsiderMill));
-    Consider(agent, B::Bakery, S3RE_CALL(kBakery, T_ECONOMY_AGENT_ConsiderBakery));
-    Consider(agent, B::Waterworks, S3RE_CALL(kWaterworks, T_ECONOMY_AGENT_ConsiderWaterworks));
-    Consider(agent, B::PigFarm, S3RE_CALL(kPigFarm, T_ECONOMY_AGENT_ConsiderPigFarm));
-    Consider(agent, B::Slaughterhouse, S3RE_CALL(kSlaughterhouse, T_ECONOMY_AGENT_ConsiderSlaughterhouse));
-    Consider(agent, B::DonkeyFarm, S3RE_CALL(kNoOp, NoCondition));
-    Consider(agent, B::Barracks, S3RE_CALL(kBarracks, T_ECONOMY_AGENT_ConsiderBarracks));
-    Consider(agent, B::GoldMine, S3RE_CALL(kGoldMine, T_ECONOMY_AGENT_ConsiderGoldMine));
-    Consider(agent, B::GoldSmelter, S3RE_CALL(kGoldSmelter, T_ECONOMY_AGENT_ConsiderGoldSmelter));
-    Consider(agent, B::Storehouse, S3RE_CALL(kStorehouse, T_ECONOMY_AGENT_ConsiderStorehouse));
-    Consider(agent, B::Hospital, S3RE_CALL(kHospital, T_ECONOMY_AGENT_ConsiderHospital));
-    Consider(agent, B::Harbour, S3RE_CALL(kNoOp, NoCondition));
-    Consider(agent, B::Shipyard, S3RE_CALL(kNoOp, NoCondition));
-    Consider(agent, B::Marketplace, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::CoalMine, &T_ECONOMY_AGENT_ConsiderCoalMine);
+    Consider(agent, B::IronMine, &T_ECONOMY_AGENT_ConsiderIronMine);
+    Consider(agent, B::IronSmelter, &T_ECONOMY_AGENT_ConsiderIronSmelter);
+    Consider(agent, B::Toolsmith, &T_ECONOMY_AGENT_ConsiderToolsmith);
+    Consider(agent, B::Weaponsmith, &T_ECONOMY_AGENT_ConsiderWeaponsmith);
+    Consider(agent, B::Fishery, &T_ECONOMY_AGENT_ConsiderFishery);
+    Consider(agent, B::Farm, &T_ECONOMY_AGENT_ConsiderFarm);
+    Consider(agent, B::Mill, &T_ECONOMY_AGENT_ConsiderMill);
+    Consider(agent, B::Bakery, &T_ECONOMY_AGENT_ConsiderBakery);
+    Consider(agent, B::Waterworks, &T_ECONOMY_AGENT_ConsiderWaterworks);
+    Consider(agent, B::PigFarm, &T_ECONOMY_AGENT_ConsiderPigFarm);
+    Consider(agent, B::Slaughterhouse, &T_ECONOMY_AGENT_ConsiderSlaughterhouse);
+    Consider(agent, B::DonkeyFarm, &NoCondition);
+    Consider(agent, B::Barracks, &T_ECONOMY_AGENT_ConsiderBarracks);
+    Consider(agent, B::GoldMine, &T_ECONOMY_AGENT_ConsiderGoldMine);
+    Consider(agent, B::GoldSmelter, &T_ECONOMY_AGENT_ConsiderGoldSmelter);
+    Consider(agent, B::Storehouse, &T_ECONOMY_AGENT_ConsiderStorehouse);
+    Consider(agent, B::Hospital, &T_ECONOMY_AGENT_ConsiderHospital);
+    Consider(agent, B::Harbour, &NoCondition);
+    Consider(agent, B::Shipyard, &NoCondition);
+    Consider(agent, B::Marketplace, &NoCondition);
 }
 
 // The races' own buildings (jump table 0x56a830).
 void ConsiderRoman(EconomyAgent* agent) {
-    Consider(agent, B::CharcoalBurner, S3RE_CALL(kCharcoalBurner, T_ECONOMY_AGENT_ConsiderCharcoalBurner));
-    Consider(agent, B::Vineyard, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
-    Consider(agent, B::SmallTemple, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
-    Consider(agent, B::LargeTemple, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
-    Consider(agent, B::CatapultWorkshop, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::CharcoalBurner, &T_ECONOMY_AGENT_ConsiderCharcoalBurner);
+    Consider(agent, B::Vineyard, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+    Consider(agent, B::SmallTemple, &T_ECONOMY_AGENT_ConsiderSmallTemple);
+    Consider(agent, B::LargeTemple, &T_ECONOMY_AGENT_ConsiderLargeTemple);
+    Consider(agent, B::CatapultWorkshop, &NoCondition);
 }
 
 void ConsiderEgyptian(EconomyAgent* agent) {
-    Consider(agent, B::GemMine, S3RE_CALL(kGemMine, T_ECONOMY_AGENT_ConsiderGemMine));
-    Consider(agent, B::Brewery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
-    Consider(agent, B::Sphinx, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
-    Consider(agent, B::Pyramid, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
-    Consider(agent, B::BallistaWorkshop, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::GemMine, &T_ECONOMY_AGENT_ConsiderGemMine);
+    Consider(agent, B::Brewery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+    Consider(agent, B::Sphinx, &T_ECONOMY_AGENT_ConsiderSmallTemple);
+    Consider(agent, B::Pyramid, &T_ECONOMY_AGENT_ConsiderLargeTemple);
+    Consider(agent, B::BallistaWorkshop, &NoCondition);
 }
 
 void ConsiderAsian(EconomyAgent* agent) {
-    Consider(agent, B::SulfurMine, S3RE_CALL(kSulfurMine, T_ECONOMY_AGENT_ConsiderSulfurMine));
-    Consider(agent, B::PowderMaker, S3RE_CALL(kPowderMaker, T_ECONOMY_AGENT_ConsiderPowderMaker));
-    Consider(agent, B::RiceFarm, S3RE_CALL(kRiceFarm, T_ECONOMY_AGENT_ConsiderRiceFarm));
-    Consider(agent, B::Distillery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
-    Consider(agent, B::SmallPagoda, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
-    Consider(agent, B::Pyramid, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
-    Consider(agent, B::CannonWorkshop, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::SulfurMine, &T_ECONOMY_AGENT_ConsiderSulfurMine);
+    Consider(agent, B::PowderMaker, &T_ECONOMY_AGENT_ConsiderPowderMaker);
+    Consider(agent, B::RiceFarm, &T_ECONOMY_AGENT_ConsiderRiceFarm);
+    Consider(agent, B::Distillery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+    Consider(agent, B::SmallPagoda, &T_ECONOMY_AGENT_ConsiderSmallTemple);
+    Consider(agent, B::Pyramid, &T_ECONOMY_AGENT_ConsiderLargeTemple);
+    Consider(agent, B::CannonWorkshop, &NoCondition);
 }
 
 void ConsiderAmazon(EconomyAgent* agent) {
-    Consider(agent, B::AmazonSulfurMine, S3RE_CALL(kSulfurMine, T_ECONOMY_AGENT_ConsiderSulfurMine));
-    Consider(agent, B::Meadery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
-    Consider(agent, B::Laboratory, S3RE_CALL(kNoOp, NoCondition));
-    Consider(agent, B::Apiary, S3RE_CALL(kApiary, T_ECONOMY_AGENT_ConsiderApiary));
-    Consider(agent, B::AmazonSmallTemple, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
-    Consider(agent, B::AmazonLargeTemple, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
-    Consider(agent, B::LargeGong, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::AmazonSulfurMine, &T_ECONOMY_AGENT_ConsiderSulfurMine);
+    Consider(agent, B::Meadery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+    Consider(agent, B::Laboratory, &NoCondition);
+    Consider(agent, B::Apiary, &T_ECONOMY_AGENT_ConsiderApiary);
+    Consider(agent, B::AmazonSmallTemple, &T_ECONOMY_AGENT_ConsiderSmallTemple);
+    Consider(agent, B::AmazonLargeTemple, &T_ECONOMY_AGENT_ConsiderLargeTemple);
+    Consider(agent, B::LargeGong, &NoCondition);
 }
 
 }  // namespace
@@ -213,7 +179,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
         residencesFree = residencesFree && TypeFree(type);
     }
     if (residencesFree) {
-        S3RE_CALL(kResidences, T_ECONOMY_AGENT_ConsiderResidences)(self, nullptr);
+        T_ECONOMY_AGENT_ConsiderResidences(self, nullptr);
     }
     ConsiderCommonAfterResidences(self);
     switch (static_cast<std::uint32_t>(self->race)) {

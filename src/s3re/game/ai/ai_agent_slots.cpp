@@ -42,13 +42,10 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 
 namespace {
-
-constexpr std::uintptr_t kActivateNoteOf = 0x005515c0;  // CComputerPlayer::ActivateNoteOf (thiscall)
-constexpr std::uintptr_t kAgentDestructor = 0x0056fac0; // BLACK_BOARD_AGENT::~BLACK_BOARD_AGENT
 
 // GetNoteTypes: one type.
 std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
@@ -60,7 +57,7 @@ std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
 // active. AX = 0 (the upper half is ActivateNoteOf's).
 std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
     note->handler = agent.kind;
-    return S3RE_CALL(kActivateNoteOf, CComputerPlayer_ActivateNoteOf)(g_aiPlayer, nullptr, note) & 0xffff0000u;
+    return CComputerPlayer_ActivateNoteOf(g_aiPlayer, nullptr, note) & 0xffff0000u;
 }
 
 }  // namespace
@@ -179,7 +176,7 @@ void __fastcall BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*
 // Purpose: "Delete this agent" of the ten derived agents.
 ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
                                                                       std::uint32_t flags) {
-    S3RE_CALL(kAgentDestructor, BLACK_BOARD_AGENT_Destructor)(self, nullptr);
+    BLACK_BOARD_AGENT_Destructor(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

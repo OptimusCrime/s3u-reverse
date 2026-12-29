@@ -609,7 +609,7 @@ struct CDirectPlay {
 
     // Releases the IDirectPlay4A. (The linker folded it into
     // CDirectSoundBuffer::Release, the same code: an interface at +4.)
-    std::uint32_t DPDisconnect() { return S3RE_CALL(0x005c2030, DirectX_CDirectPlay_DPDisconnect)(this, nullptr); }
+    std::uint32_t DPDisconnect() { return DirectX_CDirectPlay_DPDisconnect(this, nullptr); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect();

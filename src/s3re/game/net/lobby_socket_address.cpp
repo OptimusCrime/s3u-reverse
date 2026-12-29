@@ -69,7 +69,7 @@
 #include <iterator>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
@@ -88,13 +88,6 @@ using lobby::SocketAddress;
 
 constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kSockAddrBytes = 16;
-constexpr std::uintptr_t kResolve = 0x005ed710;        // CSocketAddress: resolve the host name
-constexpr std::uintptr_t kSocketAddressVf00 = 0x005ed220;
-constexpr std::uintptr_t kReadDword = 0x00602e20;      // protocol: the dword at a cursor
-constexpr std::uintptr_t kReadField = 0x00602850;      // protocol: n bytes at a cursor
-constexpr std::uintptr_t kAppendField = 0x006027f0;
-constexpr std::uintptr_t kAppendDword = 0x006038e0;
-constexpr std::uintptr_t kZeroSixDwords = 0x005ec1e0;  // CGamePlayerStatus's constructor
 constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
 // An empty host name with `allocator`.
@@ -252,7 +245,7 @@ void __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const
 // message.
 void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
-    S3RE_CALL(kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(status, nullptr);
+    Lobby_CGamePlayerStatus_Construct(status, nullptr);
     self->Read(status, kGamePlayerStatusBytes,
                nullptr);  // ret 0xc
     std::memcpy(result, status, kGamePlayerStatusBytes);

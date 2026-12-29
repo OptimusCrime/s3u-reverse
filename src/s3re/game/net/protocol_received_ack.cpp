@@ -44,7 +44,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             const void* value);  // watcom/vector_insert.cpp
@@ -69,12 +69,6 @@ using watcom::VectorBase;
 
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
-constexpr std::uintptr_t kBaseFind = 0x0060bab0;      // WCSkipNonTempBase::base_find(&key) -> node
-constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;    // WCSkipNonTempBase::base_insert(&key) -> node
-constexpr std::uintptr_t kFindOrInsert = 0x0060a7a0;  // Lobby_DictFindOrInsert_60a7a0(&key) -> value*
-constexpr std::uintptr_t kRemoveKey = 0x00609c10;     // Lobby_RemoveKey_609c10(&key)
-constexpr std::uintptr_t kBlockSize = 0x00601550;     // CLMMessageBlock::GetSize
 constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
@@ -95,7 +89,7 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
             if ((*ids)[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
-            S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
+            Lobby_DwordVector_RemoveAt_60b1e0(
                 ids->Plain(), nullptr,
                 ids->Plain()->Index(0));
             p->acknowledgedInOrder += 1;
@@ -138,15 +132,15 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     const int* const sends = p->sends.ValueOf(msgid);
     framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
     p->ackedBytes +=
-        S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * static_cast<std::uint32_t>(*sends);
+        Lobby_CLMMessageBlock_GetSize(block, nullptr) * static_cast<std::uint32_t>(*sends);
     p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
     p->ackedBlocks += 1;
-    const int* const most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+    const int* const most = Lobby_DictFindOrInsert_60a7a0(&p->sends, nullptr, &msgid);
     if (p->maxSends < *most) {
-        p->maxSends = *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+        p->maxSends = *Lobby_DictFindOrInsert_60a7a0(&p->sends, nullptr, &msgid);
     }
-    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, &msgid);
-    S3RE_CALL(kRemoveKey, Lobby_MessageBlockDict_RemoveKey)(&p->sentBlocks, nullptr, &msgid);
+    Lobby_RemoveKey_609c10(&p->sends, nullptr, &msgid);
+    Lobby_MessageBlockDict_RemoveKey(&p->sentBlocks, nullptr, &msgid);
 }
 
 S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),

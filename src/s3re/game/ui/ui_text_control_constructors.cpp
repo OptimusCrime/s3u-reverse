@@ -131,14 +131,14 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/directx_draw.cpp
 // framework/wide_strings.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
@@ -159,9 +159,7 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::int32_t kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
@@ -183,7 +181,7 @@ framework::CDirectDraw* __fastcall CSimpleSurface_GetOwner(const framework::CSim
 S3RE_FOLDED(0x00601270, Lobby_MemoryBlock_Size, CSimpleSurface_GetOwner);
 
 framework::CDirectDraw* DialogDirectDraw() {
-    return S3RE_CALL(0x00601270, CSimpleSurface_GetOwner)(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)(), nullptr);
+    return CSimpleSurface_GetOwner(Dialog_Surface(), nullptr);
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
@@ -234,10 +232,10 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
         surface = made;
     }
     if (surface == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
+        Win32_ThrowOutOfMemory(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
     }
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(surface, nullptr, directDraw);
+    DirectX_CSimpleSurface_SetDirectDraw(surface, nullptr, directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
                     static_cast<std::uint32_t>(Minus(place->bottom, place->top)));
     framework::COffscreenSurface* const added = surface;
@@ -285,7 +283,7 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText)
     any_character = 0;
     password = 0;
     clear_on_delete = 0;
-    S3RE_CALL(kNarrowToWide, NarrowToWideString)(&text, startText);
+    NarrowToWideString(&text, startText);
     first_visible = 0;
     cursor = startText->len;
     max_length = kNone;
@@ -319,7 +317,7 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       scroll_listener(nullptr),
       background_colour(0),
       scroll_bar(ScrollBarPlace(*place), 0),
-      scroll_callback(this, S3RE_CALL(0x00421260, CTextView_OnScrollBarMoved)),
+      scroll_callback(this, &CTextView_OnScrollBarMoved),
       first_line(0),
       visible_lines(0),
       line_count(0),
@@ -367,7 +365,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
       scroll_listener(nullptr),
       background_colour(0),
       scroll_bar(ScrollBarPlace(place), 0),
-      scroll_callback(this, S3RE_CALL(0x0041f6b0, CListBox_OnScrollBarMoved)),
+      scroll_callback(this, &CListBox_OnScrollBarMoved),
       fixed_range(static_cast<std::uint8_t>(flags & kFixedRangeFlag)),
       scroll_bar_allowed(static_cast<std::uint8_t>((flags & kNoScrollBarFlag) == 0)),
       line_height(0),
@@ -388,7 +386,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
 
     // CScreenElement::GetLineHeight's code, inlined.
     DeviceContext dc = nullptr;
-    SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
+    SurfaceGetDC(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Font(kListBoxFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
     }
@@ -398,7 +396,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     }
     text_height = static_cast<std::uint32_t>(metrics.descent + metrics.ascent);
     line_height = static_cast<std::uint32_t>(metrics.external_leading) + text_height;
-    SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
+    SurfaceReleaseDC(Dialog_Surface(), dc);
 
     text_rect.bottom = Minus(place.bottom, kTextInset);
     text_rect.top = Plus(place.top, kTextInset);
@@ -428,8 +426,8 @@ CDropdown::CDropdown(const PixelRect* place)
       list(PixelRect{Minus(place->left, kListLeftInset), Plus(place->bottom, kListTopGap),
                      Minus(place->right, kListRightInset), Plus(place->bottom, kListHeight)},
            kListFlags),
-      arrow_callback(this, S3RE_CALL(0x00422590, CDropdown_OnArrowClicked)),
-      list_callback(this, S3RE_CALL(0x00422670, CDropdown_OnListSelect)),
+      arrow_callback(this, &CDropdown_OnArrowClicked),
+      list_callback(this, &CDropdown_OnListSelect),
       open(0),
       list_height(0) {
     S3RE_PART_FUNCTION(CDropdown_ConstructPart, 16);

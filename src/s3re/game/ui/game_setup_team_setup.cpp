@@ -34,7 +34,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -42,7 +42,7 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/list_iterators.cpp
 void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/string_vector.cpp
@@ -51,7 +51,7 @@ std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/game_setup_apply_teams.cpp
@@ -61,10 +61,6 @@ void NoOp();
 namespace {
 
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kReadControls = 0x00488ac0;    // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;  // CGameSetupDialog::UpdateControls
 
 constexpr std::size_t kTeamSetup = 0x14c8;  // the team setup dropdown, vbptr at +4
 constexpr std::size_t kTeamFlag = 0x31b7;

@@ -126,7 +126,7 @@ void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) 
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);
-    S3RE_CALL(sg::kListInsert, watcom::LobbyGroupVector_Insert)(&self->game_groups, nullptr, option.get());
+    watcom::LobbyGroupVector_Insert(&self->game_groups, nullptr, option.get());
     self->game_flag821 = 1;
     option->Destroy();
 }

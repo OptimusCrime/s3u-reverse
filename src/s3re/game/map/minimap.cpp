@@ -51,8 +51,6 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-constexpr std::uintptr_t kMinimapPixel = 0x004fb720;
-
 Tile& TileAt(CGameData* world, U offset) {
     return TileAtOffset(world, offset);
 }
@@ -248,7 +246,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
 
 // Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
 void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
-    const auto pixel = S3RE_CALL(kMinimapPixel, CGameData_MinimapPixel);
+    const auto pixel = &CGameData_MinimapPixel;
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / static_cast<std::int32_t>(width()));
     g_minimapSliceDirty[slice] = 1;
@@ -292,7 +290,7 @@ std::int32_t Shift8(U value) {
 
 // Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
 U __fastcall CGameData_BuildMinimap(CGameData* world, void*) {
-    const auto pixel = S3RE_CALL(kMinimapPixel, CGameData_MinimapPixel);
+    const auto pixel = &CGameData_MinimapPixel;
     const auto rows = static_cast<std::int32_t>(g_minimapWidth);
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / rows);
     if (rows <= 0) {

@@ -113,13 +113,12 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
 // ---------------------------------------------------------------------------
 // The exception classes.
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __cdecl HostCrt_Free(void* block);                          // msvc6/host_crt_heap.cpp (naked)
 void __fastcall Exception_Destroy(Exception* self, void* edx);  // msvc6/exception_classes.cpp
 
 namespace {
 
-constexpr std::uintptr_t kFree = 0x00621b7e;  // free (heap; the host's own in host mode)
 constexpr std::uint32_t kDeleteSelf = 1;       // the deleting destructors' flag: free the memory too
 
 std::mutex& TypeInfoLock() {
@@ -133,7 +132,7 @@ TypeInfo::~TypeInfo() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kTypeInfo);
     std::lock_guard<std::mutex> lock(TypeInfoLock());
     if (undecoratedName != nullptr) {
-        S3RE_CALL(kFree, HostCrt_Free)(undecoratedName);
+        HostCrt_Free(undecoratedName);
     }
 }
 
@@ -162,7 +161,7 @@ void __fastcall HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
 // Purpose: Destroys a type_info object and frees its memory when asked
 // (the compiler's scalar deleting destructor).
 TypeInfo* __fastcall HostTypeInfoDeletingDestructor(TypeInfo* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(0x0061efc7, HostTypeInfoDestroy)(self, nullptr);
+    HostTypeInfoDestroy(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -188,13 +187,13 @@ BadCast* __fastcall HostBadCastCopy(BadCast* self, void* /*edx*/, const BadCast*
 // Purpose: The destructor of the exception classes above (forwards to
 // exception's destructor).
 void __fastcall HostExceptionDestroyThunk(Exception* self, void* /*edx*/) {
-    S3RE_CALL(0x0062164a, Exception_Destroy)(self, nullptr);
+    Exception_Destroy(self, nullptr);
 }
 
 // Purpose: Destroys an exception of the classes above and frees its memory
 // when asked (scalar deleting destructor).
 Exception* __fastcall HostRttiErrorDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(0x0061f90c, HostExceptionDestroyThunk)(self, nullptr);
+    HostExceptionDestroyThunk(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -204,7 +203,7 @@ Exception* __fastcall HostRttiErrorDeletingDestructor(Exception* self, void* /*e
 // Purpose: Destroys an `exception` and frees its memory when asked (scalar
 // deleting destructor).
 Exception* __fastcall HostExceptionDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(0x0062164a, Exception_Destroy)(self, nullptr);
+    Exception_Destroy(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }

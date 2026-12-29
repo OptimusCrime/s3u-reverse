@@ -92,217 +92,217 @@ void __fastcall GameConfig_WriteSettings(s3re::game::GameConfig* self, void* edx
 namespace s3re::game {
 
 __forceinline std::uint32_t GameConfig::BuildHelp() const {
-    return S3RE_CALL(0x00412330, GameConfig_BuildHelp)(this, nullptr);
+    return GameConfig_BuildHelp(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte15A() const {
-    return S3RE_CALL(0x00414020, GameConfig_Byte15A)(this, nullptr);
+    return GameConfig_Byte15A(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte24() const {
-    return S3RE_CALL(0x00412270, GameConfig_Byte24)(this, nullptr);
+    return GameConfig_Byte24(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte39() const {
-    return S3RE_CALL(0x00412100, GameConfig_Byte39)(this, nullptr);
+    return GameConfig_Byte39(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte58() const {
-    return S3RE_CALL(0x00412290, GameConfig_Byte58)(this, nullptr);
+    return GameConfig_Byte58(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte59() const {
-    return S3RE_CALL(0x004122a0, GameConfig_Byte59)(this, nullptr);
+    return GameConfig_Byte59(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5A() const {
-    return S3RE_CALL(0x004122b0, GameConfig_Byte5A)(this, nullptr);
+    return GameConfig_Byte5A(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5B() const {
-    return S3RE_CALL(0x004122c0, GameConfig_Byte5B)(this, nullptr);
+    return GameConfig_Byte5B(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5C() const {
-    return S3RE_CALL(0x004122e0, GameConfig_Byte5C)(this, nullptr);
+    return GameConfig_Byte5C(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5D() const {
-    return S3RE_CALL(0x004122d0, GameConfig_Byte5D)(this, nullptr);
+    return GameConfig_Byte5D(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5E() const {
-    return S3RE_CALL(0x00412810, GameConfig_Byte5E)(this, nullptr);
+    return GameConfig_Byte5E(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte5F() const {
-    return S3RE_CALL(0x00412820, GameConfig_Byte5F)(this, nullptr);
+    return GameConfig_Byte5F(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Byte6C() const {
-    return S3RE_CALL(0x00412800, GameConfig_Byte6C)(this, nullptr);
+    return GameConfig_Byte6C(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
-    return S3RE_CALL(0x00413bf0, GameConfig_CampaignMissionCD)(this, nullptr, mission);
+    return GameConfig_CampaignMissionCD(this, nullptr, mission);
 }
 __forceinline void GameConfig::CheckWinsock() {
-    return S3RE_CALL(0x004116c0, GameConfig_CheckWinsock)(this, nullptr);
+    return GameConfig_CheckWinsock(this, nullptr);
 }
 __forceinline void GameConfig::ClearStartMap() {
-    return S3RE_CALL(0x00413d50, GameConfig_ClearStartMap)(this, nullptr);
+    return GameConfig_ClearStartMap(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::ColorBits() const {
-    return S3RE_CALL(0x00412370, GameConfig_ColorBits)(this, nullptr);
+    return GameConfig_ColorBits(this, nullptr);
 }
 __forceinline s3re::game::GameConfig* GameConfig::Construct() {
-    return S3RE_CALL(0x0040d170, GameConfig_Construct)(this, nullptr);
+    return GameConfig_Construct(this, nullptr);
 }
 __forceinline void GameConfig::Destruct() {
-    return S3RE_CALL(0x0040d470, GameConfig_Destruct)(this, nullptr);
+    return GameConfig_Destruct(this, nullptr);
 }
 __forceinline void GameConfig::DetectDirectX() {
-    return S3RE_CALL(0x00411540, GameConfig_DetectDirectX)(this, nullptr);
+    return GameConfig_DetectDirectX(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::Dword28() const {
-    return S3RE_CALL(0x004120a0, GameConfig_Dword28)(this, nullptr);
+    return GameConfig_Dword28(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::FindCD(std::int32_t* which) {
-    return S3RE_CALL(0x004131d0, GameConfig_FindCD)(this, nullptr, which);
+    return GameConfig_FindCD(this, nullptr, which);
 }
 __forceinline std::uint32_t GameConfig::FindCDByValue(std::int32_t which) {
-    return S3RE_CALL(0x004131b0, GameConfig_FindCDByValue)(this, nullptr, which);
+    return GameConfig_FindCDByValue(this, nullptr, which);
 }
 __forceinline s3re::msvc6::String* GameConfig::FontName(s3re::msvc6::String* out) const {
-    return S3RE_CALL(0x00413070, GameConfig_FontName)(this, nullptr, out);
+    return GameConfig_FontName(this, nullptr, out);
 }
 __forceinline std::uint32_t GameConfig::FontSize() const {
-    return S3RE_CALL(0x004131a0, GameConfig_FontSize)(this, nullptr);
+    return GameConfig_FontSize(this, nullptr);
 }
 __forceinline s3re::msvc6::String* GameConfig::GetCDVideoDirectory(s3re::msvc6::String* result, std::int32_t which) const {
-    return S3RE_CALL(0x00412c30, GameConfig_GetCDVideoDirectory)(this, nullptr, result, which);
+    return GameConfig_GetCDVideoDirectory(this, nullptr, result, which);
 }
 __forceinline std::uint32_t GameConfig::GetLobbyLogin(s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint8_t* c) const {
-    return S3RE_CALL(0x004125c0, GameConfig_GetLobbyLogin)(this, nullptr, a, b, c);
+    return GameConfig_GetLobbyLogin(this, nullptr, a, b, c);
 }
 __forceinline std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const {
-    return S3RE_CALL(0x00413b80, GameConfig_GetLobbyPair148)(this, nullptr, a, b);
+    return GameConfig_GetLobbyPair148(this, nullptr, a, b);
 }
 __forceinline std::uint32_t GameConfig::GfxGroup61() const {
-    return S3RE_CALL(0x00413be0, GameConfig_GfxGroup61)(this, nullptr);
+    return GameConfig_GfxGroup61(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::HasAmazons() const {
-    return S3RE_CALL(0x00413bd0, GameConfig_HasAmazons)(this, nullptr);
+    return GameConfig_HasAmazons(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::HasCampaignId(std::int32_t id) {
-    return S3RE_CALL(0x00413ee0, GameConfig_HasCampaignId)(this, nullptr, id);
+    return GameConfig_HasCampaignId(this, nullptr, id);
 }
 __forceinline std::uint32_t GameConfig::HasDirectDraw() const {
-    return S3RE_CALL(0x004120d0, GameConfig_HasDirectDraw)(this, nullptr);
+    return GameConfig_HasDirectDraw(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::HasDirectInput() const {
-    return S3RE_CALL(0x004120f0, GameConfig_HasDirectInput)(this, nullptr);
+    return GameConfig_HasDirectInput(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::HasDirectPlay() const {
-    return S3RE_CALL(0x004120e0, GameConfig_HasDirectPlay)(this, nullptr);
+    return GameConfig_HasDirectPlay(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::HasMissionCD() const {
-    return S3RE_CALL(0x00413bc0, GameConfig_HasMissionCD)(this, nullptr);
+    return GameConfig_HasMissionCD(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::IsValidSerial(const s3re::msvc6::String* serial) {
-    return S3RE_CALL(0x00411d10, GameConfig_IsValidSerial)(this, nullptr, serial);
+    return GameConfig_IsValidSerial(this, nullptr, serial);
 }
 __forceinline std::uint32_t GameConfig::LobbyValue68() const {
-    return S3RE_CALL(0x00413b60, GameConfig_LobbyValue68)(this, nullptr);
+    return GameConfig_LobbyValue68(this, nullptr);
 }
 __forceinline const s3re::watcom::VectorBase* GameConfig::Object3C() const {
-    return S3RE_CALL(0x00412110, GameConfig_Object3C)(this, nullptr);
+    return GameConfig_Object3C(this, nullptr);
 }
 __forceinline void GameConfig::ParseCommandLine(const s3re::msvc6::String* line) {
-    return S3RE_CALL(0x00410da0, GameConfig_ParseCommandLine)(this, nullptr, line);
+    return GameConfig_ParseCommandLine(this, nullptr, line);
 }
 __forceinline std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
-    return S3RE_CALL(0x00414050, GameConfig_PathIndexForFileKind)(this, nullptr, kind);
+    return GameConfig_PathIndexForFileKind(this, nullptr, kind);
 }
 __forceinline s3re::msvc6::String* GameConfig::PathString(s3re::msvc6::String* out, std::uint32_t index) const {
-    return S3RE_CALL(0x00412b00, GameConfig_PathString)(this, nullptr, out, index);
+    return GameConfig_PathString(this, nullptr, out, index);
 }
 __forceinline void GameConfig::ReadCampaigns() {
-    return S3RE_CALL(0x00410370, s3re::game::config_registry::GameConfig_ReadCampaigns)(this, nullptr);
+    return s3re::game::config_registry::GameConfig_ReadCampaigns(this, nullptr);
 }
 __forceinline void GameConfig::ReadSerial() {
-    return S3RE_CALL(0x0040fb40, s3re::game::config_registry::GameConfig_ReadSerial)(this, nullptr);
+    return s3re::game::config_registry::GameConfig_ReadSerial(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::ScrollMode() const {
-    return S3RE_CALL(0x00412310, GameConfig_ScrollMode)(this, nullptr);
+    return GameConfig_ScrollMode(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::ScrollSpeed() const {
-    return S3RE_CALL(0x00412320, GameConfig_ScrollSpeed)(this, nullptr);
+    return GameConfig_ScrollSpeed(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
-    return S3RE_CALL(0x00411fd0, GameConfig_SerialCheckDigit)(this, nullptr, text);
+    return GameConfig_SerialCheckDigit(this, nullptr, text);
 }
 __forceinline s3re::msvc6::String* GameConfig::SerialNumber(s3re::msvc6::String* out) const {
-    return S3RE_CALL(0x00411a90, GameConfig_SerialNumber)(this, nullptr, out);
+    return GameConfig_SerialNumber(this, nullptr, out);
 }
 __forceinline void GameConfig::SetByte189(std::uint32_t value) {
-    return S3RE_CALL(0x00414040, GameConfig_SetByte189)(this, nullptr, value);
+    return GameConfig_SetByte189(this, nullptr, value);
 }
 __forceinline void GameConfig::SetByte24(std::uint32_t value) {
-    return S3RE_CALL(0x00412280, GameConfig_SetByte24)(this, nullptr, value);
+    return GameConfig_SetByte24(this, nullptr, value);
 }
 __forceinline std::uint32_t GameConfig::SetByte5C(std::uint32_t value) {
-    return S3RE_CALL(0x004122f0, GameConfig_SetByte5C)(this, nullptr, value);
+    return GameConfig_SetByte5C(this, nullptr, value);
 }
 __forceinline s3re::msvc6::String* GameConfig::SetCDDrive(std::int32_t which, const s3re::msvc6::String* path) {
-    return S3RE_CALL(0x00412830, GameConfig_SetCDDrive)(this, nullptr, which, path);
+    return GameConfig_SetCDDrive(this, nullptr, which, path);
 }
 __forceinline void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
-    return S3RE_CALL(0x00413f20, GameConfig_SetCampaignId)(this, nullptr, id, add);
+    return GameConfig_SetCampaignId(this, nullptr, id, add);
 }
 __forceinline void GameConfig::SetDword28(std::uint32_t value) {
-    return S3RE_CALL(0x004120b0, GameConfig_SetDword28)(this, nullptr, value);
+    return GameConfig_SetDword28(this, nullptr, value);
 }
 __forceinline void GameConfig::SetDword2C(std::uint32_t value) {
-    return S3RE_CALL(0x004120c0, GameConfig_SetDword2C)(this, nullptr, value);
+    return GameConfig_SetDword2C(this, nullptr, value);
 }
 __forceinline void GameConfig::SetLobbyLogin(std::uint32_t flag, const s3re::msvc6::String* a, const s3re::msvc6::String* b, std::uint32_t c) {
-    return S3RE_CALL(0x00412380, GameConfig_SetLobbyLogin)(this, nullptr, flag, a, b, c);
+    return GameConfig_SetLobbyLogin(this, nullptr, flag, a, b, c);
 }
 __forceinline void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x00413ba0, GameConfig_SetLobbyPair148)(this, nullptr, a, b);
+    return GameConfig_SetLobbyPair148(this, nullptr, a, b);
 }
 __forceinline void GameConfig::SetLobbyValue68(std::uint32_t value) {
-    return S3RE_CALL(0x00413b70, GameConfig_SetLobbyValue68)(this, nullptr, value);
+    return GameConfig_SetLobbyValue68(this, nullptr, value);
 }
 __forceinline void GameConfig::SetSerial(const s3re::msvc6::String* serial) {
-    return S3RE_CALL(0x00411bc0, GameConfig_SetSerial)(this, nullptr, serial);
+    return GameConfig_SetSerial(this, nullptr, serial);
 }
 __forceinline s3re::msvc6::String* GameConfig::StartMap(s3re::msvc6::String* out) const {
-    return S3RE_CALL(0x00413c20, GameConfig_StartMap)(this, nullptr, out);
+    return GameConfig_StartMap(this, nullptr, out);
 }
 __forceinline const s3re::msvc6::String* GameConfig::String14() const {
-    return S3RE_CALL(0x00412120, GameConfig_String14)(this, nullptr);
+    return GameConfig_String14(this, nullptr);
 }
 __forceinline void GameConfig::WriteCampaigns() {
-    return S3RE_CALL(0x00410910, s3re::game::config_registry::GameConfig_WriteCampaigns)(this, nullptr);
+    return s3re::game::config_registry::GameConfig_WriteCampaigns(this, nullptr);
 }
 __forceinline void GameConfig::WriteSerial() {
-    return S3RE_CALL(0x0040ff70, s3re::game::config_registry::GameConfig_WriteSerial)(this, nullptr);
+    return s3re::game::config_registry::GameConfig_WriteSerial(this, nullptr);
 }
 __forceinline void GameConfig::WriteSettings() {
-    return S3RE_CALL(0x0040f4a0, s3re::game::config_registry::GameConfig_WriteSettings)(this, nullptr);
+    return s3re::game::config_registry::GameConfig_WriteSettings(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetDetachFlags() const {
-    return S3RE_CALL(0x0049d8f0, GameConfig_DetachFlags)(this, nullptr);
+    return GameConfig_DetachFlags(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetScreenLayout() const {
-    return S3RE_CALL(0x0049dec0, GameConfig_ScreenLayout)(this, nullptr);
+    return GameConfig_ScreenLayout(this, nullptr);
 }
 __forceinline void GameConfig::SetPlayerName(const s3re::msvc6::String* x) const {
-    return S3RE_CALL(0x00412130, SetStringMember14_412130)(const_cast<GameConfig*>(this), nullptr, x);
+    return SetStringMember14_412130(const_cast<GameConfig*>(this), nullptr, x);
 }
 __forceinline std::uint8_t GameConfig::GetByte189() const {
-    return S3RE_CALL(0x00414030, GetMemberByte189)(this, nullptr);
+    return GetMemberByte189(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetByte60() const {
-    return S3RE_CALL(0x0049f4c0, GameConfig_Byte60)(this, nullptr);
+    return GameConfig_Byte60(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetSoundFormat() const {
-    return S3RE_CALL(0x00412340, GameConfig_SoundFormat)(this, nullptr);
+    return GameConfig_SoundFormat(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetDisplayWidth() const {
-    return S3RE_CALL(0x00412350, GetMemberDword8C)(this, nullptr);
+    return GetMemberDword8C(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetDisplayHeight() const {
-    return S3RE_CALL(0x00412360, GetMemberDword90)(this, nullptr);
+    return GetMemberDword90(this, nullptr);
 }
 
 }  // namespace s3re::game

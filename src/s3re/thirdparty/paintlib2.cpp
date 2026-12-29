@@ -71,19 +71,15 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
                                             std::uint32_t size);  // paintlib.cpp
 std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
-
-namespace {
-
-}  // namespace
 
 using ThisFn = void*(__fastcall*)(void* self, void* edx);
 using DeletingFn = void*(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
@@ -127,8 +123,6 @@ S3RE_HOOK(0x005a4610, CPNGDecoder_ReadData, ReadDataFn, Original_CPNGDecoder_Rea
 namespace {
 
 constexpr std::uint32_t kDeleteSelf = 1;
-constexpr std::uintptr_t kDataSourceAttach = 0x005b04a0;     // CDataSource::Attach (ours)
-constexpr std::uintptr_t kDataSourceClose = 0x005b0500;      // CDataSource::Close (ours)
 
 constexpr std::uint32_t kGenericRead = 0x80000000;
 constexpr std::uint32_t kFileShareRead = 1;
@@ -150,7 +144,7 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 // destructor).
 void ReleaseFile(CFileSource* source) {
     CloseFileView(source->cursor);
-    S3RE_CALL(kDataSourceClose, CDataSource_Close)(source, nullptr);
+    CDataSource_Close(source, nullptr);
     CloseObject(source->mapping);
     CloseObject(source->file);
     source->mapping = nullptr;
@@ -178,8 +172,6 @@ CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextExcep
 namespace {
 
 constexpr std::int32_t kEndOfFileCode = 11;
-constexpr std::uintptr_t kPngGetIoPtr = 0x005a5020;          // png_get_io_ptr (ours)
-constexpr std::uintptr_t kTextExceptionConstruct = 0x005a4230;  // CTextException(code, text) (ours)
 
 }  // namespace
 
@@ -214,13 +206,13 @@ const char* CTextException::GetText() const {
 // next bytes of the file in memory, and throws when the file ends early.
 void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     auto* const source =
-        static_cast<CFileSource*>(S3RE_CALL(kPngGetIoPtr, png_get_io_ptr)(png));
+        static_cast<CFileSource*>(png_get_io_ptr(png));
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
         msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-        S3RE_CALL(kTextExceptionConstruct, CTextException_Construct)(exception.get(), nullptr, kEndOfFileCode,
-                                                                     game::texts::kPaintlibEndOfFile.c_str());
+        CTextException_Construct(exception.get(), nullptr, kEndOfFileCode,
+                                 game::texts::kPaintlibEndOfFile.c_str());
         msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     }
     std::memcpy(data, from, length);
@@ -325,7 +317,7 @@ std::uint32_t CFileSource::Open(const char* path) {
         return kOpenNoAccess;
     }
     try {
-        S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(source, nullptr, path, static_cast<std::uint8_t*>(view), size);
+        CDataSource_Attach(source, nullptr, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
         CloseFileView(view);
         if (source->mapping != nullptr) {

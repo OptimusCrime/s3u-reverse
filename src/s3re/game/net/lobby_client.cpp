@@ -53,7 +53,7 @@
 #include <utility>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CServerData_Equal(const lobby::ServerData* self, void*,
                                                  const lobby::ServerData* other);  // game/net/lobby_address_compare.cpp
@@ -89,31 +89,6 @@ using ThisFn = typename ThisCall<std::make_index_sequence<N>>::Fn;
 lobby::LobbySession* Session(LobbyClient* self) {
     return self->session;
 }
-
-constexpr std::uintptr_t kSessionGetPatchInfos = 0x005c50a0;
-constexpr std::uintptr_t kSessionLogout = 0x005c5e80;
-constexpr std::uintptr_t kSessionGetOwnPlayer = 0x005c6110;
-constexpr std::uintptr_t kSessionTakeChatMessages = 0x005c6160;
-constexpr std::uintptr_t kSessionSendChatMessage = 0x005c62b0;
-constexpr std::uintptr_t kSessionJoinGroup = 0x005ca430;
-constexpr std::uintptr_t kSessionLeaveGroup = 0x005ca5e0;
-constexpr std::uintptr_t kSessionCreateGameGroup = 0x005ca7d0;
-constexpr std::uintptr_t kSessionUpdateGroup = 0x005caa90;
-constexpr std::uintptr_t kSessionCreateGroup = 0x005cab50;
-constexpr std::uintptr_t kSessionRemoveGroup = 0x005caf60;
-constexpr std::uintptr_t kSessionOpenPrivateChat = 0x005cb0b0;
-constexpr std::uintptr_t kSessionAnswerPrivateChat = 0x005ca210;
-constexpr std::uintptr_t kSessionGetPrivateChats = 0x005c9e20;
-constexpr std::uintptr_t kSessionSendPrivateChatMessage = 0x005c9f60;
-constexpr std::uintptr_t kSessionClosePrivateChat = 0x005ca100;
-constexpr std::uintptr_t kSessionGetTextMessage = 0x005cb4d0;
-constexpr std::uintptr_t kSessionSendGameStatus = 0x005cb000;
-constexpr std::uintptr_t kSession5cba60 = 0x005cba60;
-constexpr std::uintptr_t kSessionTakeStatusMessage = 0x005cbc70;
-constexpr std::uintptr_t kStatusMessageKind = 0x0049fbb0;  // (Dirk\nethelp.cpp) thiscall, no arguments
-constexpr std::uintptr_t kFoldedGetMember4 = 0x00618250;
-constexpr std::uintptr_t kClientLogout = 0x005dd380;
-constexpr std::uintptr_t kLobbyCompare = 0x005e1cb0;  // (Dirk\Lobby.cpp) thiscall, 1 argument
 
 constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that ends the login
 
@@ -201,7 +176,7 @@ S3RE_HOOK(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage, decltype(&LobbyC
 
 // Purpose: sends a chat message to the players of a group.
 std::uint32_t __fastcall LobbyClient_CLobbyClient_SendChatMessage(lobby::LobbyClient* self, void* /*edx*/, const lobby::Group* group, const String* text) {
-    return S3RE_CALL(kSessionSendChatMessage, LobbyClient_CLobbySession_SendChatMessage)(
+    return LobbyClient_CLobbySession_SendChatMessage(
         Session(self), nullptr, group, text);
 }
 
@@ -282,7 +257,7 @@ S3RE_HOOK(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat,decltype(&LobbyCl
 
 // Purpose: opens a private chat with a player.
 void __fastcall LobbyClient_CLobbyClient_OpenPrivateChat(lobby::LobbyClient* self, void* /*edx*/, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, D a2) {
-    S3RE_CALL(kSessionOpenPrivateChat, LobbyClient_CLobbySession_OpenPrivateChat)(
+    LobbyClient_CLobbySession_OpenPrivateChat(
         Session(self), nullptr, a0, a1, a2);
 }
 
@@ -355,7 +330,7 @@ S3RE_HOOK(0x005ddb60, Lobby_CallCompare_5ddb60, CallCompareFn, Original_Lobby_Ca
 // Purpose: probably a Watcom container's comparison callback: a->0x5e1cb0(b)
 // as a 0/1 value.
 std::uint32_t __stdcall Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b) {
-    return S3RE_CALL(kLobbyCompare, Lobby_CServerData_Equal)(a, nullptr, b) & 0xFF;
+    return Lobby_CServerData_Equal(a, nullptr, b) & 0xFF;
 }
 
 }  // namespace s3re::game

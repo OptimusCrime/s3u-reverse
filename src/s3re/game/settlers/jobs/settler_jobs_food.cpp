@@ -761,14 +761,14 @@ JobResult FisherCast(SettlerContext& ctx) {
     std::uint32_t x = 0;
     std::uint32_t y = 0;
     for (;;) {
-        x = S3RE_CALL(kNeighbourX, NeighbourX)(ctx.settler.x, direction);
+        x = NeighbourX(ctx.settler.x, direction);
         ctx.frame.slot20 = x;
-        y = S3RE_CALL(kNeighbourY, NeighbourY)(ctx.settler.y, direction);
+        y = NeighbourY(ctx.settler.y, direction);
         ctx.frame.slot14 = y;
         if ((TileAt(world, x, y).terrain & kTerrainClassMask) == kTerrainClassWater) {
             break;
         }
-        direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+        direction = NextDirection(direction);
     }
     std::uint8_t& fish = TileAt(world, x, y).resources;
     const auto roll = static_cast<std::uint16_t>(world->Random() & 7);

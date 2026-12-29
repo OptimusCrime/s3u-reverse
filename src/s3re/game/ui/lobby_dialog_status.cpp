@@ -114,7 +114,7 @@ S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
 // connection is lost.
 std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
     StatusMessage message;
-    S3RE_CALL(fn3::kMessageConstruct, LobbyClient_CStatusMessage_ConstructEmpty)(&message, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&message, nullptr);
     std::uint8_t result = 1;
     while (TakeMessage(self, &message)) {
         const Dword kind = message.GetKind();
@@ -127,8 +127,8 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                S3RE_CALL(fn3::kInsertAt, watcom::LobbyStatusMessageVector_InsertAt)(self->messages.Plain(), nullptr,
-                                                                                     self->messages.length, &message);
+                watcom::LobbyStatusMessageVector_InsertAt(self->messages.Plain(), nullptr,
+                                                          self->messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();

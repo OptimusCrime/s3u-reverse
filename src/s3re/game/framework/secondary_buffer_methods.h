@@ -18,10 +18,10 @@ s3re::game::framework::DirectSoundBuffer* __fastcall DirectX_CSecondaryBuffer_Cr
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CSecondaryBuffer* CSecondaryBuffer::Construct() {
-    return S3RE_CALL(0x005c2200, s3re::game::DirectX_CSecondaryBuffer_Construct)(this, nullptr);
+    return s3re::game::DirectX_CSecondaryBuffer_Construct(this, nullptr);
 }
 __forceinline s3re::game::framework::DirectSoundBuffer* CSecondaryBuffer::Create(s3re::game::framework::WaveFormat* format, std::uint32_t bytes) {
-    return S3RE_CALL(0x005c2220, s3re::game::DirectX_CSecondaryBuffer_Create)(this, nullptr, format, bytes);
+    return s3re::game::DirectX_CSecondaryBuffer_Create(this, nullptr, format, bytes);
 }
 
 }  // namespace s3re::game::framework

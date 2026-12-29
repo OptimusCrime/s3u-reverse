@@ -282,13 +282,13 @@ extern StringConcatCharFn Original_String_ConcatChar;
 // compiled into other units, String_ConcatChars2 and _ConcatCharsLeft2, are
 // called where the original calls them.)
 __forceinline String* Join(String* result, const String* left, const char* right) {
-    return S3RE_CALL(0x00401c70, String_ConcatChars)(result, left, right);
+    return String_ConcatChars(result, left, right);
 }
 __forceinline String* Join(String* result, const String* left, const String* right) {
-    return S3RE_CALL(0x004077f0, String_ConcatString)(result, left, right);
+    return String_ConcatString(result, left, right);
 }
 __forceinline String* Join(String* result, const char* left, const String* right) {
-    return S3RE_CALL(0x00408e50, String_ConcatCharsLeft)(result, left, right);
+    return String_ConcatCharsLeft(result, left, right);
 }
 
 // Helpers for other files that work on embedded strings (not hooks).

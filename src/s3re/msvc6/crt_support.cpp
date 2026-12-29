@@ -48,14 +48,14 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uintptr_t __cdecl HostOnexit(std::uintptr_t function);  // host/game_start.cpp (_onexit, the host's)
 std::int32_t __cdecl Crt_atexit(std::uintptr_t function);    // below
 
 namespace {
 
-const auto CrtOnexit = S3RE_CALL(0x0061e794, HostOnexit);  // _onexit
-const auto Atexit = S3RE_CALL(0x0061e812, Crt_atexit);
+const auto CrtOnexit = &HostOnexit;  // _onexit
+const auto Atexit = &Crt_atexit;
 
 S3RE_CODE_CONSTANT std::uintptr_t kDebugLogReturn = S3RE_CODE(0x00428720, Hooked_DebugLog);  // DebugLog: a bare `ret`
 S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmptyDestructor);  // a bare `ret` after 0x61e6d6

@@ -26,34 +26,34 @@ void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSim
 namespace s3re::game::framework {
 
 __forceinline std::int32_t CSimpleSurface::CheckResult(std::int32_t hr, const char* where) {
-    return S3RE_CALL(0x005bf2e0, s3re::game::DirectX_CSimpleSurface_CheckResult)(this, nullptr, hr, where);
+    return s3re::game::DirectX_CSimpleSurface_CheckResult(this, nullptr, hr, where);
 }
 __forceinline s3re::game::framework::CSimpleSurface* CSimpleSurface::Construct() {
-    return S3RE_CALL(0x005befb0, s3re::game::DirectX_CSimpleSurface_Construct)(this, nullptr);
+    return s3re::game::DirectX_CSimpleSurface_Construct(this, nullptr);
 }
 __forceinline s3re::game::framework::CSimpleSurface* CSimpleSurface::Construct4(s3re::game::framework::CDirectDraw* a, s3re::game::ddraw::Surface* b, s3re::game::ddraw::Surface* c, std::uint32_t d) {
-    return S3RE_CALL(0x005befe0, s3re::game::DirectX_CSimpleSurface_Construct4)(this, nullptr, a, b, c, d);
+    return s3re::game::DirectX_CSimpleSurface_Construct4(this, nullptr, a, b, c, d);
 }
 __forceinline std::uint32_t CSimpleSurface::DDBlt(const s3re::PixelRect* dst, s3re::game::framework::CSimpleSurface* src, const s3re::PixelRect* srcRect, std::uint32_t flags, void* fx) {
-    return S3RE_CALL(0x005bf0c0, s3re::game::DirectX_CSimpleSurface_DDBlt)(this, nullptr, dst, src, srcRect, flags, fx);
+    return s3re::game::DirectX_CSimpleSurface_DDBlt(this, nullptr, dst, src, srcRect, flags, fx);
 }
 __forceinline std::uint32_t CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src, const s3re::PixelRect* srcRect, std::uint32_t flags) {
-    return S3RE_CALL(0x005bf130, s3re::game::DirectX_CSimpleSurface_DDBltFast)(this, nullptr, x, y, src, srcRect, flags);
+    return s3re::game::DirectX_CSimpleSurface_DDBltFast(this, nullptr, x, y, src, srcRect, flags);
 }
 __forceinline std::int32_t CSimpleSurface::DDGetBltStatus(std::uint32_t flags) {
-    return S3RE_CALL(0x005bf1a0, s3re::game::DirectX_CSimpleSurface_DDGetBltStatus)(this, nullptr, flags);
+    return s3re::game::DirectX_CSimpleSurface_DDGetBltStatus(this, nullptr, flags);
 }
 __forceinline std::int32_t CSimpleSurface::DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event) {
-    return S3RE_CALL(0x005bf010, s3re::game::DirectX_CSimpleSurface_DDLock)(this, nullptr, rect, desc, flags, event);
+    return s3re::game::DirectX_CSimpleSurface_DDLock(this, nullptr, rect, desc, flags, event);
 }
 __forceinline s3re::game::ddraw::Surface* CSimpleSurface::GetInterface() {
-    return S3RE_CALL(0x005bf1e0, s3re::game::DirectX_CSimpleSurface_GetInterface)(this, nullptr);
+    return s3re::game::DirectX_CSimpleSurface_GetInterface(this, nullptr);
 }
 __forceinline std::uint32_t CSimpleSurface::Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags) {
-    return S3RE_CALL(0x005bf050, s3re::game::DirectX_CSimpleSurface_Lock)(this, nullptr, rect, desc, flags);
+    return s3re::game::DirectX_CSimpleSurface_Lock(this, nullptr, rect, desc, flags);
 }
 __forceinline void CSimpleSurface::SetDirectDraw(s3re::game::framework::CDirectDraw* owner) {
-    return S3RE_CALL(0x005bf2b0, s3re::game::DirectX_CSimpleSurface_SetDirectDraw)(this, nullptr, owner);
+    return s3re::game::DirectX_CSimpleSurface_SetDirectDraw(this, nullptr, owner);
 }
 
 }  // namespace s3re::game::framework

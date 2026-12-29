@@ -35,7 +35,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
                                                void* const* value);  // ../watcom/skiplist_base.cpp
@@ -43,17 +43,9 @@ std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* se
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
-
-constexpr std::uintptr_t kDictFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kDictInsertDefault = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kDictRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
-constexpr std::uintptr_t kDictInsert = 0x006160b0;      // WCValSkipListDict<HWND, CCDAudio*>::insert (verified)
-constexpr std::uintptr_t kDoPlay = 0x00615ee0;          // Win32::CCDAudio::DoPlay (verified)
-constexpr std::uintptr_t kDoStop = 0x00615f90;          // Win32::CCDAudio::DoStop (verified)
-constexpr std::uintptr_t kGetTrackCount = 0x00615fc0;   // Win32::CCDAudio::GetTrackCount (verified)
 
 constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
 constexpr std::uint32_t kPlayMessage = 0x600;
@@ -78,7 +70,7 @@ std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std
     case kWindowCreated: {
         void* const key = hwnd;
         void* const audio = *framework::MessagePointer<void* const>(static_cast<std::uintptr_t>(lParam));
-        S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
+        watcom::SkipDictInsert_6160b0(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }
     case kWindowDestroyed:

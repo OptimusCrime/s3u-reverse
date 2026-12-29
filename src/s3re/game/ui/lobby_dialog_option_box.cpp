@@ -36,13 +36,13 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
@@ -76,7 +76,7 @@ void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {
         if (element == self->filter_buttons[k].Element()) {
-            S3RE_CALL(ob::kSetFlagBits, Lobby_SetFlagBits)(&self->option_mask, 1u << k, checked);
+            Lobby_SetFlagBits(&self->option_mask, 1u << k, checked);
             done = true;
         }
     }

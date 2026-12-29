@@ -35,7 +35,6 @@ namespace s3re::msvc6 {
 using StubFn = std::uint32_t(__cdecl*)();
 using VoidStubFn = void(__cdecl*)();
 
-constexpr std::uintptr_t kAtexit = 0x0061e812;            // atexit(void (*)()), cdecl
 S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);   // std::string(const char*, n), thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestructor = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string, thiscall
 constexpr std::uint32_t kNpos = 0xFFFFFFFF;               // the -1 the string stubs push as n

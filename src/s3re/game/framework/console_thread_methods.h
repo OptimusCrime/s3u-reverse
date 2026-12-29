@@ -34,58 +34,58 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const s3r
 namespace s3re::game {
 
 __forceinline void* CConsoleThread::Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x004043d0, CConsoleThread_Construct)(this, nullptr, instance, cmdLine, showCmd, mostDerived);
+    return CConsoleThread_Construct(this, nullptr, instance, cmdLine, showCmd, mostDerived);
 }
 __forceinline std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
-    return S3RE_CALL(0x00405d90, CConsoleThread_CountStartupStep)(this, nullptr, value);
+    return CConsoleThread_CountStartupStep(this, nullptr, value);
 }
 __forceinline void CConsoleThread::DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key) {
-    return S3RE_CALL(0x00408f10, CConsoleThread_DeleteDonePatchKeys)(this, nullptr, key);
+    return CConsoleThread_DeleteDonePatchKeys(this, nullptr, key);
 }
 __forceinline void CConsoleThread::EnterGame() {
-    return S3RE_CALL(0x00405630, CConsoleThread_EnterGame)(this, nullptr);
+    return CConsoleThread_EnterGame(this, nullptr);
 }
 __forceinline void CConsoleThread::EnterMenus(std::uint32_t flag) {
-    return S3RE_CALL(0x00405450, CConsoleThread_EnterMenus)(this, nullptr, flag);
+    return CConsoleThread_EnterMenus(this, nullptr, flag);
 }
 __forceinline void CConsoleThread::EnterState() {
-    return S3RE_CALL(0x00404b60, CConsoleThread_EnterState)(this, nullptr);
+    return CConsoleThread_EnterState(this, nullptr);
 }
 __forceinline void CConsoleThread::InstallMissionCDGraphics() {
-    return S3RE_CALL(0x00409270, CConsoleThread_InstallMissionCDGraphics)(this, nullptr);
+    return CConsoleThread_InstallMissionCDGraphics(this, nullptr);
 }
 __forceinline void CConsoleThread::LeaveGame() {
-    return S3RE_CALL(0x00405990, CConsoleThread_LeaveGame)(this, nullptr);
+    return CConsoleThread_LeaveGame(this, nullptr);
 }
 __forceinline void CConsoleThread::LeaveMenus() {
-    return S3RE_CALL(0x00405600, CConsoleThread_LeaveMenus)(this, nullptr);
+    return CConsoleThread_LeaveMenus(this, nullptr);
 }
 __forceinline void CConsoleThread::LeaveState() {
-    return S3RE_CALL(0x00405380, CConsoleThread_LeaveState)(this, nullptr);
+    return CConsoleThread_LeaveState(this, nullptr);
 }
 __forceinline void CConsoleThread::ParseCommandLine() {
-    return S3RE_CALL(0x00405e50, CConsoleThread_ParseCommandLine)(this, nullptr);
+    return CConsoleThread_ParseCommandLine(this, nullptr);
 }
 __forceinline void CConsoleThread::ReleaseDirectDraw() {
-    return S3RE_CALL(0x00405b40, CConsoleThread_ReleaseDirectDraw)(this, nullptr);
+    return CConsoleThread_ReleaseDirectDraw(this, nullptr);
 }
 __forceinline void CConsoleThread::RenameOldMultiplayerMaps() {
-    return S3RE_CALL(0x00406420, CConsoleThread_RenameOldMultiplayerMaps)(this, nullptr);
+    return CConsoleThread_RenameOldMultiplayerMaps(this, nullptr);
 }
 __forceinline void CConsoleThread::RunPatches() {
-    return S3RE_CALL(0x00407c30, CConsoleThread_RunPatches)(this, nullptr);
+    return CConsoleThread_RunPatches(this, nullptr);
 }
 __forceinline std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
-    return S3RE_CALL(0x00405c80, CConsoleThread_SetDisplayMode)(this, nullptr, mode);
+    return CConsoleThread_SetDisplayMode(this, nullptr, mode);
 }
 __forceinline std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t flag) {
-    return S3RE_CALL(0x00405de0, CConsoleThread_SetGameState)(this, nullptr, state, flag);
+    return CConsoleThread_SetGameState(this, nullptr, state, flag);
 }
 __forceinline s3re::game::CSiedlerMainWindow* CConsoleThread::vf06(std::uint8_t* out) const {
-    return S3RE_CALL(0x00405b00, CConsoleThread_vf06)(this, nullptr, out);
+    return CConsoleThread_vf06(this, nullptr, out);
 }
 __forceinline s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
-    return S3RE_CALL(0x00405b10, CConsoleThread_vf07)(this, nullptr);
+    return CConsoleThread_vf07(this, nullptr);
 }
 
 }  // namespace s3re::game

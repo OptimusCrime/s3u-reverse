@@ -84,18 +84,10 @@ void __fastcall BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, v
 ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
 ai::BlackBoardNote* __fastcall RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
 
 namespace {
-
-constexpr std::uintptr_t kLocalWareRequestAgentInit = 0x0057ab50;
-constexpr std::uintptr_t kHouseGroundRequestAgentInit = 0x005764f0;
-constexpr std::uintptr_t kHouseRequestAgentInit = 0x005787a0;
-constexpr std::uintptr_t kDoBuildHouseAgentInit = 0x005654b0;
-constexpr std::uintptr_t kLocalWareRequestNoteInit = 0x0057ab20;
-constexpr std::uintptr_t kHouseRequestNoteInit = 0x00578760;
-constexpr std::uintptr_t kDoBuildHouseNoteInit = 0x00565470;
 
 void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, nullptr, Value(kind)); }
 
@@ -159,19 +151,19 @@ std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self
 // the vtable (over the base class's), then the agent's Init.
 LocalWareRequestAgent::LocalWareRequestAgent() {
     S3RE_ORIGINAL_VTABLE(this, kLocalWareRequestAgent);
-    S3RE_CALL(kLocalWareRequestAgentInit, LOCAL_WARE_REQUEST_AGENT_Init)(this, nullptr);
+    LOCAL_WARE_REQUEST_AGENT_Init(this, nullptr);
 }
 HouseGroundRequestAgent::HouseGroundRequestAgent() {
     S3RE_ORIGINAL_VTABLE(this, kHouseGroundRequestAgent);
-    S3RE_CALL(kHouseGroundRequestAgentInit, HOUSE_GROUND_REQUEST_AGENT_Init)(this, nullptr);
+    HOUSE_GROUND_REQUEST_AGENT_Init(this, nullptr);
 }
 HouseRequestAgent::HouseRequestAgent() {
     S3RE_ORIGINAL_VTABLE(this, kHouseRequestAgent);
-    S3RE_CALL(kHouseRequestAgentInit, HOUSE_REQUEST_AGENT_Init)(this, nullptr);
+    HOUSE_REQUEST_AGENT_Init(this, nullptr);
 }
 DoBuildHouseAgent::DoBuildHouseAgent() {
     S3RE_ORIGINAL_VTABLE(this, kDoBuildHouseAgent);
-    S3RE_CALL(kDoBuildHouseAgentInit, T_DO_BUILD_HOUSE_AGENT_Init)(this, nullptr);
+    T_DO_BUILD_HOUSE_AGENT_Init(this, nullptr);
 }
 
 // ---------------------------------------------------------------- request notes
@@ -264,15 +256,15 @@ void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
 // T_DO_BUILD_HOUSE_NOTE's 0x5801c0 are inlined where the notes are made.
 LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
     S3RE_ORIGINAL_VTABLE(this, kLocalWareRequestNote);
-    S3RE_CALL(kLocalWareRequestNoteInit, LOCAL_WARE_REQUEST_NOTE_Init)(this, nullptr, buildingType, x, y);
+    LOCAL_WARE_REQUEST_NOTE_Init(this, nullptr, buildingType, x, y);
 }
 HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     S3RE_ORIGINAL_VTABLE(this, kHouseRequestNote);
-    S3RE_CALL(kHouseRequestNoteInit, HOUSE_REQUEST_NOTE_Init)(this, nullptr, buildingType, x, y, value);
+    HOUSE_REQUEST_NOTE_Init(this, nullptr, buildingType, x, y, value);
 }
 DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     S3RE_ORIGINAL_VTABLE(this, kDoBuildHouseNote);
-    S3RE_CALL(kDoBuildHouseNoteInit, T_DO_BUILD_HOUSE_NOTE_Init)(this, nullptr, buildingType, x, y, value);
+    T_DO_BUILD_HOUSE_NOTE_Init(this, nullptr, buildingType, x, y, value);
 }
 HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                                                std::uint32_t radius) {

@@ -50,19 +50,19 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/win32_locks.cpp
@@ -72,8 +72,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kVectorError = 0x0059f200;    // NoOp (the library's error hook)
 
 constexpr std::uint32_t kKindRoom = 1;   // JoinStateGroup's first argument
 constexpr std::uint32_t kKindGroup = 2;

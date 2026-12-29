@@ -68,7 +68,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             const void* value);  // ../watcom/vector_insert.cpp
@@ -76,14 +76,14 @@ VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::ui
                                                 std::uint32_t grow);  // ../watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -96,9 +96,6 @@ using sound::CSoundData;
 using sound::SndSample;
 using sound::SndSound;
 using sound::SndTable;
-
-constexpr std::uintptr_t kCrtRand = 0x0061f802;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 
 constexpr std::uint32_t kEffectSize = sizeof(CSoundEffect);  // 0xc0
 static_assert(sizeof(void*) != 4 || kEffectSize == 0xc0);
@@ -214,7 +211,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     const std::uint32_t file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()));
+        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;
@@ -228,8 +225,8 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
             effect = effect->Construct();
         }
         if (effect == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEffectBuffer,
-                                                                               texts::kSoundDataFile, kLineNewEffect);
+            Win32_ThrowOutOfMemory(texts::kLpEffectBuffer,
+                                                 texts::kSoundDataFile, kLineNewEffect);
         }
         auto* soundFile = framework::AllocateObject<framework::CMemorySoundFile>(kSoundFileSize);
         if (soundFile != nullptr) {

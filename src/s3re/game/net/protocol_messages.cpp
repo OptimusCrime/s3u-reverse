@@ -247,7 +247,7 @@ void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::in
 }
 
 void CheckFailed(const GameText& text, std::int32_t line) {
-    CheckFailedThrowing(S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), text, line);
+    CheckFailedThrowing(&Lobby_ThrowDataError, text, line);
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
@@ -256,7 +256,7 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     S3RE_TRY {
-        S3RE_CALL(kThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a);
+        Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a);
     } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
     } S3RE_END;
@@ -270,7 +270,7 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     S3RE_TRY {
-        S3RE_CALL(kThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a, b);
+        Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a, b);
     } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
     } S3RE_END;
@@ -539,7 +539,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData
 
 framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize) {
     S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
-    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(block.get(), nullptr);
+    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     if (data != nullptr) {
         if (size == 0) {
             std::uint16_t headerSize;
@@ -567,7 +567,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(s3
 
 framework::CLMGeneric::CLMGeneric() {
     S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
-    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(block.get(), nullptr);
+    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
 }
 
 S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, decltype(&Lobby_CLMGeneric_ScalarDeletingDestructor),
@@ -723,7 +723,7 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Constru
 
 framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, std::uint32_t messageId) {
     S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);
-    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(block.get(), nullptr);
+    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     key = key_;
     firstSent = 0;
     resendAt = 0;
@@ -745,7 +745,7 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Constru
 
 framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const void* data, std::uint32_t size) {
     S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);
-    S3RE_CALL(kMemoryBlockConstruct, Lobby_CMemoryBlock_Construct)(block.get(), nullptr);
+    Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     key = key_;
     firstSent = 0;
     resendAt = 0;
@@ -849,7 +849,7 @@ S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId,decltype(&Lobby_CLMM
 // messages to send.
 void __fastcall Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t id) {
     msvc6::ObjectBytes<CLMGeneric> message;
-    S3RE_CALL(kMessageIdConstruct, Lobby_CLMMessageId_Construct)(message.get(), nullptr, id);
+    Lobby_CLMMessageId_Construct(message.get(), nullptr, id);
     self->AppendMessage(message.get());
     message->Destroy();
 }
@@ -870,7 +870,7 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMess
     parsed->Destroy();
     std::uint32_t id = 0;
     if ((first->GetId() & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
-        id = S3RE_CALL(kGetMessageId, Lobby_CLMMessageId_GetMessageId)(first.get(), nullptr);
+        id = Lobby_CLMMessageId_GetMessageId(first.get(), nullptr);
     }
     first->Destroy();
     return id;
@@ -883,7 +883,7 @@ S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, decltype(&Lobby_CLMMessageBlo
 // state.
 std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void* /*edx*/) {
     CLMMessageBlock* const block = self;
-    S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(block->block.get(), nullptr);
+    Lobby_FreeBlock_601250(block->block.get(), nullptr);
     block->key = 0;
     block->firstSent = 0;
     block->resendAt = 0;

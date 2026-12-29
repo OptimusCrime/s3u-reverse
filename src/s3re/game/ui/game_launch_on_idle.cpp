@@ -84,12 +84,12 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
@@ -103,7 +103,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // debug_log.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);
 // framework/directx_input.cpp
@@ -129,13 +129,6 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;         // CStaticText::SetText (string by value)
-constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;     // CDirectPlayException::ErrorCodeToString (fastcall)
-constexpr std::uintptr_t kDebugLog = 0x00428720;              // DebugLog (cdecl)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;       // Win32::ThrowWin32Error (fastcall)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;          // its twin in GameParams.cpp's unit
 
 // The dialog.
 
@@ -222,7 +215,7 @@ void AssignText(String* out, std::uint8_t allocator, const char* text) {
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
 void SetLabel(ui::CStaticText& label, const String& argument) {
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(&label, nullptr, argument);
+    CStaticText_SetText(&label, nullptr, argument);
 }
 
 // How a label's argument is built from the joined text.
@@ -314,7 +307,7 @@ void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
 void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
     String name{};
     String joined{};
-    const String* text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&name, code);
+    const String* text = DirectX_CDirectPlayException_ErrorCodeToString(&name, code);
     const String* full = msvc6::Join(&joined, texts::kDirectPlayErrorPrefix.c_str(), text);
     message->AssignSubstr(full, 0u, msvc6::detail::Npos());
     EraseAndFree(&joined);
@@ -343,7 +336,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
     S3RE_TRY {
         MenuSharedData& shared = *self->shared;
         shared.error_flag = 0;
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
+        Hooked_DebugLog(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
         shared.requested_state = shared.net_state;
         if (shared.net_state < kStateSetup) {
             self->OnCancel(self->Element());
@@ -355,9 +348,9 @@ void AcknowledgeError(CGameLaunchDialog* self) {
             location.FromChars(texts::kEmpty.c_str(), kAll);
             built = true;
             const std::uint32_t lastError = LastSystemError();
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                               texts::kSynchronizeIpp.c_str(), kPulseEventLine,
-                                                               lastError, &location);
+            Win32_ThrowWin32Error(texts::kVerifyPulseEvent.c_str(),
+                                  texts::kSynchronizeIpp.c_str(), kPulseEventLine,
+                                  lastError, &location);
         }
         if (built) {
             location.Destroy();
@@ -432,7 +425,7 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
     title.FromChars(TextOf(self, titleId), kAll);
     const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, valueId);
-    const String* text = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, left, value);
+    const String* text = msvc6::String_ConcatChars2(&joined, left, value);
     BuildArgument(&argument, text, build);
     SetLabel(label, argument);
     if (eraseInline) {
@@ -450,7 +443,7 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
 void ShowGoodsLabel(CGameLaunchDialog* self) {
     const std::uint32_t goods = Settings()->StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
         return;
     }
@@ -471,7 +464,7 @@ void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     title.FromChars(TextOf(self, kTextObjective), kAll);
     const String* a = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, kTextGoodsObjective);
-    const String* b = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&joined, a, value);
+    const String* b = msvc6::String_ConcatChars2(&joined, a, value);
     const String* c = msvc6::Join(&opened, b, texts::kOpenParenthesis.c_str());
     const String* d = msvc6::Join(&counted, c, minutes);
     const String* e = msvc6::Join(&closed, d, texts::kMinutesClose.c_str());

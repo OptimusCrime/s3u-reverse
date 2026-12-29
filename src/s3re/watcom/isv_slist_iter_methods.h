@@ -17,7 +17,7 @@ s3re::watcom::SLink* __fastcall WCIsvSListIter_Advance(s3re::watcom::IsvSListIte
 namespace s3re::watcom {
 
 __forceinline s3re::watcom::SLink* IsvSListIter::Advance(std::int32_t steps) {
-    return S3RE_CALL(0x0060b5f0, WCIsvSListIter_Advance)(this, nullptr, steps);
+    return WCIsvSListIter_Advance(this, nullptr, steps);
 }
 
 }  // namespace s3re::watcom

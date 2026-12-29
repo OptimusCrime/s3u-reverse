@@ -42,7 +42,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*,
@@ -79,12 +79,6 @@ namespace {
 
 using lobby_protocol::PlayerIndex;
 
-constexpr std::uintptr_t kMessageVectorResize_60a1d0 = 0x0060a1d0;
-constexpr std::uintptr_t kMessageVectorCopy_60b0c0 = 0x0060b0c0;
-constexpr std::uintptr_t kBaseFind = 0x0060bab0;
-constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;
-constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;
-
 // The length after a removal, as the signed count the original's loops
 // compare with.
 std::int32_t SignedLength(const watcom::VectorBase* vector) {
@@ -93,7 +87,7 @@ std::int32_t SignedLength(const watcom::VectorBase* vector) {
 
 // 0x60a350's body (also the end of 0x60a2f0).
 void* CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* other) {
-    S3RE_CALL(kMessageVectorCopy_60b0c0, watcom::LobbyMessageVector_CopyPart)(self, nullptr, other);
+    watcom::LobbyMessageVector_CopyPart(self, nullptr, other);
     self->grow = other->grow;
     self->length = self->data != nullptr ? other->length : 0;
     return self->data;
@@ -115,7 +109,7 @@ void* __fastcall Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, voi
     if (self == other) {
         return 0;  // EAX: the caller's leftover in the original (no caller reads it)
     }
-    if (S3RE_CALL(kMessageVectorResize_60a1d0, watcom::LobbyMessageVector_BareResize)(
+    if (watcom::LobbyMessageVector_BareResize(
             self, nullptr, 0) != 0 &&
         self->length > 0) {
         self->length = 0;

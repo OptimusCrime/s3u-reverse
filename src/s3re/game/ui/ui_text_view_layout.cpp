@@ -45,7 +45,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
@@ -55,14 +55,6 @@ std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* s
 std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*);
 
 namespace {
-
-constexpr std::uintptr_t kGroupShowChild = 0x00417090;   // CScreenGroup::ShowChild (ours)
-constexpr std::uintptr_t kReflow = 0x00420eb0;           // CTextView::Reflow
-constexpr std::uintptr_t kScrollSetRange = 0x0041e380;   // CVScrollBar::SetRange (ours)
-constexpr std::uintptr_t kElementSetRect = 0x004156e0;   // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kUpdateLayout = 0x00420d90;     // CTextView::UpdateLayout (ours)
-constexpr std::uintptr_t kTextViewScrollTo = 0x00420d60;  // CTextView::ScrollTo (ours)
-constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
 
 constexpr std::int32_t kClientInset = 4;
 constexpr std::int32_t kClientRightWithBar = 16;

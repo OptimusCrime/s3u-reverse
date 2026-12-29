@@ -48,7 +48,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -60,22 +60,6 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);           
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kBeginNetOperation = 0x00468270;  // CMenuSharedData::BeginNetOperation
-constexpr std::uintptr_t kEndNetOperation = 0x004682a0;    // CMenuSharedData::EndNetOperation
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-constexpr std::uintptr_t kConnect = 0x005bb810;            // DirectX::CGameNetSession::Connect
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;    // DirectX::CConnectionShortcut::~CConnectionShortcut
-constexpr std::uintptr_t kRunningSessionDestroy = 0x004639c0;  // DirectX::CRunningSession destructor (flag)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string
-constexpr std::uintptr_t kStringAssign = 0x00401d60;       // std::string::assign(x, pos, n)
-constexpr std::uintptr_t kStringSplit = 0x004020a0;        // std::string::_Split
-constexpr std::uintptr_t kStringGrow = 0x00401f80;         // std::string::_Grow(n, trim) (AL)
-constexpr std::uintptr_t kStringEos = 0x00401f60;          // std::string::_Eos(n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;         // std::string::_Tidy(built)
-constexpr std::uintptr_t kMemmove = 0x0061e860;            // memmove (cdecl)
 
 constexpr std::uint32_t kStatusConnectionOpen = 0x90011;   // status text ids (+0x78)  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
@@ -172,7 +156,7 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
         MenuSharedData* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
         ClearSessions(shared, [](framework::CRunningSession* entry) {
-            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(entry, nullptr, 0);
+            msvc6::ScalarDeletingDestructor_4639c0(entry, nullptr, 0);
         });
         ClearPointers(shared);
         self->shared->last_error = 0;
@@ -189,7 +173,7 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
     const std::uint32_t npos = g_stringNpos.get();
     const std::uint32_t n = name.len < npos ? name.len : npos;
     if (n > 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(name.ptr, name.ptr + n, name.len - n);
+        msvc6::Crt_memmove(name.ptr, name.ptr + n, name.len - n);
         const std::uint32_t rest = name.len - n;
         if (static_cast<std::uint32_t>((&name)->Grow(rest, 0)) & 0xff) {
             (&name)->Eos(rest);

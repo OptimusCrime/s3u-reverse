@@ -41,20 +41,20 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
                                const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line);
 // ui/ui_list_selection.cpp
@@ -69,11 +69,6 @@ std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint3
 namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
-
-constexpr std::uintptr_t kListViewSetSelection = 0x00426f60;  // CListView::SetSelection
-constexpr std::uintptr_t kListViewScrollTo = 0x00425110;  // CListView::ScrollTo (ours)
-constexpr std::uintptr_t kListBoxScrollTo = 0x00420d60;   // CTextView::ScrollTo (ours), folded with the list box's
-constexpr std::uintptr_t kListBoxSetSelection = 0x0041f3b0;  // CListBox::SetSelection (ours)
 
 constexpr std::uint32_t kVectorFind = 0x0c;  // WCValOrderedVector slot 3: find(value, occurrence, &index)
 constexpr std::int32_t kScrollMargin = 2;    // lines kept visible above a selection scrolled to
@@ -144,7 +139,7 @@ void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t i
     self->selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(self->selection, self->first_visible, self->visible,
-                      [&](std::uint32_t top) { S3RE_CALL(kListBoxScrollTo, CListBox_ScrollTo)(self, nullptr, top); });
+                      [&](std::uint32_t top) { CListBox_ScrollTo(self, nullptr, top); });
     }
     self->Element()->Invalidate();
 }

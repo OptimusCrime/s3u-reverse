@@ -17,7 +17,7 @@ std::uint32_t __fastcall CException_GetCode(const s3re::game::framework::CExcept
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t CException::GetCode() const {
-    return S3RE_CALL(0x00613900, s3re::game::CException_GetCode)(this, nullptr);
+    return s3re::game::CException_GetCode(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

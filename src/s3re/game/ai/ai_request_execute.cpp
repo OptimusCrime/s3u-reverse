@@ -62,23 +62,13 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCheckBasicEconomy = 0x005720c0;  // AI::CheckBasicEconomy (ECX ptr, stack data)
-constexpr std::uintptr_t kTileOwner = 0x00599570;          // AI::TileOwner (fastcall, pointers)
-constexpr std::uintptr_t kNoSmallTowerNear = 0x0058ede0;   // AI::NoSmallTowerNear (fastcall)
-constexpr std::uintptr_t kIsAllowed = 0x005721a0;          // AI::IsAllowedBeforeBasicEconomy
-constexpr std::uintptr_t kOrderPlaceBuilding = 0x0058e200; // AI::OrderPlaceBuilding (fastcall)
-constexpr std::uintptr_t kPlaceBuilding = 0x00576430;      // HOUSE_GROUND_REQUEST_NOTE::PlaceBuilding
-constexpr std::uintptr_t kFindChildOfType = 0x005824d0;    // BLACK_BOARD_NOTE::FindChildOfType (thiscall)
-constexpr std::uintptr_t kExecuteAtHandler = 0x00582510;   // BLACK_BOARD_NOTE::ExecuteAtHandler (thiscall)
 
 constexpr std::uint8_t kMilitarySite = 3;      // AI::SiteKindOf
 constexpr std::uint16_t kMaxEarlySmallTowers = 4;
@@ -117,7 +107,7 @@ std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std:
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(player), nullptr, data) != 0) {
+    if (AI_CheckBasicEconomy(ai::LowWord(player), nullptr, data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
@@ -145,21 +135,21 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequ
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
     using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-    if (static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
+    if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
         return 0;
     }
     const std::uint16_t type = self->building_type;
     if (ai::SiteKindOf(type) == kMilitarySite) {
-        if (S3RE_CALL(kNoSmallTowerNear, AI_NoSmallTowerNear)(x, y, g_aiPlayerNumber) == 0) {
+        if (AI_NoSmallTowerNear(x, y, g_aiPlayerNumber) == 0) {
             return 0;
         }
     }
     const std::uint32_t area = ai::AreaAlongRow(x, y);
-    if (S3RE_CALL(kIsAllowed, AI_IsAllowedBeforeBasicEconomy)(type, area) == 0) {
+    if (AI_IsAllowedBeforeBasicEconomy(type, area) == 0) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);
-    return S3RE_CALL(kOrderPlaceBuilding, AI_OrderPlaceBuilding)(&x, &y, &typeByte, &g_aiPlayerNumber.get());
+    return AI_OrderPlaceBuilding(&x, &y, &typeByte, &g_aiPlayerNumber.get());
 }
 
 std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {

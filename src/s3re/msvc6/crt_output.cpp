@@ -56,7 +56,7 @@ namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
 std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
 
-// Outside the anonymous namespace: other files call Crt_Output (S3RE_CALL).
+// Outside the anonymous namespace: other files call Crt_Output.
 // The CRT's FILE (_iobuf).
 // The counted string of %Z (ANSI_STRING / UNICODE_STRING).
 struct CountedString {
@@ -100,8 +100,8 @@ constexpr std::int32_t kEof = -1;
 constexpr std::int32_t kIntMax = 0x7FFFFFFF;
 constexpr std::int32_t kHexPrefixBase = 'X' - 7;  // + hexAdd: 'X' for 7, 'x' for 39
 
-const auto CrtFlsbuf = S3RE_CALL(0x00624b98, HostCrt_Flsbuf);  // _flsbuf
-const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // wctomb (wchar_t in the low half)
+const auto CrtFlsbuf = &HostCrt_Flsbuf;  // _flsbuf
+const auto CrtWctomb = &HostCrt_Wctomb;               // wctomb (wchar_t in the low half)
 
 }  // namespace
 

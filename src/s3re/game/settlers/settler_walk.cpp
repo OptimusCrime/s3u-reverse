@@ -62,7 +62,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // settlers/settler_records.cpp
 // settlers/settler_records.cpp
 // buildings/building_tiles.cpp
@@ -191,31 +191,16 @@ namespace {
 
 using layout::Settler;
 
-// Callees, called through their S3.EXE addresses (Detours sends the calls
-// to our replacements in the game; tests and emulator specs replace some).
-constexpr std::uintptr_t kFindPath = 0x004a1ee0;
-constexpr std::uintptr_t kAddTimer = 0x004fefd0;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kDirectionFromDelta = 0x005037f0;
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
-constexpr std::uintptr_t kMoveSettlerToBuildingTileA = 0x0050de90;
-constexpr std::uintptr_t kRemoveSettlerFromLists = 0x0050dff0;
-constexpr std::uintptr_t kSetSettlerAnimation = 0x0050e2c0;
-constexpr std::uintptr_t kSpawnDeathEffect = 0x00544e70;  // MapEffects::Spawn_544e70
-constexpr std::uintptr_t kSpawnProjectile = 0x00545b90;   // MapEffects::SpawnProjectile
-
 // TileDistance (stdcall) called as a thiscall on the world, as the original
 // does (the world in ECX is unused): S3RE_CALL_AS with this type.
 using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
                                                       std::uint32_t x1, std::uint32_t y1);
 
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
+    return NeighbourX(x, direction);
 }
 std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
+    return NeighbourY(y, direction);
 }
 
 // Settler::path_cache: up to three waypoints (x, y); [4] can instead mark
@@ -407,7 +392,7 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
     if (IsPlainStep(path)) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
             TileNear(world, at, kSixDx[d], kSixDy[d]).settler = 0;
@@ -523,7 +508,7 @@ std::uint32_t WalkShip(Walk& w) {
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         savedAreas[d] = TileNear(world, at, kSixDx[d], kSixDy[d]).area;
     }
-    const std::uint32_t first = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t first = Pathing_FindPath(world, nullptr, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
             const std::uint32_t nx = NeighbourXOf(s.x, d);
@@ -532,7 +517,7 @@ std::uint32_t WalkShip(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
     {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
@@ -594,7 +579,7 @@ std::uint32_t WalkOne(Walk& w) {
                      static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
-    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, nullptr, w.n);
     if (path == kPathNoWay) {
         if (!IsShip(s.art)) {
             world->ResetSettlerToIdle(w.n);
@@ -772,7 +757,7 @@ bool SoldierShoot(Walk& w) {
     }
     // Shoot only at targets out of reach on foot.
     const std::uint32_t minimumRange = amazon ? 3 : 10;
-    if (S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, tx, ty) <
+    if (TileDistance(s.x, s.y, tx, ty) <
         minimumRange) {
         return false;
     }
@@ -803,7 +788,7 @@ bool SoldierShoot(Walk& w) {
     }
     s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[Value(me.race)]) - 1u);
     // Bit 15 on top of the direction: unknown, probably "shooting".
-    s.direction = S3RE_CALL(kDirectionFromDelta, DirectionFromDelta)(tx - s.x, ty - s.y) + 0x8000;
+    s.direction = DirectionFromDelta(tx - s.x, ty - s.y) + 0x8000;
     s.job = Job::Shoot;
     if (amazon) {
         s.ammunition = 6;
@@ -974,7 +959,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
     } else if (state == kWalkStateShoot && s.ammunition != 0 && s.path_cache[4] == kNearMark &&
-               S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
+               TileDistance(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
     } else if (state == kWalkStateBoardShip && CanBoardShip(s.art)) {
         handled = BoardShip(w);
@@ -1149,7 +1134,7 @@ std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uin
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
         if (s.path_cache[4] != kNearMark ||
-            S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
+            TileDistance(s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
             return WalkStep(w);
         }
     }

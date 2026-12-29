@@ -32,7 +32,6 @@ std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, voi
 
 namespace {
 
-constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatMessage>::resize (ours)
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 static_assert(sizeof(void*) != 4 || sizeof(game::lobby::ChatMessage) == kChatMessageBytes);
 
@@ -41,7 +40,7 @@ game::lobby::ChatMessage* ElementAddress(const VectorBase* self, std::uint32_t i
 }
 
 std::uint32_t Resize(VectorBase* self, std::uint32_t n) {
-    return S3RE_CALL(kChatResize, LobbyChatMessageVector_BareResize)(self, nullptr, n);
+    return LobbyChatMessageVector_BareResize(self, nullptr, n);
 }
 
 void LengthChanged(VectorBase* self) {

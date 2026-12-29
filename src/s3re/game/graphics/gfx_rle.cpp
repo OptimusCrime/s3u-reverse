@@ -66,15 +66,12 @@ namespace s3re::game {
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
 void __fastcall Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // below
 void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 
 namespace {
-
-constexpr std::uintptr_t kRle16VerticalClip = 0x005fb050;
-constexpr std::uintptr_t kRle16SkipRows = 0x005fb130;
 
 // The run header: count, flags.
 constexpr std::uint8_t kLastRun = 0x80;
@@ -139,10 +136,10 @@ Rows StartSprite(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
                  std::uint32_t size, const ClipRect& clip, const std::uint8_t** rle, std::uint16_t** dstRow) {
     *dstRow = SpriteRowStart(desc, pos);
     Rows rows{};
-    S3RE_CALL(kRle16VerticalClip, Rle16VerticalClip)(visible, &rows.skipTop, pos, size, clip.left, clip.top,
-                                                          clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
-                                                          &rows.maskStart);
-    S3RE_CALL(kRle16SkipRows, Rle16SkipRows)(&desc, rows.skipTop, hidden, rle, dstRow);
+    Rle16VerticalClip(visible, &rows.skipTop, pos, size, clip.left, clip.top,
+                           clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
+                           &rows.maskStart);
+    Rle16SkipRows(&desc, rows.skipTop, hidden, rle, dstRow);
     return rows;
 }
 

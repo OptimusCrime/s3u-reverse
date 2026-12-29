@@ -40,14 +40,11 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
 void __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind);  // ai/ai_commands.cpp
 
 namespace {
-
-constexpr std::uintptr_t kSendDestroyBuilding = 0x0058e5c0;  // AI::SendDestroyBuilding (fastcall pointers)
-constexpr std::uintptr_t kSendPromoteSoldiers = 0x0058e850;  // AI::SendPromoteSoldiers (fastcall pointers)
 
 constexpr std::int32_t kSpareBeds = 10;        // more free beds than this: a residence goes
 constexpr std::int32_t kManySpareBeds = 30;    // more: a medium one
@@ -59,7 +56,7 @@ constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
 enum class ResidenceSize { Small = 1, Medium = 2, Large = 3 };
 
 void DestroyBuilding(std::uint32_t building) {
-    S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&building, &g_aiPlayerNumber.get());
+    AI_SendDestroyBuilding(&building, &g_aiPlayerNumber.get());
 }
 
 }  // namespace
@@ -135,7 +132,7 @@ void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* /*edx*
     computer->steps = 0;
     g_aiPlayer.get()->promotions += 1;
     for (const std::uint8_t kind : kPromotionKinds) {
-        S3RE_CALL(kSendPromoteSoldiers, AI_SendPromoteSoldiers)(&g_aiPlayerNumber.get(), &kind);
+        AI_SendPromoteSoldiers(&g_aiPlayerNumber.get(), &kind);
     }
 }
 

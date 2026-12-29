@@ -57,7 +57,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 struct Msvc6File;
 std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
@@ -65,7 +65,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.c
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/credits_debug.cpp
@@ -76,20 +76,14 @@ void __fastcall Credits_DebugPrintLine(const char* text);
 
 namespace {
 
-constexpr std::uintptr_t kDebugPrint = 0x0059e6f0;
-constexpr std::uintptr_t kDebugPrintLine = 0x0059e700;
-constexpr std::uintptr_t kDebugPrint2 = 0x0059e720;
-constexpr std::uintptr_t kDebugPrintFileLine = 0x0059e730;
-constexpr std::uintptr_t kDescribeException = 0x0059f200;  // empty (NoOp)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerFire = S3RE_CODE(0x0059f230, cmy_impuls_Timer_Fire);
-constexpr std::uintptr_t kFclose = 0x00621459;   // the CRT's fclose
 constexpr std::size_t kFileLineBuffer = 128;
 
 using PrintFn = void(__fastcall*)(const char* text);
 
-void Print(const char* text) { S3RE_CALL(kDebugPrint, Credits_DebugPrint)(text); }
+void Print(const char* text) { Credits_DebugPrint(text); }
 void PrintFileLine(const char* file, std::uint32_t line) {
-    S3RE_CALL(kDebugPrintFileLine, Credits_DebugPrintFileLine)(file, line);
+    Credits_DebugPrintFileLine(file, line);
 }
 
 }  // namespace
@@ -156,7 +150,7 @@ void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line)
     char text[kFileLineBuffer];
     msvc6::Sprintf(
         text, texts::kFileLineFormat.c_str(), file, line);
-    S3RE_CALL(kDebugPrintLine, Credits_DebugPrintLine)(text);
+    Credits_DebugPrintLine(text);
 }
 
 // Purpose: The credits code's report of an unknown exception it caught.
@@ -177,13 +171,13 @@ void __fastcall Credits_ReportCaughtException(void* exception, const char* messa
     Print(texts::kCaughtCmy.c_str());
     Print(message);
     Print(texts::kColonSpace.c_str());
-    S3RE_CALL(kDescribeException, Credits_DescribeException)(exception);
+    Credits_DescribeException(exception);
     PrintFileLine(file, line);
 }
 
 // Purpose: The credits code's report of an exception it is about to throw.
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line) {
-    S3RE_CALL(kDebugPrint2, Credits_DebugPrint2)(texts::kCreatingException.c_str(), message);
+    Credits_DebugPrint2(texts::kCreatingException.c_str(), message);
     PrintFileLine(file, line);
 }
 
@@ -209,7 +203,7 @@ void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::in
     if (self->next > now) {
         return;
     }
-    const auto fire = S3RE_CALL(kTimerFire, cmy_impuls_Timer_Fire);
+    const auto fire = &cmy_impuls_Timer_Fire;
     if (self->catch_up != 0) {
         do {
             fire(self, nullptr, now);
@@ -234,7 +228,7 @@ std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, voi
     if (file == nullptr) {
         return 0;
     }
-    return static_cast<std::uint32_t>(S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file));
+    return static_cast<std::uint32_t>(msvc6::HostCrt_Fclose(file));
 }
 
 }  // namespace s3re::game

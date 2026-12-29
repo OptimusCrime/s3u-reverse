@@ -51,11 +51,11 @@
 #include <utility>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
@@ -109,10 +109,6 @@ constexpr std::int32_t kRightClickStepsEdgeScroll = 50;
 constexpr std::int32_t kScrollAtEdges = 1;
 constexpr std::uint32_t kTextAlliedTile = Tooltip(0x174);  // text 0x80174 (group 8)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
-
-// Callees by address.
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;  // (ECX = out wstring, EDX = string)
 
 Building& BuildingAt(CGameData* world, std::int32_t n) {
     return *(world->buildings + n);
@@ -178,8 +174,8 @@ bool OwnSelectedBuilding(Run& run) {
 std::uint32_t DistanceToSelectedBuilding(Run& run) {
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    return S3RE_CALL(callee::kTileDistance, TileDistance)(world->last_search_x, world->last_search_y, building.x,
-                                                          building.y);
+    return TileDistance(world->last_search_x, world->last_search_y, building.x,
+                        building.y);
 }
 
 // 0x53314d: the work area of the selected building.
@@ -309,11 +305,11 @@ void CastSpell(Run& run) {
     if (static_cast<std::uint32_t>(player.mana) < static_cast<std::uint32_t>(player.spell_mana[spell])) {
         return;
     }
-    if (S3RE_CALL(callee::kTileDistance, TileDistance)(world->last_search_x, world->last_search_y, settler.x,
-                                                       settler.y) >= g_spellCastRange[number]) {
+    if (TileDistance(world->last_search_x, world->last_search_y, settler.x,
+                     settler.y) >= g_spellCastRange[number]) {
         return;
     }
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSendingGodlyEvent, spell);
+    game::Hooked_DebugLog(texts::kSendingGodlyEvent, spell);
     Feedback(run, kFeedbackOrder);
     run.world()->ui_2d29c = 0;
     Header(run, CommandId::CastSpell);
@@ -704,7 +700,7 @@ void ShowAlliedMessage(Run& run) {
     String message;
     message.FromChars(buffer, 0xffffffff);
     WString wide;
-    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &message);
+    game::NarrowToWideString(&wide, &message);
     ShowWideMessage(run, wide);
     message.Destroy();
 }

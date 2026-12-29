@@ -37,7 +37,7 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_copies.cpp
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
@@ -45,7 +45,7 @@ std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const Vecto
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -60,9 +60,6 @@ watcom::WCValSortedVector<int>* __fastcall CTeam_PlayerIds(const CTeam* self, vo
 
 namespace {
 
-constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (ours)
-constexpr std::uintptr_t kTeamAt = 0x00435680;              // GameSettings::TeamAt (ours)
-constexpr std::uintptr_t kPlayerIds = 0x004a07b0;           // Dirk::CTeam::PlayerIds (ours)
 constexpr std::int32_t kNoPlayer = -1;
 
 }  // namespace
@@ -78,10 +75,10 @@ std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, voi
          team < static_cast<std::int32_t>(settings->TeamCount()); ++team) {
         {
             const CTeam* const teamObject =
-                S3RE_CALL(kTeamAt, GameSettings_TeamAt)(settings, nullptr, team);
+                GameSettings_TeamAt(settings, nullptr, team);
             const watcom::ReturnedVector<watcom::WCValSortedVector<int>> teamIds(
                 [&](watcom::WCValSortedVector<int>* result) {
-                    return S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(teamObject, nullptr, result);
+                    return CTeam_PlayerIds(teamObject, nullptr, result);
                 });
             watcom::AssignDwordsClamped(&ids, teamIds.get());
         }

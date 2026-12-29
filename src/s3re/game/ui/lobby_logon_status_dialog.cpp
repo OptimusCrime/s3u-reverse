@@ -99,8 +99,8 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       password(passwordText, newPlayer),
       status_text(Place{Scaled(55, 45, 145, 75)}, kStatusText, kTextFlags),
       cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
-      poll_functor(this, S3RE_CALL(0x0043adb0, ui::CLogonStatusDialog_OnPoll)),
-      cancel_functor(this, S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel)) {
+      poll_functor(this, &ui::CLogonStatusDialog_OnPoll),
+      cancel_functor(this, &CLogonStatusDialog_OnCancel) {
     S3RE_PART_FUNCTION(CLogonStatusDialog_ConstructPart, 40);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonStatusDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLogonStatusDialog);

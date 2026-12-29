@@ -64,7 +64,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
@@ -75,7 +75,7 @@ String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_create_tcp.cpp
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
@@ -100,18 +100,10 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kValidate = 0x0048abd0;           // CGameSetupDialog::Validate
-constexpr std::uintptr_t kReadControls = 0x00488ac0;       // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
 S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
-constexpr std::uintptr_t kNewGame = 0x00431ab0;            // GameSettings::NewGame (13 arguments)
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;         // GameSettings::IsSavegame
 S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSessionTcp = S3RE_CODE(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);  // CMenuSharedData::RequestCreateSessionTCP
 S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSession = S3RE_CODE(0x00467900, CMenuSharedData_RequestCreateSession);     // CMenuSharedData::RequestCreateSession
-constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand(command, b)
 
 constexpr std::uint32_t kPromptSinglePlayer = 10;
 constexpr std::uint32_t kPromptFreeGame = 11;

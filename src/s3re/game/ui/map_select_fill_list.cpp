@@ -81,7 +81,7 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
@@ -90,7 +90,7 @@ void __fastcall String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 VectorBase* __fastcall VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
@@ -101,7 +101,7 @@ std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
@@ -116,7 +116,6 @@ using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // _findfirst
 S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // _findnext
-constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // strftime
 
@@ -260,14 +259,14 @@ void AddFound(Locals& l, const char* name) {
 
 void FindFiles(Locals& l) {
     const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : g_stringNullBuffer.get();
-    const std::intptr_t handle = S3RE_CALL(kFindFirst, msvc6::HostCrt_FindFirst)(pattern, &l.find);
+    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern, &l.find);
     if (handle == kFindFailed) {
         return;
     }
     do {
         AddFound(l, l.find.name);
-    } while (S3RE_CALL(kFindNext, msvc6::HostCrt_FindNext)(handle, &l.find) == 0);
-    S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
+    } while (msvc6::HostCrt_FindNext(handle, &l.find) == 0);
+    msvc6::HostCrt_FindClose(handle);
 }
 
 // EH states 25..26.
@@ -304,8 +303,8 @@ bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const filef
 // EH states 38..41.
 void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileformats::SaveHeaderChunk* header) {
     const std::int32_t* const time = &header->save_time;
-    const msvc6::Msvc6Tm* const tm = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(time);
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
+    const msvc6::Msvc6Tm* const tm = msvc6::HostCrt_Localtime(time);
+    msvc6::Crt_strftime(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
     watcom::IntVectorOf(l.times.get())->AppendFrom(time);
     watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
     String shown;
@@ -347,7 +346,7 @@ void FillListBox(CMapSelectDialog* self) {
     for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
         self->map_list.AddItem(watcom::StringVectorOf(&self->shown_names)->At(i), 0u);
     }
-    S3RE_CALL(0x00420d60, CListBox_ScrollTo)(&self->map_list, nullptr, 0u);  // (folded with the text view's)
+    CListBox_ScrollTo(&self->map_list, nullptr, 0u);  // (folded with the text view's)
 }
 
 void Body(CMapSelectDialog* self, Locals& l) {

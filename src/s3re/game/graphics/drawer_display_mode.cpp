@@ -55,9 +55,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDDGetDisplayMode = 0x005bed70;    // DirectX::CDirectDraw::DDGetDisplayMode(desc)
-constexpr std::uintptr_t kRequestFullRedraw = 0x005b6730;   // DirectX::CGameDrawThread::RequestFullRedraw
-
 constexpr std::uint32_t kSlotCreateSurfaces = 11;
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
 constexpr std::uint32_t kBitsPerPixel = 16;

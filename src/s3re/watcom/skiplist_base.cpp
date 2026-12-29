@@ -48,10 +48,6 @@ using SkipInsertPairFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void*
 
 namespace {
 
-constexpr std::uintptr_t kBaseInit = 0x0060bb80;    // WCSkipNonTempBase::base_init
-constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kBaseConstruct = 0x0060b9f0;
-
 // Inserts a copy of another list's node (base_assign).
 template <typename Pair>
 std::uint32_t InsertNode(SkipNonTempBase* self, const SkipLinks* node) {
@@ -69,7 +65,7 @@ std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const 
     } else {
         edx = msvc6::LeftoverAs<void>(pair.value);
     }
-    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(self, edx, &pair) != nullptr ? 1 : 0;
+    return WCSkipNonTempBase_BaseInsert(self, edx, &pair) != nullptr ? 1 : 0;
 }
 
 }  // namespace

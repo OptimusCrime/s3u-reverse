@@ -47,7 +47,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 // The functions called here.
 namespace s3re::game {
 void __cdecl NoOp();  // 0x59f200

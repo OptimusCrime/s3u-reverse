@@ -44,7 +44,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 // win32_exceptions.cpp
 

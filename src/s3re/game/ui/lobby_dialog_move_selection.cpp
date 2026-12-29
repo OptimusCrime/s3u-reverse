@@ -45,13 +45,13 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
@@ -61,8 +61,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowAssert = 0x006119b0;     // Win32::ThrowAssertmentFailed
 
 constexpr std::int32_t kInvalidSenderLine = 1675;
 constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok: a text id
@@ -92,8 +90,8 @@ void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui
                          : sender == self->last_button.Element()   ? 4u
                                                                    : 0u;
     if (mask == 0) {
-        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender.c_str(),
-                                                             texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender.c_str(),
+                                    texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
         return;  // not reached: the assert throws
     }
     if ((self->selection_position & mask) != 0) {

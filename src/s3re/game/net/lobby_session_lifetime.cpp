@@ -46,7 +46,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
@@ -91,16 +91,11 @@ void __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySessio
 
 namespace {
 
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // Win32::CMessagedThread::PostThreadMessage
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable entry of its CThread base
 
-constexpr std::uintptr_t kGroupsClear = 0x0044d4e0;     // on the group vector at +0x11c (0)
-constexpr std::uintptr_t kSession5ee520 = 0x005ee520;   // a Lobby::CUDPSession member (closes the socket?)
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
-constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
-constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
 constexpr std::uint32_t kDeleteFlag = 1;
 
 int CatchCHResult(msvc6::Thrown info, framework::CException** caught) {
@@ -137,50 +132,50 @@ void Unwind(LobbySession* session, std::int32_t state) {
     }
     switch (state) {
         case 15:
-            S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0)(&session->chatBacklog, nullptr);
+            watcom::ElementVectorDestructor_44cbe0(&session->chatBacklog, nullptr);
             [[fallthrough]];
         case 14:
-            S3RE_CALL(0x00411520, msvc6::OfstreamCompleteDestructor)(session->chatLog.get(), nullptr);
+            msvc6::OfstreamCompleteDestructor(session->chatLog.get(), nullptr);
             [[fallthrough]];
         case 13:
-            S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50)(session->textArguments->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(session->textArguments->Plain(), nullptr);
             [[fallthrough]];
         case 12:
             session->text.Destroy();
             [[fallthrough]];
         case 11:
-            S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0)(session->statusList.get(), nullptr);
+            watcom::SListDestructor_5ddaf0(session->statusList.get(), nullptr);
             [[fallthrough]];
         case 10:
-            S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10)(&session->ignoredPlayers, nullptr);
+            watcom::VectorDestructor_457a10(&session->ignoredPlayers, nullptr);
             [[fallthrough]];
         case 9:
-            S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0)(&session->chatMessages, nullptr);
+            watcom::ElementVectorDestructor_44cbe0(&session->chatMessages, nullptr);
             [[fallthrough]];
         case 8:
-            S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20)(&session->privateChats, nullptr);
+            watcom::ElementVectorDestructor_44cb20(&session->privateChats, nullptr);
             [[fallthrough]];
         case 7:
-            S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580)(&session->groups, nullptr);
+            watcom::ElementVectorDestructor_44c580(&session->groups, nullptr);
             [[fallthrough]];
         case 6:
-            S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0)(session->serverAddresses->Plain(), nullptr);
+            watcom::ElementVectorDestructor_5dd8a0(session->serverAddresses->Plain(), nullptr);
             [[fallthrough]];
         case 5:
-            S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0)(session->serverData->Plain(), nullptr);
+            watcom::ElementVectorDestructor_5dd9c0(session->serverData->Plain(), nullptr);
             [[fallthrough]];
         case 4:
-            S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0)(session->patchIds->Plain(), nullptr);
+            watcom::VectorDestructor_44caa0(session->patchIds->Plain(), nullptr);
             [[fallthrough]];
         case 3:
-            S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50)(session->patchVersions->Plain(), nullptr);
+            watcom::StringVectorDestructor_409d50(session->patchVersions->Plain(), nullptr);
             [[fallthrough]];
         case 2:
-            S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980)(session->patchFiles->Plain(), nullptr);
+            watcom::StringVectorDestructor_44c980(session->patchFiles->Plain(), nullptr);
             [[fallthrough]];
         case 1:
-            S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0)(session->indexServerAddresses->Plain(),
-                                                                          nullptr);
+            watcom::ElementVectorDestructor_5dd8a0(session->indexServerAddresses->Plain(),
+                                                   nullptr);
             break;
         default:
             break;
@@ -198,7 +193,7 @@ void DestroyMember(volatile std::int32_t* state, std::int32_t left, Object* memb
 // *state.
 void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     session->StopHelperThread();
-    S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
+    watcom::LobbyGroupVector_BareResize(
         &session->groups, nullptr, 0);
     session->groups.length = 0;
     if (session->connection != nullptr) {
@@ -216,8 +211,8 @@ void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
     msvc6::old_ios::Ofstream* const log = session->chatLog.get();
-    msvc6::old_ios::DestroyWholeStream(log, S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor),
-                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
+    msvc6::old_ios::DestroyWholeStream(log, &msvc6::old_ios::Host_Ofstream_Dtor,
+                                       &msvc6::old_ios::Host_Ios_Dtor);
     DestroyMember(state, 12, session->textArguments.get());
     *state = kStateTextErase;
     session->text.Erase(0, msvc6::detail::Npos());

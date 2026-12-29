@@ -81,7 +81,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
@@ -101,11 +101,6 @@ namespace {
 
 using net::kNetPlayers;
 using net::NetThread;
-
-constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kRemotePlayerConstruct = 0x005bd960;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
@@ -296,12 +291,12 @@ framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* s
     GameDebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     framework::CPlayer* const player =
-        block != nullptr ? S3RE_CALL(kRemotePlayerConstruct, DirectX_CGameRemotePlayer_Construct)(
+        block != nullptr ? DirectX_CGameRemotePlayer_Construct(
                                static_cast<framework::CPlayer*>(block), nullptr, id, data)
                          : nullptr;
     if (player == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
-                                                             kLineRemotePlayer);
+        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
+                               kLineRemotePlayer);
     }
     player->SetDirectPlay(self);
     return player;

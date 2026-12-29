@@ -66,13 +66,13 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
@@ -80,17 +80,6 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
-
-constexpr std::uintptr_t kWindowActive = 0x004120d0;       // GameConfig::HasDirectDraw (folded: the byte +0x30)
-constexpr std::uintptr_t kHasBufferedData = 0x005ba260;    // DirectX::CDIMouse::HasBufferedData
-constexpr std::uintptr_t kReadBufferedData = 0x005ba290;   // DirectX::CDIMouse::ReadBufferedData
-constexpr std::uintptr_t kOnMouseData = 0x0045ce10;        // CSiedlerMainWindow::OnMouseData
-constexpr std::uintptr_t kFlushMouseDelta = 0x0045ce90;    // CSiedlerMainWindow::FlushMouseDelta
-constexpr std::uintptr_t kReleaseCursorClip = 0x0045d2a0;  // CSiedlerMainWindow::ReleaseCursorClip
-constexpr std::uintptr_t kDIAcquire = 0x005b9f90;          // DirectX::CDirectInputDevice::DIAcquire
-constexpr std::uintptr_t kIsActive = 0x005b8c40;           // DirectX::CApplication::IsActive
-constexpr std::uintptr_t kHasPendingMessage = 0x0060d9e0;  // Win32::CMessageQueue::HasPendingMessage
-constexpr std::uintptr_t kProcessMessage = 0x0060d740;     // Win32::CMessageQueue::ProcessMessage
 
 constexpr std::uint32_t kInputLost = 0x8007001Eu;    // DIERR_INPUTLOST
 constexpr std::uint32_t kNotAcquired = 0x8007000Cu;  // DIERR_NOTACQUIRED
@@ -156,7 +145,7 @@ void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
     auto* const exception = caught.object;
     if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
+        CSiedlerMainWindow_ReleaseCursorClip(thread->main_window, nullptr);
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
@@ -222,13 +211,13 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CCons
             thread->main_window->FlushMouseDelta();
             while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
+                    CSiedlerMainWindow_ReleaseCursorClip(thread->main_window, nullptr);
                     PostQuit(static_cast<std::int32_t>(code));
                 }
             }
             continue;
         }
-        if (AlOf(S3RE_CALL(kIsActive, DirectX_CApplication_IsActive)(thread, nullptr))) {
+        if (AlOf(DirectX_CApplication_IsActive(thread, nullptr))) {
             GuardedMouseEvents(thread, events, false);
         }
         if (QueueOf(thread)->ProcessMessage(&code) ==

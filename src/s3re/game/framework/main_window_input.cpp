@@ -106,7 +106,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 struct MessageQueue;
@@ -123,7 +123,7 @@ std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text,
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self,
@@ -138,21 +138,10 @@ namespace {
 using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);          // MessageQueue::Push (verified)
-constexpr std::uintptr_t kMainWindowOnDestroy = 0x006100d0;       // Win32::CMainWindow::OnDestroy
-constexpr std::uintptr_t kDirectXOnActivateApp = 0x005b9000;      // DirectX::CDirectXMainWindow::OnActivateApp
-constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;        // DirectX::CGameMainWindow::WindowProc
 S3RE_CODE_CONSTANT std::uintptr_t kDIAcquire = S3RE_CODE(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);                 // DirectX::CDirectInputDevice::DIAcquire
 S3RE_CODE_CONSTANT std::uintptr_t kDIUnacquire = S3RE_CODE(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);               // DirectX::CDirectInputDevice::DIUnacquire
-constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;           // ClipCursorToPoint (below)
-constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;             // ReleaseCursorClip (below)
-constexpr std::uintptr_t kEventSet = 0x0042cf80;                  // Win32::CEvent::Set (verified)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::uint32_t kSlotSoftwareCursor = 29;                // SetSoftwareCursor (hwnd, 0)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-
-constexpr std::uintptr_t kMbLen = 0x0062079d;   // the CRT's mblen
-constexpr std::uintptr_t kMbToWc = 0x00620677;  // the CRT's mbtowc
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
@@ -192,7 +181,7 @@ constexpr std::uint32_t kLineUnclipCursor = 994;
 
 void Push(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+    replay::Hooked_MessageQueue_Push(
         self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
@@ -217,7 +206,7 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            Win32_ThrowWin32Error(
                 texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
         });
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
@@ -254,7 +243,7 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
     });
 }
@@ -326,7 +315,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(CSiedlerMainWindow* se
         message.type = input::kRightUp;
         PushAtMessagePos(self, message);
         if (self->mouse_mode == kMouseModeClip) {
-            S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+            CSiedlerMainWindow_ReleaseCursorClip(self, nullptr);
         }
     }
     if (self->mouse != nullptr) {
@@ -363,21 +352,21 @@ void __fastcall CSiedlerMainWindow_OnChar(CSiedlerMainWindow* self, void*, Syste
     char16_t wide = 0;
     if (self->lead_byte_waits == 0) {
         const char byte = static_cast<char>(ch);
-        if (g_mbCurMax.get() != 1 && S3RE_CALL(kMbLen, msvc6::HostCrt_Mblen)(&byte, 1) != 1) {
+        if (g_mbCurMax.get() != 1 && msvc6::HostCrt_Mblen(&byte, 1) != 1) {
             self->lead_byte_waits = 1;
             self->typed_bytes[0] = byte;
             return;
         }
         self->typed_bytes[0] = byte;
         self->typed_bytes[1] = 0;
-        S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 1);
+        msvc6::HostCrt_Mbtowc(&wide, self->typed_bytes, 1);
         message.key = static_cast<std::uint8_t>(ch);
         std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
         PushAtMessagePos(self, message);
         return;
     }
     self->typed_bytes[1] = static_cast<char>(ch);
-    S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 2);
+    msvc6::HostCrt_Mbtowc(&wide, self->typed_bytes, 2);
     std::memcpy(message.unk05 + 1, &wide, 2);
     PushAtMessagePos(self, message);
     self->lead_byte_waits = 0;
@@ -422,7 +411,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonDown(CSiedlerMainWindow* self, void*
     PushScreenPoint(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), hwnd, x, y,
                     kLineRButtonDown);
     if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
+        CSiedlerMainWindow_ClipCursorToPoint(self, nullptr);
     }
 }
 
@@ -435,7 +424,7 @@ void __fastcall CSiedlerMainWindow_OnRButtonUp(CSiedlerMainWindow* self, void*, 
     }
     PushScreenPoint(self, input::kRightUp, hwnd, x, y, kLineRButtonUp);
     if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+        CSiedlerMainWindow_ReleaseCursorClip(self, nullptr);
     }
 }
 

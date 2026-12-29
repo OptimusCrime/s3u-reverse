@@ -29,43 +29,43 @@ void __fastcall CControl_ShowTooltip(s3re::game::ui::CControl* self, void* edx);
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CControl* CControl::Construct(s3re::PixelRect rect, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00417fe0, s3re::game::CControl_Construct)(this, nullptr, rect, mostDerived);
+    return s3re::game::CControl_Construct(this, nullptr, rect, mostDerived);
 }
 __forceinline void CControl::DeleteTooltip() {
-    return S3RE_CALL(0x004187b0, s3re::game::CControl_DeleteTooltip)(this, nullptr);
+    return s3re::game::CControl_DeleteTooltip(this, nullptr);
 }
 __forceinline void CControl::Destroy() {
-    return S3RE_CALL(0x004180a0, s3re::game::CControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CControl_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CControl::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return S3RE_CALL(0x004187d0, s3re::game::CControl_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
+    return s3re::game::CControl_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
 }
 __forceinline std::uint32_t CControl::OnLButtonDown(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x00418380, s3re::game::CControl_OnLButtonDown)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CControl_OnLButtonDown(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CControl::OnMouseEnter(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x004184b0, s3re::game::CControl_OnMouseEnter)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CControl_OnMouseEnter(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CControl::OnMouseLeave(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x004184e0, s3re::game::CControl_OnMouseLeave)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CControl_OnMouseLeave(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CControl::OnMouseMove(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x00418430, s3re::game::CControl_OnMouseMove)(s3re::game::ui::ElementPlace(this), nullptr, message);
+    return s3re::game::CControl_OnMouseMove(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline std::uint32_t CControl::OnShow(std::uint32_t shown) {
-    return S3RE_CALL(0x00418520, s3re::game::CControl_OnShow)(s3re::game::ui::ElementPlace(this), nullptr, shown);
+    return s3re::game::CControl_OnShow(s3re::game::ui::ElementPlace(this), nullptr, shown);
 }
 __forceinline std::uint32_t CControl::OnTimer() {
-    return S3RE_CALL(0x004183c0, s3re::game::CControl_OnTimer)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CControl_OnTimer(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CControl::SetEnabled(std::uint32_t enabled) {
-    return S3RE_CALL(0x00418810, s3re::game::CControl_SetEnabled)(this, nullptr, enabled);
+    return s3re::game::CControl_SetEnabled(this, nullptr, enabled);
 }
 __forceinline void CControl::SetTooltipTextId(std::uint32_t textId) {
-    return S3RE_CALL(0x00418330, s3re::game::CControl_SetTooltipTextId)(this, nullptr, textId);
+    return s3re::game::CControl_SetTooltipTextId(this, nullptr, textId);
 }
 __forceinline void CControl::ShowTooltip() {
-    return S3RE_CALL(0x00418550, s3re::game::CControl_ShowTooltip)(this, nullptr);
+    return s3re::game::CControl_ShowTooltip(this, nullptr);
 }
 
 }  // namespace s3re::game::ui

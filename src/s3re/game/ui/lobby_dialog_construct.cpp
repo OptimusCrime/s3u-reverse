@@ -82,7 +82,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
 ::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
 
@@ -125,12 +125,12 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
 }
 
 void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    S3RE_CALL(0x004181f0, SetStringMember10_4181f0)(&button, nullptr, TextCopy(tip.c_str()).get());
+    SetStringMember10_4181f0(&button, nullptr, TextCopy(tip.c_str()).get());
 }
 
 }  // namespace
 
-BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_CImageDescription_Construct)(this, nullptr); }
+BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this, nullptr); }
 
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLobbyDialog_group),
@@ -221,28 +221,28 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       option_mask(g_config.get().LobbyValue68()),
       default_send_button(nullptr),
       leaving(0),
-      idle_functor(this, S3RE_CALL(0x004465e0, ui::CLobbyDialog_OnIdle)),
-      zone_functor(this, S3RE_CALL(0x004424a0, ui::CLobbyDialog_OnZoneButton)),
-      exit_functor(this, S3RE_CALL(0x004427c0, CLobbyDialog_OnExitButton)),
-      leave_functor(this, S3RE_CALL(0x004427e0, ui::CLobbyDialog_OnLeaveButton)),
-      create_group_functor(this, S3RE_CALL(0x00442fb0, ui::CLobbyDialog_CreateGroup)),
-      show_message_functor(this, S3RE_CALL(0x00443340, ui::CLobbyDialog_ShowLobbyMessage)),
-      send_chat_functor(this, S3RE_CALL(0x00443de0, ui::CLobbyDialog_OnSendChat)),
-      move_selection_functor(this, S3RE_CALL(0x00445f90, CLobbyDialog_OnMoveSelectionButton)),
-      room_cell_functor(this, S3RE_CALL(0x00442a30, CLobbyDialog_OnRoomListCell)),
-      join_group_functor(this, S3RE_CALL(0x00442c90, ui::CLobbyDialog_JoinGroupAt)),
-      join_game_functor(this, S3RE_CALL(0x004435f0, ui::CLobbyDialog_OnJoinGame)),
-      chat_player_selection_functor(this, S3RE_CALL(0x004449a0, ui::CLobbyDialog_OnChatPlayerSelection)),
-      chat_player_cell_functor(this, S3RE_CALL(0x004440d0, CLobbyDialog_OnChatPlayerCell)),
-      chat_player_selected_functor(this, S3RE_CALL(0x004447a0, CLobbyDialog_OnChatPlayerSelected)),
-      group_cell_functor(this, S3RE_CALL(0x00445d30, CLobbyDialog_OnGroupListCell)),
-      option_functor(this, S3RE_CALL(0x00444b40, ui::CLobbyDialog_OnOptionBox)),
-      private_chat_functor(this, S3RE_CALL(0x00444f50, ui::CLobbyDialog_OnPrivateChatButton)),
-      private_chat_send_functor(this, S3RE_CALL(0x00445700, ui::CLobbyDialog_OnPrivateChatSend)),
-      edit_activated_functor(this, S3RE_CALL(0x00443d10, CLobbyDialog_OnEditActivated)),
-      close_private_chat_functor(this, S3RE_CALL(0x00445bf0, CLobbyDialog_OnClosePrivateChat)),
-      private_chat_invite_functor(this, S3RE_CALL(0x004453d0, CLobbyDialog_OnPrivateChatInvite)),
-      chat_command_functor(this, S3RE_CALL(0x00446270, ui::CLobbyDialog_OnChatCommandButton)) {
+      idle_functor(this, &ui::CLobbyDialog_OnIdle),
+      zone_functor(this, &ui::CLobbyDialog_OnZoneButton),
+      exit_functor(this, &CLobbyDialog_OnExitButton),
+      leave_functor(this, &ui::CLobbyDialog_OnLeaveButton),
+      create_group_functor(this, &ui::CLobbyDialog_CreateGroup),
+      show_message_functor(this, &ui::CLobbyDialog_ShowLobbyMessage),
+      send_chat_functor(this, &ui::CLobbyDialog_OnSendChat),
+      move_selection_functor(this, &CLobbyDialog_OnMoveSelectionButton),
+      room_cell_functor(this, &CLobbyDialog_OnRoomListCell),
+      join_group_functor(this, &ui::CLobbyDialog_JoinGroupAt),
+      join_game_functor(this, &ui::CLobbyDialog_OnJoinGame),
+      chat_player_selection_functor(this, &ui::CLobbyDialog_OnChatPlayerSelection),
+      chat_player_cell_functor(this, &CLobbyDialog_OnChatPlayerCell),
+      chat_player_selected_functor(this, &CLobbyDialog_OnChatPlayerSelected),
+      group_cell_functor(this, &CLobbyDialog_OnGroupListCell),
+      option_functor(this, &ui::CLobbyDialog_OnOptionBox),
+      private_chat_functor(this, &ui::CLobbyDialog_OnPrivateChatButton),
+      private_chat_send_functor(this, &ui::CLobbyDialog_OnPrivateChatSend),
+      edit_activated_functor(this, &CLobbyDialog_OnEditActivated),
+      close_private_chat_functor(this, &CLobbyDialog_OnClosePrivateChat),
+      private_chat_invite_functor(this, &CLobbyDialog_OnPrivateChatInvite),
+      chat_command_functor(this, &ui::CLobbyDialog_OnChatCommandButton) {
     S3RE_PART_FUNCTION(CLobbyDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLobbyDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLobbyDialog);

@@ -60,7 +60,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 const lobby::HostEnt* __fastcall Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                   // game/net/lobby_winsock.cpp
@@ -82,12 +82,6 @@ namespace {
 using lobby::CSocketError;
 using msvc6::String;
 
-constexpr std::uintptr_t kDescribe = 0x005eda90;          // CSocketError::Describe (vf01)
-constexpr std::uintptr_t kUltoa = 0x006213aa;             // _ultoa
-constexpr std::uintptr_t kItoa = 0x00621380;              // _itoa
-constexpr std::uintptr_t kGetHostByName = 0x005ec8b0;     // the WinSock loader's gethostbyname
-constexpr std::uintptr_t kWSAGetLastError = 0x005ec8c0;   // the WinSock loader's WSAGetLastError
-constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // Lobby_ThrowSocketError
 constexpr std::int32_t kDecimal = 10;
 constexpr std::uint32_t kSocketErrorBytes = sizeof(lobby::CSocketError);  // 0x1c
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
@@ -145,7 +139,7 @@ lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSocketError)), CRunTimeError(text), code(code_) {
     S3RE_PART_FUNCTION(Lobby_CSocketError_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCSocketError);
-    framework::DropDescription(this, S3RE_CALL(kDescribe, Lobby_CSocketError_Describe));
+    framework::DropDescription(this, &Lobby_CSocketError_Describe);
 }
 
 // Purpose: Destructor of the lobby's WinSock exception.
@@ -177,7 +171,7 @@ String* lobby::CSocketError::Describe(String* result) {
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
     char digits[16];
-    const char* number = S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(code), digits, kDecimal);
+    const char* number = msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal);
     String withCode, withAt, whole;
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
@@ -204,7 +198,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
     msvc6::String_ConcatChars(&withFile, &message, texts::kCommaFile.c_str());
     msvc6::String_ConcatChars2(&withName, &withFile, file);
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
-    const char* number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
+    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLine, number);
     msvc6::String_AssignSubstr(&message, nullptr, &whole, 0, g_stringNpos.get());
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
@@ -227,11 +221,11 @@ void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /
         return;  // equal to "" (inlined compare): nothing to resolve
     }
     const char* name = address->host.ptr != nullptr ? address->host.ptr : g_stringNullBuffer.get();
-    const lobby::HostEnt* const host = S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(name);
+    const lobby::HostEnt* const host = Lobby_Winsock_gethostbyname(name);
     if (host == nullptr) {
-        const auto error = static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
-        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
-                                                             texts::kLobbyFile.c_str(), kLineResolve, error);
+        const auto error = static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
+        Lobby_ThrowSocketError(texts::kHostNotNull.c_str(),
+                               texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));
     msvc6::String_AssignTextOrEmpty(&address->host, nullptr, texts::kEmpty.c_str());

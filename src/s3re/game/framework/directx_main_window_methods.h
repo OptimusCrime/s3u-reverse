@@ -19,13 +19,13 @@ std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::fram
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CDirectXMainWindow* CDirectXMainWindow::Construct() {
-    return S3RE_CALL(0x005b8fc0, s3re::game::DirectX_CDirectXMainWindow_Construct)(this, nullptr);
+    return s3re::game::DirectX_CDirectXMainWindow_Construct(this, nullptr);
 }
 __forceinline std::uint32_t CDirectXMainWindow::OnActivateApp(s3re::SystemWindow* hwnd, std::uint32_t active, std::uint32_t threadId) {
-    return S3RE_CALL(0x005b9000, s3re::game::DirectX_CDirectXMainWindow_OnActivateApp)(this, nullptr, hwnd, active, threadId);
+    return s3re::game::DirectX_CDirectXMainWindow_OnActivateApp(this, nullptr, hwnd, active, threadId);
 }
 __forceinline std::uintptr_t CDirectXMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x005b9020, s3re::game::DirectX_CDirectXMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
+    return s3re::game::DirectX_CDirectXMainWindow_WindowProc(this, nullptr, hwnd, message, wParam, lParam);
 }
 
 }  // namespace s3re::game::framework

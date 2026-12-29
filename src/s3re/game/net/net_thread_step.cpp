@@ -82,7 +82,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -132,17 +132,7 @@ namespace {
 using net::kNetPlayers;
 using net::NetThread;
 
-constexpr std::uintptr_t kLocalPlayerHasMessages = 0x005c1440;  // DirectX::CLocalPlayer::HasMessages (ours)
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                // App::WaitTime (ours; ECX = the kind)
 S3RE_CODE_CONSTANT std::uintptr_t kBagWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);              // CWin32WaitableBag<CWin32Waitable>::WaitFor
-constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop (ours)
-constexpr std::uintptr_t kNet46c6e0 = 0x0046c6e0;
-constexpr std::uintptr_t kNet46c170 = 0x0046c170;
-constexpr std::uintptr_t kNet46c3d0 = 0x0046c3d0;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
-constexpr std::uintptr_t kNoOpRet8 = 0x0045c380;                // NoOp_ret8
-constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;        // CNetThread::CorrectExecuteTo
-constexpr std::uintptr_t kNet46c8d0 = 0x0046c8d0;
 
 constexpr std::uint32_t kWaitKindNet = 1;            // App::WaitTime's kind for this wait
 constexpr std::uint32_t kPacketBufferBytes = 0x9c40;  // 40,000
@@ -221,8 +211,8 @@ int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 &&
         static_cast<std::uint8_t>(
-            S3RE_CALL(kLocalPlayerHasMessages, DirectX_CLocalPlayer_HasMessages)(thread->local_player, nullptr)) != 1) {
-        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet);
+            DirectX_CLocalPlayer_HasMessages(thread->local_player, nullptr)) != 1) {
+        const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
         S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread->waits.get(), nullptr,
                                                                                      timeout, 0);
     }
@@ -281,11 +271,11 @@ void StepBody(NetThread* thread) {
 void __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
     LogicMessageBuffer message;
     while (self->to_net_queue->count != 0) {
-        message.dwords[0] = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+        message.dwords[0] = *MessageQueue_Pop(
             self->to_net_queue, nullptr);
         const std::uint32_t dwords = message.bytes[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
-            message.dwords[i] = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(
+            message.dwords[i] = *MessageQueue_Pop(
                 self->to_net_queue, nullptr);
         }
         const std::uint8_t type = message.bytes[0];
@@ -294,18 +284,18 @@ void __fastcall CNetThread_ProcessLogicMessages(net::NetThread* self, void*) {
                 self->MarkPlayerAndUpdate(message.bytes);
                 break;
             case LogicMessage::Type6:
-                S3RE_CALL(kNet46c6e0, CNetThread_SendToPlayerMask)(self, nullptr, &message.toPlayers);
+                CNetThread_SendToPlayerMask(self, nullptr, &message.toPlayers);
                 break;
             case LogicMessage::Type32:
-                S3RE_CALL(kNet46c170, CNetThread_OnLogicCurrentStep)(self, nullptr, &message.step);
+                CNetThread_OnLogicCurrentStep(self, nullptr, &message.step);
                 break;
             case LogicMessage::Type33:
-                S3RE_CALL(kNet46c3d0, tooling::OnLogicRequestWithTooling)(
+                tooling::OnLogicRequestWithTooling(
                     self, nullptr, message.bytes);
                 break;
             default:
-                S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kNetInvalidLogicMessage,
-                                                                               texts::kNetCppFile, kAssertLine);
+                Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage,
+                                            texts::kNetCppFile, kAssertLine);
                 break;
         }
     }
@@ -324,7 +314,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->PassToLogic(message, sender);
                 break;
             case NetMessage::Ignored:
-                S3RE_CALL(kNoOpRet8, NetThread_IgnoreMessage)(self, nullptr, message, sender);
+                NetThread_IgnoreMessage(self, nullptr, message, sender);
                 break;
             case NetMessage::Type17:
                 self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message));
@@ -345,13 +335,13 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->OnMaxExecuteTo(MessageAs<net::MaxExecuteToMessage>(message), sender);
                 break;
             case NetMessage::CorrectExecuteTo:
-                S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, MessageAs<net::ExecuteToMessage>(message));
+                CNetThread_CorrectExecuteTo(self, nullptr, MessageAs<net::ExecuteToMessage>(message));
                 break;
             case NetMessage::CurrentStep:
                 self->OnNetCurrentStep(MessageAs<net::CurrentStepMessage>(message), sender);
                 break;
             case NetMessage::Type33:
-                S3RE_CALL(kNet46c8d0, tooling::OnNetRequestWithTooling)(
+                tooling::OnNetRequestWithTooling(
                     self, nullptr,
                     message, sender);
                 break;

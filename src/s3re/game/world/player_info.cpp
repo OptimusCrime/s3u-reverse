@@ -55,7 +55,7 @@ String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const 
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // world/player_queries.cpp
 // graphics/graphics_helpers.cpp
 // ui/game_settings_players.cpp

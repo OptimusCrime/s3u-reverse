@@ -49,13 +49,13 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
 SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
@@ -70,7 +70,6 @@ using Self = CSiedlerMainWindow;
 constexpr std::uint32_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear
 constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::CreateEx
 constexpr std::uint32_t kBaseWindowClass = 0x0060ffa0;    // Win32::CWindow::GetWindowClass
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
 constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
 constexpr std::uint32_t kCacheMaxLevel = 8;
@@ -144,7 +143,7 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const
     create.parent = nullptr;
     create.menu = nullptr;
     create.parameter = nullptr;
-    S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
+    Win32_CWindow_CreateEx(self, nullptr, &create);
     if (g_optionDemo.get() != 0) {
         CountPointerShown(0);
     }
@@ -161,7 +160,7 @@ WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* se
                                         msvc6::AllocatorByteFrom(result));
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            Win32_ThrowWin32Error(
                 texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
                 &location);
         });

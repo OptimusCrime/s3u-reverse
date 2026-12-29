@@ -44,13 +44,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // fileformats/map_file.cpp
 // framework/win32_errors.cpp
@@ -65,8 +65,6 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kAssert = 0x006119b0;          // Win32::ThrowAssertmentFailed (ours)
 
 constexpr std::uint32_t kChunkId = 5;
 constexpr std::uint32_t kChunkABase = 0x180;
@@ -94,8 +92,8 @@ std::uint32_t MapType(const String* directory) {
             return i + 1;
         }
     }
-    S3RE_CALL(kAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidDirectory, texts::kNetdialogsFile,
-                                                    kInvalidDirectoryLine);
+    Win32_ThrowAssertmentFailed(texts::kInvalidDirectory, texts::kNetdialogsFile,
+                                kInvalidDirectoryLine);
     return 0;  // not reached
 }
 

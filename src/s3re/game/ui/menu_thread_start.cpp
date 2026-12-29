@@ -73,7 +73,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
@@ -83,7 +83,7 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 // msvc6/crt_rtti.cpp
@@ -95,7 +95,7 @@ std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 namespace s3re::game {
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
@@ -124,28 +124,6 @@ namespace {
 
 using menus::CDrawThread;
 using msvc6::String;
-
-constexpr std::uintptr_t kTime = 0x0061f6a7;                // time (CRT, cdecl)
-constexpr std::uintptr_t kSrand = 0x0061f7f5;               // srand (CRT, cdecl)
-constexpr std::uintptr_t kGraphicsDataConstruct = 0x005f67c0;  // CGraphicsData::CGraphicsData
-constexpr std::uintptr_t kSoundDataConstruct = 0x005fdb60;  // CSoundData::CSoundData
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kGameDrawThreadOnStart = 0x005b65d0;  // DirectX::CGameDrawThread::OnStart
-constexpr std::uintptr_t kGetMemberDword90 = 0x00412360;    // the folded getter of +0x90 (the back surface)
-constexpr std::uintptr_t kInitDialogs = 0x00417f30;         // CScreen::InitDialogs(surface, graphics)
-constexpr std::uintptr_t kGameStatsConstruct = 0x00491820;  // Menus::priv::CGameStatsDialog::CGameStatsDialog
-constexpr std::uintptr_t kLoadGameConstruct = 0x0047a320;   // Menus::priv::CLoadGameDialog::CLoadGameDialog
-constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;   // Menus::priv::CMainMenu::CMainMenu
-constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
-constexpr std::uintptr_t kCompareChars = 0x0040a140;        // std::string::compare(pos, n, s, count)
-constexpr std::uintptr_t kConfigByte60 = 0x0049f4c0;        // the folded byte getter of +0x60
-constexpr std::uintptr_t kTimerCreate = 0x0060d040;         // Win32::CTimer::Create(a, b, c)
-constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;  // Win32::CTimer::StartPeriodic(ms)
-constexpr std::uintptr_t kLinkInit = 0x00473270;            // a list link of a value (Net_LinkInit)
-constexpr std::uintptr_t kListInsert = 0x0060b430;          // WCIsvList::insert
-constexpr std::uintptr_t kListErrorHook = 0x0059f200;       // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
-constexpr std::uintptr_t kSetCursor = 0x004986b0;           // Menus::priv::CDrawer::SetCursor
 
 constexpr std::uint32_t kGraphicsDataBytes = sizeof(gfx::CGraphicsData);  // 0xc44
 constexpr std::uint32_t kSoundDataBytes = sizeof(sound::CSoundData);  // 0x14c
@@ -187,7 +165,7 @@ T* NewObject(std::uint32_t size, Construct construct) {
 
 void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
     if (!there) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
+        Win32_ThrowOutOfMemory(name.c_str(), texts::kNetdialogsFile.c_str(), line);
     }
 }
 
@@ -243,7 +221,7 @@ void AddWaitables(CDrawThread* thread) {
     void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
-        S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &timer);
+        Net_LinkInit(link, nullptr, &timer);
     }
     framework::AppendLink(list, link);
     MessageQueue* const queue = thread->event_queue;
@@ -268,14 +246,14 @@ void AddWaitables(CDrawThread* thread) {
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
 void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
-    S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr));
+    msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
     self->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
     VerifyThere(self->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
     self->sound =
         NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
     VerifyThere(self->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
-    S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
+    DirectX_CGameDrawThread_OnStart(self, nullptr);
     gfx::CGraphicsData* const graphics = self->graphics;
     self->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
@@ -284,8 +262,8 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     self->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriod);
+    Win32_CTimer_Create(timer, nullptr, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(timer, nullptr, kTimerPeriod);
     AddWaitables(self);
 
     auto* drawer =

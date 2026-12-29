@@ -80,13 +80,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // spells/godly_events.cpp
 // spells/godly_events.cpp
 // map/map.cpp
@@ -107,22 +107,6 @@ using layout::MapEffectTable;
 using layout::MapOffset;
 using layout::Tile;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kCrtRand = 0x0061f802;  // the C runtime's rand()
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-constexpr std::uintptr_t kWearPath = 0x0051b7f0;
-constexpr std::uintptr_t kMakeStationary = 0x00543f70;
-constexpr std::uintptr_t kMakeMoving = 0x00543930;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
-
-constexpr std::uintptr_t kTransformTerrainAround = 0x00548380;
-constexpr std::uintptr_t kSpreadTerrainTransform = 0x00548760;
-constexpr std::uintptr_t kIsTransformableTerrain = 0x00548a10;
-constexpr std::uintptr_t kNextTransformTerrain = 0x00548bb0;
-constexpr std::uintptr_t kCanTerrainsBorder = 0x00548d50;
 
 // The transform kinds: spells 0..3, and the ground around a burning tree.
 constexpr U kKindSwamp = Value(Spell::Spell0);
@@ -211,9 +195,9 @@ U Random(CGameData* world) {
 }
 
 // (The original also passes the world in ECX; NeighbourX/Y don't use it.)
-U NeighbourXOf(U x, U direction) { return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction); }
+U NeighbourXOf(U x, U direction) { return NeighbourX(x, direction); }
 
-U NeighbourYOf(U y, U direction) { return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction); }
+U NeighbourYOf(U y, U direction) { return NeighbourY(y, direction); }
 
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
@@ -245,7 +229,7 @@ void AddMovingEffect(CGameData* world, U x, U y, U delay, U a0, U graphics) {
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     const std::uint32_t tick = g_gameTick + delay;
-    S3RE_CALL(kMakeMoving, MapEffect_Make_543930)(&effect, tick, a0, sx, sy, x, y, graphics);
+    MapEffect_Make_543930(&effect, tick, a0, sx, sy, x, y, graphics);
     world->map_effects.Add(&effect);
 }
 
@@ -254,14 +238,14 @@ void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
     const std::uint32_t tick = g_gameTick + delay;
-    S3RE_CALL(kMakeStationary, MapEffect_Make_543f70)(&effect, tick, sx, sy, kind);
+    MapEffect_Make_543f70(&effect, tick, sx, sy, kind);
     world->map_effects.Add(&effect);
 }
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
 U EffectDelay() {
     // Crt_rand returns the dword unsigned; the remainder is the original's signed one.
-    return static_cast<U>(static_cast<int>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()) % static_cast<int>(kEffectDelays));
+    return static_cast<U>(static_cast<int>(msvc6::Crt_rand()) % static_cast<int>(kEffectDelays));
 }
 
 // TransformTerrainAround's grid origin on one axis: centred, clamped to
@@ -358,7 +342,7 @@ U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid
         }
     }
     if (chain->assert_line != 0 && from == chain->last) {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kHelp.c_str(), texts::kGodlyEventsFile.c_str(), chain->assert_line);
     }
     return 0;

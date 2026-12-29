@@ -191,7 +191,6 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x
 inline S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);
 inline S3RE_CODE_CONSTANT std::uintptr_t kSaveGameToSlot = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);
 inline S3RE_CODE_CONSTANT std::uintptr_t kReadSaveSlotInfo = S3RE_CODE(0x0050b670, CLogicThread_ReadSaveSlotInfo);      // (slot, ?, three out strings) ret 0x14
-inline constexpr std::uintptr_t kShowMessage = 0x0051e440;
 inline S3RE_CODE_CONSTANT std::uintptr_t kFinishGame = S3RE_CODE(0x0053e720, CLogicThread_FinishGame);            // ()
 inline S3RE_CODE_CONSTANT std::uintptr_t kPlayNextMusicTrack = S3RE_CODE(0x0053f5f0, CLogicThread_PlayNextMusicTrack);    // ()
 inline S3RE_CODE_CONSTANT std::uintptr_t kChatInputChar = S3RE_CODE(0x0051e2e0, CLogicThread_ChatInputChar);         // (dword) ret 4

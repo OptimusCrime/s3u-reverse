@@ -25,31 +25,31 @@ std::uint32_t __fastcall GetMemberDword2C(const s3re::game::net::CAnnounceType* 
 namespace s3re::game::net {
 
 __forceinline std::uint32_t CAnnounceType::Acknowledge(std::uint32_t player) {
-    return S3RE_CALL(0x0049d890, s3re::game::CAnnounceType_Acknowledge)(this, nullptr, player);
+    return s3re::game::CAnnounceType_Acknowledge(this, nullptr, player);
 }
 __forceinline s3re::game::net::CAnnounceType* CAnnounceType::Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present) {
-    return S3RE_CALL(0x0049d820, s3re::game::CAnnounceType_Construct)(this, nullptr, data, time, present);
+    return s3re::game::CAnnounceType_Construct(this, nullptr, data, time, present);
 }
 __forceinline void CAnnounceType::CountResend(std::uint32_t player) {
-    return S3RE_CALL(0x0049d8d0, s3re::game::CAnnounceType_CountResend)(this, nullptr, player);
+    return s3re::game::CAnnounceType_CountResend(this, nullptr, player);
 }
 __forceinline std::uint32_t CAnnounceType::Equal(s3re::game::net::CAnnounceType* other) {
-    return S3RE_CALL(0x0049d940, s3re::game::CAnnounceType_Equal)(this, nullptr, other);
+    return s3re::game::CAnnounceType_Equal(this, nullptr, other);
 }
 __forceinline void CAnnounceType::FreeData() {
-    return S3RE_CALL(0x0049d870, s3re::game::CAnnounceType_FreeData)(this, nullptr);
+    return s3re::game::CAnnounceType_FreeData(this, nullptr);
 }
 __forceinline std::uint32_t CAnnounceType::IsAcknowledged(std::uint32_t player) {
-    return S3RE_CALL(0x0049d8c0, s3re::game::CAnnounceType_IsAcknowledged)(this, nullptr, player);
+    return s3re::game::CAnnounceType_IsAcknowledged(this, nullptr, player);
 }
 __forceinline std::uint32_t CAnnounceType::Less(s3re::game::net::CAnnounceType* other) {
-    return S3RE_CALL(0x0049d900, s3re::game::CAnnounceType_Less)(this, nullptr, other);
+    return s3re::game::CAnnounceType_Less(this, nullptr, other);
 }
 __forceinline std::uint32_t CAnnounceType::Resends(std::uint32_t player) {
-    return S3RE_CALL(0x0049d8e0, s3re::game::CAnnounceType_Resends)(this, nullptr, player);
+    return s3re::game::CAnnounceType_Resends(this, nullptr, player);
 }
 __forceinline std::uint32_t CAnnounceType::GetSentTime() const {
-    return S3RE_CALL(0x0049d8f0, s3re::game::GetMemberDword2C)(this, nullptr);
+    return s3re::game::GetMemberDword2C(this, nullptr);
 }
 
 }  // namespace s3re::game::net

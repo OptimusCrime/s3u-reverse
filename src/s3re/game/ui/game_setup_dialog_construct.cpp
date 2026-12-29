@@ -78,7 +78,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -114,8 +114,8 @@ void AppendGameSuffix(msvc6::String* name) {
 void MakeMapFile(CGameSetupDialog* dialog) {
     dialog->map_file = new fileformats::CMapFile(0);
     if (dialog->map_file == nullptr) {
-        S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(texts::kLpMapFile.c_str(), texts::kNetdialogsFile.c_str(),
-                                                      kLineNewMapFile);
+        Win32_ThrowOutOfMemory(texts::kLpMapFile.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineNewMapFile);
     }
 }
 
@@ -271,14 +271,14 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       team_list(Place{Scaled(143, 42, 195, 83)}, 5, 24),
       cancel_button(Place{Scaled(140, 139, 165, 145)}, 0x9003f, 0, kButtonStyle),
       ok_button(Place{Scaled(170, 139, 195, 145)}, 0x9003e, 0, kButtonStyle),
-      team_setup_functor(this, S3RE_CALL(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected)),
-      choose_map_functor(this, S3RE_CALL(0x004878b0, CGameSetupDialog_OnChooseMap)),
-      team_count_functor(this, S3RE_CALL(0x00487030, CGameSetupDialog_OnTeamCountChanged)),
-      team_list_functor(this, S3RE_CALL(0x004882b0, CGameSetupDialog_OnTeamListChanged)),
-      ok_functor(this, S3RE_CALL(0x00488300, CGameSetupDialog_OnOk)),
-      cancel_functor(this, S3RE_CALL(0x004882e0, CGameSetupDialog_OnCancel)),
-      per_team_functor(this, S3RE_CALL(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged)),
-      game_type_functor(this, S3RE_CALL(0x004871f0, CGameSetupDialog_OnGameTypeButton)),
+      team_setup_functor(this, &CGameSetupDialog_OnTeamSetupSelected),
+      choose_map_functor(this, &CGameSetupDialog_OnChooseMap),
+      team_count_functor(this, &CGameSetupDialog_OnTeamCountChanged),
+      team_list_functor(this, &CGameSetupDialog_OnTeamListChanged),
+      ok_functor(this, &CGameSetupDialog_OnOk),
+      cancel_functor(this, &CGameSetupDialog_OnCancel),
+      per_team_functor(this, &CGameSetupDialog_OnPlayersPerTeamChanged),
+      game_type_functor(this, &CGameSetupDialog_OnGameTypeButton),
       map_file(nullptr),
       teams_locked(0),
       humans_locked(0),

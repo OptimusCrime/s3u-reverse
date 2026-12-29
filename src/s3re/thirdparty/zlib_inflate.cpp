@@ -86,7 +86,7 @@ void Release(ZStream* z, void* block) {
 }
 
 std::int32_t Flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
-    return S3RE_CALL(zcalls::kInflateFlush, zlib_inflate_flush)(s, z, r);
+    return zlib_inflate_flush(s, z, r);
 }
 
 // x86 shifts use the count mod 32 (only reachable with malformed tables).
@@ -436,8 +436,8 @@ std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb
     if (v == nullptr) {
         return kZMemError;
     }
-    std::int32_t r = S3RE_CALL(zcalls::kHuftBuild, zlib_huft_build)(c, kBitLengthCodes, kBitLengthCodes, nullptr,
-                                                                    nullptr, tb, bb, hp, &hn, v);
+    std::int32_t r = zlib_huft_build(c, kBitLengthCodes, kBitLengthCodes, nullptr,
+                                     nullptr, tb, bb, hp, &hn, v);
     if (r == kZDataError) {
         z->msg = game::texts::kZlibOversubscribedBits;
     } else if (r == kZBufError || *bb == 0) {
@@ -458,7 +458,7 @@ std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t 
     if (v == nullptr) {
         return kZMemError;
     }
-    const auto build = S3RE_CALL(zcalls::kHuftBuild, zlib_huft_build);
+    const auto build = &zlib_huft_build;
 
     std::int32_t r = build(c, nl, kLiteralCodes, game::g_zlibCplens.get(), game::g_zlibCplext.get(), tl, bl, hp, &hn, v);
     if (r != kZOk || *bl == 0) {
@@ -616,8 +616,8 @@ std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32
             case kCodesStart:
                 if (io.m >= kMinFastWindow && io.n >= kMinFastInput) {
                     io.Update();
-                    r = S3RE_CALL(zcalls::kInflateFast, zlib_inflate_fast)(c->lbits, c->dbits, c->ltree, c->dtree, s,
-                                                                           z);
+                    r = zlib_inflate_fast(c->lbits, c->dbits, c->ltree, c->dtree, s,
+                                          z);
                     io.Load();
                     if (r != kZOk) {
                         c->mode = r == kZStreamEnd ? kCodesWash : kCodesBadCode;
@@ -780,9 +780,9 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     case 1: {  // fixed Huffman codes
                         std::uint32_t bl, bd;
                         const void *tl, *td;
-                        S3RE_CALL(zcalls::kInflateTreesFixed, zlib_inflate_trees_fixed)(
+                        zlib_inflate_trees_fixed(
                             &bl, &bd, &tl, &td, z);
-                        s->codes = S3RE_CALL(zcalls::kInflateCodesNew, zlib_inflate_codes_new)(
+                        s->codes = zlib_inflate_codes_new(
                             bl, bd, static_cast<const InflateHuft*>(tl), static_cast<const InflateHuft*>(td), z);
                         if (s->codes == nullptr) {
                             return io.Leave(kZMemError);
@@ -874,7 +874,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     blens[game::g_zlibBorder[index++]] = 0;
                 }
                 bb = 7;
-                const std::int32_t t = S3RE_CALL(zcalls::kInflateTreesBits, zlib_inflate_trees_bits)(
+                const std::int32_t t = zlib_inflate_trees_bits(
                     blens, &bb, &tb, s->hufts, z);
                 if (t != kZOk) {
                     Release(z, blens);
@@ -929,7 +929,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                 std::uint32_t bd = 6;
                 InflateHuft *tl, *td;
                 const std::uint32_t t = s->table;
-                const std::int32_t result = S3RE_CALL(zcalls::kInflateTreesDynamic, zlib_inflate_trees_dynamic)(
+                const std::int32_t result = zlib_inflate_trees_dynamic(
                     257 + (t & 0x1f), 1 + ((t >> 5) & 0x1f), blens, &bl, &bd, &tl, &td,
                     s->hufts, z);
                 Release(z, blens);
@@ -939,7 +939,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     }
                     return io.Leave(result);
                 }
-                auto* const codes = S3RE_CALL(zcalls::kInflateCodesNew, zlib_inflate_codes_new)(bl, bd, tl, td, z);
+                auto* const codes = zlib_inflate_codes_new(bl, bd, tl, td, z);
                 if (codes == nullptr) {
                     return io.Leave(kZMemError);
                 }
@@ -949,12 +949,12 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
             }
             case kBlocksCodes:
                 io.Update();
-                r = S3RE_CALL(zcalls::kInflateCodes, zlib_inflate_codes)(s, z, r);
+                r = zlib_inflate_codes(s, z, r);
                 if (r != kZStreamEnd) {
                     return Flush(s, z, r);
                 }
                 r = kZOk;
-                S3RE_CALL(zcalls::kInflateCodesFree, zlib_inflate_codes_free)(s->codes, z);
+                zlib_inflate_codes_free(s->codes, z);
                 io.Load();
                 if (s->last == 0) {
                     s->mode = kBlocksType;
@@ -1078,8 +1078,8 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                 marker = 0;  // can try inflateSync
                 return kZStreamError;
             case kInflateBlocks:
-                r = S3RE_CALL(zcalls::kInflateBlocks, zlib_inflate_blocks)(state->blocks,
-                                                                           z, r);
+                r = zlib_inflate_blocks(state->blocks,
+                                        z, r);
                 if (r == kZDataError) {
                     state->mode = kInflateBad;
                     marker = 0;
@@ -1092,7 +1092,7 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                     return r;
                 }
                 r = f;
-                S3RE_CALL(zcalls::kInflateBlocksReset, zlib_inflate_blocks_reset)(
+                zlib_inflate_blocks_reset(
                     state->blocks, z, &was);
                 if (state->nowrap != 0) {
                     state->mode = kInflateDone;

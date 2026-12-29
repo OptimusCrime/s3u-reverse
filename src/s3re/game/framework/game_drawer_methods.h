@@ -21,19 +21,19 @@ void __fastcall DirectX_CGameDrawer_SetPrimarySurface(s3re::game::framework::CGa
 namespace s3re::game::framework {
 
 __forceinline void CGameDrawer::AddSurface(void* surface) {
-    return S3RE_CALL(0x005b7000, s3re::game::DirectX_CGameDrawer_AddSurface)(this, nullptr, surface);
+    return s3re::game::DirectX_CGameDrawer_AddSurface(this, nullptr, surface);
 }
 __forceinline void* CGameDrawer::Construct(const s3re::game::framework::CDirectDraw* directDraw) {
-    return S3RE_CALL(0x005b6c80, s3re::game::DirectX_CGameDrawer_Construct)(this, nullptr, directDraw);
+    return s3re::game::DirectX_CGameDrawer_Construct(this, nullptr, directDraw);
 }
 __forceinline void CGameDrawer::Destroy() {
-    return S3RE_CALL(0x005b6d70, s3re::game::DirectX_CGameDrawer_Destroy)(this, nullptr);
+    return s3re::game::DirectX_CGameDrawer_Destroy(this, nullptr);
 }
 __forceinline s3re::game::framework::CSurface* CGameDrawer::RemoveSurface(void* surface) {
-    return S3RE_CALL(0x005b70c0, s3re::game::DirectX_CGameDrawer_RemoveSurface)(this, nullptr, surface);
+    return s3re::game::DirectX_CGameDrawer_RemoveSurface(this, nullptr, surface);
 }
 __forceinline void CGameDrawer::SetPrimarySurface(s3re::game::framework::CPrimarySurface* primary) {
-    return S3RE_CALL(0x005b7040, s3re::game::DirectX_CGameDrawer_SetPrimarySurface)(this, nullptr, primary);
+    return s3re::game::DirectX_CGameDrawer_SetPrimarySurface(this, nullptr, primary);
 }
 
 }  // namespace s3re::game::framework

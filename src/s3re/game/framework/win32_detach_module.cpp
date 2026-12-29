@@ -44,7 +44,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -56,12 +56,6 @@ std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowHResult = 0x00611050;
-constexpr std::uintptr_t kDetachMemory = 0x0061ab60;         // Win32::DetachMemory (fastcall start, size)
-constexpr std::uintptr_t kGetSectionDetachFlag = 0x0061b130;  // Win32::priv::GetSectionDetachFlag
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 constexpr std::uint32_t kInvalidArg = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kFalse = 1;                // S_FALSE: not on a selected drive
@@ -110,13 +104,13 @@ void MakeLocation(String* location) {
 
 // DetachMemory, with a negative result reported as ThrowHResult.
 std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
-    const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachMemory, Win32_DetachMemory)(start, size));
+    const std::int32_t result = static_cast<std::int32_t>(Win32_DetachMemory(start, size));
     if (result < 0) {
         String location;
         MakeLocation(&location);
-        S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck.c_str(),
-                                                                         texts::kDetachFile.c_str(), line,
-                                                                         static_cast<std::uint32_t>(result), &location);
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(),
+                                               texts::kDetachFile.c_str(), line,
+                                               static_cast<std::uint32_t>(result), &location);
         framework::CallEraseAndFree(&location);  // not reached
     }
     return result;
@@ -151,7 +145,7 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         MakeLocation(&location);
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            Win32_ThrowWin32Error(
                 texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
         });
         framework::CallEraseAndFree(&location);  // not reached
@@ -171,7 +165,7 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
     const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
     for (std::uint32_t i = 0; i < sections; ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((flags & S3RE_CALL(kGetSectionDetachFlag, Win32_GetSectionDetachFlag)(section, nt)) !=
+        if ((flags & Win32_GetSectionDetachFlag(section, nt)) !=
             0) {
             result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);

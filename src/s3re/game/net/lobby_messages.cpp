@@ -68,7 +68,7 @@
 #include <cstring>
 #include <iterator>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -109,7 +109,6 @@ enum LobbyMessageId : std::uint32_t {
     kIdGameStatus = 31,
 };
 
-constexpr std::uintptr_t kPlayerStatusIndex = 0x005f4610;       // GamePlayerStatusIndex (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusResize = S3RE_CODE(0x005f4740, GamePlayerStatusResize);      // GamePlayerStatusResize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusBareResize = S3RE_CODE(0x005f4830, GamePlayerStatusBareResize);  // GamePlayerStatusBareResize (ours)
 
@@ -390,7 +389,7 @@ const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index)
 }
 
 std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
-    return S3RE_CALL(kPlayerStatusIndex, watcom::GamePlayerStatusIndex)(players, nullptr, i);
+    return watcom::GamePlayerStatusIndex(players, nullptr, i);
 }
 
 // (the original's two inlined copies call different resizes)
@@ -426,13 +425,13 @@ lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorB
         AppendDword(this, PlayerAt(players, at).flags);
         at = CalledIndex(players, i);
         AppendDword(this, PlayerAt(players, at).lobbyId);
-        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
+        at = InlinedIndex(players, i, &watcom::GamePlayerStatusResize);
         AppendDword(this, PlayerAt(players, at).race);
-        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
+        at = InlinedIndex(players, i, &watcom::GamePlayerStatusResize);
         AppendDword(this, PlayerAt(players, at).unk10);
-        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
+        at = InlinedIndex(players, i, &watcom::GamePlayerStatusBareResize);
         AppendDword(this, PlayerAt(players, at).player);
-        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
+        at = InlinedIndex(players, i, &watcom::GamePlayerStatusBareResize);
         AppendDword(this, PlayerAt(players, at).team);
     }
 }

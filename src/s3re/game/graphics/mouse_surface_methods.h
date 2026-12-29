@@ -25,31 +25,31 @@ void __fastcall CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self, void* e
 namespace s3re::game::gfx {
 
 __forceinline void CMouseSurface::Clear() {
-    return S3RE_CALL(0x00469310, s3re::game::CMouseSurface_Clear)(this, nullptr);
+    return s3re::game::CMouseSurface_Clear(this, nullptr);
 }
 __forceinline s3re::game::gfx::CMouseSurface* CMouseSurface::Construct() {
-    return S3RE_CALL(0x00468fe0, s3re::game::CMouseSurface_Construct)(this, nullptr);
+    return s3re::game::CMouseSurface_Construct(this, nullptr);
 }
 __forceinline void CMouseSurface::Create(s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
-    return S3RE_CALL(0x004690c0, s3re::game::CMouseSurface_Create)(this, nullptr, target, width, height, hotX, hotY);
+    return s3re::game::CMouseSurface_Create(this, nullptr, target, width, height, hotX, hotY);
 }
 __forceinline void CMouseSurface::Destroy() {
-    return S3RE_CALL(0x00469070, s3re::game::CMouseSurface_Destroy)(this, nullptr);
+    return s3re::game::CMouseSurface_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t CMouseSurface::Hide() {
-    return S3RE_CALL(0x00469190, s3re::game::CMouseSurface_Hide)(this, nullptr);
+    return s3re::game::CMouseSurface_Hide(this, nullptr);
 }
 __forceinline std::uint8_t CMouseSurface::IsOverlaySupported() {
-    return S3RE_CALL(0x00469470, s3re::game::CMouseSurface_IsOverlaySupported)(this, nullptr);
+    return s3re::game::CMouseSurface_IsOverlaySupported(this, nullptr);
 }
 __forceinline void CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00469130, s3re::game::CMouseSurface_SetHotspot)(this, nullptr, x, y);
+    return s3re::game::CMouseSurface_SetHotspot(this, nullptr, x, y);
 }
 __forceinline void CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x004691e0, s3re::game::CMouseSurface_SetPosition)(this, nullptr, x, y);
+    return s3re::game::CMouseSurface_SetPosition(this, nullptr, x, y);
 }
 __forceinline void CMouseSurface::Show() {
-    return S3RE_CALL(0x00469160, s3re::game::CMouseSurface_Show)(this, nullptr);
+    return s3re::game::CMouseSurface_Show(this, nullptr);
 }
 
 }  // namespace s3re::game::gfx

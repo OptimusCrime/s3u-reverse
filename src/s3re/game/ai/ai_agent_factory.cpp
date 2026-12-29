@@ -22,12 +22,10 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
-
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 
 // One case of the factory: the agent, or the out-of-memory error with the
 // line of the check in compGlobs.cpp.
@@ -35,7 +33,7 @@ template <typename Agent>
 BlackBoardAgent* NewAgent(std::int32_t line) {
     auto* const agent = new Agent;
     if (agent == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(), line);
+        Win32_ThrowOutOfMemory(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(), line);
     }
     return agent;
 }

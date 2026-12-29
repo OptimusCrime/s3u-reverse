@@ -34,7 +34,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_misc.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);
 // msvc6/thunks_adjustor.cpp
@@ -44,7 +44,7 @@ void __cdecl AdjustorThunk_422110();  // naked
 namespace s3re::game {
 std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // ui/ui_text_getters.cpp
 
@@ -52,10 +52,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetSelection = 0x00422110;  // adjustor thunk (+0x1c8) to 0x41f3a0: the combo's selection
-constexpr std::uintptr_t kEditGetText = 0x00418a10;   // CEditControl::GetText (ours)
-constexpr std::uintptr_t kAtoi = 0x0061f39d;          // atoi (CRT, ours)
-constexpr std::uintptr_t kAddChunk = 0x004a63f0;      // Dirk::CMapFile::AddChunk (ours)
 constexpr std::uint32_t kMapTypeTyped1 = 1;           // the type *isType1 reports
 constexpr std::uint32_t kMapTypeRandom = 2;           // a random map: the random-map chunk is added
 constexpr std::uint16_t kRandomMapChunk = 5;
@@ -68,7 +64,7 @@ constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
 
 std::int32_t Selection(CDropdown* combo) {
-    return static_cast<std::int32_t>(S3RE_CALL(kGetSelection, CDropdown_GetSelection)(combo, nullptr));
+    return static_cast<std::int32_t>(CDropdown_GetSelection(combo, nullptr));
 }
 
 }  // namespace
@@ -95,7 +91,7 @@ void __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, S
         chunk.symmetry = Selection(&dialog->symmetry_dropdown);
         String text;
         dialog->seed_edit.GetText(&text);
-        chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
+        chunk.seed = msvc6::Crt_atoi(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
         dialog->map_file
             ->AddChunk(kRandomMapChunk, 0, &chunk);

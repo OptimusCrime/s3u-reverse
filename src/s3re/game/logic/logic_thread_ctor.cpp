@@ -72,18 +72,18 @@ struct IsvListBase;
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);  // logic/draw_data.cpp
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
@@ -92,9 +92,6 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::f
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
-
-constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
@@ -152,7 +149,7 @@ void ConstructRest(CLogicThread* self) {
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
-            timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(static_cast<framework::CTimer*>(block), nullptr, 0);
+            timer = Win32_CTimer_Construct(static_cast<framework::CTimer*>(block), nullptr, 0);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
@@ -161,8 +158,8 @@ void ConstructRest(CLogicThread* self) {
     }
     self->timer = timer;
     if (timer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
-                                                               kTimerCheckLine);
+        Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
+                                 kTimerCheckLine);
     }
 }
 
@@ -175,24 +172,24 @@ void ConstructMembers(CLogicThread* self) {
         ConstructChat(self);
         S3RE_TRY {
             msvc6::EhConstructObjects(self->messages, sizeof(MessageLine), kMessageLines,
-                                      S3RE_CALL(0x00523540, ConstructString),
-                                      S3RE_CALL(0x00409a50, DestroyMessageLine));
+                                      &ConstructString,
+                                      &DestroyMessageLine);
             S3RE_TRY {
                 ConstructRest(self);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {  // state 5
                     msvc6::EhDestroyObjects(self->messages, sizeof(MessageLine), kMessageLines,
-                                            S3RE_CALL(0x00409a50, DestroyMessageLine));
+                                            &DestroyMessageLine);
                 }
             } S3RE_END;
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {  // state 4
-                S3RE_CALL(kWStringDestroy, msvc6::WString_Destroy)(&self->chat_text, nullptr);
+                msvc6::WString_Destroy(&self->chat_text, nullptr);
             }
         } S3RE_END;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
-            S3RE_CALL(kWaitableBagDestroy, Win32_CWin32WaitableBag_Waitable_Destructor)(bag, nullptr);
+            Win32_CWin32WaitableBag_Waitable_Destructor(bag, nullptr);
         }
     } S3RE_END;
 }
@@ -202,7 +199,7 @@ void ConstructParts(CLogicThread* self) {
     self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
     self->last_game_end_check = 0;
     msvc6::EhConstructObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
-                              S3RE_CALL(0x00523540, ConstructString), S3RE_CALL(0x00401b60, DestroyString));
+                              &ConstructString, &DestroyString);
     S3RE_TRY {
         self->world = nullptr;
         self->start_state = 1;
@@ -219,7 +216,7 @@ void ConstructParts(CLogicThread* self) {
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // state 1
             msvc6::EhDestroyObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
-                                    S3RE_CALL(0x00401b60, DestroyString));
+                                    &DestroyString);
         }
     } S3RE_END;
 }

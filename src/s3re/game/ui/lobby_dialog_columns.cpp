@@ -90,7 +90,7 @@ constexpr std::uint32_t kMaxRows = 5;
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right,
                std::int32_t bottom) {
     PixelRect rect;
-    const PixelRect* const scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
+    const PixelRect* const scaled = Lobby_ScaleBy4_44c450(
         &rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
         static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
     part->SetRect(scaled);

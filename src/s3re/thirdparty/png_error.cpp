@@ -57,8 +57,8 @@ void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
         png->error_fn(png, message);
     }
-    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
-                                                                            message);
+    msvc6::HostCrt_Fprintf(&g_crtStderr, game::texts::kPngErrorFormat,
+                                                message);
     longjmp(png->jmpbuf, 1);
 }
 
@@ -69,7 +69,7 @@ void RaiseWarning(PngStruct* png, const char* message) {
         return;
     }
     if (png != nullptr) {
-        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(
+        msvc6::HostCrt_Fprintf(
             &g_crtStderr, game::texts::kPngWarningFormat, message);
     }
 }
@@ -131,14 +131,14 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
 // Purpose: A fatal error about the current chunk.
 void __cdecl png_chunk_error(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
+    png_format_buffer(png, buffer, message);
     RaiseError(png, buffer);
 }
 
 // Purpose: A warning about the current chunk.
 void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
+    png_format_buffer(png, buffer, message);
     RaiseWarning(png, buffer);
 }
 

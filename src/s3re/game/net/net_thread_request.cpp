@@ -37,7 +37,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
                                                   const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
@@ -56,11 +56,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kMinActivePlayerStep = 0x0046dc60;  // CNetThread::MinActivePlayerStep (ours)
-constexpr std::uintptr_t kPendingConstruct = 0x0049d820;     // CAnnounceType::CAnnounceType(data, now, active)
-constexpr std::uintptr_t kInsertAt = 0x00428d10;             // insertAt(pos, value*)
-constexpr std::uintptr_t kOnNetAnnounce = 0x0046cbd0;        // CNetThread::OnNetAnnounce(packet)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(expression, file, line)
 constexpr std::uint32_t kLineNew = 1155;
 constexpr std::uint8_t kMessageAnnounce = 0x12;
 constexpr std::uint32_t kAnnounceExtra = 4;     // the announce is 4 bytes longer (the step)
@@ -83,8 +78,8 @@ std::uint32_t AheadStep(NetThread* self) {
 void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
     std::uint8_t* const bytes = framework::AllocateObject<std::uint8_t>(message[2] + kAnnounceExtra);
     if (bytes == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(),
-                                                             kLineNew);
+        Win32_ThrowOutOfMemory(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(),
+                               kLineNew);
     }
     std::memcpy(bytes, message, 4);
     const std::uint8_t size = static_cast<std::uint8_t>(bytes[2] + kAnnounceExtra);

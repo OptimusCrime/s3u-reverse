@@ -295,841 +295,841 @@ void __fastcall CGameData_WearPath(s3re::game::CGameData* self, void* edx, std::
 namespace s3re::game {
 
 __forceinline void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition) {
-    return S3RE_CALL(0x004ddf30, CGameData_AddBuildingGoodsRequest)(this, nullptr, building, goods, amount, condition);
+    return CGameData_AddBuildingGoodsRequest(this, nullptr, building, goods, amount, condition);
 }
 __forceinline std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type) {
-    return S3RE_CALL(0x004dd280, CGameData_AddBuildingSite)(this, nullptr, x, y, player, type);
+    return CGameData_AddBuildingSite(this, nullptr, x, y, player, type);
 }
 __forceinline void CGameData::AddGoodsToPile(std::uint32_t pile) {
-    return S3RE_CALL(0x00505650, CGameData_AddGoodsToPile)(this, nullptr, pile);
+    return CGameData_AddGoodsToPile(this, nullptr, pile);
 }
 __forceinline void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
-    return S3RE_CALL(0x00510770, CGameData_AddPileClaim)(this, nullptr, settler, pile);
+    return CGameData_AddPileClaim(this, nullptr, settler, pile);
 }
 __forceinline void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
-    return S3RE_CALL(0x004ffb00, CGameData_AddPlayerCounter)(this, nullptr, player, index, amount);
+    return CGameData_AddPlayerCounter(this, nullptr, player, index, amount);
 }
 __forceinline void CGameData::AddPlayerTowns() {
-    return S3RE_CALL(0x005074b0, CGameData_AddPlayerTowns)(this, nullptr);
+    return CGameData_AddPlayerTowns(this, nullptr);
 }
 __forceinline void CGameData::AddStatistic(std::uint32_t player, std::uint32_t category, std::uint32_t amount) {
-    return S3RE_CALL(0x004ff510, CGameData_AddStatistic)(this, nullptr, player, category, amount);
+    return CGameData_AddStatistic(this, nullptr, player, category, amount);
 }
 __forceinline void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005051b0, CGameData_AddTilePileToArea)(this, nullptr, x, y);
+    return CGameData_AddTilePileToArea(this, nullptr, x, y);
 }
 __forceinline void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00503940, CGameData_AddTileTraffic)(this, nullptr, x, y);
+    return CGameData_AddTileTraffic(this, nullptr, x, y);
 }
 __forceinline void CGameData::AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
-    return S3RE_CALL(0x004fefd0, CGameData_AddTimer)(this, nullptr, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9);
+    return CGameData_AddTimer(this, nullptr, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9);
 }
 __forceinline std::uint32_t CGameData::AllocArea(std::uint32_t player) {
-    return S3RE_CALL(0x004e64c0, CGameData_AllocArea)(this, nullptr, player);
+    return CGameData_AllocArea(this, nullptr, player);
 }
 __forceinline std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
-    return S3RE_CALL(0x004df0a0, CGameData_AllocBuildingExtra)(this, nullptr, value);
+    return CGameData_AllocBuildingExtra(this, nullptr, value);
 }
 __forceinline std::uint32_t CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
-    return S3RE_CALL(0x0051b3c0, CGameData_AreOffsetTilesClear)(this, nullptr, x, y, count);
+    return CGameData_AreOffsetTilesClear(this, nullptr, x, y, count);
 }
 __forceinline std::uint32_t CGameData::AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
-    return S3RE_CALL(0x004e5450, CGameData_AssignTileToArea)(this, nullptr, x, y, area);
+    return CGameData_AssignTileToArea(this, nullptr, x, y, area);
 }
 __forceinline void CGameData::AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051c0f0, CGameData_AssignWord16RegionsAround)(this, nullptr, x, y);
+    return CGameData_AssignWord16RegionsAround(this, nullptr, x, y);
 }
 __forceinline void CGameData::BlockBuildingLine(std::uint32_t number) {
-    return S3RE_CALL(0x004dbb90, CGameData_BlockBuildingLine)(this, nullptr, number);
+    return CGameData_BlockBuildingLine(this, nullptr, number);
 }
 __forceinline void CGameData::BlockTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051b6f0, CGameData_BlockTile)(this, nullptr, x, y);
+    return CGameData_BlockTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004dbb10, CGameData_BlockTileAndMoveSettler)(this, nullptr, x, y);
+    return CGameData_BlockTileAndMoveSettler(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::BuildMinimap() {
-    return S3RE_CALL(0x004fb650, CGameData_BuildMinimap)(this, nullptr);
+    return CGameData_BuildMinimap(this, nullptr);
 }
 __forceinline void CGameData::BuildOffsetTable() {
-    return S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(this, nullptr);
+    return CGameData_BuildOffsetTable(this, nullptr);
 }
 __forceinline void CGameData::BuildRegionsAndAreas() {
-    return S3RE_CALL(0x0051a580, CGameData_BuildRegionsAndAreas)(this, nullptr);
+    return CGameData_BuildRegionsAndAreas(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
-    return S3RE_CALL(0x004ff550, CGameData_BuildStatisticsChart)(this, nullptr, player, category);
+    return CGameData_BuildStatisticsChart(this, nullptr, player, category);
 }
 __forceinline void CGameData::BuildingDone(std::uint32_t buildingId) {
-    return S3RE_CALL(0x004dbc50, CGameData_BuildingDone)(this, nullptr, buildingId);
+    return CGameData_BuildingDone(this, nullptr, buildingId);
 }
 __forceinline std::uint32_t CGameData::BuildingInputWord24(std::uint32_t building, std::uint32_t goods) {
-    return S3RE_CALL(0x004df220, CGameData_BuildingInputWord24)(this, nullptr, building, goods);
+    return CGameData_BuildingInputWord24(this, nullptr, building, goods);
 }
 __forceinline std::uint32_t CGameData::BuildingInputWord2A(std::uint32_t building, std::uint32_t goods) {
-    return S3RE_CALL(0x004df150, CGameData_BuildingInputWord2A)(this, nullptr, building, goods);
+    return CGameData_BuildingInputWord2A(this, nullptr, building, goods);
 }
 __forceinline std::uint32_t CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
-    return S3RE_CALL(0x004df9b0, CGameData_BuildingPileHasGoods)(this, nullptr, building, slot);
+    return CGameData_BuildingPileHasGoods(this, nullptr, building, slot);
 }
 __forceinline std::uint32_t CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType) {
-    return S3RE_CALL(0x00503760, CGameData_CanSettlerEnterTile)(this, nullptr, x, y, player, settlerType);
+    return CGameData_CanSettlerEnterTile(this, nullptr, x, y, player, settlerType);
 }
 __forceinline std::uint32_t CGameData::CanTerrainsBorder(const s3re::game::TerrainGrid* arg2, std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x00548d50, CGameData_CanTerrainsBorder)(this, nullptr, arg2, a, b);
+    return CGameData_CanTerrainsBorder(this, nullptr, arg2, a, b);
 }
 __forceinline std::uint32_t CGameData::CenterCameraOnLocalPlayer() {
-    return S3RE_CALL(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer)(this, nullptr);
+    return CGameData_CenterCameraOnLocalPlayer(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051b560, CGameData_CenterCameraOnTile)(this, nullptr, x, y);
+    return CGameData_CenterCameraOnTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
-    return S3RE_CALL(0x004dfb40, CGameData_ChangePileGood)(this, nullptr, pile, good);
+    return CGameData_ChangePileGood(this, nullptr, pile, good);
 }
 __forceinline std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t mode) {
-    return S3RE_CALL(0x004d99e0, CGameData_CheckBuildingSite)(this, nullptr, x, y, type, player, mode);
+    return CGameData_CheckBuildingSite(this, nullptr, x, y, type, player, mode);
 }
 __forceinline void CGameData::ChooseNewGameObjectives() {
-    return S3RE_CALL(0x004ffbc0, CGameData_ChooseNewGameObjectives)(this, nullptr);
+    return CGameData_ChooseNewGameObjectives(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::ClampCamera() {
-    return S3RE_CALL(0x0051b4d0, CGameData_ClampCamera)(this, nullptr);
+    return CGameData_ClampCamera(this, nullptr);
 }
 __forceinline void CGameData::ClearAreaGoodsSettings1D2(std::uint32_t area) {
-    return S3RE_CALL(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2)(this, nullptr, area);
+    return CGameData_ClearAreaGoodsSettings1D2(this, nullptr, area);
 }
 __forceinline void CGameData::ClearBuildingFlag02(std::uint32_t b) {
-    return S3RE_CALL(0x004df490, CGameData_ClearBuildingFlag02)(this, nullptr, b);
+    return CGameData_ClearBuildingFlag02(this, nullptr, b);
 }
 __forceinline void CGameData::ClearBuildingFlag04(std::uint32_t b) {
-    return S3RE_CALL(0x004df510, CGameData_ClearBuildingFlag04)(this, nullptr, b);
+    return CGameData_ClearBuildingFlag04(this, nullptr, b);
 }
 __forceinline void CGameData::ClearBuildingFlag08(std::uint32_t b) {
-    return S3RE_CALL(0x004df590, CGameData_ClearBuildingFlag08)(this, nullptr, b);
+    return CGameData_ClearBuildingFlag08(this, nullptr, b);
 }
 __forceinline void CGameData::ClearBuildingFlag10(std::uint32_t b) {
-    return S3RE_CALL(0x004df610, CGameData_ClearBuildingFlag10)(this, nullptr, b);
+    return CGameData_ClearBuildingFlag10(this, nullptr, b);
 }
 __forceinline void CGameData::ClearBuildingFootprint(std::uint32_t number) {
-    return S3RE_CALL(0x0051aae0, CGameData_ClearBuildingFootprint)(this, nullptr, number);
+    return CGameData_ClearBuildingFootprint(this, nullptr, number);
 }
 __forceinline void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) {
-    return S3RE_CALL(0x00518dc0, CGameData_ClearDiagonalTileByteB)(this, nullptr, flags);
+    return CGameData_ClearDiagonalTileByteB(this, nullptr, flags);
 }
 __forceinline void CGameData::ClearPlayerListLengths() {
-    return S3RE_CALL(0x0050c9c0, CGameData_ClearPlayerListLengths)(this, nullptr);
+    return CGameData_ClearPlayerListLengths(this, nullptr);
 }
 __forceinline void CGameData::ClearSettlerJob(std::uint32_t settler) {
-    return S3RE_CALL(0x00510440, CGameData_ClearSettlerJob)(this, nullptr, settler);
+    return CGameData_ClearSettlerJob(this, nullptr, settler);
 }
 __forceinline void CGameData::ClearSightSlice(std::uint32_t first) {
-    return S3RE_CALL(0x00518ec0, CGameData_ClearSightSlice)(this, nullptr, first);
+    return CGameData_ClearSightSlice(this, nullptr, first);
 }
 __forceinline void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051b640, CGameData_ClearTileOwner)(this, nullptr, x, y);
+    return CGameData_ClearTileOwner(this, nullptr, x, y);
 }
 __forceinline s3re::game::CGameData* CGameData::Construct() {
-    return S3RE_CALL(0x004fc990, CGameData_Construct)(this, nullptr);
+    return CGameData_Construct(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::CountAreaSettlersOfClass0(std::uint32_t area) {
-    return S3RE_CALL(0x0050e750, CGameData_CountAreaSettlersOfClass0)(this, nullptr, area);
+    return CGameData_CountAreaSettlersOfClass0(this, nullptr, area);
 }
 __forceinline std::uint32_t CGameData::CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type) {
-    return S3RE_CALL(0x0050e820, CGameData_CountAreaSettlersOfType)(this, nullptr, area, type);
+    return CGameData_CountAreaSettlersOfType(this, nullptr, area, type);
 }
 __forceinline std::uint32_t CGameData::CountBuildings(std::uint32_t player, std::uint32_t type) {
-    return S3RE_CALL(0x00515850, CGameData_CountBuildings)(this, nullptr, player, type);
+    return CGameData_CountBuildings(this, nullptr, player, type);
 }
 __forceinline std::uint32_t CGameData::CountBuildingsWithFlag21Clear(std::uint32_t player, std::uint32_t type) {
-    return S3RE_CALL(0x005158a0, CGameData_CountBuildingsWithFlag21Clear)(this, nullptr, player, type);
+    return CGameData_CountBuildingsWithFlag21Clear(this, nullptr, player, type);
 }
 __forceinline std::uint32_t CGameData::CountBuildingsWithWord8(std::uint32_t player, std::uint32_t type) {
-    return S3RE_CALL(0x005159d0, CGameData_CountBuildingsWithWord8)(this, nullptr, player, type);
+    return CGameData_CountBuildingsWithWord8(this, nullptr, player, type);
 }
 __forceinline std::uint32_t CGameData::CountDownTimers() {
-    return S3RE_CALL(0x004fee00, CGameData_CountDownTimers)(this, nullptr);
+    return CGameData_CountDownTimers(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0050e8f0, CGameData_CountListSettlersNear)(this, nullptr, first, maxDistance, x, y, value);
+    return CGameData_CountListSettlersNear(this, nullptr, first, maxDistance, x, y, value);
 }
 __forceinline std::uint32_t CGameData::CountOtherPileClaims(std::uint32_t settler, std::uint32_t pile) {
-    return S3RE_CALL(0x00510800, CGameData_CountOtherPileClaims)(this, nullptr, settler, pile);
+    return CGameData_CountOtherPileClaims(this, nullptr, settler, pile);
 }
 __forceinline std::uint32_t CGameData::CountSettlers(std::uint32_t player, std::uint32_t type) {
-    return S3RE_CALL(0x00515a30, CGameData_CountSettlers)(this, nullptr, player, type);
+    return CGameData_CountSettlers(this, nullptr, player, type);
 }
 __forceinline std::uint32_t CGameData::CountSettlersWithJob(std::uint32_t player, std::uint32_t job) {
-    return S3RE_CALL(0x00515a80, CGameData_CountSettlersWithJob)(this, nullptr, player, job);
+    return CGameData_CountSettlersWithJob(this, nullptr, player, job);
 }
 __forceinline std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount, std::uint32_t kind) {
-    return S3RE_CALL(0x00504420, CGameData_CreatePile)(this, nullptr, x, y, goods, amount, kind);
+    return CGameData_CreatePile(this, nullptr, x, y, goods, amount, kind);
 }
 __forceinline std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player) {
-    return S3RE_CALL(0x0050c9e0, CGameData_CreateSettler)(this, nullptr, x, y, type, player);
+    return CGameData_CreateSettler(this, nullptr, x, y, type, player);
 }
 __forceinline void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050dd20, CGameData_CreateSevenTileUnit)(this, nullptr, type, player, x, y);
+    return CGameData_CreateSevenTileUnit(this, nullptr, type, player, x, y);
 }
 __forceinline std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
-    return S3RE_CALL(0x004d9250, CGameData_CrushBuilding)(this, nullptr, number);
+    return CGameData_CrushBuilding(this, nullptr, number);
 }
 __forceinline void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00503980, CGameData_DecayTraffic)(this, nullptr, x, y);
+    return CGameData_DecayTraffic(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::DecideNgoOutcome() {
-    return S3RE_CALL(0x004ffc80, CGameData_DecideNgoOutcome)(this, nullptr);
+    return CGameData_DecideNgoOutcome(this, nullptr);
 }
 __forceinline s3re::game::CGameData* CGameData::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x004fce60, CGameData_DeletingDestroy)(this, nullptr, flags);
+    return CGameData_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CGameData::Destroy() {
-    return S3RE_CALL(0x004fce80, CGameData_Destroy)(this, nullptr);
+    return CGameData_Destroy(this, nullptr);
 }
 __forceinline void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004d97b0, CGameData_DestroyBuildingAt)(this, nullptr, x, y);
+    return CGameData_DestroyBuildingAt(this, nullptr, x, y);
 }
 __forceinline void CGameData::DispatchPileCarrier(std::uint32_t number) {
-    return S3RE_CALL(0x005052c0, CGameData_DispatchPileCarrier)(this, nullptr, number);
+    return CGameData_DispatchPileCarrier(this, nullptr, number);
 }
 __forceinline void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005046b0, CGameData_DropGoodNear)(this, nullptr, good, amount, x, y);
+    return CGameData_DropGoodNear(this, nullptr, good, amount, x, y);
 }
 __forceinline void CGameData::DropInputPile(std::uint32_t number) {
-    return S3RE_CALL(0x00504a00, CGameData_DropInputPile)(this, nullptr, number);
+    return CGameData_DropInputPile(this, nullptr, number);
 }
 __forceinline void CGameData::DropOutputPile(std::uint32_t number) {
-    return S3RE_CALL(0x00504e20, CGameData_DropOutputPile)(this, nullptr, number);
+    return CGameData_DropOutputPile(this, nullptr, number);
 }
 __forceinline void CGameData::DropStoragePile(std::uint32_t number) {
-    return S3RE_CALL(0x00504b70, CGameData_DropStoragePile)(this, nullptr, number);
+    return CGameData_DropStoragePile(this, nullptr, number);
 }
 __forceinline void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind) {
-    return S3RE_CALL(0x004ff6d0, CGameData_DumpTableToFile)(this, nullptr, start, end, kind);
+    return CGameData_DumpTableToFile(this, nullptr, start, end, kind);
 }
 __forceinline void CGameData::EnterBuildingSlot(std::uint32_t settler) {
-    return S3RE_CALL(0x0050ccb0, CGameData_EnterBuildingSlot)(this, nullptr, settler);
+    return CGameData_EnterBuildingSlot(this, nullptr, settler);
 }
 __forceinline void CGameData::ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell) {
-    return S3RE_CALL(0x005480b0, CGameData_ExecuteSpell)(this, nullptr, player, x, y, a4, spell);
+    return CGameData_ExecuteSpell(this, nullptr, player, x, y, a4, spell);
 }
 __forceinline void CGameData::ExpandTerrain(std::uint32_t terrain, std::uint32_t into) {
-    return S3RE_CALL(0x00519440, CGameData_ExpandTerrain)(this, nullptr, terrain, into);
+    return CGameData_ExpandTerrain(this, nullptr, terrain, into);
 }
 __forceinline void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods) {
-    return S3RE_CALL(0x004de0a0, CGameData_FetchGoodsToTradeBuilding)(this, nullptr, area, building, goods);
+    return CGameData_FetchGoodsToTradeBuilding(this, nullptr, area, building, goods);
 }
 __forceinline std::uint32_t CGameData::FindFreeId256() {
-    return S3RE_CALL(0x0051d5b0, CGameData_FindFreeId256)(this, nullptr);
+    return CGameData_FindFreeId256(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::FindFreeId4096() {
-    return S3RE_CALL(0x0051d570, CGameData_FindFreeId4096)(this, nullptr);
+    return CGameData_FindFreeId4096(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::FindFreeId8192() {
-    return S3RE_CALL(0x0051c040, CGameData_FindFreeId8192)(this, nullptr);
+    return CGameData_FindFreeId8192(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050cdb0, CGameData_FindNearbyOwnCatapult)(this, nullptr, settler, x, y);
+    return CGameData_FindNearbyOwnCatapult(this, nullptr, settler, x, y);
 }
 __forceinline std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
-    return S3RE_CALL(0x00507f10, CGameData_FindPlayerByField0C)(this, nullptr, value);
+    return CGameData_FindPlayerByField0C(this, nullptr, value);
 }
 __forceinline std::uint32_t CGameData::FinishInitialising() {
-    return S3RE_CALL(0x004fce90, CGameData_FinishInitialising)(this, nullptr);
+    return CGameData_FinishInitialising(this, nullptr);
 }
 __forceinline void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player) {
-    return S3RE_CALL(0x004e6cd0, CGameData_FloodAssignMarkedTiles)(this, nullptr, x, y, area, player);
+    return CGameData_FloodAssignMarkedTiles(this, nullptr, x, y, area, player);
 }
 __forceinline void CGameData::FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0051c8a0, CGameData_FloodFillTileByte10)(this, nullptr, x, y, value);
+    return CGameData_FloodFillTileByte10(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::FloodFillTileWord16(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0051c6c0, CGameData_FloodFillTileWord16)(this, nullptr, x, y, value);
+    return CGameData_FloodFillTileWord16(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0051cee0, CGameData_FloodMarkAreaTerrain5To7)(this, nullptr, x, y, value);
+    return CGameData_FloodMarkAreaTerrain5To7(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea) {
-    return S3RE_CALL(0x004e62c0, CGameData_FloodMoveArea)(this, nullptr, x, y, newArea);
+    return CGameData_FloodMoveArea(this, nullptr, x, y, newArea);
 }
 __forceinline void CGameData::FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0051d450, CGameData_FloodSetByte10MarkedTiles)(this, nullptr, x, y, value);
+    return CGameData_FloodSetByte10MarkedTiles(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x0051d2b0, CGameData_FloodSetWord16RoomyTiles)(this, nullptr, x, y, value);
+    return CGameData_FloodSetWord16RoomyTiles(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
-    return S3RE_CALL(0x005166d0, CGameData_GenerateRandomMap)(this, nullptr, seed, mapSize, symmetry);
+    return CGameData_GenerateRandomMap(this, nullptr, seed, mapSize, symmetry);
 }
 __forceinline std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
-    return S3RE_CALL(0x004fee90, CGameData_GoToNotification)(this, nullptr, list);
+    return CGameData_GoToNotification(this, nullptr, list);
 }
 __forceinline std::uint32_t CGameData::GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming) {
-    return S3RE_CALL(0x004ff380, CGameData_GoodsRequestPriority)(this, nullptr, amount, coming);
+    return CGameData_GoodsRequestPriority(this, nullptr, amount, coming);
 }
 __forceinline std::uint32_t CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent) {
-    return S3RE_CALL(0x00519470, CGameData_GrowTerrain)(this, nullptr, from, into, percent);
+    return CGameData_GrowTerrain(this, nullptr, from, into, percent);
 }
 __forceinline std::uint32_t CGameData::HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005198d0, CGameData_HasAtMostTwoType70Neighbours)(this, nullptr, x, y);
+    return CGameData_HasAtMostTwoType70Neighbours(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
-    return S3RE_CALL(0x0054b240, CGameData_HasManaForSpell)(this, nullptr, player, spell);
+    return CGameData_HasManaForSpell(this, nullptr, player, spell);
 }
 __forceinline void CGameData::InitAfterMapLoad() {
-    return S3RE_CALL(0x004fd020, CGameData_InitAfterMapLoad)(this, nullptr);
+    return CGameData_InitAfterMapLoad(this, nullptr);
 }
 __forceinline void CGameData::InitArea(std::uint32_t area, std::uint32_t player) {
-    return S3RE_CALL(0x004e6510, CGameData_InitArea)(this, nullptr, area, player);
+    return CGameData_InitArea(this, nullptr, area, player);
 }
 __forceinline void CGameData::InitPlayerInfo() {
-    return S3RE_CALL(0x004fd0d0, CGameData_InitPlayerInfo)(this, nullptr);
+    return CGameData_InitPlayerInfo(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::InitReciprocals() {
-    return S3RE_CALL(0x004a1eb0, CGameData_InitReciprocals)(this, nullptr);
+    return CGameData_InitReciprocals(this, nullptr);
 }
 __forceinline void CGameData::InitStatisticsKernel() {
-    return S3RE_CALL(0x004ff4c0, CGameData_InitStatisticsKernel)(this, nullptr);
+    return CGameData_InitStatisticsKernel(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::InitTileShadesAndMapEdge() {
-    return S3RE_CALL(0x00519e80, CGameData_InitTileShadesAndMapEdge)(this, nullptr);
+    return CGameData_InitTileShadesAndMapEdge(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519960, CGameData_IsClearOfType70Nearby)(this, nullptr, x, y);
+    return CGameData_IsClearOfType70Nearby(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005199e0, CGameData_IsFreeOfCatapultsNearby)(this, nullptr, x, y);
+    return CGameData_IsFreeOfCatapultsNearby(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00508420, CGameData_IsFreeSmallTowerSite)(this, nullptr, player, x, y);
+    return CGameData_IsFreeSmallTowerSite(this, nullptr, player, x, y);
 }
 __forceinline std::uint32_t CGameData::IsGameOutcome1(std::uint32_t arg2) {
-    return S3RE_CALL(0x00515ad0, CGameData_IsGameOutcome1)(this, nullptr, arg2);
+    return CGameData_IsGameOutcome1(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
-    return S3RE_CALL(0x005081a0, CGameData_IsGoodStartPosition)(this, nullptr, player, x, y, attempts);
+    return CGameData_IsGoodStartPosition(this, nullptr, player, x, y, attempts);
 }
 __forceinline std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519510, CGameData_IsInsideMapBorder)(this, nullptr, x, y);
+    return CGameData_IsInsideMapBorder(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519860, CGameData_IsNeighbourhoodByte9Clear)(this, nullptr, x, y);
+    return CGameData_IsNeighbourhoodByte9Clear(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain) {
-    return S3RE_CALL(0x0051b450, CGameData_IsNeighbourhoodTerrain)(this, nullptr, x, y, terrain);
+    return CGameData_IsNeighbourhoodTerrain(this, nullptr, x, y, terrain);
 }
 __forceinline bool CGameData::IsNgoObjectiveChosen(std::uint32_t id) {
-    return S3RE_CALL(0x004ffb90, CGameData_IsNgoObjectiveChosen)(this, nullptr, id);
+    return CGameData_IsNgoObjectiveChosen(this, nullptr, id);
 }
 __forceinline std::uint32_t CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005194e0, CGameData_IsOnMap)(this, nullptr, x, y);
+    return CGameData_IsOnMap(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player) {
-    return S3RE_CALL(0x00510650, CGameData_IsOtherPlayerNear)(this, nullptr, x, y, radius, player);
+    return CGameData_IsOtherPlayerNear(this, nullptr, x, y, radius, player);
 }
 __forceinline std::uint32_t CGameData::IsSettlerJob01Or37(std::uint32_t job) {
-    return S3RE_CALL(0x004fa6b0, CGameData_IsSettlerJob01Or37)(this, nullptr, job);
+    return CGameData_IsSettlerJob01Or37(this, nullptr, job);
 }
 __forceinline std::uint32_t CGameData::IsSpellTarget(std::uint32_t settler) {
-    return S3RE_CALL(0x0054af60, CGameData_IsSpellTarget)(this, nullptr, settler);
+    return CGameData_IsSpellTarget(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::IsStationaryJob(std::uint32_t job) {
-    return S3RE_CALL(0x004fa880, CGameData_IsStationaryJob)(this, nullptr, job);
+    return CGameData_IsStationaryJob(this, nullptr, job);
 }
 __forceinline std::uint32_t CGameData::IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain) {
-    return S3RE_CALL(0x00548a10, CGameData_IsTransformableTerrain)(this, nullptr, kind, terrain);
+    return CGameData_IsTransformableTerrain(this, nullptr, kind, terrain);
 }
 __forceinline std::uint32_t CGameData::IsUiField298(std::uint32_t value) {
-    return S3RE_CALL(0x005157d0, CGameData_IsUiField298)(this, nullptr, value);
+    return CGameData_IsUiField298(this, nullptr, value);
 }
 __forceinline std::uint32_t CGameData::IsUiSelectionMode(std::uint32_t mode) {
-    return S3RE_CALL(0x005157b0, CGameData_IsUiSelectionMode)(this, nullptr, mode);
+    return CGameData_IsUiSelectionMode(this, nullptr, mode);
 }
 __forceinline std::uint32_t CGameData::IsUiSelectionMode4Field298Is2() {
-    return S3RE_CALL(0x00515830, CGameData_IsUiSelectionMode4Field298Is2)(this, nullptr);
+    return CGameData_IsUiSelectionMode4Field298Is2(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::IsUiSelectionParam1(std::uint32_t value) {
-    return S3RE_CALL(0x005157f0, CGameData_IsUiSelectionParam1)(this, nullptr, value);
+    return CGameData_IsUiSelectionParam1(this, nullptr, value);
 }
 __forceinline std::uint32_t CGameData::IsUiSelectionParam2(std::uint32_t value) {
-    return S3RE_CALL(0x00515810, CGameData_IsUiSelectionParam2)(this, nullptr, value);
+    return CGameData_IsUiSelectionParam2(this, nullptr, value);
 }
 __forceinline std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) {
-    return S3RE_CALL(0x004fa6d0, CGameData_IsWalkingJob)(this, nullptr, job);
+    return CGameData_IsWalkingJob(this, nullptr, job);
 }
 __forceinline std::uint32_t CGameData::JobAfter01Or37(std::uint32_t job) {
-    return S3RE_CALL(0x004faa40, CGameData_JobAfter01Or37)(this, nullptr, job);
+    return CGameData_JobAfter01Or37(this, nullptr, job);
 }
 __forceinline void CGameData::JoinAreasAtTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004e6150, CGameData_JoinAreasAtTile)(this, nullptr, x, y);
+    return CGameData_JoinAreasAtTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
-    return S3RE_CALL(0x0050cc10, CGameData_LeaveBuildingSlot)(this, nullptr, settlerId);
+    return CGameData_LeaveBuildingSlot(this, nullptr, settlerId);
 }
 __forceinline void CGameData::LoadMap(s3re::game::fileformats::CMapFile* file, const std::uint32_t* slotToPlayer) {
-    return S3RE_CALL(0x004fd540, CGameData_LoadMap)(this, nullptr, file, slotToPlayer);
+    return CGameData_LoadMap(this, nullptr, file, slotToPlayer);
 }
 __forceinline void CGameData::LogPlayerLandResources(std::uint32_t player) {
-    return S3RE_CALL(0x00507f60, CGameData_LogPlayerLandResources)(this, nullptr, player);
+    return CGameData_LogPlayerLandResources(this, nullptr, player);
 }
 __forceinline void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00504f70, CGameData_LosePileOnTile)(this, nullptr, x, y);
+    return CGameData_LosePileOnTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051ba00, CGameData_MakeFieldTile)(this, nullptr, x, y);
+    return CGameData_MakeFieldTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::MakePileEmpty(std::uint32_t pile) {
-    return S3RE_CALL(0x00506080, CGameData_MakePileEmpty)(this, nullptr, pile);
+    return CGameData_MakePileEmpty(this, nullptr, pile);
 }
 __forceinline void CGameData::MarkBuildingSight(std::uint32_t first) {
-    return S3RE_CALL(0x00519fa0, CGameData_MarkBuildingSight)(this, nullptr, first);
+    return CGameData_MarkBuildingSight(this, nullptr, first);
 }
 __forceinline void CGameData::MarkRevealPointsSight() {
-    return S3RE_CALL(0x00518f20, CGameData_MarkRevealPointsSight)(this, nullptr);
+    return CGameData_MarkRevealPointsSight(this, nullptr);
 }
 __forceinline void CGameData::MarkSettlerSight(std::uint32_t first) {
-    return S3RE_CALL(0x0051a150, CGameData_MarkSettlerSight)(this, nullptr, first);
+    return CGameData_MarkSettlerSight(this, nullptr, first);
 }
 __forceinline void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
-    return S3RE_CALL(0x0051a2e0, CGameData_MarkTerrainEdge)(this, nullptr, terrain);
+    return CGameData_MarkTerrainEdge(this, nullptr, terrain);
 }
 __forceinline void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
-    return S3RE_CALL(0x004e5a20, CGameData_MergeAreaContents)(this, nullptr, into, from);
+    return CGameData_MergeAreaContents(this, nullptr, into, from);
 }
 __forceinline void CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051ca00, CGameData_MergeTileByte10Regions)(this, nullptr, x, y);
+    return CGameData_MergeTileByte10Regions(this, nullptr, x, y);
 }
 __forceinline void CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051c5e0, CGameData_MergeTileWord16Regions)(this, nullptr, x, y);
+    return CGameData_MergeTileWord16Regions(this, nullptr, x, y);
 }
 __forceinline void CGameData::MinerJobDig(std::uint32_t settler) {
-    return S3RE_CALL(0x004fa220, CGameData_MinerJobDig)(this, nullptr, settler);
+    return CGameData_MinerJobDig(this, nullptr, settler);
 }
 __forceinline void CGameData::MinerJobEnter(std::uint32_t settler) {
-    return S3RE_CALL(0x004f9a00, CGameData_MinerJobEnter)(this, nullptr, settler);
+    return CGameData_MinerJobEnter(this, nullptr, settler);
 }
 __forceinline void CGameData::MinerJobFood(std::uint32_t settler) {
-    return S3RE_CALL(0x004f9b80, CGameData_MinerJobFood)(this, nullptr, settler);
+    return CGameData_MinerJobFood(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1) {
-    return S3RE_CALL(0x004fb720, CGameData_MinimapPixel)(this, nullptr, x0, y0, x1, y1);
+    return CGameData_MinimapPixel(this, nullptr, x0, y0, x1, y1);
 }
 __forceinline void CGameData::MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea) {
-    return S3RE_CALL(0x004e54f0, CGameData_MoveAreaContents)(this, nullptr, oldArea, newArea);
+    return CGameData_MoveAreaContents(this, nullptr, oldArea, newArea);
 }
 __forceinline void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) {
-    return S3RE_CALL(0x0050de90, CGameData_MoveSettlerToBuildingTileA)(this, nullptr, settler);
+    return CGameData_MoveSettlerToBuildingTileA(this, nullptr, settler);
 }
 __forceinline void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) {
-    return S3RE_CALL(0x0050df40, CGameData_MoveSettlerToBuildingTileB)(this, nullptr, settler);
+    return CGameData_MoveSettlerToBuildingTileB(this, nullptr, settler);
 }
 __forceinline void CGameData::MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea) {
-    return S3RE_CALL(0x004e6430, CGameData_MoveTileToAreaAndQueue)(this, nullptr, x, y, oldArea, newArea);
+    return CGameData_MoveTileToAreaAndQueue(this, nullptr, x, y, oldArea, newArea);
 }
 __forceinline void CGameData::NextSearchGeneration() {
-    return S3RE_CALL(0x004ff3f0, CGameData_NextSearchGeneration)(this, nullptr);
+    return CGameData_NextSearchGeneration(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::NextTransformTerrain(const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4) {
-    return S3RE_CALL(0x00548bb0, CGameData_NextTransformTerrain)(this, nullptr, grid, from, arg4);
+    return CGameData_NextTransformTerrain(this, nullptr, grid, from, arg4);
 }
 __forceinline std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004fec10, CGameData_NotifyLocalPlayer)(this, nullptr, player, type, x, y);
+    return CGameData_NotifyLocalPlayer(this, nullptr, player, type, x, y);
 }
 __forceinline void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    return S3RE_CALL(0x004dbab0, CGameData_OpenDockLineTile)(this, nullptr, x, y, player);
+    return CGameData_OpenDockLineTile(this, nullptr, x, y, player);
 }
 __forceinline void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
-    return S3RE_CALL(0x0054b2b0, CGameData_PayForSpell)(this, nullptr, player, spell);
+    return CGameData_PayForSpell(this, nullptr, player, spell);
 }
 __forceinline std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x004ff0a0, CGameData_PickHitArea)(this, nullptr, x, y);
+    return CGameData_PickHitArea(this, nullptr, x, y);
 }
 __forceinline void CGameData::PileDecAmountComing(std::uint32_t pile) {
-    return S3RE_CALL(0x00505bf0, CGameData_PileDecAmountComing)(this, nullptr, pile);
+    return CGameData_PileDecAmountComing(this, nullptr, pile);
 }
 __forceinline void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
-    return S3RE_CALL(0x00505ac0, CGameData_PileDecAmountLeaving)(this, nullptr, pile);
+    return CGameData_PileDecAmountLeaving(this, nullptr, pile);
 }
 __forceinline void CGameData::PileIncAmountComing(std::uint32_t pile) {
-    return S3RE_CALL(0x00505bc0, CGameData_PileIncAmountComing)(this, nullptr, pile);
+    return CGameData_PileIncAmountComing(this, nullptr, pile);
 }
 __forceinline void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
-    return S3RE_CALL(0x005058c0, CGameData_PileIncAmountLeaving)(this, nullptr, pile);
+    return CGameData_PileIncAmountLeaving(this, nullptr, pile);
 }
 __forceinline std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
-    return S3RE_CALL(0x00505fd0, CGameData_PileNeighbourBuildingByteE)(this, nullptr, pile);
+    return CGameData_PileNeighbourBuildingByteE(this, nullptr, pile);
 }
 __forceinline void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004db710, CGameData_PlaceDockLine)(this, nullptr, number, x, y);
+    return CGameData_PlaceDockLine(this, nullptr, number, x, y);
 }
 __forceinline std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050ce80, CGameData_PlaceSettlerNear)(this, nullptr, settler, x, y);
+    return CGameData_PlaceSettlerNear(this, nullptr, settler, x, y);
 }
 __forceinline void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00506cf0, CGameData_PlaceTown)(this, nullptr, player, x, y);
+    return CGameData_PlaceTown(this, nullptr, player, x, y);
 }
 __forceinline std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t height) {
-    return S3RE_CALL(0x004da440, CGameData_PlanSiteLevelling)(this, nullptr, x, y, type, player, height);
+    return CGameData_PlanSiteLevelling(this, nullptr, x, y, type, player, height);
 }
 __forceinline std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
-    return S3RE_CALL(0x004ffe00, CGameData_PlayerOfColour)(this, nullptr, colour);
+    return CGameData_PlayerOfColour(this, nullptr, colour);
 }
 __forceinline void CGameData::PrepareLoadedTerrain() {
-    return S3RE_CALL(0x00519540, CGameData_PrepareLoadedTerrain)(this, nullptr);
+    return CGameData_PrepareLoadedTerrain(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
-    return S3RE_CALL(0x004febe0, CGameData_PushUiFeedback)(this, nullptr, value);
+    return CGameData_PushUiFeedback(this, nullptr, value);
 }
 __forceinline void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return S3RE_CALL(0x004e8ad0, CGameData_QueueEvent)(this, nullptr, type, a, b, c);
+    return CGameData_QueueEvent(this, nullptr, type, a, b, c);
 }
 __forceinline void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    return S3RE_CALL(0x004e6c40, CGameData_QueueMarkedTile)(this, nullptr, x, y, player);
+    return CGameData_QueueMarkedTile(this, nullptr, x, y, player);
 }
 __forceinline void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051d3d0, CGameData_QueueMarkedTileNoOwner)(this, nullptr, x, y);
+    return CGameData_QueueMarkedTileNoOwner(this, nullptr, x, y);
 }
 __forceinline void CGameData::QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7)(this, nullptr, x, y);
+    return CGameData_QueueMarkedTileTerrain5To7(this, nullptr, x, y);
 }
 __forceinline void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051d000, CGameData_QueueMarkedTileWithRoom)(this, nullptr, x, y);
+    return CGameData_QueueMarkedTileWithRoom(this, nullptr, x, y);
 }
 __forceinline void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x004e8ba0, CGameData_QueuePendingEvent)(this, nullptr, type, a, b);
+    return CGameData_QueuePendingEvent(this, nullptr, type, a, b);
 }
 __forceinline std::uint16_t CGameData::Random() {
-    return S3RE_CALL(0x004feb70, CGameData_Random)(this, nullptr);
+    return CGameData_Random(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::RandomBelow6() {
-    return S3RE_CALL(0x00503880, CGameData_RandomBelow6)(this, nullptr);
+    return CGameData_RandomBelow6(this, nullptr);
 }
 __forceinline void CGameData::RebuildFogOfWar() {
-    return S3RE_CALL(0x00518e70, CGameData_RebuildFogOfWar)(this, nullptr);
+    return CGameData_RebuildFogOfWar(this, nullptr);
 }
 __forceinline void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519a90, CGameData_RecalculateTerritory)(this, nullptr, x, y);
+    return CGameData_RecalculateTerritory(this, nullptr, x, y);
 }
 __forceinline void CGameData::RecallBuildingCarriers(std::uint32_t building) {
-    return S3RE_CALL(0x004deec0, CGameData_RecallBuildingCarriers)(this, nullptr, building);
+    return CGameData_RecallBuildingCarriers(this, nullptr, building);
 }
 __forceinline void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
-    return S3RE_CALL(0x004df8e0, CGameData_RecallCarriersOfOtherSites)(this, nullptr, building);
+    return CGameData_RecallCarriersOfOtherSites(this, nullptr, building);
 }
 __forceinline void CGameData::RecallSiteCarriers(std::uint32_t building) {
-    return S3RE_CALL(0x004dee20, CGameData_RecallSiteCarriers)(this, nullptr, building);
+    return CGameData_RecallSiteCarriers(this, nullptr, building);
 }
 __forceinline void CGameData::RecountPlayerGoods() {
-    return S3RE_CALL(0x004ffa50, CGameData_RecountPlayerGoods)(this, nullptr);
+    return CGameData_RecountPlayerGoods(this, nullptr);
 }
 __forceinline void CGameData::RecountPlayerPopulation() {
-    return S3RE_CALL(0x005104c0, CGameData_RecountPlayerPopulation)(this, nullptr);
+    return CGameData_RecountPlayerPopulation(this, nullptr);
 }
 __forceinline void CGameData::ReleaseBuildingExtraTiles(std::uint32_t building) {
-    return S3RE_CALL(0x004dda10, CGameData_ReleaseBuildingExtraTiles)(this, nullptr, building);
+    return CGameData_ReleaseBuildingExtraTiles(this, nullptr, building);
 }
 __forceinline void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
-    return S3RE_CALL(0x0050e3b0, CGameData_ReleaseSiteWorkers)(this, nullptr, number);
+    return CGameData_ReleaseSiteWorkers(this, nullptr, number);
 }
 __forceinline void CGameData::ReleaseSpellTarget(std::uint32_t settler) {
-    return S3RE_CALL(0x0054b000, CGameData_ReleaseSpellTarget)(this, nullptr, settler);
+    return CGameData_ReleaseSpellTarget(this, nullptr, settler);
 }
 __forceinline void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
-    return S3RE_CALL(0x004def80, CGameData_RemoveBuildingFromAreaRequests)(this, nullptr, building);
+    return CGameData_RemoveBuildingFromAreaRequests(this, nullptr, building);
 }
 __forceinline void CGameData::RemoveBuildingFromTiles(std::uint32_t buildingId) {
-    return S3RE_CALL(0x004d9940, CGameData_RemoveBuildingFromTiles)(this, nullptr, buildingId);
+    return CGameData_RemoveBuildingFromTiles(this, nullptr, buildingId);
 }
 __forceinline void CGameData::RemoveBuildingGoods(std::uint32_t number) {
-    return S3RE_CALL(0x004de430, CGameData_RemoveBuildingGoods)(this, nullptr, number);
+    return CGameData_RemoveBuildingGoods(this, nullptr, number);
 }
 __forceinline void CGameData::RemovePileFromTile(std::uint32_t pile) {
-    return S3RE_CALL(0x00504650, CGameData_RemovePileFromTile)(this, nullptr, pile);
+    return CGameData_RemovePileFromTile(this, nullptr, pile);
 }
 __forceinline void CGameData::RemoveSettlerFromLists(std::uint32_t settler) {
-    return S3RE_CALL(0x0050dff0, CGameData_RemoveSettlerFromLists)(this, nullptr, settler);
+    return CGameData_RemoveSettlerFromLists(this, nullptr, settler);
 }
 __forceinline void CGameData::RemoveTileFromArea(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004e54a0, CGameData_RemoveTileFromArea)(this, nullptr, x, y);
+    return CGameData_RemoveTileFromArea(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::ReplaceTerrainF3(std::uint32_t newType) {
-    return S3RE_CALL(0x0051a400, CGameData_ReplaceTerrainF3)(this, nullptr, newType);
+    return CGameData_ReplaceTerrainF3(this, nullptr, newType);
 }
 __forceinline void CGameData::ReplaceTerrainNextTo(std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement) {
-    return S3RE_CALL(0x00519270, CGameData_ReplaceTerrainNextTo)(this, nullptr, terrain, neighbour, replacement);
+    return CGameData_ReplaceTerrainNextTo(this, nullptr, terrain, neighbour, replacement);
 }
 __forceinline std::uint32_t CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType) {
-    return S3RE_CALL(0x00519210, CGameData_ReplaceTerrainType)(this, nullptr, oldType, newType);
+    return CGameData_ReplaceTerrainType(this, nullptr, oldType, newType);
 }
 __forceinline void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
-    return S3RE_CALL(0x0051c820, CGameData_ReplaceTileByte10AndQueue)(this, nullptr, x, y, expected, value);
+    return CGameData_ReplaceTileByte10AndQueue(this, nullptr, x, y, expected, value);
 }
 __forceinline void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value) {
-    return S3RE_CALL(0x0051c560, CGameData_ReplaceTileWord16AndQueue)(this, nullptr, x, y, expected, value);
+    return CGameData_ReplaceTileWord16AndQueue(this, nullptr, x, y, expected, value);
 }
 __forceinline std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
-    return S3RE_CALL(0x004dacd0, CGameData_RequestSettlerForBuilding)(this, nullptr, number, type);
+    return CGameData_RequestSettlerForBuilding(this, nullptr, number, type);
 }
 __forceinline void CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
-    return S3RE_CALL(0x0051bc20, CGameData_ResetAreaConditionCounters)(this, nullptr, area, kind);
+    return CGameData_ResetAreaConditionCounters(this, nullptr, area, kind);
 }
 __forceinline void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050e980, CGameData_ResetCivilianOnTile)(this, nullptr, x, y);
+    return CGameData_ResetCivilianOnTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
-    return S3RE_CALL(0x0050cf50, CGameData_ResetSettlerToIdle)(this, nullptr, settlerNumber);
+    return CGameData_ResetSettlerToIdle(this, nullptr, settlerNumber);
 }
 __forceinline void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
-    return S3RE_CALL(0x0050e380, CGameData_RestoreSettlerAnimation)(this, nullptr, settler);
+    return CGameData_RestoreSettlerAnimation(this, nullptr, settler);
 }
 __forceinline void CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
-    return S3RE_CALL(0x0051b1a0, CGameData_ScatterObjectGroups)(this, nullptr, required, low, high, density, blockMode, extra);
+    return CGameData_ScatterObjectGroups(this, nullptr, required, low, high, density, blockMode, extra);
 }
 __forceinline std::uint32_t CGameData::ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
-    return S3RE_CALL(0x0051b010, CGameData_ScatterObjects)(this, nullptr, required, object, density, blockMode, extra);
+    return CGameData_ScatterObjects(this, nullptr, required, object, density, blockMode, extra);
 }
 __forceinline void CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density) {
-    return S3RE_CALL(0x0051aed0, CGameData_ScatterTerrainNear)(this, nullptr, required, terrain, density);
+    return CGameData_ScatterTerrainNear(this, nullptr, required, terrain, density);
 }
 __forceinline void CGameData::ScatterTileByte11(std::uint32_t base, std::uint32_t density) {
-    return S3RE_CALL(0x0051ad40, CGameData_ScatterTileByte11)(this, nullptr, base, density);
+    return CGameData_ScatterTileByte11(this, nullptr, base, density);
 }
 __forceinline std::uint32_t CGameData::ScreenCenterTileX() {
-    return S3RE_CALL(0x005158f0, CGameData_ScreenCenterTileX)(this, nullptr);
+    return CGameData_ScreenCenterTileX(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::ScreenCenterTileY() {
-    return S3RE_CALL(0x00515980, CGameData_ScreenCenterTileY)(this, nullptr);
+    return CGameData_ScreenCenterTileY(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051d5f0, CGameData_SeenObjectAt)(this, nullptr, x, y);
+    return CGameData_SeenObjectAt(this, nullptr, x, y);
 }
 __forceinline void CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
-    return S3RE_CALL(0x004ddd70, CGameData_SendNearestSettlerToBuilding)(this, nullptr, building);
+    return CGameData_SendNearestSettlerToBuilding(this, nullptr, building);
 }
 __forceinline void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building) {
-    return S3RE_CALL(0x004ddbd0, CGameData_SendNearestSettlerToPile)(this, nullptr, pile, player, building);
+    return CGameData_SendNearestSettlerToPile(this, nullptr, pile, player, building);
 }
 __forceinline std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list, std::uint32_t maxDistance) {
-    return S3RE_CALL(0x004db500, CGameData_SendNearestWorkerToBuilding)(this, nullptr, building, list, maxDistance);
+    return CGameData_SendNearestWorkerToBuilding(this, nullptr, building, list, maxDistance);
 }
 __forceinline void CGameData::SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot) {
-    return S3RE_CALL(0x004ddfe0, CGameData_SetAreaBuildingSlotA)(this, nullptr, building, slot);
+    return CGameData_SetAreaBuildingSlotA(this, nullptr, building, slot);
 }
 __forceinline void CGameData::SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot) {
-    return S3RE_CALL(0x004de040, CGameData_SetAreaBuildingSlotB)(this, nullptr, building, slot);
+    return CGameData_SetAreaBuildingSlotB(this, nullptr, building, slot);
 }
 __forceinline void CGameData::SetBuildingFlag02(std::uint32_t b) {
-    return S3RE_CALL(0x004df690, CGameData_SetBuildingFlag02)(this, nullptr, b);
+    return CGameData_SetBuildingFlag02(this, nullptr, b);
 }
 __forceinline void CGameData::SetBuildingFlag04(std::uint32_t b) {
-    return S3RE_CALL(0x004df730, CGameData_SetBuildingFlag04)(this, nullptr, b);
+    return CGameData_SetBuildingFlag04(this, nullptr, b);
 }
 __forceinline void CGameData::SetBuildingFlag08(std::uint32_t b) {
-    return S3RE_CALL(0x004df7d0, CGameData_SetBuildingFlag08)(this, nullptr, b);
+    return CGameData_SetBuildingFlag08(this, nullptr, b);
 }
 __forceinline void CGameData::SetBuildingFlag10(std::uint32_t b) {
-    return S3RE_CALL(0x004df850, CGameData_SetBuildingFlag10)(this, nullptr, b);
+    return CGameData_SetBuildingFlag10(this, nullptr, b);
 }
 __forceinline void CGameData::SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
-    return S3RE_CALL(0x004df3c0, CGameData_SetBuildingInputWord24)(this, nullptr, building, goods, value);
+    return CGameData_SetBuildingInputWord24(this, nullptr, building, goods, value);
 }
 __forceinline void CGameData::SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
-    return S3RE_CALL(0x004df2f0, CGameData_SetBuildingInputWord2A)(this, nullptr, building, goods, value);
+    return CGameData_SetBuildingInputWord2A(this, nullptr, building, goods, value);
 }
 __forceinline void CGameData::SetDiagonalTileByteB(std::uint32_t flags) {
-    return S3RE_CALL(0x00518d10, CGameData_SetDiagonalTileByteB)(this, nullptr, flags);
+    return CGameData_SetDiagonalTileByteB(this, nullptr, flags);
 }
 __forceinline void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner) {
-    return S3RE_CALL(0x0051b5d0, CGameData_SetOwnerOfFreeTile)(this, nullptr, x, y, owner);
+    return CGameData_SetOwnerOfFreeTile(this, nullptr, x, y, owner);
 }
 __forceinline void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
-    return S3RE_CALL(0x005061b0, CGameData_SetPileGood)(this, nullptr, pile, good);
+    return CGameData_SetPileGood(this, nullptr, pile, good);
 }
 __forceinline void CGameData::SetPromotionCost(std::uint32_t player) {
-    return S3RE_CALL(0x00508450, CGameData_SetPromotionCost)(this, nullptr, player);
+    return CGameData_SetPromotionCost(this, nullptr, player);
 }
 __forceinline void CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
-    return S3RE_CALL(0x0050e2c0, CGameData_SetSettlerAnimation)(this, nullptr, settler, kind);
+    return CGameData_SetSettlerAnimation(this, nullptr, settler, kind);
 }
 __forceinline void CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
-    return S3RE_CALL(0x0050e320, CGameData_SetSettlerSavedAnimation)(this, nullptr, settler, kind);
+    return CGameData_SetSettlerSavedAnimation(this, nullptr, settler, kind);
 }
 __forceinline void CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00503610, CGameData_SetSettlerTarget)(this, nullptr, settler, x, y);
+    return CGameData_SetSettlerTarget(this, nullptr, settler, x, y);
 }
 __forceinline void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
-    return S3RE_CALL(0x0050e140, CGameData_SetSoldierAnimationInBuilding)(this, nullptr, settler);
+    return CGameData_SetSoldierAnimationInBuilding(this, nullptr, settler);
 }
 __forceinline void CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return S3RE_CALL(0x005194b0, CGameData_SetTileAreaMarked)(this, nullptr, x, y, value);
+    return CGameData_SetTileAreaMarked(this, nullptr, x, y, value);
 }
 __forceinline void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
-    return S3RE_CALL(0x0050e200, CGameData_SetTowerSoldierAnimation)(this, nullptr, settler);
+    return CGameData_SetTowerSoldierAnimation(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::SettlerGroup(std::uint32_t settler) {
-    return S3RE_CALL(0x005038e0, CGameData_SettlerGroup)(this, nullptr, settler);
+    return CGameData_SettlerGroup(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler) {
-    return S3RE_CALL(0x00510470, CGameData_SettlerStartHealth)(this, nullptr, settler);
+    return CGameData_SettlerStartHealth(this, nullptr, settler);
 }
 __forceinline void CGameData::ShiftStatistics() {
-    return S3RE_CALL(0x004ff470, CGameData_ShiftStatistics)(this, nullptr);
+    return CGameData_ShiftStatistics(this, nullptr);
 }
 __forceinline void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050cb20, CGameData_SpawnSettlersAround)(this, nullptr, count, type, player, x, y);
+    return CGameData_SpawnSettlersAround(this, nullptr, count, type, player, x, y);
 }
 __forceinline void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0050dc10, CGameData_SpawnSettlersOnWater)(this, nullptr, count, type, player, x, y);
+    return CGameData_SpawnSettlersOnWater(this, nullptr, count, type, player, x, y);
 }
 __forceinline void CGameData::SpawnSpellEffects(std::uint32_t arg2, std::int32_t x, std::int32_t y, std::uint32_t arg5, std::uint32_t spell) {
-    return S3RE_CALL(0x005474e0, CGameData_SpawnSpellEffects)(this, nullptr, arg2, x, y, arg5, spell);
+    return CGameData_SpawnSpellEffects(this, nullptr, arg2, x, y, arg5, spell);
 }
 __forceinline void CGameData::SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00549700, CGameData_SpellAddFish)(this, nullptr, player, x, y);
+    return CGameData_SpellAddFish(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00549650, CGameData_SpellBurnTrees)(this, nullptr, player, x, y);
+    return CGameData_SpellBurnTrees(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00549bd0, CGameData_SpellConvertGoods)(this, nullptr, player, x, y);
+    return CGameData_SpellConvertGoods(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0054a370, CGameData_SpellConvertSettlers)(this, nullptr, player, x, y);
+    return CGameData_SpellConvertSettlers(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellCreateStones(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00548fb0, CGameData_SpellCreateStones)(this, nullptr, player, x, y);
+    return CGameData_SpellCreateStones(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellDisarmBowmen(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0054a1e0, CGameData_SpellDisarmBowmen)(this, nullptr, player, x, y);
+    return CGameData_SpellDisarmBowmen(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellGatherUnits(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
-    return S3RE_CALL(0x0054a540, CGameData_SpellGatherUnits)(this, nullptr, player, x, y, centreSettler);
+    return CGameData_SpellGatherUnits(this, nullptr, player, x, y, centreSettler);
 }
 __forceinline void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x005499b0, CGameData_SpellGodlyGoods)(this, nullptr, player, x, y);
+    return CGameData_SpellGodlyGoods(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
-    return S3RE_CALL(0x0054aa40, CGameData_SpellGoodsBan)(this, nullptr, player, x, y, settler);
+    return CGameData_SpellGoodsBan(this, nullptr, player, x, y, settler);
 }
 __forceinline void CGameData::SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
-    return S3RE_CALL(0x0054acd0, CGameData_SpellGoodsSummon)(this, nullptr, player, x, y, settler);
+    return CGameData_SpellGoodsSummon(this, nullptr, player, x, y, settler);
 }
 __forceinline void CGameData::SpellGrowCrops(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x005498a0, CGameData_SpellGrowCrops)(this, nullptr, player, x, y);
+    return CGameData_SpellGrowCrops(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellHalveResources(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x005497f0, CGameData_SpellHalveResources)(this, nullptr, player, x, y);
+    return CGameData_SpellHalveResources(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
-    return S3RE_CALL(0x00549f40, CGameData_SpellMarkSoldiers)(this, nullptr, player, x, y, spell);
+    return CGameData_SpellMarkSoldiers(this, nullptr, player, x, y, spell);
 }
 __forceinline void CGameData::SpellRevealMap(std::uint32_t player) {
-    return S3RE_CALL(0x005495d0, CGameData_SpellRevealMap)(this, nullptr, player);
+    return CGameData_SpellRevealMap(this, nullptr, player);
 }
 __forceinline void CGameData::SpellRevealSpot(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00549530, CGameData_SpellRevealSpot)(this, nullptr, player, x, y);
+    return CGameData_SpellRevealSpot(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SpellTeleportEnemies(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
-    return S3RE_CALL(0x0054a7c0, CGameData_SpellTeleportEnemies)(this, nullptr, player, x, y, centreSettler);
+    return CGameData_SpellTeleportEnemies(this, nullptr, player, x, y, centreSettler);
 }
 __forceinline void CGameData::SpellTransformLand(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
-    return S3RE_CALL(0x00548340, CGameData_SpellTransformLand)(this, nullptr, player, x, y, spell);
+    return CGameData_SpellTransformLand(this, nullptr, player, x, y, spell);
 }
 __forceinline void CGameData::SpellTreeCurse(std::uint32_t player, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x005492a0, CGameData_SpellTreeCurse)(this, nullptr, player, x, y);
+    return CGameData_SpellTreeCurse(this, nullptr, player, x, y);
 }
 __forceinline void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004e5d50, CGameData_SplitAreaAtTile)(this, nullptr, x, y);
+    return CGameData_SplitAreaAtTile(this, nullptr, x, y);
 }
 __forceinline void CGameData::SplitTileByte10Region(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051caf0, CGameData_SplitTileByte10Region)(this, nullptr, x, y);
+    return CGameData_SplitTileByte10Region(this, nullptr, x, y);
 }
 __forceinline void CGameData::SplitTileWord16Region(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051c1f0, CGameData_SplitTileWord16Region)(this, nullptr, x, y);
+    return CGameData_SplitTileWord16Region(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::SplitWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051c080, CGameData_SplitWord16RegionsAround)(this, nullptr, x, y);
+    return CGameData_SplitWord16RegionsAround(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to, std::uint32_t percent) {
-    return S3RE_CALL(0x00519330, CGameData_SpreadTerrainRandomly)(this, nullptr, from, neighbour, to, percent);
+    return CGameData_SpreadTerrainRandomly(this, nullptr, from, neighbour, to, percent);
 }
 __forceinline void CGameData::SpreadTerrainTransform(s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy) {
-    return S3RE_CALL(0x00548760, CGameData_SpreadTerrainTransform)(this, nullptr, grid, gx, gy);
+    return CGameData_SpreadTerrainTransform(this, nullptr, grid, gx, gy);
 }
 __forceinline void CGameData::StartTutorialWait() {
-    return S3RE_CALL(0x00515af0, CGameData_StartTutorialWait)(this, nullptr);
+    return CGameData_StartTutorialWait(this, nullptr);
 }
 __forceinline std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
-    return S3RE_CALL(0x00505c20, CGameData_StealGoodFromPile)(this, nullptr, pile);
+    return CGameData_StealGoodFromPile(this, nullptr, pile);
 }
 __forceinline std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
-    return S3RE_CALL(0x004ffb40, CGameData_SubtractPlayerCounter)(this, nullptr, player, index, amount);
+    return CGameData_SubtractPlayerCounter(this, nullptr, player, index, amount);
 }
 __forceinline void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
-    return S3RE_CALL(0x004dd6f0, CGameData_TakeBuildingExtraTiles)(this, nullptr, building);
+    return CGameData_TakeBuildingExtraTiles(this, nullptr, building);
 }
 __forceinline void CGameData::TakeGoodFromPile(std::uint32_t pile) {
-    return S3RE_CALL(0x00505820, CGameData_TakeGoodFromPile)(this, nullptr, pile);
+    return CGameData_TakeGoodFromPile(this, nullptr, pile);
 }
 __forceinline void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
-    return S3RE_CALL(0x004ff170, CGameData_TileAtScreenPoint)(this, nullptr, screenX, screenY);
+    return CGameData_TileAtScreenPoint(this, nullptr, screenX, screenY);
 }
 __forceinline std::uint32_t CGameData::TileScreenX(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519610, CGameData_TileScreenX)(this, nullptr, x, y);
+    return CGameData_TileScreenX(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::TileScreenY(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519640, CGameData_TileScreenY)(this, nullptr, x, y);
+    return CGameData_TileScreenY(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::TileShade(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519720, CGameData_TileShade)(this, nullptr, x, y);
+    return CGameData_TileShade(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x004faa70, CGameData_TileSlope)(this, nullptr, x, y);
+    return CGameData_TileSlope(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::int32_t y) {
-    return S3RE_CALL(0x00548380, CGameData_TransformTerrainAround)(this, nullptr, kind, x, y);
+    return CGameData_TransformTerrainAround(this, nullptr, kind, x, y);
 }
 __forceinline std::uint32_t CGameData::TutorialWaitDone() {
-    return S3RE_CALL(0x00515b00, CGameData_TutorialWaitDone)(this, nullptr);
+    return CGameData_TutorialWaitDone(this, nullptr);
 }
 __forceinline void CGameData::UnblockCastleTiles() {
-    return S3RE_CALL(0x004dfa60, CGameData_UnblockCastleTiles)(this, nullptr);
+    return CGameData_UnblockCastleTiles(this, nullptr);
 }
 __forceinline void CGameData::UnblockTile(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051b770, CGameData_UnblockTile)(this, nullptr, x, y);
+    return CGameData_UnblockTile(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateAllBorderFlags() {
-    return S3RE_CALL(0x0051a420, CGameData_UpdateAllBorderFlags)(this, nullptr);
+    return CGameData_UpdateAllBorderFlags(this, nullptr);
 }
 __forceinline void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051a460, CGameData_UpdateBorderFlagsAround)(this, nullptr, x, y);
+    return CGameData_UpdateBorderFlagsAround(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateEconomy() {
-    return S3RE_CALL(0x004e05e0, CGameData_UpdateEconomy)(this, nullptr);
+    return CGameData_UpdateEconomy(this, nullptr);
 }
 __forceinline void CGameData::UpdateEnvironment() {
-    return S3RE_CALL(0x004e7810, CGameData_UpdateEnvironment)(this, nullptr);
+    return CGameData_UpdateEnvironment(this, nullptr);
 }
 __forceinline void CGameData::UpdateFogSlice(std::uint32_t slice) {
-    return S3RE_CALL(0x00519010, CGameData_UpdateFogSlice)(this, nullptr, slice);
+    return CGameData_UpdateFogSlice(this, nullptr, slice);
 }
 __forceinline void CGameData::UpdateMinimapSlice(std::uint32_t slice) {
-    return S3RE_CALL(0x004fb520, CGameData_UpdateMinimapSlice)(this, nullptr, slice);
+    return CGameData_UpdateMinimapSlice(this, nullptr, slice);
 }
 __forceinline std::uint32_t CGameData::UpdateSettlers() {
-    return S3RE_CALL(0x004e9670, CGameData_UpdateSettlers)(this, nullptr);
+    return CGameData_UpdateSettlers(this, nullptr);
 }
 __forceinline void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x00519670, CGameData_UpdateShadeAround)(this, nullptr, x, y);
+    return CGameData_UpdateShadeAround(this, nullptr, x, y);
 }
 __forceinline std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
-    return S3RE_CALL(0x0050e9f0, CGameData_UpdateSoldier)(this, nullptr, settler);
+    return CGameData_UpdateSoldier(this, nullptr, settler);
 }
 __forceinline std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
-    return S3RE_CALL(0x00500860, CGameData_WalkSettler)(this, nullptr, settler);
+    return CGameData_WalkSettler(this, nullptr, settler);
 }
 __forceinline void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
-    return S3RE_CALL(0x0051b7f0, CGameData_WearPath)(this, nullptr, x, y);
+    return CGameData_WearPath(this, nullptr, x, y);
 }
 
 }  // namespace s3re::game

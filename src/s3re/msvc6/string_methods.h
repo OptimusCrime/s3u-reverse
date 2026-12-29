@@ -51,94 +51,94 @@ void __fastcall String_TidyFree(s3re::msvc6::String* self, void* edx);
 namespace s3re::msvc6 {
 
 __forceinline s3re::msvc6::String* String::AppendSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return S3RE_CALL(0x0042f920, String_AppendSubstr)(this, nullptr, x, pos, n);
+    return String_AppendSubstr(this, nullptr, x, pos, n);
 }
 __forceinline s3re::msvc6::String* String::AssignChars(const char* s, std::uint32_t n) {
-    return S3RE_CALL(0x004021c0, String_AssignChars)(this, nullptr, s, n);
+    return String_AssignChars(this, nullptr, s, n);
 }
 __forceinline s3re::msvc6::String* String::AssignRepeat(std::uint32_t n, std::uint32_t c) {
-    return S3RE_CALL(0x0041f430, String_AssignRepeat)(this, nullptr, n, c);
+    return String_AssignRepeat(this, nullptr, n, c);
 }
 __forceinline s3re::msvc6::String* String::AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return S3RE_CALL(0x00401d60, String_AssignSubstr)(this, nullptr, x, pos, n);
+    return String_AssignSubstr(this, nullptr, x, pos, n);
 }
 __forceinline s3re::msvc6::String* String::AssignText(const char* s) {
-    return S3RE_CALL(0x00409a90, String_AssignText)(this, nullptr, s);
+    return String_AssignText(this, nullptr, s);
 }
 __forceinline s3re::msvc6::String* String::AssignTextOrEmpty(const char* s) {
-    return S3RE_CALL(0x00413d70, String_AssignTextOrEmpty)(this, nullptr, s);
+    return String_AssignTextOrEmpty(this, nullptr, s);
 }
 __forceinline char* String::At(std::uint32_t pos) {
-    return S3RE_CALL(0x004142d0, String_At)(this, nullptr, pos);
+    return String_At(this, nullptr, pos);
 }
 __forceinline const char* String::CStr() const {
-    return S3RE_CALL(0x00411fc0, String_CStr)(this, nullptr);
+    return String_CStr(this, nullptr);
 }
 __forceinline std::int32_t String::CompareChars(std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count) const {
-    return S3RE_CALL(0x0040a140, String_CompareChars)(this, nullptr, pos, n0, s, count);
+    return String_CompareChars(this, nullptr, pos, n0, s, count);
 }
 __forceinline std::int32_t String::Compare(const s3re::msvc6::String* other) const {
-    return S3RE_CALL(0x00441690, String_CompareString)(this, nullptr, other);
+    return String_CompareString(this, nullptr, other);
 }
 __forceinline std::int32_t String::CompareText(const char* s) const {
-    return S3RE_CALL(0x0040a0e0, String_CompareText)(this, nullptr, s);
+    return String_CompareText(this, nullptr, s);
 }
 __forceinline void String::Copy(std::uint32_t n) {
-    return S3RE_CALL(0x00402270, String_Copy)(this, nullptr, n);
+    return String_Copy(this, nullptr, n);
 }
 __forceinline s3re::msvc6::String* String::Default(const std::uint8_t* allocator) {
-    return S3RE_CALL(0x00407880, String_Default)(this, nullptr, allocator);
+    return String_Default(this, nullptr, allocator);
 }
 __forceinline void String::Destroy() {
-    return S3RE_CALL(0x00401b60, String_Destroy)(this, nullptr);
+    return String_Destroy(this, nullptr);
 }
 __forceinline void String::Eos(std::uint32_t n) {
-    return S3RE_CALL(0x00401f60, String_Eos)(this, nullptr, n);
+    return String_Eos(this, nullptr, n);
 }
 __forceinline s3re::msvc6::String* String::Erase(std::uint32_t pos, std::uint32_t n) {
-    return S3RE_CALL(0x00407b10, String_Erase)(this, nullptr, pos, n);
+    return String_Erase(this, nullptr, pos, n);
 }
 __forceinline std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) const {
-    return S3RE_CALL(0x00409b40, String_Find)(this, nullptr, s, pos, n);
+    return String_Find(this, nullptr, s, pos, n);
 }
 __forceinline void String::Freeze() {
-    return S3RE_CALL(0x00414490, String_Freeze)(this, nullptr);
+    return String_Freeze(this, nullptr);
 }
 __forceinline s3re::msvc6::String* String::FromChars(const char* s, std::uint32_t n) {
-    return S3RE_CALL(0x00401a10, String_FromChars)(this, nullptr, s, n);
+    return String_FromChars(this, nullptr, s, n);
 }
 __forceinline s3re::msvc6::String* String::FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator) {
-    return S3RE_CALL(0x005f3bf0, String_FromRepeat)(this, nullptr, n, c, allocator);
+    return String_FromRepeat(this, nullptr, n, c, allocator);
 }
 __forceinline s3re::msvc6::String* String::FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
-    return S3RE_CALL(0x004078a0, String_FromSubstr)(this, nullptr, x, pos, n, allocator);
+    return String_FromSubstr(this, nullptr, x, pos, n, allocator);
 }
 __forceinline s3re::msvc6::String* String::FromSubstrDefault(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return S3RE_CALL(0x00408cc0, String_FromSubstrDefault)(this, nullptr, x, pos, n);
+    return String_FromSubstrDefault(this, nullptr, x, pos, n);
 }
 __forceinline s3re::msvc6::String* String::FromText(const char* s, const std::uint8_t* allocator) {
-    return S3RE_CALL(0x00407a50, String_FromText)(this, nullptr, s, allocator);
+    return String_FromText(this, nullptr, s, allocator);
 }
 __forceinline bool String::Grow(std::uint32_t n, std::uint32_t trim) {
-    return S3RE_CALL(0x00401f80, String_Grow)(this, nullptr, n, trim);
+    return String_Grow(this, nullptr, n, trim);
 }
 __forceinline const char* String::IndexConst(std::uint32_t pos) const {
-    return S3RE_CALL(0x00414370, String_IndexConst)(this, nullptr, pos);
+    return String_IndexConst(this, nullptr, pos);
 }
 __forceinline std::uint32_t String::MaxSize() const {
-    return S3RE_CALL(0x00402260, String_MaxSize)(this, nullptr);
+    return String_MaxSize(this, nullptr);
 }
 __forceinline const char* String::Refcnt(const char* text) const {
-    return S3RE_CALL(0x00409e50, s3re::game::String_Refcnt)(this, nullptr, text);
+    return s3re::game::String_Refcnt(this, nullptr, text);
 }
 __forceinline void String::Split() {
-    return S3RE_CALL(0x004020a0, String_Split)(this, nullptr);
+    return String_Split(this, nullptr);
 }
 __forceinline void String::Tidy(std::uint32_t built) {
-    return S3RE_CALL(0x00402170, String_Tidy)(this, nullptr, built);
+    return String_Tidy(this, nullptr, built);
 }
 __forceinline void String::TidyFree() {
-    return S3RE_CALL(0x00401d20, String_TidyFree)(this, nullptr);
+    return String_TidyFree(this, nullptr);
 }
 
 }  // namespace s3re::msvc6

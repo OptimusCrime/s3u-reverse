@@ -54,7 +54,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
@@ -63,7 +63,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config.cpp
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
@@ -74,13 +74,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;             // GameConfig::HasMissionCD
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
 constexpr std::uint32_t kCdCampaign = 3;     // PromptForCD's CD argument per button
 constexpr std::uint32_t kCdMissionCd = 4;

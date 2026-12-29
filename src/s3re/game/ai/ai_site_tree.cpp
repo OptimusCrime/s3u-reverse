@@ -83,7 +83,7 @@ namespace s3re::game {
 using namespace ai;
 using msvc6::GameLockit;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall AI_SiteTree_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
 void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
 void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
@@ -91,12 +91,6 @@ void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.c
 namespace {
 
 constexpr std::uint32_t kNodeBytes = sizeof(SiteTreeNode);
-
-// The other tree functions, called through their S3.EXE addresses.
-constexpr std::uintptr_t kInsertBelow = 0x00559f60;
-constexpr std::uintptr_t kDecrement = 0x0055a260;
-constexpr std::uintptr_t kIncrement = 0x0055a320;
-constexpr std::uintptr_t kCopySixBytes = 0x0055a420;  // AI::CopySixBytes (fastcall dst, src)
 
 SiteTreeNode* Nil() { return g_aiSiteTreeNil; }
 SiteTreeNode*& Root(SiteTree* tree) { return tree->head->parent; }
@@ -106,15 +100,15 @@ SiteTreeNode*& Rightmost(SiteTree* tree) { return tree->head->right; }
 SiteTreeNode* NewNode() { return static_cast<SiteTreeNode*>(msvc6::GameOperatorNew(kNodeBytes)); }
 
 void Increment(SiteTreeNode** it) {
-    S3RE_CALL(kIncrement, AI_SiteTree_iterator_Inc)(it, nullptr);
+    AI_SiteTree_iterator_Inc(it, nullptr);
 }
 
 void Decrement(SiteTreeNode** it) {
-    S3RE_CALL(kDecrement, AI_SiteTree_iterator_Dec)(it, nullptr);
+    AI_SiteTree_iterator_Dec(it, nullptr);
 }
 
 void CopySixBytes(SiteValue* to, const SiteValue* from) {
-    S3RE_CALL(kCopySixBytes, AI_CopySixBytes)(to, from);
+    AI_CopySixBytes(to, from);
 }
 
 // _Min / _Max (inlined in the original, each under its own lock).
@@ -303,7 +297,7 @@ SiteTreeInsertResult* __fastcall AI_SiteTree_insert(SiteTree* self, void* /*edx*
     }
     const auto insertBelow = [&]() {
         SiteTreeNode* node;
-        S3RE_CALL(kInsertBelow, AI_SiteTree_InsertBelow)(self, nullptr, &node, x, y, value);
+        AI_SiteTree_InsertBelow(self, nullptr, &node, x, y, value);
         return node;
     };
     // Bytes 5..7 of the result: the original's stack leftovers (ours 0).

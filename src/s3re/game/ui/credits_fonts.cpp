@@ -45,7 +45,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_helpers.cpp
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
@@ -53,7 +53,7 @@ void __fastcall Credits_ReportCreatingException(const char* message, const char*
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/credits_fonts.cpp
 TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void*, const TextStyle* style);
 void __fastcall Credits_TextStueck_Draw(TextPiece* self, void*, void* dc, void** current);
@@ -63,19 +63,12 @@ std::uint32_t __fastcall Credits_TextStyle_SameFont(const TextStyle* self, void*
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
 
 namespace {
-
-constexpr std::uintptr_t kCreateFont = 0x005a1aa0;
-constexpr std::uintptr_t kFontCacheAdd = 0x005a1df0;
-constexpr std::uintptr_t kSameFont = 0x005a1dc0;
-constexpr std::uintptr_t kPieceDraw = 0x005a1930;
-constexpr std::uintptr_t kStyleConstruct = 0x005a0960;
-constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
 
 constexpr std::uint32_t kLineFontTaken = 0x123;
 constexpr std::uint32_t kLineNoFont = 0x133;
@@ -90,8 +83,8 @@ constexpr std::int32_t kTransparent = 1;      // SetBkMode
 constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
 
 [[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
-    S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, texts::kCreditsTextSource.c_str(),
-                                                                         line);
+    Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(),
+                                    line);
     volatile std::uint8_t exception;
     msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
     S3RE_UNREACHABLE();
@@ -160,11 +153,11 @@ void __stdcall Credits_TextStyle_CreateFont(TextStyle* style) {
 TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, const TextStyle* style) {
     TextStyle* entry = static_cast<TextStyle*>(msvc6::GameOperatorNew(sizeof(TextStyle)));
     if (entry != nullptr) {
-        S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(entry, nullptr);
+        Credits_TextStyle_Construct(entry, nullptr);
     }
     *entry = *style;
     S3RE_TRY {
-        S3RE_CALL(kCreateFont, Credits_TextStyle_CreateFont)(entry);
+        Credits_TextStyle_CreateFont(entry);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
@@ -181,14 +174,14 @@ TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, con
 void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void* dc) {
     TextStyle** const cache = &g_creditsFontCache.get();
     TextStyle* entry = *cache;
-    while (entry != nullptr && (S3RE_CALL(kSameFont, Credits_TextStyle_SameFont)(
+    while (entry != nullptr && (Credits_TextStyle_SameFont(
                                     entry, nullptr,
                                     &self->style) &
                                 0xFF) == 0) {
         entry = entry->next;
     }
     if (entry == nullptr) {
-        entry = S3RE_CALL(kFontCacheAdd, Credits_FontCache_Add)(
+        entry = Credits_FontCache_Add(
             cache, nullptr,
             &self->style);
     }
@@ -234,8 +227,8 @@ void __fastcall Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, c
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
-            S3RE_CALL(kPieceDraw, Credits_TextStueck_Draw)(piece, nullptr,
-                                                           dc, &current);
+            Credits_TextStueck_Draw(piece, nullptr,
+                                    dc, &current);
         }
         piece->y -= Ftol(self->offset);
     }

@@ -80,7 +80,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 ai::SiteTree* __fastcall AI_SiteTree_Construct(ai::SiteTree* self, void*, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
@@ -88,20 +88,13 @@ std::uint32_t __cdecl AI_CEvaLand_Release();  // ai/ai_evaland.cpp
 
 namespace {
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kAreaCopy = 0x0055a440;               // CEvaLand::Area::Area(const Area&)
-constexpr std::uintptr_t kAreaDestruct = 0x00556080;           // CEvaLand::Area::~Area
-constexpr std::uintptr_t kAreaConstruct = 0x0055a3d0;          // AreaList::_Construct (fastcall)
-constexpr std::uintptr_t kVectorConstructor = 0x0042c9d0;      // `vector constructor iterator' (stdcall)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (never returns)
-
 constexpr std::uint32_t kTilesPerCell = 64;
 constexpr std::int32_t kCellSide = 8;
 constexpr std::uint32_t kAcquireLine = 70;    // the line numbers of the out-of-memory texts
 constexpr std::uint32_t kGridLine = 141;
 
 void ThrowOutOfMemory(const GameText& text, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(text.c_str(), texts::kEvaLandSourceFile.c_str(), line);
+    Win32_ThrowOutOfMemory(text.c_str(), texts::kEvaLandSourceFile.c_str(), line);
 }
 
 // The fields the copy constructor copies (0x55a460..0x55a511).
@@ -207,7 +200,7 @@ void __fastcall AI_AreaList_Destruct(AiList* self, void* /*edx*/) {
         AiAreaNode* const next = node->next;
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        S3RE_CALL(kAreaDestruct, AI_CEvaLand_Area_Destruct)(&node->value, nullptr);
+        AI_CEvaLand_Area_Destruct(&node->value, nullptr);
         msvc6::GameOperatorDelete(node);
         --self->count;
         node = next;
@@ -245,7 +238,7 @@ void __fastcall AI_CEvaLand_Area_Destruct(AiArea* self, void* /*edx*/) {
 // Purpose: Copy-constructs an area record in a new list node.
 void __fastcall AI_AreaList_Construct(AiArea* place, const AiArea* value) {
     if (place != nullptr) {
-        S3RE_CALL(kAreaCopy, AI_CEvaLand_Area_Copy)(place, nullptr, value);
+        AI_CEvaLand_Area_Copy(place, nullptr, value);
     }
 }
 
@@ -259,7 +252,7 @@ AiAreaNode** __fastcall AI_AreaList_insert(AiList* self, void* /*edx*/, AiAreaNo
     node->prev = prev != nullptr ? prev : node;
     where->prev = node;
     node->prev->next = node;
-    S3RE_CALL(kAreaConstruct, AI_AreaList_Construct)(&node->value, value);
+    AI_AreaList_Construct(&node->value, value);
     ++self->count;
     *out = node;
     return out;
@@ -278,7 +271,7 @@ void __fastcall AI_CEvaLand_RemoveArea(AiLandEvaluation* self, void* /*edx*/, st
         }
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        S3RE_CALL(kAreaDestruct, AI_CEvaLand_Area_Destruct)(&node->value, nullptr);
+        AI_CEvaLand_Area_Destruct(&node->value, nullptr);
         msvc6::GameOperatorDelete(node);
         --list.count;
         self->areas_changed[index] = 1;
@@ -309,7 +302,7 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire() {
 // lists and the evaluated grid.
 AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void* /*edx*/) {
     msvc6::EhConstructObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
-                              S3RE_CALL(0x00553e70, ConstructList), S3RE_CALL(0x005591e0, DestroyList));
+                              &ConstructList, &DestroyList);
     self->ResetGrid();
     self->Init();
     return self;
@@ -331,9 +324,9 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
     if (cells != nullptr) {
         for (std::int32_t k = 0; k < count; ++k) {
             AiGridCell& cell = cells[k];
-            S3RE_CALL(kVectorConstructor, VectorConstructorIterator)(
+            VectorConstructorIterator(
                 cell.building_types, sizeof(cell.building_types[0]),
-                static_cast<std::int32_t>(std::size(cell.building_types)), S3RE_CALL(0x00559240, ConstructBits));
+                static_cast<std::int32_t>(std::size(cell.building_types)), &ConstructBits);
         }
     }
     self->cells = cells;

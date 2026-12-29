@@ -57,7 +57,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
@@ -68,13 +68,6 @@ std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* 
 namespace {
 
 using B = BuildingType;
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;             // AI::CellCentreOwner (stdcall)
-constexpr std::uintptr_t kTileCentre = 0x00554880;                  // AI::TileCentre_554880 (stdcall)
-constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;   // (fastcall)
-constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
-constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
 
 constexpr std::uint32_t kRichAround = 5;      // an amount in the 3 x 3 cells above this is worth a mine / cutter
 constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the cell than this
@@ -106,7 +99,7 @@ struct CellScan {
 void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) {
     const SiteValue value{key, 0, scan.x, scan.y};
     SiteTreeInsertResult result;
-    S3RE_CALL(kSiteTreeInsert, AI_SiteTree_insert)(&tree, nullptr, &result, &value);
+    AI_SiteTree_insert(&tree, nullptr, &result, &value);
 }
 
 // A rating > 0 goes in with its low byte as the key.
@@ -117,7 +110,7 @@ void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
 }
 
 std::uint32_t CountInOwnersLand(const CellScan& scan, Good goods) {
-    return S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(
+    return AI_CountResourceInOwnersLand(
         static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY), scan.player,
         static_cast<std::uint32_t>(Value(goods)));
 }
@@ -126,7 +119,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
+    return AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -352,14 +345,14 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner = S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(land, nullptr, static_cast<std::uint32_t>(cellX),
-                                                                               static_cast<std::uint32_t>(cellY));
+            const auto owner = AI_CellCentreOwner(land, nullptr, static_cast<std::uint32_t>(cellX),
+                                                  static_cast<std::uint32_t>(cellY));
             if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
                 continue;
             }
             std::uint16_t x;
             std::uint16_t y;
-            S3RE_CALL(kTileCentre, AI_TileCentre_554880)(land, nullptr, static_cast<std::uint32_t>(cellX),
+            AI_TileCentre_554880(land, nullptr, static_cast<std::uint32_t>(cellX),
                                                         static_cast<std::uint32_t>(cellY), &x, &y);
             if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
                 continue;

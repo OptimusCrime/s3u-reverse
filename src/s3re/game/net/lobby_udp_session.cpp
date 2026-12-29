@@ -79,7 +79,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
@@ -122,23 +122,6 @@ namespace {
 
 using lobby::CUDPSession;
 using msvc6::String;
-
-constexpr std::uintptr_t kWinsockLoaderConstruct = 0x005ec550;  // Lobby::CWinsockLoader::CWinsockLoader
-constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;        // CSocketAddress(address, port)
-constexpr std::uintptr_t kSocket = 0x005ec7b0;                  // the WinSock loader's wrappers
-constexpr std::uintptr_t kBind = 0x005ec7d0;
-constexpr std::uintptr_t kGetSockName = 0x005ec7f0;
-constexpr std::uintptr_t kWSAGetLastError = 0x005ec8c0;
-constexpr std::uintptr_t kWSAStartup = 0x005ec8e0;
-constexpr std::uintptr_t kWSACleanup = 0x005ec900;
-constexpr std::uintptr_t kCloseSocket = 0x005ec920;
-constexpr std::uintptr_t kShutdown = 0x005ec940;
-constexpr std::uintptr_t kSendTo = 0x005ec960;
-constexpr std::uintptr_t kSelect = 0x005ec9c0;
-constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // Lobby_ThrowSocketError
-constexpr std::uintptr_t kThrowTimeout = 0x00610ba0;      // Win32::ThrowTimeout
-constexpr std::uintptr_t kDestroyHostName = 0x00411980;   // destroys the string at +0x14
-constexpr std::uintptr_t kSendersDestroy = 0x005f3de0;    // ~WCPtrSortedVector<CSocketAddress>
 
 constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::int32_t kSocketError = -1;
@@ -187,11 +170,11 @@ CUDPSession* AsSession(lobby::CUDPSession* self) {
 }
 
 std::int32_t LastError() {
-    return static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
+    return static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
 }
 
 void ThrowSocketError(const GameText& condition, std::int32_t line, std::int32_t code) {
-    S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(condition.c_str(), texts::kLobbyFile.c_str(), line, code);
+    Lobby_ThrowSocketError(condition.c_str(), texts::kLobbyFile.c_str(), line, code);
 }
 
 void* SockAddrOf(SocketAddress* address) {
@@ -209,9 +192,9 @@ void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
 // destructor throws (its unwind actions): the sender vector (0x5f3de0),
 // then the local address's host name (0x411980).
 void DestroyMembersOnUnwind(CUDPSession* session) {
-    S3RE_CALL(kSendersDestroy, watcom::VectorDestructor_5f3de0)(
+    watcom::VectorDestructor_5f3de0(
         &session->senders, nullptr);
-    S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(session->local.get(), nullptr);
+    DestroyStringMember14_411980(session->local.get(), nullptr);
 }
 
 // The constructor's WSAStartup check (members already built).
@@ -219,7 +202,7 @@ void StartWinsock(CUDPSession* session) {
     S3RE_TRY {
         std::uint8_t data[kWSADataBytes];  // WSADATA, not kept
         const std::int32_t result = static_cast<std::int32_t>(
-            S3RE_CALL(kWSAStartup, Lobby_Winsock_WSAStartup)(kWinsockVersion, data));
+            Lobby_Winsock_WSAStartup(kWinsockVersion, data));
         if (result != 0) {
             ThrowSocketError(texts::kErrorCheck, kLineStartup, result);
         }
@@ -238,7 +221,7 @@ void CloseAndCleanUp(CUDPSession* session) {
         if (session->socket != kInvalidSocket) {
             CloseSocket(session);
         }
-        if (static_cast<std::int32_t>(S3RE_CALL(kWSACleanup, Lobby_Winsock_WSACleanup)()) != 0) {
+        if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
             ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
         }
     } S3RE_FINALLY {
@@ -252,7 +235,7 @@ void CloseAndCleanUp(CUDPSession* session) {
 std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) {
     FdSet readable{1, {session->socket}};
     return static_cast<std::int32_t>(
-        S3RE_CALL(kSelect, Lobby_Winsock_select)(0, &readable, nullptr, nullptr, timeout));
+        Lobby_Winsock_select(0, &readable, nullptr, nullptr, timeout));
 }
 
 }  // namespace
@@ -302,7 +285,7 @@ void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* sel
 
 lobby::CUDPSession::CUDPSession() {
     S3RE_ORIGINAL_VTABLE(this, kCWaitable);
-    S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(this, nullptr);
+    Lobby_CWinsockLoader_Construct(this, nullptr);
     local->Construct(0, 0);
     socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
@@ -354,19 +337,19 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* 
     msvc6::ObjectBytes<SocketAddress> requested{};
     requested->Construct(0, port);
     AssignLocal(session, requested.get());
-    session->socket = S3RE_CALL(kSocket, Lobby_Winsock_socket)(kAfInet, kSockDgram, 0);
+    session->socket = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
     if (session->socket == kInvalidSocket) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
     }
     void* const local = SockAddrOf(session->local.get());
-    if (static_cast<std::int32_t>(S3RE_CALL(kBind, Lobby_Winsock_bind)(session->socket, local, kSockAddrBytes)) !=
+    if (static_cast<std::int32_t>(Lobby_Winsock_bind(session->socket, local, kSockAddrBytes)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineBind, LastError());
     }
     std::uint8_t bound[kSockAddrBytes];
     std::uint32_t length = kSockAddrBytes;
     if (static_cast<std::int32_t>(
-            S3RE_CALL(kGetSockName, Lobby_Winsock_getsockname)(session->socket, bound, &length)) != 0) {
+            Lobby_Winsock_getsockname(session->socket, bound, &length)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
     msvc6::ObjectBytes<SocketAddress> actual;
@@ -378,12 +361,12 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* 
 // Purpose: Shuts the lobby's UDP socket down and closes it.
 std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
     CUDPSession* const session = self;
-    if (static_cast<std::int32_t>(S3RE_CALL(kShutdown, Lobby_Winsock_shutdown)(session->socket, kShutdownBoth)) !=
+    if (static_cast<std::int32_t>(Lobby_Winsock_shutdown(session->socket, kShutdownBoth)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
     }
     const std::int32_t result =
-        static_cast<std::int32_t>(S3RE_CALL(kCloseSocket, Lobby_Winsock_closesocket)(session->socket));
+        static_cast<std::int32_t>(Lobby_Winsock_closesocket(session->socket));
     if (result != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCloseSocket, LastError());
     }
@@ -403,7 +386,7 @@ std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession*
     CUDPSession* const session = self;
     void* const target = SockAddrOf(to);
     const std::int32_t sent = static_cast<std::int32_t>(
-        S3RE_CALL(kSendTo, Lobby_Winsock_sendto)(session->socket, data, size, 0, target, kSockAddrBytes));
+        Lobby_Winsock_sendto(session->socket, data, size, 0, target, kSockAddrBytes));
     if (sent == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineSendTo, LastError());
     }
@@ -429,7 +412,7 @@ void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* s
     --senders.length;
     --senders.filled;
     if (removed != nullptr) {
-        S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(removed, nullptr);
+        DestroyStringMember14_411980(removed, nullptr);
         msvc6::GameOperatorDelete(removed);
     }
 }
@@ -461,8 +444,8 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* 
         return upper | 1;
     }
     if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
-        S3RE_CALL(kThrowTimeout, Win32_ThrowTimeout)(texts::kNoDataReady.c_str(), texts::kLobbyFile.c_str(),
-                                                     kLineNoData);
+        Win32_ThrowTimeout(texts::kNoDataReady.c_str(), texts::kLobbyFile.c_str(),
+                           kLineNoData);
     }
     return upper;
 }

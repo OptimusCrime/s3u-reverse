@@ -46,16 +46,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowHResult = 0x00611050;
 
 constexpr std::uint32_t kUnexpected = 0x8000ffff;  // E_UNEXPECTED
 
@@ -73,14 +70,14 @@ using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* fil
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kFalse, texts::kDetachFile, line,
-                                                                             error, &message);
+    Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line,
+                                                error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
     const msvc6::String message{};
-    S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck, texts::kDetachFile, line,
-                                                                    kUnexpected, &message);
+    Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line,
+                                          kUnexpected, &message);
 }
 
 // A section's characteristics in the program file (IMAGE_SCN_MEM_*).

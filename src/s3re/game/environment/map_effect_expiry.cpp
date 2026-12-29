@@ -22,7 +22,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall MapEffect_Reset(layout::MapEffect* self, void*);  // environment/map_effect_spawns.cpp
 // environment/map_effect_spawns.cpp
 std::uint32_t __fastcall MapEffects_Unlink(layout::MapEffectTable* self, void*, std::uint32_t slot);
@@ -31,10 +31,6 @@ namespace {
 
 using layout::MapEffect;
 using layout::MapEffectTable;
-
-constexpr std::uintptr_t kIsExpired = 0x005440c0;
-constexpr std::uintptr_t kUnlink = 0x00545e40;
-constexpr std::uintptr_t kReset = 0x00543fd0;
 
 }  // namespace
 
@@ -51,9 +47,9 @@ std::uint32_t __fastcall MapEffect_IsExpired(MapEffect* self, void*, std::uint32
 
 // Purpose: Removes finished map effects, checking a sixteenth of the map's blocks per step.
 void __fastcall MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
-    const auto isExpired = S3RE_CALL(kIsExpired, MapEffect_IsExpired);
-    const auto unlink = S3RE_CALL(kUnlink, MapEffects_Unlink);
-    const auto reset = S3RE_CALL(kReset, MapEffect_Reset);
+    const auto isExpired = &MapEffect_IsExpired;
+    const auto unlink = &MapEffects_Unlink;
+    const auto reset = &MapEffect_Reset;
     for (std::int32_t n = 0; n < self->block_count_16; ++n) {
         const std::int32_t cursor = static_cast<std::int32_t>(self->expire_cursor) + 1;
         self->expire_cursor = static_cast<std::uint32_t>(cursor);

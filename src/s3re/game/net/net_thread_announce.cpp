@@ -81,7 +81,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 std::uint32_t __fastcall CRequestType_GetValue(const net::CRequestType* self, void*);  // game/framework/folded_getters.cpp
@@ -119,7 +119,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVe
 S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
 S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, DirectX_CPlayerIndex_ConstructFromId);                 // DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex_id(block, step)
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kRequestTypeBytes = sizeof(net::CRequestType);  // 0x14
 constexpr std::uint32_t kExecuteTypeBytes = sizeof(net::CExecuteType);  // 0xc
@@ -169,7 +168,7 @@ constexpr std::size_t kPacketSequence = 5;
 constexpr std::size_t kPacketStep = 6;  // unaligned dword
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
+    Win32_ThrowOutOfMemory(what.c_str(), texts::kNetCppFile.c_str(), line);
     S3RE_UNREACHABLE();
 }
 
@@ -258,7 +257,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 // whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     net::CRequestType* const request = NewObject<net::CRequestType>(kRequestTypeBytes, [packet](void* block) {
-        return S3RE_CALL(kRequestTypeConstruct, CRequestType_ConstructKey)(
+        return CRequestType_ConstructKey(
             static_cast<net::CRequestType*>(block), nullptr, packet[kPacketSender], packet[kPacketSequence]);
     });
     if (request == nullptr) {
@@ -274,7 +273,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     }
     bool missed = false;
     if (entry != nullptr) {
-        const std::uint32_t sent = S3RE_CALL(kSendTime, CRequestType_GetValue)(entry, nullptr);
+        const std::uint32_t sent = CRequestType_GetValue(entry, nullptr);
         self->OnPingTimeReceived(self->host_index, self->now - sent);
         view->requests_sorted.Plain()->InsertAt(view->requests_sorted.length, &entry);
     } else {
@@ -326,8 +325,8 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
 
     std::uint8_t* const command = NewCommandBlock(packet);
     net::CExecuteType* message = NewObject<net::CExecuteType>(kExecuteTypeBytes, [command, packet](void* block) {
-        return S3RE_CALL(0x005dc820, CExecuteType_Construct)(static_cast<net::CExecuteType*>(block), nullptr, command,
-                                                             packet[kPacketSender], packet[kPacketSequence]);
+        return CExecuteType_Construct(static_cast<net::CExecuteType*>(block), nullptr, command,
+                                      packet[kPacketSender], packet[kPacketSequence]);
     });
     if (message == nullptr) {
         ThrowOutOfMemory(texts::kNetTemp1, kLineMessage);
@@ -338,7 +337,7 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     void* value = message;
     if (list->length != 0 && list->Find(&value, kFindRepeat, &index) != 0) {
         if (message != nullptr) {
-            S3RE_CALL(kDeleteMessage, CExecuteType_Destroy)(message, nullptr);
+            CExecuteType_Destroy(message, nullptr);
             msvc6::GameOperatorDelete(message);
         }
         if (packet[kPacketSender] == self->local_index) {
@@ -387,8 +386,8 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     }
     const std::uint32_t step = ExecuteStepOf(packet);
     net::CAcknowledgeType* const pair = NewObject<net::CAcknowledgeType>(kPairBytes, [acknowledge, step](void* block) {
-        return S3RE_CALL(0x005bd200, CAcknowledgeType_Construct)(static_cast<net::CAcknowledgeType*>(block), nullptr,
-                                                                 acknowledge, step);
+        return CAcknowledgeType_Construct(static_cast<net::CAcknowledgeType*>(block), nullptr,
+                                          acknowledge, step);
     });
     if (pair == nullptr) {
         ThrowOutOfMemory(texts::kNetTemp2, kLinePair);

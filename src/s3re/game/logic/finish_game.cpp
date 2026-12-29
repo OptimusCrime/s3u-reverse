@@ -31,12 +31,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // thiscall (message, wParam, lParam)
 constexpr std::uint32_t kMessageGameFinished = 0x801;      // probably "show the end-of-game screen"
 constexpr std::int32_t kRanks = 20;
 

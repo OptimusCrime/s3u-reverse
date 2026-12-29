@@ -99,7 +99,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -219,7 +219,7 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
       min(static_cast<std::int32_t>(minimum)),
       max(static_cast<std::int32_t>(maximum)),
       value(static_cast<std::int32_t>(minimum)),
-      button_callback(this, S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked)) {
+      button_callback(this, &CUpDown_OnButtonClicked) {
     S3RE_PART_FUNCTION(CUpDown_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCUpDown_group);
     S3RE_ORIGINAL_VTABLE(this, kCUpDown);
@@ -259,8 +259,8 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
       top_line(0),
       selection(kNoLine),
       scroll_bar(Place{{Minus(place->right, kSideButtonWidth), place->top, place->right, place->bottom}}, 0),
-      scroll_callback(this, S3RE_CALL(0x004271e0, CListView_OnScrollBarMoved)),
-      cell_callback(this, S3RE_CALL(0x00427240, CListView_OnCellClicked)),
+      scroll_callback(this, &CListView_OnScrollBarMoved),
+      cell_callback(this, &CListView_OnCellClicked),
       scroll_bar_shown(0),
       no_highlight(static_cast<std::uint8_t>(flags & kNoHighlightFlag)),
       headers_shown(static_cast<std::uint8_t>((flags & kHeadersFlag) != 0)),
@@ -311,7 +311,7 @@ CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
                             kNoFrame)},
           {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage4, 0, 1,
                             kNoFrame)}},
-      button_callback(this, S3RE_CALL(0x0041e410, CVScrollBar_OnButtonClicked)),
+      button_callback(this, &CVScrollBar_OnButtonClicked),
       track{place->left, Plus(place->top, kSideButtonWidth), place->right, Minus(place->bottom, kSideButtonWidth)},
       range(0),
       position(0),

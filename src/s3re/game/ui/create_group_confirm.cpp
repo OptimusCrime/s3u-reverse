@@ -54,7 +54,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 void __fastcall String_Destroy(String* self, void*);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
@@ -63,7 +63,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
@@ -73,10 +73,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kEditGetText = 0x00418a10;    // CEditControl::GetText(result) (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50; // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n

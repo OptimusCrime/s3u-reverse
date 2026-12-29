@@ -20,16 +20,16 @@ void __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
 namespace s3re::game {
 
 __forceinline s3re::game::ListLine* ListLine::Assign(s3re::game::ListLine* other) {
-    return S3RE_CALL(0x00427800, CLine_Assign)(this, nullptr, other);
+    return CLine_Assign(this, nullptr, other);
 }
 __forceinline s3re::game::ListLine* ListLine::ConstructDefault() {
-    return S3RE_CALL(0x004276b0, CLine_ConstructDefault)(this, nullptr);
+    return CLine_ConstructDefault(this, nullptr);
 }
 __forceinline s3re::game::ListLine* ListLine::CopyConstruct(s3re::game::ListLine* other) {
-    return S3RE_CALL(0x004277a0, CLine_CopyConstruct)(this, nullptr, other);
+    return CLine_CopyConstruct(this, nullptr, other);
 }
 __forceinline void ListLine::Destroy() {
-    return S3RE_CALL(0x004277d0, CLine_Destroy)(this, nullptr);
+    return CLine_Destroy(this, nullptr);
 }
 
 }  // namespace s3re::game

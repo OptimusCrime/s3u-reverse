@@ -36,17 +36,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
                                             std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
 
 namespace {
 
-constexpr std::uintptr_t kProcessMessage = 0x0060d740;  // Win32::CMessageQueue::ProcessMessage (original)
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;       // Win32::CWin32Handle::Set (verified)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;     // Win32::CEvent::Create (verified)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (the handle of a CWin32Handle)
-constexpr std::uintptr_t kTimerStart = 0x0060d0a0;      // Win32::CTimer::Start (original)
 constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's result that ends the loop
 constexpr std::uint32_t kHundredNsPerMs = 10000;
 
@@ -95,7 +90,7 @@ void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*,
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    return S3RE_CALL(kTimerStart, Win32_CTimer_Start)(self, nullptr, &due, ms, 0);
+    return Win32_CTimer_Start(self, nullptr, &due, ms, 0);
 }
 
 using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);

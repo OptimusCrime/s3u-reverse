@@ -111,7 +111,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
@@ -120,13 +120,13 @@ void __cdecl AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/skiplist_ops.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
@@ -144,25 +144,8 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* su
 namespace {
 
 // Callees (S3.EXE addresses; ours where replaced).
-constexpr std::uintptr_t kDialogInit = 0x00416190;       // Dialog::Init
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kAssignText = 0x00413d70;       // std::string::assign_cstr_or_empty (ours)
-constexpr std::uintptr_t kReflow = 0x00420eb0;           // CTextView::Reflow
-constexpr std::uintptr_t kScrollSetPosition = 0x0041e330;  // CVScrollBar::SetPosition (ours)
-constexpr std::uintptr_t kControlSetEnabled = 0x00418810;  // CControl::SetEnabled (ours)
-constexpr std::uintptr_t kUpdateScrollBar = 0x00425b50;  // CListView::UpdateScrollBar
-constexpr std::uintptr_t kRemoveColumn = 0x004242a0;     // CListView::RemoveColumn
-constexpr std::uintptr_t kRemoveLine = 0x004243b0;       // CListView::RemoveLine
-constexpr std::uintptr_t kLayoutLines = 0x004252c0;      // CListView::LayoutLines
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCells
-constexpr std::uintptr_t kSkipFind = 0x0060bab0;         // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kSkipInsert = 0x0060bbe0;       // WCSkipNonTempBase::base_insert
 S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);  // WCBareVectorBase<CColumn>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);   // WCBareVectorBase<CLine>::resize
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;      // the game's operator new
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;      // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (ours)
 
 constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
@@ -326,7 +309,7 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditCo
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
 void* __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData) {
-    return S3RE_CALL(kDialogInit, Dialog_Init)(
+    return Dialog_Init(
         self->Element(), nullptr, surface, graphicsData);
 }
 
@@ -362,7 +345,7 @@ std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uin
 // Purpose: Sets a static text to one of the game's texts (by text id).
 void __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
-    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
         ->AssignTextOrEmpty(text);
@@ -457,18 +440,18 @@ S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
 
 // Purpose: Resizes a list view's column vector.
 std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), size);
+    return ResizeAndClamp(self, &WCBareVectorBase_CColumn_resize, size);
 }
 
 // Purpose: Resizes a list view's line vector.
 std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), size);
+    return ResizeAndClamp(self, &WCBareVectorBase_CLine_resize, size);
 }
 
 // Purpose: Allocates a link of a list of bools.
 watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value) {
     void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes)
-                                                   : S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLinkBytes);
+                                                   : msvc6::Crt_OperatorNew(kLinkBytes);
     if (block != nullptr) {
         auto* const link = static_cast<watcom::ValueLink<std::uint8_t>*>(block);
         link->next = nullptr;
@@ -497,7 +480,7 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, v
 std::uint32_t __fastcall CScreenElement_QueueMessage(ui::CScreenElement* self, void*, Message message) {
     const auto* const parent = self->parent;
     if (parent == nullptr) {
-        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNotConnectedToScreen, texts::kDialogFile,
+        Win32_ThrowAssertmentFailed(texts::kNotConnectedToScreen, texts::kDialogFile,
                                                             kPostMessageLine);
         return 0;  // (not reached: it throws)
     }

@@ -57,7 +57,7 @@ void __cdecl AdjustorThunk_422110();  // 0x422110
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
@@ -65,7 +65,7 @@ String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
@@ -74,7 +74,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 namespace s3re::game {
 std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/menu_dialog_members.cpp
@@ -91,8 +91,6 @@ using msvc6::String;
 using watcom::PtrVector;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
-constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
 constexpr std::uint32_t kColumnA = 1;
@@ -197,14 +195,14 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // into the dialog's settings, before they are checked or used.
 void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     auto* dialog = self;
-    dialog->goods_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->goods_dropdown, nullptr);
-    dialog->timeout_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->timeout_dropdown, nullptr);
+    dialog->goods_choice = CDropdown_GetSelection(&self->goods_dropdown, nullptr);
+    dialog->timeout_choice = CDropdown_GetSelection(&self->timeout_dropdown, nullptr);
     dialog->random_amazons =
         static_cast<std::uint8_t>(self->amazons_button.IsChecked());
     dialog->goods_objective =
         static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
-    dialog->team_setup = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_setup_dropdown, nullptr);
-    dialog->team_variant = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_variant_dropdown, nullptr);
+    dialog->team_setup = CDropdown_GetSelection(&self->team_setup_dropdown, nullptr);
+    dialog->team_variant = CDropdown_GetSelection(&self->team_variant_dropdown, nullptr);
     dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
     dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
     dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());

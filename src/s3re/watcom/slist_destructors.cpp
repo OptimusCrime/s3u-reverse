@@ -64,9 +64,6 @@ namespace ui = game::ui;
 
 namespace {
 
-constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;  // WCIsvListBase::~WCIsvListBase (ours)
-
 using ThisFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
 
 // The destructor of List on an object in place. EAX: what ~WCIsvListBase

@@ -44,7 +44,6 @@
 
 namespace s3re::game {
 
-inline constexpr std::uintptr_t kDataBegin = 0x00692000;   // raw-ok: S3.EXE's .data
 inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .rdata (import slots first)
 
 // Where the object at S3.EXE's `address` is in our program: one of our

@@ -65,7 +65,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
@@ -85,14 +85,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSettingsIsHost = 0x00470e00;     // folded: GameSettings::IsHost of the global settings
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;    // DwordVector_Assign
-constexpr std::uintptr_t kLinkInit = 0x00473270;           // Net_LinkInit(&value)
-constexpr std::uintptr_t kListInsert = 0x0060b430;         // WCIsvList::insert(link)
-constexpr std::uintptr_t kEventFileOpen = 0x0049db10;      // CEventFile::Open(path, mode)
-constexpr std::uintptr_t kEventFileHeaderValue = 0x0049dec0;  // GetMemberDword70 (the header's last step)
-constexpr std::uintptr_t kNetThreadBaseOnStart = 0x0046a090;  // CNetThreadBase::OnStart
-
 constexpr std::uint32_t kReadMode = 0;            // CEventFile::Open
 constexpr std::uint32_t kWriteMode = 1;
 constexpr std::uint32_t kTimeoutDefault = 30000;  // ms
@@ -111,7 +103,7 @@ void FindPlayers(NetThread* thread) {
     thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
     const framework::CPlayer* reported;
-    if ((S3RE_CALL(kSettingsIsHost, CNetSession_IsTimeServer)(thread->session, nullptr) & 0xff) != 0) {
+    if ((CNetSession_IsTimeServer(thread->session, nullptr) & 0xff) != 0) {
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetTimeServer);
         }
@@ -150,7 +142,7 @@ void AddWaitable(net::NetThread* view, void* value) {
     watcom::IsvSList* const waitables = view->waits.get();
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
-        S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &value);
+        Net_LinkInit(link, nullptr, &value);
     }
     framework::AppendLink(waitables, link);
 }
@@ -202,7 +194,7 @@ void net::NetThread::OnStart() {
     }
     OpenEventFile(this);
     silence_timeout = SilenceTimeout();
-    S3RE_CALL(kNetThreadBaseOnStart, CNetThreadBase_OnStart)(this, nullptr);
+    CNetThreadBase_OnStart(this, nullptr);
     if (debug_log != 0) {
         GameDebugLog(texts::kNetPlayerCount, ids.length);
     }

@@ -60,7 +60,7 @@
 #include <cstdio>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
     watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
@@ -90,20 +90,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kGetConnections = 0x005bbb00;    // DirectX::CGameNetSession::GetConnections
-constexpr std::uintptr_t kVectorResize = 0x004685b0;      // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kVectorAssign = 0x00472ad0;      // ConnectionShortcutVector_Assign
-constexpr std::uintptr_t kIndexCheck = 0x004684c0;        // the checked operator[]: the index
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;    // CConnectionShortcut::operator=
-constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;    // the library's (empty) error hook
-constexpr std::uintptr_t kDPConnect = 0x005c07f0;         // DirectX::CDirectPlay::DPConnect
-constexpr std::uintptr_t kReleasePlay = 0x005c2030;       // releases the IDirectPlay4A at +4
-constexpr std::uintptr_t kSessionConnect = 0x005bb810;    // DirectX::CGameNetSession::Connect
-constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps
-constexpr std::uintptr_t kVectorCopyPart = 0x00473120;    // WCValOrderedVector<CConnectionShortcut>::CopyPart
-constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
-constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
-
 constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -125,7 +111,7 @@ static_assert(sizeof(DpCaps) == kCapsBytes);
 
 // Element `i` through the checked operator[].
 framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
-    const std::uint32_t index = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
+    const std::uint32_t index = WCValOrderedVector_CConnectionShortcut_IndexCheck(
         list, nullptr, i);
     return static_cast<framework::CConnectionShortcut*>(list->data) + index;
 }
@@ -141,7 +127,7 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
         return;
     }
     for (std::int32_t j =
-             static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
+             static_cast<std::int32_t>(WCValOrderedVector_CConnectionShortcut_IndexCheck(
                  list, nullptr, i));
          j < static_cast<std::int32_t>(list->length - 1); ++j) {
         framework::CConnectionShortcut* const at = static_cast<framework::CConnectionShortcut*>(list->data) + j;
@@ -174,9 +160,9 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             bool connected = false;
             const watcom::VectorBase* const from = self->GetConnections();
             if (&list != from) {
-                S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
+                WCValOrderedVector_CConnectionShortcut_resize(
                     &list, nullptr, 0);
-                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(&list, nullptr, from);
+                ConnectionShortcutVector_Assign(&list, nullptr, from);
             }
             // 0x46fd0f: no modem or serial connections.
             for (std::uint32_t i = 0; i < list.length;) {
@@ -212,19 +198,19 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    S3RE_CALL(kVectorCopyPart, watcom::ConnectionShortcutVector_CopyPart)(
+                    watcom::ConnectionShortcutVector_CopyPart(
                         result, nullptr,
                         &list);
                 },
                 [&] {
-                    S3RE_CALL(kBareDestroy, watcom::ElementVectorDestructor_472b10)(
+                    watcom::ElementVectorDestructor_472b10(
                         result, nullptr);
                 });
             result->grow = list.grow;
             result->length = result->data != 0 ? list.length : 0;
         },
         [&] {
-            S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
+            watcom::ElementVectorDestructor_4627b0(
                 &list, nullptr);
         });
     framework::UndoOnUnwind(  // state 0 (the result built)
@@ -232,7 +218,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
             watcom::DestroyVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list);
         },
         [&] {
-            S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
+            watcom::ElementVectorDestructor_4627b0(
                 result, nullptr);
         });
     return result;

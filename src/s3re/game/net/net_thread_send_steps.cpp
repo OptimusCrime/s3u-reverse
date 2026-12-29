@@ -46,22 +46,13 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void NoOp();                      // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kCheckOverdue = 0x0046bd40;        // CNetThread::CheckPlayersOverdue
-constexpr std::uintptr_t kFillPingInfo = 0x0046bfe0;        // CNetThread::FillPingInfo(buffer)
-constexpr std::uintptr_t kPostStatus = 0x0046db40;          // CNetThread::PostStatus(buffer)
-constexpr std::uintptr_t kStepBase = 0x0046dc60;            // Net_sub_46dc60
-constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(message)
-constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
-constexpr std::uintptr_t kSendClient = 0x0046b940;          // CNetThread::BundleNetDataClient(0, buffer)
 
 struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;      // low byte only (see the known difference)

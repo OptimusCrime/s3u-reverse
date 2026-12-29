@@ -91,7 +91,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -101,12 +101,6 @@ std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileOwner = 0x00599570;              // AI::TileOwner (fastcall, pointers)
-constexpr std::uintptr_t kStoneAmountAt = 0x00599910;          // AI::StoneAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kIsTreeAt = 0x00599950;               // AI::IsTreeAt (fastcall, pointers)
-constexpr std::uintptr_t kOwnersLandHasResource = 0x00599df0;  // AI::OwnersLandHasResource
 
 constexpr std::uint16_t kGoodsStone = 2;
 constexpr std::uint16_t kGoodsLog = 3;
@@ -122,7 +116,7 @@ using HasResourceFn = std::uint32_t(__fastcall*)(std::uint32_t cellX, std::uint3
 
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(copyX), ai::LowWord(copyY))) == player;
+    return static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(copyX), ai::LowWord(copyY))) == player;
 }
 
 // The resource test of one owned tile (0x599e5e..0x599f05).
@@ -131,10 +125,10 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
     switch (goods) {
     case kGoodsStone:
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        return static_cast<std::uint16_t>(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)(ai::LowWord(copyX), ai::LowWord(copyY))) != 0 &&
+        return static_cast<std::uint16_t>(AI_StoneAmountAt(ai::LowWord(copyX), ai::LowWord(copyY))) != 0 &&
                OwnedBy(x + 2, y + 2, player);
     case kGoodsLog:
-        return S3RE_CALL(kIsTreeAt, AI_IsTreeAt)(ai::LowWord(copyX), ai::LowWord(copyY)) != 0 && OwnedBy(x + 1, y + 1, player);
+        return AI_IsTreeAt(ai::LowWord(copyX), ai::LowWord(copyY)) != 0 && OwnedBy(x + 1, y + 1, player);
     case kGoodsWater: {
         const CGameData* world = g_aiWorld;
         return ((&world->tiles[0][0])[x * kMapRowTiles + y].terrain & kTerrainClassMask) == kTerrainClassStream;
@@ -198,7 +192,7 @@ namespace {
 std::uint32_t WorkCellHas(const layout::Building* building, std::uint32_t goods) {
     const std::uint32_t cellX = static_cast<std::uint16_t>(building->work_x >> kCellShift);
     const std::uint32_t cellY = static_cast<std::uint16_t>(building->work_y >> kCellShift);
-    return S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(cellX, cellY, building->owner, goods);
+    return AI_OwnersLandHasResource(cellX, cellY, building->owner, goods);
 }
 
 }  // namespace
@@ -243,7 +237,7 @@ std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16
             if (present == 0) {
                 continue;
             }
-            if (S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(static_cast<std::uint16_t>(cellX),
+            if (AI_OwnersLandHasResource(static_cast<std::uint16_t>(cellX),
                                                                         static_cast<std::uint16_t>(cellY), player,
                                                                         goods) != 0) {
                 ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
@@ -256,10 +250,6 @@ std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16
 
 namespace {
 
-constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
-constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;
-
 constexpr std::uint32_t kFieldSlope = 7;  // grain and rice up to 7, wine from 7
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 
@@ -270,10 +260,10 @@ std::uint32_t AskTile(TileQuery query, std::int32_t x, std::int32_t y) {
 
 // The amount of a mine resource of the given kind on the tile, else 0.
 std::uint32_t ResourceOfKind(std::int32_t x, std::int32_t y, std::uint8_t kind) {
-    if (static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y)) != kind) {
+    if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) != kind) {
         return 0;
     }
-    return static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
+    return static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
 }
 
 // Field land (0x599cd5..0x599d43): a grass-class tile (or swampy grass
@@ -297,10 +287,10 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
     switch (goods) {
     case Value(Good::Stone): {
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        const auto amount = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt), x, y));
+        const auto amount = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
         return amount != 0 && OwnedBy(x + 2, y + 2, player) ? amount : 0;
     }
-    case Value(Good::Log): return AskTile(S3RE_CALL(kIsTreeAt, AI_IsTreeAt), x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
+    case Value(Good::Log): return AskTile(&AI_IsTreeAt, x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
     case Value(Good::Coal): return ResourceOfKind(x, y, kResourceCoal);
     case Value(Good::GoldOre): return ResourceOfKind(x, y, kResourceGold);
     case Value(Good::IronOre): return ResourceOfKind(x, y, kResourceIron);
@@ -392,7 +382,7 @@ std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cel
             if (*present == 0) {
                 continue;
             }
-            sum += static_cast<std::uint16_t>(S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(
+            sum += static_cast<std::uint16_t>(AI_CountResourceInOwnersLand(
                 static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), *player, kind));
         }
     }
@@ -433,10 +423,6 @@ S3RE_HOOK(0x0059a7a0, AI_FindStonesNearOwnFields, decltype(&AI_FindStonesNearOwn
 
 namespace {
 
-constexpr std::uintptr_t kBuildingArea = 0x00599610;           // AI_BuildingArea (fastcall)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;           // TileDistance (stdcall)
-constexpr std::uintptr_t kFindResourceCellAround = 0x0059a120;  // AI::FindResourceCellAround
-
 constexpr std::uint16_t kNoArea = 0xffff;
 constexpr std::uint32_t kTreeSearchDistance = 30;
 constexpr std::uint32_t kStoneSearchDistance = 45;
@@ -463,11 +449,11 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
             continue;
         }
         const std::uint32_t number = id;
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) != area) {
+        if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }
         const std::uint32_t distance =
-            S3RE_CALL(kTileDistance, TileDistance)(building->work_x, building->work_y, *x, *y);
+            TileDistance(building->work_x, building->work_y, *x, *y);
         if (distance >= maxDistance) {
             continue;
         }
@@ -480,7 +466,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         *x = building->work_x;
         *y = building->work_y;
         const std::uint8_t player = stones ? building->owner : g_aiPlayerNumber.get();
-        if (S3RE_CALL(kFindResourceCellAround, AI_FindResourceCellAround)(x, y, player,
+        if (AI_FindResourceCellAround(x, y, player,
                                                                     stones ? kGoodsStone : kGoodsLog) != 0) {
             return 1;
         }

@@ -31,7 +31,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
 
 std::uint32_t __fastcall GameConfig_NotificationLevel(const GameConfig* self, void* edx);

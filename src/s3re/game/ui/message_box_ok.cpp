@@ -26,7 +26,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -35,8 +35,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kEditGetText = 0x00418a10;  // CEditControl::GetText (ours)
-constexpr std::uintptr_t kEndDialog = 0x00416140;    // CScreenElement member (result, 0): ends the dialog (ours)
 constexpr std::uint32_t kResultOk = 1;
 
 }  // namespace

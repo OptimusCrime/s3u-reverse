@@ -113,7 +113,7 @@ void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, Te
 }
 
 void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
-    const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
+    const auto sprintf = &msvc6::Crt_sprintf;
     const GroupRecord& entry = Game(games, k)->entry;
     const bool sameVersion = entry.build[0] == g_buildInfo[0] && Game(games, k)->entry.build[1] == g_buildInfo[1];
     String name;
@@ -140,15 +140,15 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
 }
 
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
-    const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
+    const auto sprintf = &msvc6::Crt_sprintf;
     GroupVector& games = ListOf(self->games);
     msvc6::ObjectBytes<framework::CLMGeneric> description;
     {
         Group* const sizeOf = Game(games, k);
         Group* const dataOf = Game(games, k);
-        const std::uint32_t size = S3RE_CALL(gl::kGroupDataSize, CGroup_GetUserDataSize)(sizeOf, nullptr);
-        const void* const data = S3RE_CALL(gl::kGroupData, CGroup_GetUserData)(dataOf, nullptr);
-        S3RE_CALL(gl::kDescriptionFromData, CLMGameDescription_ConstructFromData)(description.get(), nullptr, data, size);
+        const std::uint32_t size = CGroup_GetUserDataSize(sizeOf, nullptr);
+        const void* const data = CGroup_GetUserData(dataOf, nullptr);
+        CLMGameDescription_ConstructFromData(description.get(), nullptr, data, size);
     }
     list->AddLine(gl::kNoLine, 0);
     char buffer[1024];
@@ -157,7 +157,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     {
         String name;
         list->SetCellText(
-            k, 1, S3RE_CALL(gl::kDescriptionName, CLMGameDescription_GetName)(description.get(), nullptr, &name));
+            k, 1, CLMGameDescription_GetName(description.get(), nullptr, &name));
         EraseAndTidy(&name);
     }
     char number[128];
@@ -208,7 +208,7 @@ S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, decltype(&CLobbyDialog_FillGame
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
 void __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
-    std::int32_t top = S3RE_CALL(gl::kTopLine, CListView_GetTopLine)(list, nullptr);
+    std::int32_t top = CListView_GetTopLine(list, nullptr);
     list->RemoveAllLines();
     if (self->games.length == 0) {
         FillNoGames(self, list);

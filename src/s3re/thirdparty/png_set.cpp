@@ -113,14 +113,14 @@ void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int
         return;
     }
     if (info->num_text + count > info->max_text) {
-        const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
+        const auto malloc = &png_malloc;
         if (info->text != nullptr) {
             const std::int32_t oldMax = info->max_text;
             void* const oldText = info->text;
             info->max_text = info->num_text + count + 8;
             info->text = malloc(png, static_cast<std::uint32_t>(info->max_text) * sizeof(PngText));
             CopyBytes(info->text, oldText, static_cast<std::uint32_t>(oldMax) * sizeof(PngText));
-            S3RE_CALL(calls::kPngFree, game::png_free)(png, oldText);
+            game::png_free(png, oldText);
         } else {
             info->max_text = count + 8;
             info->num_text = 0;
@@ -211,7 +211,7 @@ void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, st
     info->pixel_depth = static_cast<std::uint8_t>(info->channels * info->bit_depth);
     const std::int32_t bytesPerPixel = (info->pixel_depth + 7) >> 3;
     if (width > kMaxRowBytes / static_cast<std::uint32_t>(bytesPerPixel)) {
-        S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngRowbytesOverflow);
+        png_warning(png, game::texts::kPngRowbytesOverflow);
         info->rowbytes = 0;
     } else {
         info->rowbytes = (width * info->pixel_depth + 7) >> 3;

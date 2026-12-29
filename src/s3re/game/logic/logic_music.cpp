@@ -41,13 +41,10 @@ struct GameConfig;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {
-
-constexpr std::uintptr_t kCdPlay = 0x00615ea0;        // Win32::CCDAudio::Play(from, to)
-constexpr std::uintptr_t kCdStop = 0x00615f70;        // Win32::CCDAudio::Stop()
 
 constexpr std::int32_t kCyclePlaylists = -1;  // music_fixed_playlist: no fixed list
 constexpr std::int32_t kNoPlaylist = -1;

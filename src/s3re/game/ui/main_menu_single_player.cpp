@@ -19,15 +19,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/main_menu_serial.cpp
 std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/ui_group_children.cpp
 
 namespace {
 
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;  // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
 constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialog result "single player"
 
 using SerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);  // AL; EAX kept as is

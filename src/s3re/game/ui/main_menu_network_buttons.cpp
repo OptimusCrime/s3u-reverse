@@ -57,7 +57,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
@@ -69,7 +69,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
 std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
@@ -81,14 +81,6 @@ std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*)
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kHasDirectPlay = 0x004120e0;      // GameConfig::HasDirectPlay
-constexpr std::uintptr_t kInternetAllowed = 0x00412100;    // GameConfig::Byte39
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;  // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
-constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
 
 constexpr std::uint32_t kCommandLan = 7;       // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
@@ -167,7 +159,7 @@ void EraseMessage(String* message, EraseKind kind) {
     if (n == 0) {
         return;
     }
-    S3RE_CALL(kMemmove, msvc6::Crt_memmove)(message->ptr, message->ptr + n, message->len - n);
+    msvc6::Crt_memmove(message->ptr, message->ptr + n, message->len - n);
     const std::uint32_t length = message->len - n;
     if (message->Grow(length, 0)) {
         if (kind == EraseKind::kCalls) {

@@ -44,14 +44,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
-constexpr std::uintptr_t kFlip = 0x005bf710;                   // DirectX::CFlipSurface::Flip(flags) ret 4
-constexpr std::uintptr_t kWaitForVerticalBlank = 0x005bee00;   // CDirectDraw::DDWaitForVerticalBlank(flags, event)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
@@ -80,7 +78,7 @@ void WaitForVerticalBlank(CDrawer* self) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(self->primary_surface, nullptr, 0);
+        return DirectX_CFlipSurface_Flip(self->primary_surface, nullptr, 0);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {

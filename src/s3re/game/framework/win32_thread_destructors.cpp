@@ -49,22 +49,17 @@
 #include <initializer_list>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct IsvSList;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
 namespace {
-
-constexpr std::uintptr_t kHandleClose = 0x0060bf20;      // Win32::CWin32Handle::Close
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint8_t kThreadRunning = 4;     // CThread +0x18 bit 2
 constexpr std::uint32_t kThreadVerifyLine = 63;
@@ -88,7 +83,7 @@ void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* 
 
 framework::CWin32Handle::~CWin32Handle() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
-    S3RE_CALL(kHandleClose, Win32_CWin32Handle_Close)(this, nullptr);
+    Win32_CWin32Handle_Close(this, nullptr);
 }
 
 // Purpose: Destroys a waitable object (event, thread...): frees the list
@@ -120,7 +115,7 @@ framework::CThread::~CThread() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
     if ((state & kThreadRunning) != 0) {
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
     }
 }

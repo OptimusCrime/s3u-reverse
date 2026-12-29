@@ -32,7 +32,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
@@ -50,19 +50,6 @@ void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kPlayerdataConstruct = 0x0049ca80;  // Dirk::priv::CLMPlayerdata::CLMPlayerdata (ours)
-constexpr std::uintptr_t kGenericDestruct = 0x00602190;      // Lobby::CLMGeneric::~CLMGeneric (ours)
-constexpr std::uintptr_t kGenericGetSize = 0x006021b0;       // Lobby::CLMGeneric::GetSize (ours)
-constexpr std::uintptr_t kGenericGetData = 0x00602580;       // Lobby::CLMGeneric::GetData (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;           // Folded_GetMember4 (ours)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kLocalPlayerConstruct = 0x005bd270;  // DirectX::CGameLocalPlayer::CGameLocalPlayer (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kSetDirectPlay = 0x005c0ee0;         // DirectX::CPlayer::SetDirectPlay (ours)
-constexpr std::uintptr_t kCreatePlayer = 0x005c12b0;          // DirectX::CLocalPlayer::CreateWithDefaultFlags (ours)
-constexpr std::uintptr_t kIsHost = 0x004318a0;                // GameSettings::IsHost (ours; AL)
-constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;      // GameSettings::SetupLocalPlayer (ours)
 
 constexpr std::uint32_t kLocalPlayerBytes = sizeof(framework::CGameLocalPlayer);  // 0x48
 constexpr std::uint32_t kLineLocalPlayer = 2418;
@@ -95,7 +82,7 @@ S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_Creat
 framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> playerdata;  // a Dirk::priv::CLMPlayerdata
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(playerdata.get(), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
+    CLMPlayerdata_Construct(playerdata.get(), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
@@ -111,21 +98,21 @@ framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSessio
     dpname.shortName = self->short_text;
     dpname.longName = self->long_text;
     GameDebugLog(texts::kNetNames, self->short_text, self->long_text);
-    framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
+    framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(msvc6::Crt_OperatorNew(kLocalPlayerBytes));
     if (player != 0) {
-        player = static_cast<framework::CLocalPlayer *>(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
+        player = static_cast<framework::CLocalPlayer *>(DirectX_CGameLocalPlayer_Construct(
             player, nullptr));
     }
     self->local_player = player;
     if (player == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
-                                                             kLineLocalPlayer);
+        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
+                               kLineLocalPlayer);
     }
     self->local_player->SetDirectPlay(
         self);
     const std::uint32_t size = playerdata->GetSize();
     const std::uint8_t* const bytes = playerdata->GetData()->GetData();
-    S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
+    DirectX_CLocalPlayer_CreateWithDefaultFlags(
         self->local_player, nullptr,
         &dpname, bytes,
         size);

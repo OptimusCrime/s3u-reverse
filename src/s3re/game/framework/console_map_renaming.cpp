@@ -49,7 +49,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
@@ -59,9 +59,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kRename = 0x0061f2d0;        // rename (CRT)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;       // sprintf (CRT)
 
 constexpr int kMapPairs = 19;
 constexpr int kNames = 2 * kMapPairs;
@@ -121,7 +118,7 @@ int Rename(const String* folder, const String* from, const String* to) {
         const char* const newText = msvc6::detail::CStr(&newPath);
         msvc6::Join(&oldPath, folder, from);
         S3RE_TRY {
-            result = S3RE_CALL(kRename, msvc6::HostCrt_Rename)(msvc6::detail::CStr(&oldPath), newText);
+            result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), newText);
         } S3RE_FINALLY {
             Destroy(&oldPath);
         } S3RE_END;

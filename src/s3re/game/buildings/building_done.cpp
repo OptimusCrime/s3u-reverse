@@ -99,10 +99,6 @@ constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 // The pending event BuildingDone queues first (QueuePendingEvent(1, building, 0)).
 constexpr std::uint32_t kEventBuildingDone = 1;
 
-// UnblockTile (verified, area_split.cpp) through its S3.EXE address, so that
-// tests can replace its region floods by a recording stub.
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t good, PileKind kind) {
     return CGameData_CreatePile(world, nullptr, x, y, good, 0, Value(kind));
 }

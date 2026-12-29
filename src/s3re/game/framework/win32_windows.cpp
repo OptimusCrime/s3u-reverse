@@ -85,16 +85,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
                                                 const void* createStruct);  // framework/win32_windows.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                             // framework/directx_gamebase.cpp
 
 namespace {
-
-constexpr std::uintptr_t kCreateEx = 0x0060ff00;
-constexpr std::uintptr_t kStaticWindowProc = 0x00610040;
-constexpr std::uintptr_t kGetApplication = 0x005b8c00;  // DirectX::GetApplication
 
 // Window vtable slots.
 constexpr std::uint32_t kSlotGetWindowClass = 2;
@@ -139,7 +135,7 @@ const char* TitleText(const msvc6::String* title) {
 }
 
 void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) {
-    S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, cs);
+    Win32_CWindow_CreateEx(self, nullptr, cs);
 }
 
 }  // namespace
@@ -219,7 +215,7 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
     WindowClass windowClass;
     std::memcpy(&windowClass, self->GetWindowClass(&result), sizeof(windowClass));
     g_windowObjectOffset = windowClass.window_extra_bytes;
-    windowClass.procedure = S3RE_CALL(kStaticWindowProc, Win32_CWindow_StaticWindowProc);
+    windowClass.procedure = &Win32_CWindow_StaticWindowProc;
     windowClass.window_extra_bytes += kObjectPointerBytes;
     AddWindowClass(&windowClass);
     g_windowBeingCreated = self;
@@ -233,7 +229,7 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
 // standard icon and arrow cursor, the window colour as background).
 WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, WindowClass* out) {
     WindowClass windowClass{};
-    windowClass.procedure = S3RE_CALL(kStaticWindowProc, Win32_CWindow_StaticWindowProc);
+    windowClass.procedure = &Win32_CWindow_StaticWindowProc;
     windowClass.program = g_app.get()->instance;
     windowClass.icon = LoadIconPicture(nullptr, kStandardResource);
     windowClass.cursor = LoadPointerPicture(nullptr, ResourceName(kStandardResource));
@@ -286,7 +282,7 @@ std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CM
 // the foreground.
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* /*self*/, void* /*edx*/, SystemWindow* /*hwnd*/,
                                                                   std::uint32_t active, std::uint32_t /*threadId*/) {
-    auto* const app = static_cast<framework::CGameAppDraw*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
+    auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
     return app->SetActive(flag);

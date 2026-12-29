@@ -30,46 +30,46 @@ void __fastcall CMapFile_WriteChunkWithTail(s3re::game::fileformats::CMapFile* s
 namespace s3re::game::fileformats {
 
 __forceinline void CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data) {
-    return S3RE_CALL(0x004a63f0, s3re::game::CMapFile_AddChunk)(this, nullptr, type, subIndex, data);
+    return s3re::game::CMapFile_AddChunk(this, nullptr, type, subIndex, data);
 }
 __forceinline void CMapFile::Close() {
-    return S3RE_CALL(0x004a5f40, s3re::game::CMapFile_Close)(this, nullptr);
+    return s3re::game::CMapFile_Close(this, nullptr);
 }
 __forceinline s3re::game::fileformats::CMapFile* CMapFile::Construct(std::uint32_t rethrow) {
-    return S3RE_CALL(0x004a5a70, s3re::game::CMapFile_Construct)(this, nullptr, rethrow);
+    return s3re::game::CMapFile_Construct(this, nullptr, rethrow);
 }
 __forceinline void CMapFile::Destruct() {
-    return S3RE_CALL(0x004a5b50, s3re::game::CMapFile_Destruct)(this, nullptr);
+    return s3re::game::CMapFile_Destruct(this, nullptr);
 }
 __forceinline std::uint32_t CMapFile::GetChecksum() {
-    return S3RE_CALL(0x004a6a30, s3re::game::CMapFile_GetChecksum)(this, nullptr);
+    return s3re::game::CMapFile_GetChecksum(this, nullptr);
 }
 __forceinline s3re::game::fileformats::ChunkHeader* CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
-    return S3RE_CALL(0x004a60f0, s3re::game::CMapFile_GetChunk)(this, nullptr, type, subIndex);
+    return s3re::game::CMapFile_GetChunk(this, nullptr, type, subIndex);
 }
 __forceinline std::uint32_t CMapFile::GetError() {
-    return S3RE_CALL(0x004a60d0, s3re::game::CMapFile_GetError)(this, nullptr);
+    return s3re::game::CMapFile_GetError(this, nullptr);
 }
 __forceinline void CMapFile::Open(const s3re::msvc6::String* path, std::uint32_t mode) {
-    return S3RE_CALL(0x004a5c80, s3re::game::CMapFile_Open)(this, nullptr, path, mode);
+    return s3re::game::CMapFile_Open(this, nullptr, path, mode);
 }
 __forceinline std::uint32_t CMapFile::ReadPartySetup(std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer) {
-    return S3RE_CALL(0x004a67c0, s3re::game::CMapFile_ReadPartySetup)(this, nullptr, subIndex, parties, computers, hasComputer);
+    return s3re::game::CMapFile_ReadPartySetup(this, nullptr, subIndex, parties, computers, hasComputer);
 }
 __forceinline std::uint32_t CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
-    return S3RE_CALL(0x004a6310, s3re::game::CMapFile_ReleaseChunk)(this, nullptr, type, subIndex);
+    return s3re::game::CMapFile_ReleaseChunk(this, nullptr, type, subIndex);
 }
 __forceinline void CMapFile::SetMemoryOnly() {
-    return S3RE_CALL(0x004a60c0, s3re::game::CMapFile_SetMemoryOnly)(this, nullptr);
+    return s3re::game::CMapFile_SetMemoryOnly(this, nullptr);
 }
 __forceinline void CMapFile::WriteChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk) {
-    return S3RE_CALL(0x004a6540, s3re::game::CMapFile_WriteChunk)(this, nullptr, type, subIndex, chunk);
+    return s3re::game::CMapFile_WriteChunk(this, nullptr, type, subIndex, chunk);
 }
 __forceinline void CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data) {
-    return S3RE_CALL(0x004a66d0, s3re::game::CMapFile_WriteChunkData)(this, nullptr, type, subIndex, size, data);
+    return s3re::game::CMapFile_WriteChunkData(this, nullptr, type, subIndex, size, data);
 }
 __forceinline void CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail) {
-    return S3RE_CALL(0x004a6600, s3re::game::CMapFile_WriteChunkWithTail)(this, nullptr, type, subIndex, chunk, tailSize, tail);
+    return s3re::game::CMapFile_WriteChunkWithTail(this, nullptr, type, subIndex, chunk, tailSize, tail);
 }
 
 }  // namespace s3re::game::fileformats

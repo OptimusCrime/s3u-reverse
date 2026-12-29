@@ -114,7 +114,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* /*edx*/, RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);  // framework/win32_registry.cpp
@@ -129,11 +129,6 @@ namespace {
 
 using framework::CRegistryKey;
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kValueInfoConstruct = 0x006161e0;
-constexpr std::uintptr_t kValueInfoDestroy = 0x00616320;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::int32_t kErrorFileNotFound = 2;   // ERROR_FILE_NOT_FOUND
 constexpr std::int32_t kErrorNoMoreItems = 259;  // ERROR_NO_MORE_ITEMS
@@ -170,7 +165,7 @@ void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, static_cast<std::uint32_t>(result),
             &location);
     });
@@ -204,8 +199,8 @@ void Reopen(framework::CRegistryKey* self, const framework::CRegistryKey* other)
 char* NewBuffer(std::uint32_t size, const GameText& name, std::uint32_t line) {
     auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(),
-                                                                                    texts::kRegistryFile.c_str(), line);
+        Win32_ThrowOutOfMemory(name.c_str(),
+                                                      texts::kRegistryFile.c_str(), line);
     }
     return buffer;
 }
@@ -562,7 +557,7 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     String copy;
     msvc6::String_FromSubstrDefault(&copy, nullptr, &text, 0, 0xFFFFFFFFu);
     msvc6::ObjectBytes<framework::CRegistryValueInfo> local;
-    S3RE_CALL(kValueInfoConstruct, CRegistryValueInfo_Construct)(local.get(), nullptr, copy, type);
+    CRegistryValueInfo_Construct(local.get(), nullptr, copy, type);
     // The result name's allocator byte is read from the stack slot of
     // `index`, which the original has overwritten by then with the address
     // of the by-value temporary (its entry ESP - 0x64; the same for our
@@ -571,7 +566,7 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     ::new (result) framework::CRegistryValueInfo(
         local->name, local->value,
         msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kTemporaryBelowEntry));
-    S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(local.get(), nullptr);
+    Win32_CRegistryValueInfo_Destroy(local.get(), nullptr);
     framework::EraseAndFree(&text);
     return result;
 }

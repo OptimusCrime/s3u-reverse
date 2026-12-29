@@ -70,12 +70,12 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
@@ -83,17 +83,6 @@ void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* e
 void __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 
 namespace {
-
-constexpr std::uintptr_t kThreadStart = 0x0060e060;          // Win32::CThread::Start(parameter) ret 4
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;       // Win32::CEvent::CEvent (called by CGameThread's constructor)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;          // Win32::CEvent::Create (the same)
-constexpr std::uintptr_t kSectionConstruct = 0x0060d650;     // Win32::CCriticalSection::CCriticalSection (the same)
-constexpr std::uintptr_t kHandleClose = 0x0060bf20;          // Win32::CWin32Handle::Close (called by ~CWin32Handle)
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart() ret
-constexpr std::uintptr_t kGameThreadOnExit = 0x005b6470;     // DirectX::CGameThread::OnExit() ret
-constexpr std::uintptr_t kGameThreadStart = 0x005b6130;
-constexpr std::uintptr_t kGameThreadOnActivate = 0x005b6520;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(name, file; line)
 
 constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
 
@@ -124,7 +113,7 @@ struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     delete thread->drawer;
-    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(thread, nullptr);
+    DirectX_CGameThread_OnExit(thread, nullptr);
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block.
@@ -134,7 +123,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
         [&] {
             thread->CreateDrawer();
             if (thread->drawer == nullptr) {
-                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+                Win32_ThrowOutOfMemory(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
             result = thread->drawer->Initialize(thread->window);
@@ -264,7 +253,7 @@ void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self
 }
 
 void framework::CGameDrawThread::OnStart() {
-    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(this, nullptr);
+    DirectX_CGameThread_OnStart(this, nullptr);
     CreateAndInitializeDrawer(this);
 }
 
@@ -280,7 +269,7 @@ void framework::CGameDrawThread::OnExit() {
     drawer->Shutdown();
     delete drawer;
     drawer = nullptr;
-    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(this, nullptr);
+    DirectX_CGameThread_OnExit(this, nullptr);
 }
 
 // Purpose: one step of the draw thread: draws a frame (completely when a
@@ -309,7 +298,7 @@ void __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* s
 
 void framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
     full_redraw = 1;
-    S3RE_CALL(kGameThreadOnActivate, DirectX_CGameThread_OnActivate)(this, nullptr, active_);
+    DirectX_CGameThread_OnActivate(this, nullptr, active_);
 }
 
 }  // namespace s3re::game

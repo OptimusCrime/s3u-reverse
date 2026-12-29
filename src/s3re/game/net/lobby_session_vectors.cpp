@@ -50,7 +50,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -86,19 +86,10 @@ s3re::game::lobby::PrivateChatVector* __fastcall LobbyClient_CLobbySession_GetPr
 
 namespace {
 
-constexpr std::uintptr_t kSectionEnter = 0x0060d670;  // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kSectionLeave = 0x0060d680;  // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kErrorHook = 0x0059f200;     // the Watcom containers' (empty) error hook
-constexpr std::uintptr_t kSkipBaseDestroy = 0x00423a10;  // WCSkipNonTempBase::~WCSkipNonTempBase
-
-constexpr std::uintptr_t kChatResize = 0x0044e980;         // WCValVector<CChatMessage>::bare_resize
-constexpr std::uintptr_t kChatAssign = 0x0044e480;         // WCValVector<CChatMessage>::assign
 S3RE_CODE_CONSTANT std::uintptr_t kChatBaseConstruct = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);  // WCValVector<CChatMessage>::base_construct
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);        // ~WCValOrderedVector<CChatMessage>
 S3RE_CODE_CONSTANT std::uintptr_t kChatBareDestroy = S3RE_CODE(0x00458d80, ElementVectorDestructor_458d80);    // ~WCBareVectorBase<CChatMessage>
 
-constexpr std::uintptr_t kPrivateIndexCheck = 0x0044db00;     // base_index_check
-constexpr std::uintptr_t kPrivateInsertAt = 0x005df950;       // WCValOrderedVector<CPrivateChat>::InsertAt
 S3RE_CODE_CONSTANT std::uintptr_t kPrivateBaseConstruct = S3RE_CODE(0x0044e680, LobbyPrivateChatVector_CopyPart);  // WCValVector<CPrivateChat>::base_construct
 S3RE_CODE_CONSTANT std::uintptr_t kPrivateDestroy = S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20);        // ~WCValOrderedVector<CPrivateChat>
 S3RE_CODE_CONSTANT std::uintptr_t kPrivateBareDestroy = S3RE_CODE(0x005dfd90, ElementVectorDestructor_5dfd90);    // ~WCBareVectorBase<CPrivateChat>
@@ -120,16 +111,16 @@ struct VectorKind {
 VectorKind Chats() {
     return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>, std::uint32_t, std::uint32_t>,
             &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>,
-            S3RE_CALL(kChatBaseConstruct, watcom::LobbyChatMessageVector_CopyPart),
-            S3RE_CALL(kChatDestroy, watcom::ElementVectorDestructor_44cbe0),
-            S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_458d80)};
+            &watcom::LobbyChatMessageVector_CopyPart,
+            &watcom::ElementVectorDestructor_44cbe0,
+            &watcom::ElementVectorDestructor_458d80};
 }
 VectorKind PrivateChats() {
     return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>, std::uint32_t, std::uint32_t>,
             &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>,
-            S3RE_CALL(kPrivateBaseConstruct, watcom::LobbyPrivateChatVector_CopyPart),
-            S3RE_CALL(kPrivateDestroy, watcom::ElementVectorDestructor_44cb20),
-            S3RE_CALL(kPrivateBareDestroy, watcom::ElementVectorDestructor_5dfd90)};
+            &watcom::LobbyPrivateChatVector_CopyPart,
+            &watcom::ElementVectorDestructor_44cb20,
+            &watcom::ElementVectorDestructor_5dfd90};
 }
 
 // Where an exception would leave the function (the EH map's states).
@@ -160,7 +151,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watc
         kind.destroy(local, nullptr);
         break;
     case Stage::LocalDestroying:
-        S3RE_CALL(kSkipBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(local), nullptr);
+        watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(local), nullptr);
         kind.destroy(result, nullptr);
         break;
     }
@@ -172,15 +163,15 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
     auto* const messages = &session->chatMessages;
     S3RE_TRY {
         if (local != messages) {  // the inlined operator=
-            if (S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
+            if (watcom::LobbyChatMessageVector_BareResize(
                     local, nullptr, 0) != 0 &&
                 local->length > 0) {
                 local->length = 0;
             }
-            S3RE_CALL(kChatAssign, watcom::LobbyChatMessageVector_Assign)(
+            watcom::LobbyChatMessageVector_Assign(
                 local, nullptr, messages);
         }
-        S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
+        watcom::LobbyChatMessageVector_BareResize(
             messages, nullptr, 0);
         messages->length = 0;
     } S3RE_FINALLY {
@@ -206,9 +197,9 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::Pr
     *stage = Stage::LocalBuilt;
     auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
-        const std::uint32_t index = S3RE_CALL(kPrivateIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
+        const std::uint32_t index = watcom::LobbyPrivateChatVector_FixIndex(
             chats, nullptr, i);
-        S3RE_CALL(kPrivateInsertAt, watcom::PrivateChatVector_InsertAt)(
+        watcom::PrivateChatVector_InsertAt(
             local, nullptr, local->length,
             chats->Elements() + index);
     }

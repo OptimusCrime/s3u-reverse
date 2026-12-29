@@ -33,7 +33,7 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/skiplist_nodes2.cpp
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
 // watcom/vector_insert.cpp
@@ -42,7 +42,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_small.cpp
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
@@ -53,8 +53,6 @@ std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self,
 
 namespace {
 
-constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
-constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
 
 // The inlined operator[] of this function (0x434d5a..0x434db1): growth of
@@ -68,7 +66,7 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
     if (length != 0) {
         return &(*vector)[index < 0 ? 0 : last];
     }
-    if (vector->capacity == 0 && S3RE_CALL(kResizeClamp, PlayerVector_ResizeClampLength)(
+    if (vector->capacity == 0 && PlayerVector_ResizeClampLength(
                                      vector, nullptr, 1) == 0) {
         return &(*vector)[0];
     }
@@ -87,7 +85,7 @@ watcom::WCValSortedVector<int>* __fastcall GameSettings_SortedPlayerIdsOfType1(
     watcom::WCValSortedVector<int> local;
     PlayerSetupVector* setups = self->player_setups.get();
     for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
+        const std::int32_t checked = PlayerVector_Index(
             setups, nullptr, static_cast<std::int32_t>(i));
         if ((*setups)[checked].Type() !=
             kTypeLocal) {

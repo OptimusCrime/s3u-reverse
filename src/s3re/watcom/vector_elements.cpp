@@ -28,7 +28,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h): the element
+// Our replacements called here: the element
 // constructors.
 // ui/ui_group_members.cpp
 ListColumn* __fastcall CColumn_ConstructDefault(ListColumn* self, void*);
@@ -115,7 +115,7 @@ void EmptyString(msvc6::String& string, std::int32_t last) {
 // Dirk::CPlayer
 template <>
 void ClassElement<game::DirkPlayer>::Construct(game::DirkPlayer* element, std::int32_t) {
-    S3RE_CALL(0x0049e8f0, game::DirkPlayer_Construct)(element, nullptr);
+    game::DirkPlayer_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::DirkPlayer>::Destroy(game::DirkPlayer* element) {
@@ -123,17 +123,17 @@ void ClassElement<game::DirkPlayer>::Destroy(game::DirkPlayer* element) {
 }
 template <>
 std::uint32_t ClassElement<game::DirkPlayer>::Equal(const game::DirkPlayer* a, const game::DirkPlayer* b) {
-    return Compare(S3RE_CALL(0x00437530, PlayerVectorEquivalent), a, b);
+    return Compare(&PlayerVectorEquivalent, a, b);
 }
 
 // Dirk::CTeam
 template <>
 void ClassElement<game::CTeam>::Construct(game::CTeam* element, std::int32_t) {
-    S3RE_CALL(0x004a0200, game::CTeam_Construct)(element, nullptr);
+    game::CTeam_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::CTeam>::Destroy(game::CTeam* element) {
-    S3RE_CALL(0x004a04d0, game::CTeam_Destroy)(element, nullptr);
+    game::CTeam_Destroy(element, nullptr);
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Equal(const game::CTeam* a, const game::CTeam* b) {
@@ -141,13 +141,13 @@ std::uint32_t ClassElement<game::CTeam>::Equal(const game::CTeam* a, const game:
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Less(const game::CTeam* a, const game::CTeam* b) {
-    return Compare(S3RE_CALL(0x00437550, TeamVectorLessThan), a, b);
+    return Compare(&TeamVectorLessThan, a, b);
 }
 
 // CListView::CColumn
 template <>
 void ClassElement<game::ListColumn>::Construct(game::ListColumn* element, std::int32_t) {
-    S3RE_CALL(0x004274a0, game::CColumn_ConstructDefault)(element, nullptr);
+    game::CColumn_ConstructDefault(element, nullptr);
 }
 template <>
 void ClassElement<game::ListColumn>::Destroy(game::ListColumn* element) {
@@ -155,13 +155,13 @@ void ClassElement<game::ListColumn>::Destroy(game::ListColumn* element) {
 }
 template <>
 std::uint32_t ClassElement<game::ListColumn>::Equal(const game::ListColumn* a, const game::ListColumn* b) {
-    return Compare(S3RE_CALL(0x00427fc0, game::CColumnVector_BaseEquivalent), a, b);
+    return Compare(&game::CColumnVector_BaseEquivalent, a, b);
 }
 
 // CListView::CLine
 template <>
 void ClassElement<game::ListLine>::Construct(game::ListLine* element, std::int32_t) {
-    S3RE_CALL(0x004276b0, game::CLine_ConstructDefault)(element, nullptr);
+    game::CLine_ConstructDefault(element, nullptr);
 }
 template <>
 void ClassElement<game::ListLine>::Destroy(game::ListLine* element) {
@@ -183,29 +183,29 @@ void ClassElement<game::fileformats::SaveHeaderChunk>::Copy(game::fileformats::S
 template <>
 std::uint32_t ClassElement<game::fileformats::SaveHeaderChunk>::Equal(const game::fileformats::SaveHeaderChunk* a,
                                                                       const game::fileformats::SaveHeaderChunk* b) {
-    return Compare(S3RE_CALL(0x00499050, ChunkDescriptionEquivalent), a, b);
+    return Compare(&ChunkDescriptionEquivalent, a, b);
 }
 
 // DirectX::CDirectDrawDevice
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Construct(game::framework::DirectDrawDevice* element,
                                                                 std::int32_t) {
-    S3RE_CALL(0x005b6740, game::DirectX_CDirectDrawDevice_DefaultConstruct)(element, nullptr);
+    game::DirectX_CDirectDrawDevice_DefaultConstruct(element, nullptr);
 }
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Destroy(game::framework::DirectDrawDevice* element) {
-    S3RE_CALL(0x005b8540, msvc6::ScalarDeletingDestructor_5b8540)(element, nullptr, 0);
+    msvc6::ScalarDeletingDestructor_5b8540(element, nullptr, 0);
 }
 template <>
 std::uint32_t ClassElement<game::framework::DirectDrawDevice>::Equal(const game::framework::DirectDrawDevice* a,
                                                                      const game::framework::DirectDrawDevice* b) {
-    return Compare(S3RE_CALL(0x005b7aa0, VectorCallback_5b7aa0), a, b);
+    return Compare(&VectorCallback_5b7aa0, a, b);
 }
 
 // DirectX::CDisplayMode
 template <>
 void ClassElement<game::ddraw::SurfaceDesc>::Construct(game::ddraw::SurfaceDesc* element, std::int32_t) {
-    S3RE_CALL(0x005b6c30, game::DirectX_CDisplayMode_Construct)(element, nullptr, nullptr);
+    game::DirectX_CDisplayMode_Construct(element, nullptr, nullptr);
 }
 template <>
 void ClassElement<game::ddraw::SurfaceDesc>::Copy(game::ddraw::SurfaceDesc* to, const game::ddraw::SurfaceDesc& from) {
@@ -216,14 +216,14 @@ void ClassElement<game::ddraw::SurfaceDesc>::Copy(game::ddraw::SurfaceDesc* to, 
 template <>
 std::uint32_t ClassElement<game::ddraw::SurfaceDesc>::Equal(const game::ddraw::SurfaceDesc* a,
                                                             const game::ddraw::SurfaceDesc* b) {
-    return Compare(S3RE_CALL(0x005b7bf0, VectorCallback_5b7bf0), a, b);
+    return Compare(&VectorCallback_5b7bf0, a, b);
 }
 
 // DirectX::CRunningSession
 template <>
 void ClassElement<game::framework::CRunningSession>::Construct(game::framework::CRunningSession* element,
                                                                std::int32_t) {
-    S3RE_CALL(0x005bb040, game::DirectX_CRunningSession_ConstructEmpty)(element, nullptr);
+    game::DirectX_CRunningSession_ConstructEmpty(element, nullptr);
 }
 template <>
 void ClassElement<game::framework::CRunningSession>::Destroy(game::framework::CRunningSession* element) {
@@ -232,19 +232,19 @@ void ClassElement<game::framework::CRunningSession>::Destroy(game::framework::CR
 template <>
 std::uint32_t ClassElement<game::framework::CRunningSession>::Equal(const game::framework::CRunningSession* a,
                                                                     const game::framework::CRunningSession* b) {
-    return Compare(S3RE_CALL(0x00462960, VectorCallback_462960), a, b);
+    return Compare(&VectorCallback_462960, a, b);
 }
 template <>
 std::uint32_t ClassElement<game::framework::CRunningSession>::Less(const game::framework::CRunningSession* a,
                                                                    const game::framework::CRunningSession* b) {
-    return Compare(S3RE_CALL(0x00462980, VectorCallback_462980), a, b);
+    return Compare(&VectorCallback_462980, a, b);
 }
 
 // DirectX::CConnectionShortcut
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Construct(game::framework::CConnectionShortcut* element,
                                                                    std::int32_t) {
-    S3RE_CALL(0x005ba300, game::DirectX_CConnectionShortcut_ConstructEmpty)(element, nullptr);
+    game::DirectX_CConnectionShortcut_ConstructEmpty(element, nullptr);
 }
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework::CConnectionShortcut* element) {
@@ -253,14 +253,14 @@ void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework
 template <>
 std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
     const game::framework::CConnectionShortcut* a, const game::framework::CConnectionShortcut* b) {
-    return Compare(S3RE_CALL(0x004682f0, VectorCallback_4682f0), a, b);
+    return Compare(&VectorCallback_4682f0, a, b);
 }
 
 // DirectX::CGameNetSession::CPlayerIndex
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Construct(game::framework::SessionPlayerIndex* element,
                                                                   std::int32_t) {
-    S3RE_CALL(0x005bd200, game::DirectX_CPlayerIndex_ConstructFromId)(element, nullptr, 0, nullptr);
+    game::DirectX_CPlayerIndex_ConstructFromId(element, nullptr, 0, nullptr);
 }
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::SessionPlayerIndex* to,
@@ -277,13 +277,13 @@ std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Equal(const gam
 template <>
 std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Less(const game::framework::SessionPlayerIndex* a,
     const game::framework::SessionPlayerIndex* b) {
-    return Compare(S3RE_CALL(0x005bdbb0, VectorCallback_5bdbb0), a, b);
+    return Compare(&VectorCallback_5bdbb0, a, b);
 }
 
 // LobbyClient::CPlayer
 template <>
 void ClassElement<game::lobby::Player>::Construct(game::lobby::Player* element, std::int32_t) {
-    S3RE_CALL(0x005d9e20, game::LobbyClient_CPlayer_Construct)(element, nullptr);
+    game::LobbyClient_CPlayer_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::Player>::Destroy(game::lobby::Player* element) {
@@ -301,7 +301,7 @@ std::uint32_t ClassElement<game::lobby::Player>::Less(const game::lobby::Player*
 // LobbyClient::CGroup
 template <>
 void ClassElement<game::lobby::Group>::Construct(game::lobby::Group* element, std::int32_t) {
-    S3RE_CALL(0x005da750, game::LobbyClient_CGroup_Construct)(element, nullptr);
+    game::LobbyClient_CGroup_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::Group>::Destroy(game::lobby::Group* element) {
@@ -313,13 +313,13 @@ std::uint32_t ClassElement<game::lobby::Group>::Equal(const game::lobby::Group* 
 }
 template <>
 std::uint32_t ClassElement<game::lobby::Group>::Less(const game::lobby::Group* a, const game::lobby::Group* b) {
-    return Compare(S3RE_CALL(0x0044c4c0, LobbyGroupLess), a, b);
+    return Compare(&LobbyGroupLess, a, b);
 }
 
 // LobbyClient::CChatMessage
 template <>
 void ClassElement<game::lobby::ChatMessage>::Construct(game::lobby::ChatMessage* element, std::int32_t) {
-    S3RE_CALL(0x005dc1e0, game::LobbyClient_CChatMessage_Construct)(element, nullptr);
+    game::LobbyClient_CChatMessage_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::ChatMessage>::Destroy(game::lobby::ChatMessage* element) {
@@ -328,13 +328,13 @@ void ClassElement<game::lobby::ChatMessage>::Destroy(game::lobby::ChatMessage* e
 template <>
 std::uint32_t ClassElement<game::lobby::ChatMessage>::Equal(const game::lobby::ChatMessage* a,
                                                             const game::lobby::ChatMessage* b) {
-    return Compare(S3RE_CALL(0x0044cbc0, VectorCallback_44cbc0), a, b);
+    return Compare(&VectorCallback_44cbc0, a, b);
 }
 
 // LobbyClient::CPrivateChat
 template <>
 void ClassElement<game::lobby::PrivateChat>::Construct(game::lobby::PrivateChat* element, std::int32_t) {
-    S3RE_CALL(0x005dc4e0, game::LobbyClient_CPrivateChat_Construct)(element, nullptr);
+    game::LobbyClient_CPrivateChat_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::PrivateChat>::Destroy(game::lobby::PrivateChat* element) {
@@ -343,13 +343,13 @@ void ClassElement<game::lobby::PrivateChat>::Destroy(game::lobby::PrivateChat* e
 template <>
 std::uint32_t ClassElement<game::lobby::PrivateChat>::Equal(const game::lobby::PrivateChat* a,
                                                             const game::lobby::PrivateChat* b) {
-    return Compare(S3RE_CALL(0x0044cb00, VectorCallback_44cb00), a, b);
+    return Compare(&VectorCallback_44cb00, a, b);
 }
 
 // LobbyClient::CStatusMessage
 template <>
 void ClassElement<game::lobby::StatusMessage>::Construct(game::lobby::StatusMessage* element, std::int32_t) {
-    S3RE_CALL(0x005dc810, game::LobbyClient_CStatusMessage_ConstructEmpty)(element, nullptr);
+    game::LobbyClient_CStatusMessage_ConstructEmpty(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::StatusMessage>::Copy(game::lobby::StatusMessage* to,
@@ -361,13 +361,13 @@ void ClassElement<game::lobby::StatusMessage>::Copy(game::lobby::StatusMessage* 
 template <>
 std::uint32_t ClassElement<game::lobby::StatusMessage>::Equal(const game::lobby::StatusMessage* a,
                                                               const game::lobby::StatusMessage* b) {
-    return Compare(S3RE_CALL(0x0044cc80, LobbyStatusMessageEquivalent), a, b);
+    return Compare(&LobbyStatusMessageEquivalent, a, b);
 }
 
 // LobbyClient::priv::CLobbyServer
 template <>
 void ClassElement<game::framework::CLobbyServer>::Construct(game::framework::CLobbyServer* element, std::int32_t) {
-    S3RE_CALL(0x005c46b0, game::LobbyClient_CLobbyServer_Construct)(element, nullptr);
+    game::LobbyClient_CLobbyServer_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::framework::CLobbyServer>::Destroy(game::framework::CLobbyServer* element) {
@@ -376,12 +376,12 @@ void ClassElement<game::framework::CLobbyServer>::Destroy(game::framework::CLobb
 template <>
 std::uint32_t ClassElement<game::framework::CLobbyServer>::Equal(const game::framework::CLobbyServer* a,
                                                                  const game::framework::CLobbyServer* b) {
-    return Compare(S3RE_CALL(0x005ddb60, game::Lobby_CallCompare_5ddb60), a, b);
+    return Compare(&game::Lobby_CallCompare_5ddb60, a, b);
 }
 template <>
 std::uint32_t ClassElement<game::framework::CLobbyServer>::Less(const game::framework::CLobbyServer* a,
                                                                 const game::framework::CLobbyServer* b) {
-    return Compare(S3RE_CALL(0x005ddb80, VectorCallback_5ddb80), a, b);
+    return Compare(&VectorCallback_5ddb80, a, b);
 }
 
 // Lobby::CLMLobbyServerList::CServerData
@@ -397,13 +397,13 @@ void ClassElement<game::lobby::ServerData>::Destroy(game::lobby::ServerData* ele
 template <>
 std::uint32_t ClassElement<game::lobby::ServerData>::Equal(const game::lobby::ServerData* a,
                                                            const game::lobby::ServerData* b) {
-    return Compare(S3RE_CALL(0x005ddb60, game::Lobby_CallCompare_5ddb60), a, b);
+    return Compare(&game::Lobby_CallCompare_5ddb60, a, b);
 }
 
 // Lobby::CSocketAddress
 template <>
 void ClassElement<game::lobby::SocketAddress>::Construct(game::lobby::SocketAddress* element, std::int32_t) {
-    S3RE_CALL(0x005ec9f0, game::Lobby_CSocketAddress_Construct)(element, nullptr, 0, 0);
+    game::Lobby_CSocketAddress_Construct(element, nullptr, 0, 0);
 }
 template <>
 void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddress* element) {
@@ -412,13 +412,13 @@ void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddres
 template <>
 std::uint32_t ClassElement<game::lobby::SocketAddress>::Equal(const game::lobby::SocketAddress* a,
                                                               const game::lobby::SocketAddress* b) {
-    return Compare(S3RE_CALL(0x005dd880, VectorCallback_5dd880), a, b);
+    return Compare(&VectorCallback_5dd880, a, b);
 }
 
 // Lobby::CImageDescription
 template <>
 void ClassElement<game::lobby::ImageDescription>::Construct(game::lobby::ImageDescription* element, std::int32_t) {
-    S3RE_CALL(0x005ebfb0, game::Lobby_CImageDescription_Construct)(element, nullptr);
+    game::Lobby_CImageDescription_Construct(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDescription* element) {
@@ -427,13 +427,13 @@ void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDesc
 template <>
 std::uint32_t ClassElement<game::lobby::ImageDescription>::Equal(const game::lobby::ImageDescription* a,
                                                                  const game::lobby::ImageDescription* b) {
-    return Compare(S3RE_CALL(0x005dd740, VectorCallback_5dd740), a, b);
+    return Compare(&VectorCallback_5dd740, a, b);
 }
 
 // Lobby::CGamePlayerStatus
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Construct(game::lobby::GamePlayerStatus* element, std::int32_t) {
-    S3RE_CALL(0x005ec1e0, game::Lobby_CGamePlayerStatus_Construct)(&element->player, nullptr);
+    game::Lobby_CGamePlayerStatus_Construct(&element->player, nullptr);
 }
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Copy(game::lobby::GamePlayerStatus* to,
@@ -445,18 +445,18 @@ void ClassElement<game::lobby::GamePlayerStatus>::Copy(game::lobby::GamePlayerSt
 template <>
 std::uint32_t ClassElement<game::lobby::GamePlayerStatus>::Equal(const game::lobby::GamePlayerStatus* a,
                                                                  const game::lobby::GamePlayerStatus* b) {
-    return Compare(S3RE_CALL(0x00541650, VectorCallback_541650), a, b);
+    return Compare(&VectorCallback_541650, a, b);
 }
 template <>
 std::uint32_t ClassElement<game::lobby::GamePlayerStatus>::Less(const game::lobby::GamePlayerStatus* a,
                                                                 const game::lobby::GamePlayerStatus* b) {
-    return Compare(S3RE_CALL(0x00541670, VectorCallback_541670), a, b);
+    return Compare(&VectorCallback_541670, a, b);
 }
 
 // Lobby::CLMGeneric
 template <>
 void ClassElement<game::framework::CLMGeneric>::Construct(game::framework::CLMGeneric* element, std::int32_t) {
-    S3RE_CALL(0x00601e40, game::Lobby_CLMGeneric_ConstructEmpty)(element, nullptr);
+    game::Lobby_CLMGeneric_ConstructEmpty(element, nullptr);
 }
 template <>
 void ClassElement<game::framework::CLMGeneric>::Destroy(game::framework::CLMGeneric* element) {
@@ -465,14 +465,14 @@ void ClassElement<game::framework::CLMGeneric>::Destroy(game::framework::CLMGene
 template <>
 std::uint32_t ClassElement<game::framework::CLMGeneric>::Equal(const game::framework::CLMGeneric* a,
                                                                const game::framework::CLMGeneric* b) {
-    return Compare(S3RE_CALL(0x00609920, VectorCallback_609920), a, b);
+    return Compare(&VectorCallback_609920, a, b);
 }
 
 // Lobby::CLMMessageBlock
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Construct(game::framework::CLMMessageBlock* element,
                                                                std::int32_t) {
-    S3RE_CALL(0x00601370, game::Lobby_CLMMessageBlock_Construct)(element, nullptr, nullptr, 0);
+    game::Lobby_CLMMessageBlock_Construct(element, nullptr, nullptr, 0);
 }
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Destroy(game::framework::CLMMessageBlock* element) {
@@ -481,14 +481,14 @@ void ClassElement<game::framework::CLMMessageBlock>::Destroy(game::framework::CL
 template <>
 std::uint32_t ClassElement<game::framework::CLMMessageBlock>::Equal(const game::framework::CLMMessageBlock* a,
                                                                     const game::framework::CLMMessageBlock* b) {
-    return Compare(S3RE_CALL(0x00609ce0, MessageBlockVectorEquivalent), a, b);
+    return Compare(&MessageBlockVectorEquivalent, a, b);
 }
 
 // Lobby::priv::CPlayerIndex
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Construct(game::lobby_protocol::PlayerIndex* element,
                                                                 std::int32_t) {
-    S3RE_CALL(0x006065f0, game::Lobby_CPlayerIndex_Construct)(element, nullptr, nullptr);
+    game::Lobby_CPlayerIndex_Construct(element, nullptr, nullptr);
 }
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Destroy(game::lobby_protocol::PlayerIndex* element) {
@@ -518,58 +518,58 @@ void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {
 }
 template <>
 std::uint32_t ClassElement<msvc6::String>::Equal(const msvc6::String* a, const msvc6::String* b) {
-    return Compare(S3RE_CALL(0x00409bd0, game::WCValOrderedVector_String_Equals), a, b);
+    return Compare(&game::WCValOrderedVector_String_Equals, a, b);
 }
 template <>
 std::uint32_t ClassElement<msvc6::String>::Less(const msvc6::String* a, const msvc6::String* b) {
-    return Compare(S3RE_CALL(0x0044c910, StringVectorLessThan), a, b);
+    return Compare(&StringVectorLessThan, a, b);
 }
 
 // The slot functions of the pointer vectors take the addresses of the pointers.
 template <>
 std::uint32_t PointedElement<game::net::CRequestType>::Equal(game::net::CRequestType* a, game::net::CRequestType* b) {
-    return S3RE_CALL(0x00472220, VectorCallback_472220)(&a, &b);
+    return VectorCallback_472220(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::net::CAnnounceType>::Equal(game::net::CAnnounceType* a,
                                                               game::net::CAnnounceType* b) {
-    return S3RE_CALL(0x004722a0, VectorCallback_4722a0)(&a, &b);
+    return VectorCallback_4722a0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::net::CAnnounceType>::Less(game::net::CAnnounceType* a, game::net::CAnnounceType* b) {
-    return S3RE_CALL(0x004722c0, VectorCallback_4722c0)(&a, &b);
+    return VectorCallback_4722c0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::net::CAcknowledgeType>::Equal(game::net::CAcknowledgeType* a,
                                                                  game::net::CAcknowledgeType* b) {
-    return S3RE_CALL(0x00472340, VectorCallback_472340)(&a, &b);
+    return VectorCallback_472340(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::net::CExecuteType>::Equal(game::net::CExecuteType* a, game::net::CExecuteType* b) {
-    return S3RE_CALL(0x00472180, VectorCallback_472180)(&a, &b);
+    return VectorCallback_472180(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::net::CExecuteType>::Less(game::net::CExecuteType* a, game::net::CExecuteType* b) {
-    return S3RE_CALL(0x004721a0, VectorCallback_4721a0)(&a, &b);
+    return VectorCallback_4721a0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::framework::CPlayer>::Equal(game::framework::CPlayer* a,
                                                               game::framework::CPlayer* b) {
-    return S3RE_CALL(0x00462ac0, VectorCallback_462ac0)(&a, &b);
+    return VectorCallback_462ac0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::framework::CPlayer>::Less(game::framework::CPlayer* a, game::framework::CPlayer* b) {
-    return S3RE_CALL(0x00462ae0, VectorCallback_462ae0)(&a, &b);
+    return VectorCallback_462ae0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::lobby::SocketAddress>::Equal(game::lobby::SocketAddress* a,
                                                                 game::lobby::SocketAddress* b) {
-    return S3RE_CALL(0x005f3da0, VectorCallback_5f3da0)(&a, &b);
+    return VectorCallback_5f3da0(&a, &b);
 }
 template <>
 std::uint32_t PointedElement<game::lobby::SocketAddress>::Less(game::lobby::SocketAddress* a,
                                                                game::lobby::SocketAddress* b) {
-    return S3RE_CALL(0x005f3dc0, VectorCallback_5f3dc0)(&a, &b);
+    return VectorCallback_5f3dc0(&a, &b);
 }
 
 }  // namespace s3re::watcom

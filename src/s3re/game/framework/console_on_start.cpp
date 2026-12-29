@@ -66,7 +66,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
@@ -80,7 +80,7 @@ const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
                                              std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
-// Our replacement called here (S3RE_CALL, game/call.h). Its registration is
+// Our replacement called here. Its registration is
 // the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_HOOK_ALWAYS): the
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
@@ -90,7 +90,7 @@ void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
@@ -108,25 +108,9 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kChecksumCode = 0x0060eff0;     // Win32::CApplication::ChecksumCode (EDX:EAX)
-constexpr std::uintptr_t kMutexCreate = 0x0060ca30;      // Win32::CMutex::Create(security, owned, name)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;   // Win32::CEvent::CEvent
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960; // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;      // Win32::CEvent::Create(security, manual, state, name)
-constexpr std::uintptr_t kReadSettings = 0x0040d700;     // GameConfig::ReadSettings
-constexpr std::uintptr_t kMbsrchr = 0x0061f783;          // _mbsrchr (CRT)
-constexpr std::uintptr_t kParseThreadCommandLine = 0x00405e50;  // CConsoleThread::ParseCommandLine
-constexpr std::uintptr_t kParseConfigCommandLine = 0x00410da0;  // GameConfig::ParseCommandLine
 S3RE_CODE_CONSTANT std::uintptr_t kTime = S3RE_CODE(0x0061f6a7, HostCrt_Time);             // time (CRT)
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime (CRT)
 S3RE_CODE_CONSTANT std::uintptr_t kAsctime = S3RE_CODE(0x0061f455, HostCrt_Asctime);          // asctime (CRT)
-constexpr std::uintptr_t kSetPriority = 0x0060e9d0;      // Win32::CThread::SetPriority
-constexpr std::uintptr_t kConsoleMember409270 = 0x00409270;
-constexpr std::uintptr_t kConsoleMember406420 = 0x00406420;
-constexpr std::uintptr_t kConsoleMember407c30 = 0x00407c30;
-constexpr std::uintptr_t kDetachFromMedium = 0x0060edb0; // Win32::CApplication::DetachFromMedium
-constexpr std::uintptr_t kGameAppDrawOnStart = 0x005b5a30;  // DirectX::CGameAppDraw::OnStart
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kEventLine = 165;        // ConsoleInit.cpp line of the out-of-memory check
@@ -182,13 +166,13 @@ void AssignUnwinding(String* target, const char* text) {
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum =
-        S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
+        Win32_CApplication_ChecksumCode(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex_c0, nullptr, nullptr, 1u,
-                                                 msvc6::detail::CStr(&g_appMutexName.get()));
+    Win32_CMutex_Create(&thread->mutex_c0, nullptr, nullptr, 1u,
+                        msvc6::detail::CStr(&g_appMutexName.get()));
 
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
+    void* block = msvc6::Crt_OperatorNew(kEventBytes);
     framework::CEvent* event = nullptr;
     if (block != nullptr) {
         // State 0: the block freed if the constructor throws.
@@ -201,8 +185,8 @@ void CreateSynchronization(CConsoleThread* thread) {
     g_mouseTypeChanged = event;
     if (event == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMouseTypeChanged.c_str(),
-                                                                         texts::kConsoleInitFile.c_str(), kEventLine);
+        Win32_ThrowOutOfMemory(texts::kLpMouseTypeChanged.c_str(),
+                                           texts::kConsoleInitFile.c_str(), kEventLine);
     }
     g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
 }
@@ -213,7 +197,7 @@ void SetGameFolder() {
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
     FileOfLibrary(nullptr, path, kPathBytes);
     const std::uint8_t* const text = msvc6::MultibyteText(path);
-    const std::uint8_t* const lastBackslash = S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(text, '\\');
+    const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
     String program;
     MakeEmpty(&program);
     framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
@@ -258,9 +242,9 @@ void ParseCommandLines(CConsoleThread* thread) {
 // 7. (0x40b70a..0x40b92a): built and dropped.
 void BuildTestRunText() {
     std::int32_t now = 0;  // a time_t
-    S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
-    const msvc6::Msvc6Tm* const calendar = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(&now);
-    const auto* text = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(calendar);
+    msvc6::HostCrt_Time(&now);
+    const msvc6::Msvc6Tm* const calendar = msvc6::HostCrt_Localtime(&now);
+    const auto* text = msvc6::HostCrt_Asctime(calendar);
     String date;
     MakeEmpty(&date);
     if (text != nullptr) {
@@ -330,9 +314,9 @@ void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThr
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium)(thread, nullptr, all);
+        Win32_CApplication_DetachFromMedium(thread, nullptr, all);
     }
-    S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(
+    DirectX_CGameAppDraw_OnStart(
         framework::ThreadOverridePlace<framework::CGameAppDraw>(thread), nullptr);
 }
 

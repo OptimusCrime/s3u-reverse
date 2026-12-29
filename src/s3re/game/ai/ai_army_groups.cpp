@@ -131,7 +131,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
@@ -140,7 +140,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall AI_Army_MoveLastGroupInto(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t group);  // below
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
@@ -165,16 +165,6 @@ constexpr std::int32_t kNoArea = -1;
 constexpr std::int32_t kFarthest = 0x7fffffff;
 constexpr std::size_t kCenterTextBytes = 256;       // the original's stack buffer
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kArmyReset = 0x00591e00;            // AI::Army::Reset
-constexpr std::uintptr_t kArmyStateReset = 0x00593f50;       // AI::ArmyState_Reset
-constexpr std::uintptr_t kBitsetXran = 0x00596570;           // std::bitset::_Xran (throws)
-constexpr std::uintptr_t kCountEnemyBowmen = 0x0058a610;     // AI::CountEnemyBowmenOnTerritoryNear
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;        // AI::SendMoveGroup
-constexpr std::uintptr_t kFirstMilitaryBuilding = 0x0058b380;  // AI::FirstMilitaryBuildingInArea (stdcall)
-constexpr std::uintptr_t kFirstBuilding = 0x0058b410;        // AI::FirstBuildingInArea (stdcall)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;         // TileDistance (stdcall)
-
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
 std::int32_t& ListLength(CGameData* world, std::uint32_t index) {
@@ -190,7 +180,7 @@ std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
 // emulator it is probed and returns).
 std::uint32_t& OrderWord(std::uint32_t* bits, std::uint32_t settler) {
     if (settler >= kOrderBits) {
-        S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(bits, nullptr);
+        msvc6::Bitset_Xran_596570(bits, nullptr);
     }
     return bits[settler >> 5];
 }
@@ -330,14 +320,14 @@ AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
     for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
         bits = 0;
     }
-    S3RE_CALL(kArmyReset, AI_Army_Reset)(self, nullptr);
+    AI_Army_Reset(self, nullptr);
     return self;
 }
 
 // Purpose: Builds the computer players' attack timers object at program
 // start.
 AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* /*edx*/) {
-    S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(self, nullptr);
+    AI_ArmyState_Reset(self, nullptr);
     return self;
 }
 
@@ -498,9 +488,9 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
             if ((&world->areas[0])[area].player != player) {
                 continue;
             }
-            std::int32_t building = S3RE_CALL(kFirstMilitaryBuilding, AI_FirstMilitaryBuildingInArea)(player, area);
+            std::int32_t building = AI_FirstMilitaryBuildingInArea(player, area);
             if (building < 1) {
-                building = S3RE_CALL(kFirstBuilding, AI_FirstBuildingInArea)(player, area);
+                building = AI_FirstBuildingInArea(player, area);
             }
             world = g_aiMapWorld;
             if (building < 1) {
@@ -509,7 +499,7 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
             const layout::Building& record = world->buildings[building];
             const layout::Settler& settler = (&world->settlers[0])[soldier];
             const std::int32_t distance =
-                S3RE_CALL(kTileDistance, TileDistance)(settler.x, settler.y, record.x, record.y);
+                TileDistance(settler.x, settler.y, record.x, record.y);
             world = g_aiMapWorld;
             if (distance < nearest) {
                 nearest = distance;
@@ -581,7 +571,7 @@ void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std:
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
     const std::int32_t bowmen =
-        S3RE_CALL(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear)(&g_aiEnemySearch.get(), nullptr, first.x, first.y,
+        AI_CountEnemyBowmenOnTerritoryNear(&g_aiEnemySearch.get(), nullptr, first.x, first.y,
                                                      kBowmenDistance, player);
     if (bowmen != 0) {
         return;
@@ -616,7 +606,7 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
         const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
         const std::uint16_t bx = (&world->buildings[0])[building].x;
         // original quirk: the building's x twice
-        const std::int32_t distance = S3RE_CALL(kTileDistance, TileDistance)(bx, bx, first.x, first.y);
+        const std::int32_t distance = TileDistance(bx, bx, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
             result = static_cast<std::int32_t>(group);

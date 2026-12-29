@@ -143,7 +143,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -151,7 +151,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
 void __fastcall AI_Army_SendHunter(ai::AiGroupOrders*, void*, std::uint32_t player, std::uint32_t prey);  // below
@@ -179,21 +179,8 @@ constexpr std::uint32_t kRecruitThieves = 2;
 constexpr std::size_t kTextBytes = 256;             // the original's stack buffers
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileDistance = 0x004ff320;      // TileDistance (stdcall)
-constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;    // AI::ResetUnitGroup (stdcall; ECX = g_aiGroupOrders)
-constexpr std::uintptr_t kTeamHasActivePlayer = 0x00593140;  // AI::TeamHasActivePlayer (stdcall)
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;     // AI::SendMoveGroup
-constexpr std::uintptr_t kSendConvertCarriers = 0x00590c10;  // AI::SendConvertCarriers
-constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
-constexpr std::uintptr_t kSendMoveSettler = 0x00590a30;   // AI::SendMoveSettler
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;       // the game's operator new (cdecl)
 constexpr std::int32_t kHuntersNear = 4;                  // a hunter after a target this close to the prey: nothing to do
 constexpr std::int32_t kGroupHunters = 2;                 // a group needs this many members to give a hunter
-constexpr std::uintptr_t kMission56FinalAssault = 0x00594d40;  // AI::Mission56FinalAssault
-constexpr std::uintptr_t kStartPositionWalkRegion = 0x0055b6e0;  // AI::StartPositionWalkRegion (thiscall on the census)
-constexpr std::uintptr_t kWeakestFrontier = 0x0058a7e0;    // AI::WeakestFrontierMilitaryBuilding
-constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;  // AI::CountEnemySoldiersNear
-constexpr std::uintptr_t kNearestInterior = 0x0058acd0;    // AI::NearestInteriorMilitaryBuilding
 constexpr std::int32_t kFinalAssaultMission = 56;
 constexpr std::uint32_t kFinalAssaultTick = 81000;
 constexpr std::int32_t kMission70 = 70;                    // player 2 attacks without the strength checks
@@ -224,12 +211,12 @@ std::uint32_t Random() {
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
-    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
+    AI_ResetUnitGroup(player, group);
 }
 
 template <typename... Args>
@@ -250,7 +237,7 @@ std::uint32_t LoggedRandom() {
     const std::uint32_t draw = Random() & 0xffff;
     char text[kTextBytes];
     Format(text, texts::kRandom55, draw);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+    Hooked_DebugLog(text);
     return draw;
 }
 
@@ -379,7 +366,7 @@ void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
     std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == nullptr ? 0 : size));
     const std::int32_t allocated = capacity < 0 ? 0 : capacity;
     auto* const block = static_cast<HunterEntry*>(
-        S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
+        msvc6::Crt_OperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
     HunterEntry* out = block;
     for (const HunterEntry* in = begin; in != end; ++in, ++out) {
         if (out != nullptr) {
@@ -406,7 +393,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
         }
         if (record.active != kHumanPlayer) {
             using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-            if ((S3RE_CALL(kTeamHasActivePlayer, AI_TeamHasActivePlayer)(other) & 0xff) == 0) {
+            if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }
         }
@@ -444,12 +431,12 @@ std::uint32_t CensusTowers(std::uint32_t player) {
 
 std::uint32_t StartRegion(std::uint32_t player) {
     using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-    return S3RE_CALL(kStartPositionWalkRegion, AI_StartPositionWalkRegion)(player);
+    return AI_StartPositionWalkRegion(player);
 }
 
 bool TeamHasActivePlayer(std::uint32_t player) {
     using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-    return (S3RE_CALL(kTeamHasActivePlayer, AI_TeamHasActivePlayer)(player) & 0xff) != 0;
+    return (AI_TeamHasActivePlayer(player) & 0xff) != 0;
 }
 
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
@@ -457,7 +444,7 @@ std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::u
 }
 
 std::uint32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return S3RE_CALL(kCountEnemySoldiers, AI_CountEnemySoldiersNear)(&g_aiEnemySearch.get(), nullptr, x, y, distance, player);
+    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), nullptr, x, y, distance, player);
 }
 
 const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { return (&world->buildings[0])[id]; }
@@ -504,7 +491,7 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
 // (or its barracks), or a gathering first.
 void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, bool enemyWithoutTowers) {
     const std::uint32_t region = StartRegion(player);
-    std::uint32_t target = S3RE_CALL(kWeakestFrontier, AI_WeakestFrontierMilitaryBuilding)(&g_aiEnemySearch.get(), nullptr, player,
+    std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(&g_aiEnemySearch.get(), nullptr, player,
                                                                          enemy, region);
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
     const auto defenders = static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
@@ -534,7 +521,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     if (static_cast<std::int32_t>(target) > 0) {
         const layout::Building& record = BuildingAt(g_aiMapWorld, target);
         const std::int32_t gather =
-            S3RE_CALL(kNearestInterior, AI_NearestInteriorMilitaryBuilding)(&g_aiEnemySearch.get(), nullptr, player, record.x, record.y);
+            AI_NearestInteriorMilitaryBuilding(&g_aiEnemySearch.get(), nullptr, player, record.x, record.y);
         if (gather > 0) {
             orders.gather_buildings[player] = static_cast<std::uint32_t>(gather);
             g_aiArmyState.get().gather_countdowns[player] = kGatherCountdown;
@@ -683,7 +670,7 @@ void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/,
         }
         if (record.active != kHumanPlayer) {
             using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-            if ((S3RE_CALL(kTeamHasActivePlayer, AI_TeamHasActivePlayer)(other) & 0xff) == 0) {
+            if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }
         }
@@ -798,7 +785,7 @@ void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* /*edx*/, std::
 // lets a group steal a weakly guarded enemy building.
 void __fastcall AI_StartAttack(std::uint32_t player, void* /*edx*/, float ratio) {
     if (g_campaignMission == kFinalAssaultMission && g_gameTick >= kFinalAssaultTick) {
-        S3RE_CALL(kMission56FinalAssault, AI_Mission56FinalAssault)(nullptr, nullptr);
+        AI_Mission56FinalAssault(nullptr, nullptr);
         return;
     }
     std::uint32_t& warmUp = g_aiArmyState.get().start_attack_calls;

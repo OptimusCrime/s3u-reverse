@@ -72,7 +72,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
@@ -113,19 +113,6 @@ enum class ConnectionState : std::int32_t {
 };
 
 constexpr std::uint32_t kDeleteFlag = 1;
-
-constexpr std::uintptr_t kAdjustTimeoutConstruct = 0x00603bc0;
-constexpr std::uintptr_t kSendQueueSend = 0x0060a420;
-constexpr std::uintptr_t kGetPlayer = 0x00609010;
-constexpr std::uintptr_t kPlayerUpdate_604790 = 0x00604790;
-constexpr std::uintptr_t kPlayerUpdate_606310 = 0x00606310;
-constexpr std::uintptr_t kPlayerUpdate_606050 = 0x00606050;
-constexpr std::uintptr_t kPlayerReceive_605d90 = 0x00605d90;
-constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
-constexpr std::uintptr_t kSkipListRemove = 0x0060be20;
-constexpr std::uintptr_t kReallocate_60a1d0 = 0x0060a1d0;
-constexpr std::uintptr_t kReallocate_60a820 = 0x0060a820;
-constexpr std::uintptr_t kIsvListBaseBfind = 0x0060b4b0;
 
 PlayerProtocol* Player(lobby_protocol::PlayerProtocol* self) {
     return self;
@@ -265,7 +252,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtoc
         state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
         return static_cast<std::uint32_t>(state);
     }
-    return S3RE_CALL(kSendQueueSend, watcom::LobbyMessageVector_InsertAt)(
+    return watcom::LobbyMessageVector_InsertAt(
         self->sendQueue.Plain(), nullptr, self->sendQueue.length, message);
 }
 
@@ -304,7 +291,7 @@ void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::Pl
                                                                       std::uint32_t value) {
     self->timeout = value;
     msvc6::ObjectBytes<CLMGeneric> message;
-    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(message.get(), nullptr, value);
+    Lobby_CLMAdjustConnectionTimeout_Construct(message.get(), nullptr, value);
     self->Send(message.get());
     message->Destroy();
 }
@@ -360,7 +347,7 @@ S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyP
 
 // Purpose: Runs a step of one player's protocol (0x606310), found by its address.
 void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(PlayerAt(self, key), nullptr);
+    Lobby_CPlayerProtocol_CheckIdle(PlayerAt(self, key), nullptr);
 }
 
 S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLobbyProtocol_OnCloseConnection), Original_Lobby_CLobbyProtocol_OnCloseConnection,
@@ -447,7 +434,7 @@ S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, decltype(&Lobby_Message
 // Purpose: Resizes a vector of protocol messages (the length is cut to
 // the new size).
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
-    return ResizeVector(self, S3RE_CALL(kReallocate_60a1d0, watcom::LobbyMessageVector_BareResize), x);
+    return ResizeVector(self, &watcom::LobbyMessageVector_BareResize, x);
 }
 
 S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_PlayerIndexVector_Resize_60b280), Original_Lobby_PlayerIndexVector_Resize_60b280,
@@ -456,7 +443,7 @@ S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_Pla
 // Purpose: Resizes a vector of player index entries (the length is cut to
 // the new size).
 std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
-    return ResizeVector(self, S3RE_CALL(kReallocate_60a820, watcom::LobbyPlayerIndexVector_BareResize), x);
+    return ResizeVector(self, &watcom::LobbyPlayerIndexVector_BareResize, x);
 }
 
 S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);

@@ -60,18 +60,18 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __cdecl JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp, naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
 s3re::game::framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, void*, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
 
@@ -80,11 +80,9 @@ namespace {
 constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
-constexpr std::uintptr_t kDirectDrawExceptionCtor = 0x005be180;
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 // The game's DirectDraw/DirectPlay exception objects are 0x20 bytes.
 constexpr std::uint32_t kGameExceptionBytes = 0x20;
-constexpr std::uintptr_t kDirectPlayExceptionCtor = 0x005bfdb0;
 
 using framework::CLandscapeSurface;
 using framework::CSimpleSurface;
@@ -153,7 +151,7 @@ S3RE_HOOK(0x00405d10, DirectX_ThrowIfDDFailed, decltype(&DirectX_ThrowIfDDFailed
 // framework catches it and reports the error.
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
-        ThrowGameException<framework::CDirectDrawException>(S3RE_CALL(kDirectDrawExceptionCtor, DirectX_CDirectDrawException_Construct), throw_info::kDirectDrawException, hr, where);
+        ThrowGameException<framework::CDirectDrawException>(&DirectX_CDirectDrawException_Construct, throw_info::kDirectDrawException, hr, where);
     }
     return 0;
 }
@@ -166,7 +164,7 @@ S3RE_HOOK(0x005bb890, DirectX_ThrowIfDPFailed, decltype(&DirectX_ThrowIfDPFailed
 // result other than 0 counts as failed.
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     if (hr != 0) {
-        ThrowGameException<framework::CDirectPlayException>(S3RE_CALL(kDirectPlayExceptionCtor, DirectX_CDirectPlayException_Construct), throw_info::kDirectPlayException, hr, where);
+        ThrowGameException<framework::CDirectPlayException>(&DirectX_CDirectPlayException_Construct, throw_info::kDirectPlayException, hr, where);
     }
     return 0;
 }
@@ -256,10 +254,6 @@ void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, 
 framework::CSurface* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* edx);
 framework::CLandscapeSurface* __fastcall CLandscapeSurface_DeletingDestroy(s3re::game::framework::CLandscapeSurface* self, void* edx, std::uint32_t flags);
-
-namespace {
-
-}  // namespace
 
 S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Release), Original_DirectX_CSurface_Release,
           DirectX_CSurface_Release);
@@ -357,9 +351,6 @@ framework::CLandscapeSurface* __fastcall CLandscapeSurface_DeletingDestroy(s3re:
 
 namespace {
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;           // fastcall (expression, file; line)
-constexpr std::uintptr_t kOperatorNewAddress = 0x0061efb9;
-
 struct LandscapeTable {
     std::size_t field;    // offset in CLandscapeSurface
     std::uint32_t bytes;
@@ -368,7 +359,7 @@ struct LandscapeTable {
 };
 
 void* GameNew(std::uint32_t bytes) {
-    return S3RE_CALL(kOperatorNewAddress, msvc6::Crt_OperatorNew)(bytes);
+    return msvc6::Crt_OperatorNew(bytes);
 }
 
 }  // namespace
@@ -400,8 +391,8 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
         void* const block = GameNew(table.bytes);
         RawAt<void*>(this, table.field) = block;
         if (block == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
-                                                                 static_cast<std::int32_t>(table.line));
+            Win32_ThrowOutOfMemory(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
+                                   static_cast<std::int32_t>(table.line));
         }
     }
 }

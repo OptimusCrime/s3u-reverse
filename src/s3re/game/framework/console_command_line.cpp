@@ -39,12 +39,12 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6::old_ios {
 Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
 Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
@@ -56,15 +56,12 @@ void __cdecl HostExit(int code);  // ../host/game_start.cpp
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSetDword2C = 0x004120c0;      // GameConfig::SetDword2C (ours)
-constexpr std::uintptr_t kExit = 0x0061f097;            // exit (CRT)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
@@ -84,7 +81,7 @@ void PrintHelp() {
     for (const GameText* line : kLines) {
         EndLine(msvc6::old_ios::PutText(&g_cout.get(), line->c_str()));
     }
-    S3RE_CALL(kExit, host::HostExit)(0);
+    host::HostExit(0);
 }
 
 }  // namespace
@@ -135,7 +132,7 @@ void __fastcall CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
         PrintHelp();
     }
     msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(&line, nullptr, 1u);
+    msvc6::String_Tidy(&line, nullptr, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

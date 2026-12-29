@@ -52,17 +52,12 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kBuildingArea = 0x00599610;           // AI_BuildingArea (fastcall)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;           // TileDistance (stdcall)
-constexpr std::uintptr_t kOwnersLandHasResource = 0x00599df0;  // AI::OwnersLandHasResource (fastcall)
 
 constexpr std::uint16_t kNoArea = 0xffff;
 constexpr std::uint32_t kCutterRadius = 6;
@@ -115,7 +110,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) != area) {
+        if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }
         switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4
@@ -127,7 +122,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
         default: break;  // the radius stays
         }
         const std::uint32_t distance =
-            S3RE_CALL(kTileDistance, TileDistance)(building->work_x, building->work_y, *x, *y);
+            TileDistance(building->work_x, building->work_y, *x, *y);
         if (distance < static_cast<std::uint32_t>(radius + radius)) {
             return 1;
         }
@@ -156,7 +151,7 @@ std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* build
                     owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 &&
-                        S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(cellX, cellY, owner,
+                        AI_OwnersLandHasResource(cellX, cellY, owner,
                                                                         Value(Good::Water)) != 0) {
                         std::uint16_t centreX = 0, centreY = 0;
                         ai::CellCentre(g_aiLandEvaluation, cx, cy, &centreX,

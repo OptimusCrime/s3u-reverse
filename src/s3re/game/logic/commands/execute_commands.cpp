@@ -50,7 +50,7 @@
 #include <cstring>
 
 namespace s3re::replay {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                          std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
@@ -58,7 +58,7 @@ void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, co
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace commands {
@@ -133,8 +133,8 @@ bool IsMilitaryBuilding(BuildingType type) {
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
     using PushFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
-    S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, message,
-                                                                      static_cast<std::int32_t>(dwordCount), 1);
+    replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, message,
+                                     static_cast<std::int32_t>(dwordCount), 1);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
@@ -270,7 +270,7 @@ void SetWorkArea(Run& run) {
     if (BuildingAt(world, number).owner != player) {
         return;
     }
-    if (S3RE_CALL(callee::kTileDistance, TileDistance)(x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >=
+    if (TileDistance(x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >=
         kWorkAreaRange) {
         return;
     }
@@ -405,7 +405,7 @@ void CastSpell(Run& run) {
     GameDebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
     const std::uint32_t distance =
-        S3RE_CALL(callee::kTileDistance, TileDistance)(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
+        TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
@@ -449,9 +449,9 @@ void UnloadShip(Run& run) {
     std::uint32_t shoreDirection = 0;
     for (std::uint32_t step = 0; step < kShoreSearchSteps && !found; ++step) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
-            const std::uint32_t nx = S3RE_CALL(callee::kNeighbourX, NeighbourX)(walkX[d], d);
+            const std::uint32_t nx = NeighbourX(walkX[d], d);
             walkX[d] = nx;
-            const std::uint32_t ny = S3RE_CALL(callee::kNeighbourY, NeighbourY)(walkY[d], d);
+            const std::uint32_t ny = NeighbourY(walkY[d], d);
             walkY[d] = ny;
             world = run.world();
             if (nx < world->map_size && ny < world->map_size && TileAt(world, nx, ny).terrain == kTerrainShore) {
@@ -666,11 +666,11 @@ namespace {
 // 0x535a00..0x535a57: waits for the next message and pops it into the frame.
 void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     constexpr std::uint32_t kWaitKind = 5;
-    const std::uint32_t timeout = S3RE_CALL(callee::kWaitTime, App_WaitTime)(kWaitKind);
+    const std::uint32_t timeout = App_WaitTime(kWaitKind);
     MessageQueue* queue = thread->fromNet;
     queue->WaitForMessage(timeout, 1);
 
-    const auto pop = [&] { return *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->fromNet, nullptr); };
+    const auto pop = [&] { return *MessageQueue_Pop(thread->fromNet, nullptr); };
     frame.message.dwords[0] = pop();
     // Byte 2 of the first dword is the size in bytes (re-read per dword, it doesn't change).
     for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {

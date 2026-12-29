@@ -76,7 +76,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
@@ -84,7 +84,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, void*, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
@@ -98,23 +98,6 @@ s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t 
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kMakeBuildOrders = 0x0057ce90;
-constexpr std::uintptr_t kIsAllowedBeforeBasicEconomy = 0x005721a0;  // fastcall (type)
-constexpr std::uintptr_t kRefillAreaSiteList = 0x005579d0;  // CEvaLand (thiscall player, area, type); not ours yet
-constexpr std::uintptr_t kTreeDec = 0x0055a260;             // AI::SiteTree::iterator::_Dec (thiscall)
-constexpr std::uintptr_t kTreeErase = 0x005599b0;           // AI::SiteTree::erase (thiscall out, where)
-constexpr std::uintptr_t kTreePostDecrement = 0x00580270;   // AI::SiteTree::iterator::PostDecrement (thiscall out, 0)
-constexpr std::uintptr_t kTreeEraseIterator = 0x00580240;   // AI::SiteTree::erase_580240 (thiscall out, where)
-constexpr std::uintptr_t kHasSiteNoteInArea = 0x00571d00;   // fastcall (const u16* type, const u16* area)
-constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;     // fastcall (type, x; y, distance)
-constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // fastcall (type, x; y, distance, player)
-constexpr std::uintptr_t kHasBuildingTypeNear = 0x00558f00;  // CEvaLand (thiscall cell x, cell y, type, radius)
-constexpr std::uintptr_t kNextGarrisonedMilitaryBuilding = 0x00571ee0;  // fastcall (start, player)
-constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;      // fastcall (id)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kAddNote = 0x00551270;             // CComputerPlayer::AddNote (thiscall)
 
 constexpr std::uint8_t kRunsPerWork = 14;
 constexpr std::uint16_t kNoPlace = 0xffff;
@@ -256,7 +239,7 @@ AiArea& CurrentArea() { return g_aiPlayerData.get()->value; }
 // erased from it.
 Site TakeLastSite(SiteTree* tree) {
     SiteTreeNode* it = tree->head;
-    S3RE_CALL(kTreeDec, AI_SiteTree_iterator_Dec)(&it, nullptr);
+    AI_SiteTree_iterator_Dec(&it, nullptr);
     const Site site{it->value.x, it->value.y};
     SiteTreeNode* next = nullptr;
     tree->erase(&next, it);
@@ -268,7 +251,7 @@ Site TakeLastSite(SiteTree* tree) {
 Site TakeLastSiteWrapped(SiteTree* tree) {
     SiteTreeNode* it = tree->head;  // end() 0x580220
     SiteTreeNode* before = nullptr;
-    S3RE_CALL(kTreePostDecrement, AI_SiteTree_iterator_PostDecrement)(&it, nullptr, &before, 0);
+    AI_SiteTree_iterator_PostDecrement(&it, nullptr, &before, 0);
     const Site site{it->value.x, it->value.y};  // *it 0x580260
     SiteTreeNode* next = nullptr;
     tree->EraseIterator(&next, it);
@@ -294,13 +277,13 @@ bool Passes(const SiteCheck& check, Site site) {
     case Check::NoOrderInArea: {
         const std::uint16_t type = check.type;
         const auto area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-        return S3RE_CALL(kHasSiteNoteInArea, AI_HasSiteNoteInArea)(&type, &area) == 0;
+        return AI_HasSiteNoteInArea(&type, &area) == 0;
     }
     case Check::NoOrderNear: {
-        return S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(check.type, site.x, site.y, check.distance) == 0;
+        return AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance) == 0;
     }
     case Check::NoBuildingNear: {
-        return S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(check.type, site.x, site.y, check.distance,
+        return AI_HasBuildingNear(check.type, site.x, site.y, check.distance,
                                                       g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
@@ -333,7 +316,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         const Site site = siteAfterNew();
         note = ::new (memory) DoBuildHouseNote(type, site.x, site.y, rule.value);
     } else {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
+        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
     g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
@@ -358,7 +341,7 @@ void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
 }
 
 bool IsAllowed(const BuildOrderRule& rule) {
-    return S3RE_CALL(kIsAllowedBeforeBasicEconomy, AI_IsAllowedBeforeBasicEconomy)(rule.allowed_type, g_aiPlayer.get()->area) != 0;
+    return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type, g_aiPlayer.get()->area) != 0;
 }
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
@@ -387,10 +370,10 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
         return;
     }
     const std::uint16_t id =
-        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
+        AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = id;
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
+    const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
         return;
     }
@@ -427,7 +410,6 @@ void OrderFromFarmTree(const BuildOrderRule& rule) {
 // order) passes a tile position, not a cell position.
 
 namespace {
-constexpr std::uintptr_t kBitsetXran = 0x00559550;   // std::bitset::_Xran (throws)
 constexpr std::uint32_t kSidesPerRing = 4;
 // The step per side (0x558f8a..0x558fb4, jump table 0x55908c).
 constexpr std::int32_t kSideStepX[kSidesPerRing] = {-1, 0, 1, 0};
@@ -441,7 +423,7 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
     AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
     if (type >= kBuildingTypeCount) {
-        S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
+        msvc6::Bitset_Xran(bits, nullptr);
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
 }
@@ -533,7 +515,7 @@ void MapWorkerAgent::Run() {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(this, nullptr, type, &x, &y);
+        T_MAP_WORKER_AGENT_MakeBuildOrders(this, nullptr, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].a = kNoPlace;

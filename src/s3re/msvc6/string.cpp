@@ -28,7 +28,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void* __cdecl Crt_OperatorNew(std::uint32_t size);                     // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);                                             // msvc6/crt_heap.cpp (naked)
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
@@ -42,7 +42,7 @@ constexpr std::uint32_t kMinSize = 31;
 constexpr std::uint8_t kFrozen = 0xFF;
 
 void* GameNew(std::int32_t size) {
-    return S3RE_CALL(0x0061efb9, Crt_OperatorNew)(static_cast<std::uint32_t>(size));
+    return Crt_OperatorNew(static_cast<std::uint32_t>(size));
 }
 
 void GameDelete(char* block) {
@@ -50,17 +50,17 @@ void GameDelete(char* block) {
 }
 
 void GameMemmove(char* to, char* from, std::uint32_t count) {
-    S3RE_CALL(0x0061e860, Crt_memmove)(to, from, count);
+    Crt_memmove(to, from, count);
 }
 
 // Throw the game's length_error / out_of_range (they don't return in the
 // game; the code after them is what the original does as well).
 void GameXlen() {
-    S3RE_CALL(0x0061e4fa, Std_Xlen)();
+    Std_Xlen();
 }
 
 void GameXran() {
-    S3RE_CALL(0x0061e646, Std_Xran)();
+    Std_Xran();
 }
 
 std::uint32_t Npos() {

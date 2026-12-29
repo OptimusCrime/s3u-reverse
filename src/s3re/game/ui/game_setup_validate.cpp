@@ -63,19 +63,19 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/map_checksum_check.cpp
 std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
                                           std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
@@ -84,7 +84,7 @@ String* __fastcall String_FromChars(String* self, void*, const char* s, std::uin
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
@@ -100,7 +100,6 @@ using msvc6::String;
 using watcom::VectorBase;
 
 S3RE_CODE_CONSTANT std::uintptr_t kCheckMapChecksum = S3RE_CODE(0x0045dff0, CheckMapChecksum); // CheckMapChecksum (ours)
-constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed (fastcall)
 
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;     // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;   // raw-ok
@@ -203,7 +202,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
             const std::uint32_t checksum =
                 self->map_file->GetChecksum();
             std::uint32_t unusedThis = 0;
-            rejected = (S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum)(&unusedThis, nullptr, path, checksum, kKnownMapKind) &
+            rejected = (game::ui::CheckMapChecksum(&unusedThis, nullptr, path, checksum, kKnownMapKind) &
                         0xff) == 0;
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
@@ -325,8 +324,8 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
     }
     const std::int32_t computers = Sum(*self->computers_per_team.Plain());
     if (self->single_player != 0 && computers != humans - 1) {
-        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kWrongComputerCount.c_str(),
-                                                             texts::kNetdialogsFile.c_str(), kComputerCountLine);
+        Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(),
+                                    texts::kNetdialogsFile.c_str(), kComputerCountLine);
     }
     if (self->ladder != 0 && self->single_player == 0) {
         if (!CheckLadder(self)) {

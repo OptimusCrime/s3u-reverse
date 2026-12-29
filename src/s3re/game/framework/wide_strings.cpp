@@ -32,7 +32,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide,
                                       std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
@@ -47,7 +47,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kWcstombs = 0x00622308;  // the CRT's wcstombs
 constexpr std::uint32_t kAll = 0xFFFFFFFFu;
 
 }  // namespace
@@ -65,7 +64,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
         std::uint32_t position = 0;
         do {
             const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += static_cast<std::uint32_t>(S3RE_CALL(kWcstombs, msvc6::HostCrt_Wcstombs)(buffer, characters + position, source->len * 2 + 2));
+            position += static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
             msvc6::String piece{};
             msvc6::String_Tidy(&piece, nullptr, 0);
             msvc6::String_AssignChars(&piece, nullptr, buffer, msvc6::detail::Length(buffer));
@@ -108,7 +107,7 @@ msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const m
 // Wrong, for the emulator's self-test only: calls itself by its original
 // address. The emulator runs the original there, so every result is right.
 msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    return S3RE_CALL(0x0060b6a0, WideToNarrowString)(result, source);
+    return WideToNarrowString(result, source);
 }
 
 // ---------------------------------------------------------------------------
@@ -139,9 +138,6 @@ msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, con
 
 namespace {
 
-constexpr std::uintptr_t kMbstowcs = 0x00622587;  // the CRT's mbstowcs
-constexpr std::uintptr_t kMbstrlen = 0x00622543;  // the CRT's _mbsnbcnt
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;    // the CRT's wcslen
 constexpr std::uint8_t kSharedCountUnshared = 0;
 constexpr std::uint8_t kSharedCountFrozen = 0xFF;
 
@@ -160,10 +156,10 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
         std::uint32_t position = 0;
         do {
             const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(buffer, characters + position, source->len + 1);
+            msvc6::HostCrt_Mbstowcs(buffer, characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(msvc6::MultibyteText(characters + position), source->len + 1);
-            const auto n = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer));
+            position += msvc6::HostCrt_MbsCharacterBytes(msvc6::MultibyteText(characters + position), source->len + 1);
+            const auto n = static_cast<std::uint32_t>(msvc6::Crt_wcslen(buffer));
             if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;

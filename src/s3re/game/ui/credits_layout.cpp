@@ -91,7 +91,7 @@
 #include <new>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_helpers.cpp
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
@@ -101,7 +101,7 @@ void __fastcall Credits_ReportCreatingException(const char* message, const char*
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/credits_fonts.cpp
 void __fastcall Credits_TextStueck_Measure(TextPiece* self, void*, void* dc);
 // ui/credits_layout.cpp
@@ -116,7 +116,7 @@ void* __fastcall Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
 // msvc6/crt_support.cpp
@@ -127,21 +127,6 @@ void __cdecl HostCrt_Free(void* block);
 namespace s3re::game::credits {
 
 namespace {
-
-constexpr std::uintptr_t kNewLine = 0x005a0ce0;
-constexpr std::uintptr_t kAppendPiece = 0x005a0990;
-constexpr std::uintptr_t kDecodeEntity = 0x005a0b40;
-constexpr std::uintptr_t kAlignBaseline = 0x005a1f40;
-constexpr std::uintptr_t kPieceDestroy = 0x005a19a0;        // TextStueck::~TextStueck
-constexpr std::uintptr_t kPieceDeletingDestroy = 0x005a1910;
-constexpr std::uintptr_t kPieceMeasure = 0x005a1cc0;        // TextStueck::Measure(HDC)
-constexpr std::uintptr_t kStyleConstruct = 0x005a0960;      // TextStyle::TextStyle
-constexpr std::uintptr_t kTimerConstruct = 0x0059f210;      // cmy::impuls::Timer(owner)
-constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
-constexpr std::uintptr_t kReportCaughtUnknown = 0x0059e760;
-constexpr std::uintptr_t kFree = 0x00621b7e;                // the CRT's free
-constexpr std::uintptr_t kSscanf = 0x00621a4c;              // the CRT's sscanf
-constexpr std::uintptr_t kFileDataDestroy = 0x005a2140;
 
 constexpr std::size_t kMergeBuffer = 160;   // AppendPiece's buffer
 constexpr std::size_t kLeftBuffer = 80;     // <LEFT=n>'s formatter buffer
@@ -157,12 +142,12 @@ constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
 using ThisFn = void(__fastcall*)(void* self, void* edx);
 
-void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
+void Free(char* block) { msvc6::HostCrt_Free(block); }
 
 // The credits code's VERIFY: the report, then a cmy::exceptions::Exception
 // thrown by value (an empty class: its one byte is never initialized).
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
-    S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
+    Credits_ReportCreatingException(message, file, line);
     volatile std::uint8_t exception;
     msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
     S3RE_UNREACHABLE();
@@ -170,7 +155,7 @@ void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
 
 // A piece that is not kept: its chain (none) and text go, then the piece.
 void DeletePiece(TextPiece* piece) {
-    S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(piece, nullptr);
+    Credits_TextStueck_Destroy(piece, nullptr);
     msvc6::GameOperatorDelete(piece);
 }
 
@@ -373,7 +358,7 @@ void __fastcall Credits_TextLayout_NewLine(TextLayout* self, void* /*edx*/) {
     if (self->centering != 0) {
         return;
     }
-    S3RE_CALL(kAlignBaseline, Credits_TextLayout_AlignBaseline)(self, nullptr);
+    Credits_TextLayout_AlignBaseline(self, nullptr);
     self->y += self->lineHeight;
     self->x = self->indent;
     self->lineHeight = 0;
@@ -390,7 +375,7 @@ void __fastcall Credits_TextLayout_AlignBaseline(TextLayout* self, void* /*edx*/
 
 namespace {
 
-void NewLine(TextLayout* layout) { S3RE_CALL(kNewLine, Credits_TextLayout_NewLine)(layout, nullptr); }
+void NewLine(TextLayout* layout) { Credits_TextLayout_NewLine(layout, nullptr); }
 
 // The style and position tags of AddToken (0x5a0e21..0x5a17a0); false if
 // the token is none of them.
@@ -500,7 +485,7 @@ void ApplyLeftIndent(TextLayout* layout, const char* token, std::uint32_t length
     char buffer[kLeftBuffer];
     std::strncpy(buffer, token + prefix, rest);
     buffer[rest] = 0;
-    S3RE_CALL(kSscanf, msvc6::Crt_sscanf)(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
+    msvc6::Crt_sscanf(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
     if (layout->x < layout->indent) {
         layout->x = layout->indent;
         layout->noMerge = 1;
@@ -513,11 +498,11 @@ void PlacePiece(TextLayout* layout, TextPiece** owned, void* dc) {
     piece->style = layout->current;
     piece->x = layout->x;
     piece->y = layout->y;
-    S3RE_CALL(kPieceMeasure, Credits_TextStueck_Measure)(piece, nullptr,
-                                                         dc);
-    S3RE_CALL(kAppendPiece, Credits_TextLayout_AppendPiece)(layout,
-                                                            nullptr,
-                                                            owned);
+    Credits_TextStueck_Measure(piece, nullptr,
+                               dc);
+    Credits_TextLayout_AppendPiece(layout,
+                                   nullptr,
+                                   owned);
     layout->x += piece->width;
     if (layout->lineHeight <= piece->height) {
         layout->lineHeight = piece->height;
@@ -549,7 +534,7 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
         // dropped
     } else if (*token == '&') {
         piece->text = NewText(2);
-        piece->text[0] = S3RE_CALL(kDecodeEntity, Credits_DecodeEntity)(token, length);
+        piece->text[0] = Credits_DecodeEntity(token, length);
         piece->text[1] = 0;
         PlacePiece(layout, owned, dc);
         return;
@@ -576,7 +561,7 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
     TextPiece* const unused = *owned;
     *owned = nullptr;
     if (unused != nullptr) {
-        S3RE_CALL(kPieceDeletingDestroy, Credits_TextStueck_DeletingDestroy)(
+        Credits_TextStueck_DeletingDestroy(
             unused, nullptr, 1);
     }
 }
@@ -591,7 +576,7 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, con
     if (piece != nullptr) {
         piece->next = nullptr;
         piece->text = nullptr;
-        S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(&piece->style, nullptr);
+        Credits_TextStyle_Construct(&piece->style, nullptr);
     }
     TextPiece* owned = piece;
     S3RE_TRY {
@@ -615,14 +600,14 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, con
 void* __fastcall Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* /*edx*/) {
     TextLayout* const layout = self;
     layout->head = nullptr;
-    S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(&layout->current, nullptr);
-    S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(&layout->defaults, nullptr);
+    Credits_TextStyle_Construct(&layout->current, nullptr);
+    Credits_TextStyle_Construct(&layout->defaults, nullptr);
     layout->inBody = 0;
     TextPiece* head = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
     if (head != nullptr) {
         head->next = nullptr;
         head->text = nullptr;
-        S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(&head->style, nullptr);
+        Credits_TextStyle_Construct(&head->style, nullptr);
     }
     layout->head = head;
     layout->tail = head;
@@ -646,7 +631,7 @@ void DeleteFollowing(TextPiece* piece) {
     while (TextPiece* following = piece->next) {
         piece->next = following->next;
         following->next = nullptr;
-        S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(following, nullptr);
+        Credits_TextStueck_Destroy(following, nullptr);
         msvc6::GameOperatorDelete(following);
     }
 }
@@ -662,7 +647,7 @@ void* __fastcall Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
     if (piece->next != nullptr) {
         msvc6::CatchAllCleanUpRethrow([&] { DeleteFollowing(piece); },
                                       [] {
-                                          S3RE_CALL(kReportCaughtUnknown, Credits_ReportCaughtUnknown)(
+                                          Credits_ReportCaughtUnknown(
                                               texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(),
                                               kLineTextStueckCatch);
                                       });
@@ -675,7 +660,7 @@ void* __fastcall Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
 // everything after it; also the owner of AddToken's new piece).
 void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* /*edx*/) {
     if (TextPiece* const head = self->head) {
-        S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(head, nullptr);
+        Credits_TextStueck_Destroy(head, nullptr);
         msvc6::GameOperatorDelete(head);
     }
     return nullptr;
@@ -683,7 +668,7 @@ void* __fastcall Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* sel
 
 // Purpose: Destroys a text piece and frees it if asked (delete).
 TextPiece* __fastcall Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(kPieceDestroy, Credits_TextStueck_Destroy)(self, nullptr);
+    Credits_TextStueck_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -724,7 +709,7 @@ void* __fastcall Credits_FileData_Destroy(FileData* self, void* /*edx*/) {
 // Purpose: Frees the loaded file an owner pointer holds.
 void* __fastcall Credits_FileDataOwner_Destroy(FileData** self, void* /*edx*/) {
     if (FileData* const data = *self) {
-        S3RE_CALL(kFileDataDestroy, Credits_FileData_Destroy)(data, nullptr);
+        Credits_FileData_Destroy(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }
     return nullptr;
@@ -744,7 +729,7 @@ void* __fastcall Credits_Scanner_Destroy(Scanner* self, void* /*edx*/) {
 Taktbar::Taktbar() { S3RE_ORIGINAL_VTABLE(this, kCmyTaktbar); }
 
 Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
-    S3RE_CALL(kTimerConstruct, cmy_impuls_Timer_Construct)(&timer, nullptr, this);
+    cmy_impuls_Timer_Construct(&timer, nullptr, this);
     S3RE_ORIGINAL_VTABLE(this, kCreditsScroller);
     timer.interval = interval;
 }
@@ -772,7 +757,7 @@ void __fastcall Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_
 
 CreditsView::CreditsView() {
     text.notLoaded = 1;
-    S3RE_CALL(0x005a1e80, Credits_TextLayout_Construct)(&text.layout, nullptr);  // TextLayout::TextLayout
+    Credits_TextLayout_Construct(&text.layout, nullptr);  // TextLayout::TextLayout
     text.scroller = nullptr;
 }
 

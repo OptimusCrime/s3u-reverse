@@ -61,7 +61,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall GameSettings_TeamCount(::s3re::game::GameSettings* self,
                                                 void*);  // game/ui/game_settings_access.cpp
@@ -86,20 +86,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost (AL)
-constexpr std::uintptr_t kSkipListFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kSkipListRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
 S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);              // GameSettings::ByClan (AL)
-constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
-constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // GameSettings::PlayerCount
-constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 as GameSettings_MapFile (the settings' map file)
-constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);      // GameSettings::GoodsObjective (AL)
-constexpr std::uintptr_t kNgoTimeout = 0x00437470;          // GameSettings::NgoTimeout (AL)
 
 constexpr std::uint32_t kAllPlayers = 0xffffffffu;  // SendKillPlayer's "to everyone" / AddNetPlayer's any slot
 constexpr std::uint32_t kKillReasonGameStart = 1;
@@ -208,9 +199,9 @@ void BuildGameSetup(GameSetupPacket* packet) {
         packet->alliances = 0;
     }
     packet->team_count =
-        static_cast<std::uint8_t>(S3RE_CALL(kTeamCount, GameSettings_TeamCount)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(GameSettings_TeamCount(&g_gameSettings, nullptr));
     packet->start_goods =
-        static_cast<std::uint8_t>(S3RE_CALL(kStartGoods, GameSettings_StartGoods)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(GameSettings_StartGoods(&g_gameSettings, nullptr));
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
     msvc6::String name{};
@@ -218,18 +209,18 @@ void BuildGameSetup(GameSetupPacket* packet) {
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     msvc6::String_Destroy(&name, nullptr);
-    packet->map_checksum = S3RE_CALL(kMapFile, GameSettings_MapFile)(&g_gameSettings.get(), nullptr)->GetChecksum();
+    packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get(), nullptr)->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
     std::uint32_t guid[4];
     std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(S3RE_CALL(kValueC8, GameSettings_ValueC8)(&g_gameSettings, nullptr)) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(GameSettings_ValueC8(&g_gameSettings, nullptr)) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;
     packet->ngo_timeout =
-        static_cast<std::uint8_t>(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(GameSettings_NgoTimeout(&g_gameSettings, nullptr));
 }
 
 }  // namespace
@@ -257,14 +248,14 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
                                                     const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
-        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) != 0) {
-            S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
+        if (static_cast<std::uint8_t>(GameSettings_IsHost(&g_gameSettings, nullptr)) != 0) {
+            DirectX_CGameNetSession_OnCreatePlayer(self, nullptr, message);
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
-        S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
+        DirectX_CGameNetSession_OnCreatePlayer(self, nullptr, message);
         net::SyncInfoDictionary* const sync = self->sync_list.get();
         sync->last.key = id;
         if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
@@ -272,7 +263,7 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
             sync->Plain()->BaseRemove(&sync->last.key);
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) == 0) {
+        if (static_cast<std::uint8_t>(GameSettings_IsHost(&g_gameSettings, nullptr)) == 0) {
             AttachPlayerGuarded(self, id);
         } else if (AddPlayerGuarded(self, id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);

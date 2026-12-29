@@ -44,15 +44,14 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::size_t __cdecl Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
 char* __cdecl Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
 
 namespace {
 
-const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
-const auto CrtStrcpy = S3RE_CALL(0x00627330, Crt_strcpy);
-constexpr std::uintptr_t kLengthErrorDestroy = 0x0061e5b8;
+const auto CrtStrlen = &Crt_strlen;
+const auto CrtStrcpy = &Crt_strcpy;
 
 // The text's heap copy, stored before the copy is made: the source text is
 // read again afterwards (as in the original; for an exception copied onto
@@ -197,7 +196,7 @@ void __fastcall LengthError_Destroy(LengthError* self, void* /*edx*/) {
 
 // Purpose: The compiler's deleting destructor of std::length_error.
 LengthError* __fastcall LengthError_DeletingDestructor(LengthError* self, void* /*edx*/, std::uint32_t flags) {
-    S3RE_CALL(kLengthErrorDestroy, LengthError_Destroy)(self, nullptr);
+    LengthError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }

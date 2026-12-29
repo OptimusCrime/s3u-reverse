@@ -165,7 +165,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::Black
 std::uint32_t __cdecl AI_CEvaLand_Release();
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
 void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 
@@ -460,9 +460,6 @@ bool HelpsAgainstWoodShortage(std::uint32_t type) {
     return type == Value(BuildingType::Woodcutter) || type == Value(BuildingType::Sawmill) ||
            type == Value(BuildingType::Forester) || type == Value(BuildingType::SmallTower);
 }
-
-constexpr std::uintptr_t kCountSitesInArea = 0x0059dbb0;
-constexpr std::uintptr_t kCommitCandidate = 0x0058ecb0;
 
 constexpr std::uint16_t kMaxConstructionSites = 4;  // StartBestBuilding waits while the area has this many
 constexpr std::uint16_t kTopPriority = 65000;       // the search for the best type stops at it (0x551abe)
@@ -772,7 +769,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     // The original's upper half of this dword is the caller's EAX; 0x59dbb0
     // compares only the low word.
     const std::uint32_t area = player->area & 0xffff;
-    const auto sites = S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(area));
+    const auto sites = AI_CountSitesInArea(&playerNumber, ai::LowWord(area));
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
@@ -798,7 +795,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     if (data->value.short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
         return;
     }
-    S3RE_CALL(kCommitCandidate, AI_TakeBestCandidate)(bestType);
+    AI_TakeBestCandidate(bestType);
 }
 
 // ---------------------------------------------------------------- note callbacks

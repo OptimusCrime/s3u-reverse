@@ -27,37 +27,37 @@ std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* 
 namespace s3re::game::lobby {
 
 __forceinline s3re::game::lobby::SocketAddress* CUDPSession::AddSender(const s3re::game::lobby::SocketAddress* address) {
-    return S3RE_CALL(0x005ee8a0, s3re::game::Lobby_CUDPSession_AddSender)(this, nullptr, address);
+    return s3re::game::Lobby_CUDPSession_AddSender(this, nullptr, address);
 }
 __forceinline std::int32_t CUDPSession::Close() {
-    return S3RE_CALL(0x005ee520, s3re::game::Lobby_CUDPSession_Close)(this, nullptr);
+    return s3re::game::Lobby_CUDPSession_Close(this, nullptr);
 }
 __forceinline void* CUDPSession::Construct() {
-    return S3RE_CALL(0x005edfd0, s3re::game::Lobby_CUDPSession_Construct)(this, nullptr);
+    return s3re::game::Lobby_CUDPSession_Construct(this, nullptr);
 }
 __forceinline void CUDPSession::Destroy() {
-    return S3RE_CALL(0x005ee0e0, s3re::game::Lobby_CUDPSession_Destroy)(this, nullptr);
+    return s3re::game::Lobby_CUDPSession_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t CUDPSession::IsReadable() {
-    return S3RE_CALL(0x005eeaf0, s3re::game::Lobby_CUDPSession_IsReadable)(this, nullptr);
+    return s3re::game::Lobby_CUDPSession_IsReadable(this, nullptr);
 }
 __forceinline std::uint32_t CUDPSession::Open(std::uint32_t port) {
-    return S3RE_CALL(0x005ee280, s3re::game::Lobby_CUDPSession_Open)(this, nullptr, port);
+    return s3re::game::Lobby_CUDPSession_Open(this, nullptr, port);
 }
 __forceinline std::uint32_t CUDPSession::Receive(char* buffer, std::uint32_t length, s3re::game::lobby::SocketAddress** lplpFrom) {
-    return S3RE_CALL(0x005ee5d0, s3re::game::Lobby_CUDPSession_Receive)(this, nullptr, buffer, length, lplpFrom);
+    return s3re::game::Lobby_CUDPSession_Receive(this, nullptr, buffer, length, lplpFrom);
 }
 __forceinline void CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address) {
-    return S3RE_CALL(0x005eea60, s3re::game::Lobby_CUDPSession_RemoveSender)(this, nullptr, address);
+    return s3re::game::Lobby_CUDPSession_RemoveSender(this, nullptr, address);
 }
 __forceinline s3re::game::lobby::CUDPSession* CUDPSession::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x005ee0c0, s3re::game::Lobby_CUDPSession_ScalarDeletingDestructor)(this, nullptr, flags);
+    return s3re::game::Lobby_CUDPSession_ScalarDeletingDestructor(this, nullptr, flags);
 }
 __forceinline std::int32_t CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size) {
-    return S3RE_CALL(0x005ee580, s3re::game::Lobby_CUDPSession_SendTo)(this, nullptr, to, data, size);
+    return s3re::game::Lobby_CUDPSession_SendTo(this, nullptr, to, data, size);
 }
 __forceinline std::uint32_t CUDPSession::Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout) {
-    return S3RE_CALL(0x005eeb60, s3re::game::Lobby_CUDPSession_Wait)(this, nullptr, milliseconds, throwOnTimeout);
+    return s3re::game::Lobby_CUDPSession_Wait(this, nullptr, milliseconds, throwOnTimeout);
 }
 
 }  // namespace s3re::game::lobby

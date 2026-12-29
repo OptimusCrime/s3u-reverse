@@ -61,7 +61,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // spells/godly_events.cpp
 // spells/godly_events.cpp
 // spells/spell_units.cpp
@@ -72,8 +72,6 @@ namespace {
 using layout::MapOffset;
 using layout::Tile;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kPushUiFeedback = 0x004febe0;
 
 constexpr std::int32_t kRevealPoints = 50;
 constexpr std::int32_t kRevealSpotTicks = 250;  // 0xfa
@@ -87,26 +85,6 @@ constexpr std::int32_t kGrowStages = 3;
 // Tile::resources: fish in the low nibble, up to 15.
 constexpr std::uint8_t kMaxFish = 15;
 constexpr U kFishVariants = 4;  // AddFish adds 1..4
-
-// The handlers, by address.
-constexpr std::uintptr_t kSpellArea = 0x00548340;      // spells 0..3
-constexpr std::uintptr_t kSpell4 = 0x00548fb0;
-constexpr std::uintptr_t kRevealSpot = 0x00549530;
-constexpr std::uintptr_t kBurnTrees = 0x00549650;
-constexpr std::uintptr_t kAddFish = 0x00549700;
-constexpr std::uintptr_t kHalveResources = 0x005497f0;
-constexpr std::uintptr_t kGrowCrops = 0x005498a0;
-constexpr std::uintptr_t kSpell549f40 = 0x00549f40;
-constexpr std::uintptr_t kSpell11 = 0x0054a370;
-constexpr std::uintptr_t kSpell13 = 0x0054a7c0;
-constexpr std::uintptr_t kSpell14 = 0x0054a540;
-constexpr std::uintptr_t kSpell15 = 0x0054a1e0;
-constexpr std::uintptr_t kConvert = 0x00549bd0;
-constexpr std::uintptr_t kGodly = 0x005499b0;
-constexpr std::uintptr_t kGoodsB = 0x0054aa40;
-constexpr std::uintptr_t kGoodsS = 0x0054acd0;
-constexpr std::uintptr_t kTreeCut = 0x005492a0;
-constexpr std::uintptr_t kRevealMapSpell = 0x005495d0;
 
 void DebugLog(const GameText& format) {
     GameDebugLog(format);

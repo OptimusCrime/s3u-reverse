@@ -42,7 +42,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
@@ -63,9 +63,6 @@ using watcom::VectorBase;
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
-constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
-constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtocol::Send(message)
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
@@ -107,8 +104,8 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
         CountMessage(self, message);
         if (direct) {
             block->AppendMessage(message);
-            self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
-            self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
+            self->bytesSent += Lobby_CLMMessageBlock_GetSize(block, nullptr);
+            self->directBytes += Lobby_CLMMessageBlock_GetSize(block, nullptr);
             self->directCount += 1;
             self->listener
                 ->Send(block);
@@ -118,7 +115,7 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
         const std::int32_t found = FindPlayer(self, key);
         VectorBase* const players = self->players.Plain();
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
-            return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
+            return watcom::LobbyPlayerIndexVector_BareResize(
                 players, nullptr, 1);
         });
         SendToEntry(self, index, message);

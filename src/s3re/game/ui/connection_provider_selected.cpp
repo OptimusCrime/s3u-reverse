@@ -64,13 +64,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_netsession.cpp
@@ -89,10 +89,6 @@ using msvc6::String;
 using ui::message::CopyBy;
 using ui::message::MessageForm;
 
-constexpr std::uintptr_t kSameConnection = 0x005ba970;       // CConnectionShortcut::SameConnection
-constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the containers' error hook (`ret`)
-constexpr std::uintptr_t kShortcutResize = 0x004685b0;       // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;       // CConnectionShortcut::operator=
 S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
@@ -119,7 +115,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     watcom::ErrorHook(self);
     watcom::ErrorHook(self);
     if (list.capacity == 0 &&
-        S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(self, nullptr, 1u) == 0) {
+        WCValOrderedVector_CConnectionShortcut_resize(self, nullptr, 1u) == 0) {
         return 0;
     }
     self->Virtual().LengthChanged(0);
@@ -199,7 +195,7 @@ void PulseNetThread(MenuSharedData& shared) {
         flags = 1;
         S3RE_TRY {
             const std::uint32_t error = LastSystemError();
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            Win32_ThrowWin32Error(
                 texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING && (flags & 1) != 0) {

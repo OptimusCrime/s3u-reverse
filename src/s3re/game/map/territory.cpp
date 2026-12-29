@@ -44,7 +44,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // buildings/building_crush.cpp
 // settlers/settler_idle.cpp
 // map/area_split.cpp
@@ -62,8 +62,6 @@ constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of 
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
 using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
-constexpr std::uintptr_t kSplitAreaAtTile = 0x004e5d50;
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
     world->ResetSettlerToIdle(settler);
@@ -180,13 +178,6 @@ S3RE_HOOK(0x0051b640, CGameData_ClearTileOwner, decltype(&CGameData_ClearTileOwn
 // --- RecalculateTerritory -----------------------------------------------------
 
 namespace {
-
-// Callees through their S3.EXE addresses (tests replace them by recording
-// stubs): DestroyBuildingAt (the recursion of the destruction cycle) and
-// SetOwnerOfFreeTile (verified; joins economy areas) and ClearTileOwner.
-constexpr std::uintptr_t kDestroyBuildingAt = 0x004d97b0;
-constexpr std::uintptr_t kSetOwnerOfFreeTile = 0x0051b5d0;
-constexpr std::uintptr_t kClearTileOwner = 0x0051b640;  // above
 
 constexpr std::int32_t kScratchRadius = 50;  // the scratch covers (x - 50 .. x + 50, y - 50 .. y + 50)
 constexpr std::int32_t kScratchSide = 2 * kScratchRadius + 1;

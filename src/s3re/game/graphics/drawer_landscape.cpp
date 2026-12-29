@@ -78,13 +78,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
@@ -96,26 +96,6 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx:
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
-
-constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
-constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
-constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;
-constexpr std::uintptr_t kListImageChecked = 0x005fcce0;
-constexpr std::uintptr_t kListImage = 0x005fc5a0;
-constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
-constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
-constexpr std::uintptr_t kQueueColourLayer = 0x004d8170;
-constexpr std::uintptr_t kQueueSpriteWithColour = 0x004d8050;
-constexpr std::uintptr_t kAddHitArea = 0x004d8240;
-constexpr std::uintptr_t kIsNearView = 0x004c7b50;
-constexpr std::uintptr_t kAmbientSoundVolume = 0x004c7a50;
-constexpr std::uintptr_t kAmbientSoundPan = 0x004c79f0;
-constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;
-constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;
-constexpr std::uintptr_t kSoundEffectPlay = 0x005c2fc0;
-constexpr std::uintptr_t kRand = 0x0061f802;  // the CRT's rand
 
 constexpr std::uint32_t kNoParamMask = 0x3f;
 
@@ -158,7 +138,7 @@ struct Drawing {
 
     // --- callees (through their S3.EXE addresses) ---
     std::uint32_t Race(std::uint32_t owner) const {
-        return S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
+        return Render_Entry204(self, nullptr, owner);
     }
     gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
     gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id); }
@@ -180,7 +160,7 @@ struct Drawing {
         self->QueueSprite(queueRow, x, ScreenY(), image, parameter);
     }
     bool SoundEnabled() const { return self->sound->IsEnabled() != 0; }
-    bool NearView() const { return S3RE_CALL(kIsNearView, Render_IsNearView)(x, ScreenY()) != 0; }
+    bool NearView() const { return Render_IsNearView(x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         framework::CSoundEffect* const effect =
             self->sound->GetEffect(id, kAnyVariant);
@@ -403,7 +383,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         d.QueueShadow(d.Row2(), Drawing::ImageChecked(d.ShadowAnimation(0x6000b), 0));
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
         if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
-            static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()) > kAmbientChance) {
+            static_cast<std::int32_t>(msvc6::Crt_rand()) > kAmbientChance) {
             const std::uint32_t volume =
                 d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
             const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);
@@ -584,7 +564,7 @@ void QueueMarkers(Drawing& d) {
     d.QueueSprite(kRowCellMarker, sprite, kParamSelected);
     const std::uint16_t mapColumn = static_cast<std::uint16_t>(data.origin_column + static_cast<std::int32_t>(d.column));
     const std::uint16_t mapRow = static_cast<std::uint16_t>(data.origin_row + static_cast<std::int32_t>(d.row));
-    S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
+    CDrawer_AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
 }
 
 }  // namespace

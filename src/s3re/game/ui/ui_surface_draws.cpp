@@ -54,11 +54,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
@@ -73,15 +73,6 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
-
-constexpr std::uintptr_t kGroupDraw = 0x00417480;            // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kGroupFillBackground = 0x00417460;  // CScreenGroup::FillBackground (ours)
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;          // DirectX::CSurface::Lock (ours)
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;          // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;         // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;      // CGraphicsData::GuiImagePointer (ours)
-constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;         // GfxDword::DrawGuiImage (ours)
-constexpr std::uintptr_t kImageIsValid = 0x005f6460;         // GfxDword::IsValid (ours)
 
 constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
 
@@ -124,7 +115,7 @@ void DrawPart(SurfaceDesc* desc, const PixelRect* clip, const PixelRect& part, s
     Intersect(&clipped, *clip, part);
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
     gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
-    gfx::GfxDword* const picture = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)()->GuiImagePointer(&found, image);
+    gfx::GfxDword* const picture = Dialog_GraphicsData()->GuiImagePointer(&found, image);
     picture->DrawGuiImage(desc, point, AsClip(clipped), kOpaque);
 }
 

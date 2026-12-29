@@ -46,8 +46,8 @@ namespace {
 constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
 
 // The stacks' destructors: ~WCStack<CScreenElement*>, ~WCStack<bool>.
-void DestroyElementStack(watcom::IsvSList* stack) { S3RE_CALL(0x00427ea0, watcom::SListDestructor_427ea0)(stack, nullptr); }
-void DestroyBoolStack(watcom::IsvSList* stack) { S3RE_CALL(0x00427f10, watcom::SListDestructor_427f10)(stack, nullptr); }
+void DestroyElementStack(watcom::IsvSList* stack) { watcom::SListDestructor_427ea0(stack, nullptr); }
+void DestroyBoolStack(watcom::IsvSList* stack) { watcom::SListDestructor_427f10(stack, nullptr); }
 
 // One of the group's stacks, then the parts after it; destroyed again when
 // one of those throws (EH states 2..4).

@@ -75,7 +75,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
@@ -94,15 +94,7 @@ namespace {
 using framework::CTimer;
 using msvc6::String;
 
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowMMError = 0x006112a0;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kHandleClose = 0x0060bf20;  // Win32::CWin32Handle::Close
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;  // Win32::CEvent::CEvent
-constexpr std::uintptr_t kTimerStop = 0x0060d3e0;  // Win32::CTimer::Stop (called through its address)
 S3RE_CODE_CONSTANT std::uintptr_t kTimeProc = S3RE_CODE(0x0060d640, Win32_CTimer_TimeProc);   // the multimedia timer's callback (sets the event)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
 constexpr std::uint32_t kEventSize = sizeof(framework::CEvent);  // 0x14
 constexpr std::int64_t kHundredNsPerMs = 10000;
@@ -134,19 +126,19 @@ void ThrowLastError(const GameText& expression, std::uint32_t line) {
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 void ThrowMMError(const GameText& expression, std::uint32_t line, std::uint32_t code) {
-    S3RE_CALL(kThrowMMError, Win32_ThrowMMError)(expression.c_str(), texts::kSynchronizeFile.c_str(),
-                                                                 line, code);
+    Win32_ThrowMMError(expression.c_str(), texts::kSynchronizeFile.c_str(),
+                                       line, code);
 }
 
 void Assert(const GameText& expression, std::uint32_t line) {
-    S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+    Win32_ThrowAssertmentFailed(
         expression.c_str(), texts::kSynchronizeFile.c_str(), line);
 }
 
@@ -190,7 +182,7 @@ namespace {
 // The event a multimedia timer sets, built with the game's operator new (the
 // block freed if CEvent's constructor throws, EH state 6), or null.
 framework::CEvent* NewEvent() {
-    void* const block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventSize);
+    void* const block = msvc6::Crt_OperatorNew(kEventSize);
     framework::CEvent* event = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
@@ -239,7 +231,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
     }
     event = NewEvent();
     if (event == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);
     }
 }
@@ -256,7 +248,7 @@ framework::CTimer::~CTimer() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
     if (create_waitable_timer == nullptr) {
         if (timer_id != 0) {
-            S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(this, nullptr);
+            Win32_CTimer_Stop(this, nullptr);
         }
         if (event != nullptr) {
             delete event;
@@ -283,7 +275,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
         return result;
     }
     if (self->timer_id != 0) {
-        S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);
+        Win32_CTimer_Stop(self, nullptr);
     }
     if (*due / kHundredNsPerMs >= kMaxDelay) {
         Assert(texts::kAssertDueTime32Bit, kLineDueTime);
@@ -297,7 +289,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
         }
     }
     self->timer_id =
-        StartTimer(delay, 0, S3RE_CALL(kTimeProc, Win32_CTimer_TimeProc), framework::TimerUserValueOf(self),
+        StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(self),
                                      flags);
     GameDebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {

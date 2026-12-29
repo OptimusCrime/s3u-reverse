@@ -53,7 +53,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 // msvc6/string.cpp
 String* __fastcall String_ConcatCharsLeft2(String* self, const char* left, const String* right);
@@ -62,7 +62,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config_fields.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
@@ -83,18 +83,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetLock = 0x004672d0;         // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kFtpPosition = 0x004653a0;     // Menu_FtpPosition (ours)
-constexpr std::uintptr_t kFtpEnded = 0x004653c0;        // Menu_FtpByte8C (ours, AL)
-constexpr std::uintptr_t kFtpError = 0x00412360;        // GetMemberDword90 (ours)
-constexpr std::uintptr_t kFtpResponse = 0x004653f0;     // Menu_FtpResponseText(result) (ours)
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText(string by value) (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kConcatLeft = 0x0043d8e0;      // operator+(const char*, const string&) (ours)
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kShowFlag = 1;
@@ -157,7 +145,7 @@ void SetProgressLine(CDownloadDialog* dialog) {
     argument.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(dialog->text, nullptr, argument);
+    CStaticText_SetText(dialog->text, nullptr, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).
@@ -216,7 +204,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
         String* text = dialog->thread->ResponseText(&response);
         const char* prefix = Text(dialog, kTextResponse);
         String joined;
-        S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft2)(&joined, prefix, text);
+        msvc6::String_ConcatCharsLeft2(&joined, prefix, text);
         message->AssignSubstr(static_cast<const String*>(&joined), 0u, msvc6::detail::Npos());
         EraseAndTidy(&joined);
         EraseAndTidy(&response);

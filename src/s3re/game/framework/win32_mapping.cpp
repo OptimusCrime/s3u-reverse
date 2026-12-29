@@ -86,14 +86,13 @@
 
 #include <cstdint>
 
-
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
@@ -108,9 +107,6 @@ namespace {
 using framework::CFileMapping;
 using framework::CWin32Handle;
 using framework::ViewVector;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
 
 constexpr std::uint8_t kInvalidHandleByte = 0xff;      // the low byte of INVALID_HANDLE_VALUE
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
@@ -137,8 +133,8 @@ void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint8_t al
     msvc6::String message{};
     message.allocator = allocator;
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kMappingFile, line,
-                                                                             error, &message);
+    Win32_ThrowWin32Error(expression, texts::kMappingFile, line,
+                                                error, &message);
 }
 
 // throw new Win32::CFileNotFound(name).
@@ -146,7 +142,7 @@ void ThrowFileNotFound(const char* name) {
     auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(object, nullptr, name, 1);
+        thrown = Win32_CFileNotFound_Construct(object, nullptr, name, 1);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -372,7 +368,7 @@ std::uint32_t framework::CFileMapping::Close() {
     if (file == nullptr) {
         return 0;
     }
-    S3RE_CALL(0x0060bf20, Win32_CWin32Handle_Close)(this, nullptr);  // the base class's
+    Win32_CWin32Handle_Close(this, nullptr);  // the base class's
     const std::uint32_t result = framework::DestructorOf(file).DeletingDestructor(1);  // (EAX: what it returns)
     file = nullptr;
     return result;

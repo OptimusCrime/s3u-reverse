@@ -39,7 +39,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -55,9 +55,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
-constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
 constexpr std::uint32_t kRequestBytes = sizeof(net::CRequestType);  // 0x14
 constexpr std::uint32_t kLineRequest = 1420;
 constexpr std::uint32_t kFindSlot = 3;
@@ -68,8 +65,8 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
     auto* const block = static_cast<net::CRequestType*>(msvc6::GameOperatorNew(kRequestBytes));
     net::CRequestType* const key = block == nullptr ? nullptr : block->ConstructKey(entry->block[4], entry->block[5]);
     if (key == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
-                                                             kLineRequest);
+        Win32_ThrowOutOfMemory(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
+                               kLineRequest);
     }
     bool dropped = false;
     net::RequestVector& requests = view->requests_sorted;
@@ -131,10 +128,10 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::Exe
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes->Plain(), nullptr, i);
+            Net_PtrVectorRemoveAt(executes->Plain(), nullptr, i);
         }
         if (entry != nullptr) {
-            S3RE_CALL(kFreeEntry, CExecuteType_Destroy)(entry, nullptr);
+            CExecuteType_Destroy(entry, nullptr);
             msvc6::GameOperatorDelete(entry);
         }
     }

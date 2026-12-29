@@ -42,7 +42,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*);       // game/framework/folded_getters.cpp
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
@@ -51,15 +51,6 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);       
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;        // ReturnThis (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4 (ours)
-constexpr std::uintptr_t kGetMember10 = 0x0049f4d0;       // GetMemberDword10 (ours; AL used)
-constexpr std::uintptr_t kGetMember14 = 0x0049f590;       // GetMemberDword14 (ours; AL used)
-constexpr std::uintptr_t kGetMember5C = 0x0049f350;       // GetMemberDword5C (ours; AL used)
-constexpr std::uintptr_t kGetMember64 = 0x0049f510;       // GetMemberDword64 (ours; AL used)
-constexpr std::uintptr_t kGetMember68 = 0x0049f580;       // GetMemberByte68 (ours)
 
 constexpr std::uint8_t kMessageClosed = 0x14;   // sent by CloseJoining
 constexpr std::uint8_t kMessageSetups = 0x1a;
@@ -115,7 +106,7 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
     entry->member14 = static_cast<std::uint8_t>(setup->Party());
     entry->member5c = static_cast<std::uint8_t>(setup->Type());
     entry->member64 = static_cast<std::uint8_t>(setup->Race());
-    entry->member68 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember68, GetMemberByte68)(
+    entry->member68 = static_cast<std::uint8_t>(GetMemberByte68(
         setup, nullptr));
     entry->colour =
         static_cast<std::uint8_t>((setup)->Colour());
@@ -143,7 +134,7 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     DirkPlayer* const setup = &frame.setup;
     setup->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
-        S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr)));
+        ReturnThis(&g_gameSettings.get(), nullptr)));
     S3RE_TRY {
         frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
         frame.packet.header[1] = 0;

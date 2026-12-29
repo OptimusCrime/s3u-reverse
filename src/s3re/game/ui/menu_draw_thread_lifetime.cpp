@@ -51,13 +51,13 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
@@ -67,7 +67,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
@@ -89,10 +89,6 @@ using menus::CDrawThread;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;          // operator new
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
@@ -129,11 +125,11 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
     wait_inactive = 1;
     timer = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     if (timer != nullptr) {
-        timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(timer, nullptr, 0);
+        timer = Win32_CTimer_Construct(timer, nullptr, 0);
     }
     if (timer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineTimer);
+        Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineTimer);
     }
     if (unk110 != 0) {
         menuState = kStateSetup;

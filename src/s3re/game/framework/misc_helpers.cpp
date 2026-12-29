@@ -27,18 +27,12 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
-namespace {
-
-constexpr std::uintptr_t kCrtFree = 0x00621b7e;
-
-}  // namespace
 
 using CopyRectFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t* out);
 
@@ -91,7 +85,7 @@ void __cdecl png_free(const void* a, void* b) {
     if (a == nullptr || b == nullptr) {
         return;
     }
-    S3RE_CALL(kCrtFree, msvc6::HostCrt_Free)(b);
+    msvc6::HostCrt_Free(b);
 }
 
 }  // namespace s3re::game

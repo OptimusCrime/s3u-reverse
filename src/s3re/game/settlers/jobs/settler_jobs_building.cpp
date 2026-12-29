@@ -623,11 +623,11 @@ JobResult BuilderStart(SettlerContext& ctx) {
         std::uint32_t direction = world->RandomBelow6();
         bool found = false;
         for (std::uint32_t tries = 0; tries < 6 && !found; ++tries) {
-            x = S3RE_CALL(kNeighbourX, NeighbourX)(settler.x, direction);
-            y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
+            x = NeighbourX(settler.x, direction);
+            y = NeighbourY(settler.y, direction);
             ctx.frame.slot14 = y;
             found = FreeForBuilder(ctx, x, y);
-            direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+            direction = NextDirection(direction);
         }
         ctx.frame.slot20 = x;
         if (!found) {

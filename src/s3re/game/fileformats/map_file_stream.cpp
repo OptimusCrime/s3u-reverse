@@ -55,7 +55,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
 void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
@@ -149,11 +149,8 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // ---------------------------------------------------------------------------
 
 using FileCloseFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
-constexpr std::uintptr_t kFileOpen = 0x00619610;
 S3RE_CODE_CONSTANT std::uintptr_t kFileRead = S3RE_CODE(0x006198d0, Win32_CFile_Read);
 S3RE_CODE_CONSTANT std::uintptr_t kFileWrite = S3RE_CODE(0x00619b10, Win32_CFile_Write);
-constexpr std::uintptr_t kFileSeek = 0x00619d50;
-constexpr std::uintptr_t kFileGetSize = 0x0061a080;
 
 // The continuation addresses EAX holds after a caught exception (see the
 // file header).
@@ -164,8 +161,8 @@ constexpr std::uint32_t kSeekCatchContinuation = 0x004a59a8;
 bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std::uint32_t share,
                  std::uint32_t creation) {
     S3RE_TRY_CATCH {
-        S3RE_CALL(kFileOpen, Win32_CFile_Open)(state->stream->file.get(), nullptr, name, access, share, nullptr, creation,
-                                               kFileNormal, nullptr);
+        Win32_CFile_Open(state->stream->file.get(), nullptr, name, access, share, nullptr, creation,
+                         kFileNormal, nullptr);
         return true;
     } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
@@ -179,9 +176,9 @@ bool GuardedTransfer(FilterState* state, Direction direction, void* buffer, std:
     S3RE_TRY_CATCH {
         framework::CFile* const file = state->stream->file.get();
         if (direction == Direction::Read) {
-            S3RE_CALL(kFileRead, Win32_CFile_Read)(file, nullptr, buffer, size, transferred, nullptr);
+            Win32_CFile_Read(file, nullptr, buffer, size, transferred, nullptr);
         } else {
-            S3RE_CALL(kFileWrite, Win32_CFile_Write)(file, nullptr, buffer, size, transferred, nullptr);
+            Win32_CFile_Write(file, nullptr, buffer, size, transferred, nullptr);
         }
         return true;
     } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
@@ -191,7 +188,7 @@ bool GuardedTransfer(FilterState* state, Direction direction, void* buffer, std:
 
 bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, std::uint32_t* position) {
     S3RE_TRY_CATCH {
-        *position = S3RE_CALL(kFileSeek, Win32_CFile_Seek)(state->stream->file.get(), nullptr, offset, nullptr, origin);
+        *position = Win32_CFile_Seek(state->stream->file.get(), nullptr, offset, nullptr, origin);
         return true;
     } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
@@ -200,7 +197,7 @@ bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, 
 
 bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
     S3RE_TRY_CATCH {
-        *size = S3RE_CALL(kFileGetSize, Win32_CFile_GetSize)(state->stream->file.get(), nullptr, nullptr);
+        *size = Win32_CFile_GetSize(state->stream->file.get(), nullptr, nullptr);
         return true;
     } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
@@ -239,7 +236,7 @@ using namespace fileformats;
 // Purpose: sets up the file stream of a map or savegame file object.
 CMapFileStream* __fastcall CMapFileStream_Construct(CMapFileStream* self, void* /*edx*/, std::uint32_t rethrow) {
     self->rethrow = static_cast<std::uint8_t>(rethrow);
-    S3RE_CALL(0x006195c0, Win32_CFile_Construct)(self->file.get(), nullptr);
+    Win32_CFile_Construct(self->file.get(), nullptr);
     self->error = 0;
     return self;
 }

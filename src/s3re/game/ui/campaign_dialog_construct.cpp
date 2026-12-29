@@ -61,14 +61,14 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
 
@@ -133,9 +133,8 @@ void PlayBriefing(CCampaignDialog* dialog) {
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
     StringResult folder;
     StringResult file;
-    S3RE_CALL(0x00437480, msvc6::String_ConcatChars2)
-    (file.out(), config.PathString(folder.out(), index), (&g_missionBriefingAudio.get()[0])[dialog->mission]);
-    S3RE_CALL(0x004977c0, Menus_PlayBriefingAudio)(file.get());
+    msvc6::String_ConcatChars2(file.out(), config.PathString(folder.out(), index), (&g_missionBriefingAudio.get()[0])[dialog->mission]);
+    Menus_PlayBriefingAudio(file.get());
 }
 
 // 0x479719: the missions of the mission's group up to it: groups of 8 below
@@ -167,7 +166,7 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       frame(Place{Scaled(20, 87, 80, 127)}, kNoPicture, kNoPicture),
       start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
-      start_functor(this, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission)) {
+      start_functor(this, &CCampaignDialog_OnStartMission) {
     S3RE_PART_FUNCTION(CCampaignDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);

@@ -56,14 +56,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_misc.cpp
 std::int32_t __cdecl Crt_atoi(const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -77,9 +77,6 @@ using msvc6::String;
 
 using Slot1Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t argument);
 
-constexpr std::uintptr_t kSetCursor = 0x004986b0;       // Menus::priv::CDrawer::SetCursor(cursor) ret 4
-constexpr std::uintptr_t kAtoi = 0x0061f39d;            // atoi (cdecl)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0; // Win32::ThrowWin32Error (fastcall)
 constexpr std::uint32_t kSlotReleaseSurfaces = 5;       // +0x14: (keepGraphics)
 constexpr std::uint32_t kKeepGraphics = 1;
 constexpr std::uint32_t kMessageVideoStarts = 0x804;    // to the window thread
@@ -130,9 +127,9 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
     }
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyClientToScreenMain.c_str(),
-                                                           texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
-                                                           &location);
+        Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(),
+                              texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
+                              &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     S3RE_UNREACHABLE();
@@ -141,7 +138,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
     void* const videoWindow =
-        framework::WindowOfMciAnswer(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer));
+        framework::WindowOfMciAnswer(msvc6::Crt_atoi(answer));
     PixelRect client;
     InsideOfWindow(WindowOf(self), &client);
     PixelPoint point{0, 0};

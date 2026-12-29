@@ -56,13 +56,13 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -71,17 +71,12 @@ namespace {
 using msvc6::String;
 using Self = CSiedlerMainWindow;
 
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
 constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp
 constexpr std::uint32_t kLineGameCursor = 144;
 constexpr std::uint32_t kLineSetArrow = 730;      // SetGameCursor's VERIFYs
 constexpr std::uint32_t kLineCachedCursor = 743;
-constexpr std::uintptr_t kCacheFind = 0x0060bab0;    // WCSkipNonTempBase::base_find (thiscall, key*)
-constexpr std::uintptr_t kCacheInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert (thiscall, pair*)
 
 void ThrowCursorVerify(std::uint32_t line, const String* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
@@ -89,7 +84,7 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             expression, texts::kMainWindowFile.c_str(), line, error, location);
     });
 }

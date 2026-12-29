@@ -61,7 +61,7 @@
 #include <cstdint>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::msvc6 {
 void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // 0x411520
@@ -116,14 +116,10 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream (its argument 1)
 S3RE_CODE_CONSTANT std::uintptr_t kOfstreamDestroy = S3RE_CODE(0x00411520, OfstreamCompleteDestructor);    // ofstream::vbase_destructor
 S3RE_CODE_CONSTANT std::uintptr_t kGuardConstruct = S3RE_CODE(0x0060d650, Win32_CCriticalSection_Construct);     // Win32::CCriticalSection::CCriticalSection
-constexpr std::uintptr_t kSocketOpen = 0x005ee280;         // Lobby::CUDPSession::Open (port)
 S3RE_CODE_CONSTANT std::uintptr_t kProtocolConstruct = S3RE_CODE(0x00606e00, Lobby_CLobbyProtocol_Construct);  // Lobby::CLobbyProtocol::CLobbyProtocol
 S3RE_CODE_CONSTANT std::uintptr_t kHelperConstruct = S3RE_CODE(0x005c43c0, LobbyClient_CHelperThread_Construct);    // LobbyClient::priv::CHelperThread::CHelperThread
-constexpr std::uintptr_t kThreadStart = 0x0060f390;        // Win32::CMessagedThread::Start
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall, line)
 
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
@@ -153,7 +149,7 @@ void ConstructMember(Cleanups& c, Vector* vector, VectorDestroyFn destroy) {
 // The status message queue.
 void ConstructStatusQueue(Cleanups& c, lobby::StatusMessageQueue* queue) {
     ::new (queue) lobby::StatusMessageQueue();
-    c.Push(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), static_cast<watcom::IsvSList*>(queue));
+    c.Push(&watcom::SListDestructor_5ddaf0, static_cast<watcom::IsvSList*>(queue));
 }
 
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
@@ -161,7 +157,7 @@ std::uint32_t __fastcall FreeBlock(void* block, void*) {
 }
 
 void ThrowOutOfMemory(const char* what, std::int32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kLobbyClientSourceFile.c_str(), line);
+    Win32_ThrowOutOfMemory(what, texts::kLobbyClientSourceFile.c_str(), line);
 }
 
 // new + constructor, the block freed if the constructor throws; null
@@ -271,46 +267,46 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         session->server = 0;
         session->ownPlayer = 0;
         ConstructMember(c, session->indexServerAddresses.get(),
-                        S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0));
+                        &watcom::ElementVectorDestructor_5dd8a0);
         session->connectionLost = 0;
         session->protocolPending = 0;
         session->answerReceived = 0;
         session->answerCode = kValue80Initial;
-        ConstructMember(c, session->patchFiles.get(), S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980));
-        ConstructMember(c, session->patchVersions.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
-        ConstructMember(c, session->patchIds.get(), S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0));
-        ConstructMember(c, session->serverData.get(), S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0));
+        ConstructMember(c, session->patchFiles.get(), &watcom::StringVectorDestructor_44c980);
+        ConstructMember(c, session->patchVersions.get(), &watcom::StringVectorDestructor_409d50);
+        ConstructMember(c, session->patchIds.get(), &watcom::VectorDestructor_44caa0);
+        ConstructMember(c, session->serverData.get(), &watcom::ElementVectorDestructor_5dd9c0);
         ConstructMember(c, session->serverAddresses.get(),
-                        S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0));
+                        &watcom::ElementVectorDestructor_5dd8a0);
         session->indexServer = 0;
         session->lobbyServer = 0;
         session->logonRetval = kValue118Initial;
         ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<lobby::Group>>(&session->groups),
-                        S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580));
+                        &watcom::ElementVectorDestructor_44c580);
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats),
-                        S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20));
+                        &watcom::ElementVectorDestructor_44cb20);
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatMessages),
-                        S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
+                        &watcom::ElementVectorDestructor_44cbe0);
         ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers),
-                        S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10));
+                        &watcom::VectorDestructor_457a10);
         ConstructStatusQueue(c, session->statusList.get());
         session->textId = 0xFFFFFFFFu;
         String& text = session->text;
         text.allocator = textAllocator;
         text.Tidy(0);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
-        ConstructMember(c, session->textArguments.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
+        c.Push(&msvc6::String_Destroy, &text);
+        ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
         session->chatLogEnabled = 0;
-        S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(session->chatLog.get(), nullptr,
-                                                                          kOfstreamArg);
-        c.Push(S3RE_CALL(kOfstreamDestroy, msvc6::OfstreamCompleteDestructor), session->chatLog.get());
+        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get(), nullptr,
+                                           kOfstreamArg);
+        c.Push(&msvc6::OfstreamCompleteDestructor, session->chatLog.get());
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
-                        S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
+                        &watcom::ElementVectorDestructor_44cbe0);
         S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(session), kCLobbySession);
         S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(session), kCLobbySession_messageHandler);
 
         session->lock = static_cast<framework::CCriticalSection*>(
-            NewObject(c, kGuardBytes, S3RE_CALL(kGuardConstruct, Win32_CCriticalSection_Construct)));
+            NewObject(c, kGuardBytes, &Win32_CCriticalSection_Construct));
         if (session->lock == nullptr) {
             ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
         }
@@ -320,13 +316,13 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         // argument the session's own socket address.
         lobby::CLMMessageHandler* const handler = session;
         session->connection =
-            NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler,
+            NewObject(c, kProtocolBytes, &Lobby_CLobbyProtocol_Construct, handler,
                       session->local.get(), kProtocolArg);
         if (session->connection == nullptr) {
             ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
         }
         session->helperThread =
-            NewObject(c, kHelperBytes, S3RE_CALL(kHelperConstruct, LobbyClient_CHelperThread_Construct),
+            NewObject(c, kHelperBytes, &LobbyClient_CHelperThread_Construct,
                       session->connection, session, session->lock, kHelperArg);
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);

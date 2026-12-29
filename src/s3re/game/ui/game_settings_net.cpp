@@ -23,13 +23,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
-
-constexpr std::uintptr_t kTeamVectorBaseResize = 0x00437d00;  // WCValSortedVector<Dirk::CTeam>::resize (ours)
 
 using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -64,7 +62,7 @@ void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::ui
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
 std::uint32_t __fastcall TeamVector_ResizeClampLength(TeamVector* vector, void*, std::uint32_t n) {
     const std::uint32_t resized =
-        S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(vector, nullptr, n);
+        TeamVector_Resize(vector, nullptr, n);
     if (resized != 0 && vector->length > n) {
         vector->length = n;
     }

@@ -40,20 +40,20 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/wide_strings.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
@@ -63,10 +63,6 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, con
 std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, const msvc6::WString* text);
 
 namespace {
-
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;     // NarrowToWideString (fastcall)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;   // the game's operator delete
-constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
 
 constexpr std::uint8_t kUnshared = 0;     // count byte: the buffer has one owner
 constexpr std::uint8_t kFrozen = 0xff;    // count byte: never shared
@@ -85,8 +81,8 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (items.capacity == 0) {
-        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&items,
-                                                                        nullptr, 1) == 0) {
+        if (watcom::StringVector_Resize(&items,
+                                        nullptr, 1) == 0) {
             return 0;
         }
         if (items.length > 1) {
@@ -107,7 +103,7 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, st
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
     msvc6::WString wide;  // filled by NarrowToWideString
-    const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(&wide, text);
+    const msvc6::WString* const widened = NarrowToWideString(&wide, text);
     std::uint32_t result =
         self->SetTextW(widened);
     // ~wstring, inlined.

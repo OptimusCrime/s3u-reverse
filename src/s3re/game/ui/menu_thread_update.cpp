@@ -105,7 +105,7 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_rtti.cpp
@@ -114,13 +114,13 @@ String* __fastcall String_ConcatChars(String* self, const String* left, const ch
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
@@ -158,18 +158,9 @@ using menus::CDrawThread;
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;         // Dirk::CMapFile::Open
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
 S3RE_CODE_CONSTANT std::uintptr_t kNewGame = S3RE_CODE(0x00431ab0, Hooked_GameSettings_NewGame);             // GameSettings::NewGame
-constexpr std::uintptr_t kShutdown = 0x00416760;            // Dialog::Shutdown
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
-constexpr std::uintptr_t kPlayVideo = 0x004988d0;           // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;            // App::WaitTime (fastcall, ECX = kind)
 S3RE_CODE_CONSTANT std::uintptr_t kWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
 S3RE_CODE_CONSTANT std::uintptr_t kHasQueuedMessages = S3RE_CODE(0x00417f50, CScreen_HasQueuedMessages);   // CScreen::HasQueuedMessages
-constexpr std::uintptr_t kProcessQueuedMessage = 0x00417df0;  // CScreen::ProcessQueuedMessage
-constexpr std::uintptr_t kDrawAndFlip = 0x00497e50;         // Menus::priv::CDrawer::DrawAndFlip
 
 // Menu states (+0x104), as in menu_thread_screens.cpp.
 enum MenuState : std::uint32_t {
@@ -264,8 +255,8 @@ fileformats::CMapFile* NewMapFile() {
 void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
     fileformats::CMapFile* const mapFile = NewMapFile();
     if (mapFile == 0) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineMapFile);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineMapFile);
     }
     String name{};
     mapFile->Open(g_config.get().StartMap(&name), 1);
@@ -328,7 +319,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->Element(), nullptr);
+    Dialog_Shutdown(self->Element(), nullptr);
     String directory{};
     String file{};
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
@@ -472,7 +463,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     const void* signalled = nullptr;
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
-        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindMenu);
+        const std::uint32_t timeout = App_WaitTime(kWaitKindMenu);
         signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits, nullptr,
                                                                                               timeout, 0);
     }

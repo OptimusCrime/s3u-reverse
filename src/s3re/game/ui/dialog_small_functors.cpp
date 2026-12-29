@@ -79,13 +79,13 @@
 #include <iterator>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_dialog_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_small.cpp
 // framework/win32_errors.cpp
@@ -105,10 +105,6 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
 // ui/ui_group_members.cpp
 
 namespace {
-
-constexpr std::uintptr_t kForgetLogin = 0x004399d0;         // Lobby_ForgetLogin (ours)
-constexpr std::uintptr_t kClosePrivateChat = 0x005dd6d0;      // LobbyClient::CLobbyClient::ClosePrivateChat (ours)
-constexpr std::uintptr_t kThrowAssert = 0x006119b0;           // Win32::ThrowAssertmentFailed
 
 constexpr std::uint32_t kResultBack = 1;  // PostCommand: the dialog's Cancel result
 constexpr std::uint32_t kResultOk = 2;    // PostCommand: the dialog's OK result
@@ -144,7 +140,7 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
 void __fastcall CLogonDialog_OnCancel(CLogonDialog* self, void*, std::uintptr_t) {
-    S3RE_CALL(kForgetLogin, Lobby_ForgetLogin)(self, nullptr, 1);
+    Lobby_ForgetLogin(self, nullptr, 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
@@ -206,8 +202,8 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, s3re:
         }
     }
     if (!found) {
-        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kLobbyDialogsFile,
-                                                             kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile,
+                                    kInvalidSenderLine);
         return;  // not reached: the assert throws
     }
     if (partner == kNoPartner) {

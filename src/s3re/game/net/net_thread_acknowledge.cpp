@@ -31,7 +31,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 
@@ -42,11 +42,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // CAnnounceType::IsAcknowledged(player)
-constexpr std::uintptr_t kSendTime = 0x0049d8f0;        // GetMemberDword2C: the packet's send time
-constexpr std::uintptr_t kAcknowledge = 0x0049d890;     // CAnnounceType::Acknowledge(player)
-constexpr std::uintptr_t kFreeData = 0x0049d870;        // CAnnounceType::FreeData
-constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // CNetThread::OnPingTimeReceived(player, ping ms) (ours)
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 

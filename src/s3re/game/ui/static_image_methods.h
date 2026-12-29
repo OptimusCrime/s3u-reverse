@@ -19,13 +19,13 @@ void __fastcall CStaticImage_SetImage(s3re::game::ui::CStaticImage* self, void* 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CStaticImage* CStaticImage::Construct(const s3re::PixelRect* rect, std::uint32_t image) {
-    return S3RE_CALL(0x0041d7a0, s3re::game::CStaticImage_Construct)(this, nullptr, rect, image);
+    return s3re::game::CStaticImage_Construct(this, nullptr, rect, image);
 }
 __forceinline std::uint32_t CStaticImage::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return S3RE_CALL(0x0041d7d0, s3re::game::CStaticImage_Draw)(this, nullptr, surface, clip, b);
+    return s3re::game::CStaticImage_Draw(this, nullptr, surface, clip, b);
 }
 __forceinline void CStaticImage::SetImage(std::uint32_t image) {
-    return S3RE_CALL(0x0041d7c0, s3re::game::CStaticImage_SetImage)(this, nullptr, image);
+    return s3re::game::CStaticImage_SetImage(this, nullptr, image);
 }
 
 }  // namespace s3re::game::ui

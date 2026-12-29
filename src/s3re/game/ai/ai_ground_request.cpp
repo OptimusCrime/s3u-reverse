@@ -69,19 +69,12 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileOwner = 0x00599570;           // AI::TileOwner (fastcall, pointers)
-constexpr std::uintptr_t kResourceAmountNear = 0x00571fa0;  // AI::ResourceAmountNear (fastcall x, y, kind)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;        // TileDistance (stdcall, ECX = world)
-constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;   // CGameData::CheckBuildingSite (thiscall)
-constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // AI::HasBuildingNear (fastcall)
 
 // AI::SiteKindOf's kinds used here.
 constexpr std::uint8_t kSiteKindMine = 4;
@@ -123,7 +116,7 @@ std::uint8_t MineResource(std::uint16_t type) {
 }
 
 std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 // 0x5760f9..0x576214: the type's own conditions before CheckBuildingSite.
@@ -131,7 +124,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     using B = BuildingType;
     const std::uint16_t type = note.building_type;
     if (const std::uint8_t resource = MineResource(type); resource != 0) {
-        const auto amount = static_cast<std::uint16_t>(S3RE_CALL(kResourceAmountNear, AI_ResourceAmountNear)(x, y, resource));
+        const auto amount = static_cast<std::uint16_t>(AI_ResourceAmountNear(x, y, resource));
         return amount >= g_aiPlayerSetup.get()->min_mine_resources;
     }
     std::uint32_t radius = 0;
@@ -193,7 +186,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestN
     const auto& note = *self;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
-    const auto owner = static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(xPointer, yPointer));
+    const auto owner = static_cast<std::uint16_t>(AI_TileOwner(xPointer, yPointer));
     if (owner != g_aiPlayerNumber) {
         return 0;
     }
@@ -209,7 +202,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestN
     }
     const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];  // the type read again
     if (distance != 0 &&
-        S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(type, x, y, distance, g_aiPlayerNumber) != 0) {
+        AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
         return 0;
     }
     if (ai::SiteKindOf(type) == kSiteKindMine) {

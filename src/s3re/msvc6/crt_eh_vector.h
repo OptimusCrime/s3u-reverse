@@ -21,11 +21,11 @@ void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t coun
 // Constructs the `count` objects of `size` bytes at `first`; an exception
 // destroys the ones built so far.
 inline void EhConstructObjects(void* first, std::uint32_t size, std::int32_t count, EhElementFn ctor, EhElementFn dtor) {
-    S3RE_CALL(0x0061ff7f, EhVector_Construct)(static_cast<char*>(first), size, count, ctor, dtor);
+    EhVector_Construct(static_cast<char*>(first), size, count, ctor, dtor);
 }
 // Destroys the objects at `first`, the last one first.
 inline void EhDestroyObjects(void* first, std::uint32_t size, std::int32_t count, EhElementFn dtor) {
-    S3RE_CALL(0x0061f18a, EhVector_Destroy)(static_cast<char*>(first), size, count, dtor);
+    EhVector_Destroy(static_cast<char*>(first), size, count, dtor);
 }
 
 }  // namespace s3re::msvc6

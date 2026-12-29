@@ -94,17 +94,17 @@ struct SkipNonTempBase;
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
@@ -114,11 +114,6 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void*, TextRect* 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kDrawText = 0x004a8090;
-constexpr std::uintptr_t kVsprintf = 0x00621408;     // the CRT's vsprintf
-constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;  // WideToNarrowString (ECX = result, EDX = wide)
 
 // Source lines of the VERIFY checks (Dirk\Text.cpp).
 constexpr std::uint32_t kLineCreateDc = 0xa7;
@@ -207,7 +202,7 @@ void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t alloca
     String message{};
     message.allocator = allocator;
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kTextFile, line, error, &message);
+    Win32_ThrowWin32Error(expression, texts::kTextFile, line, error, &message);
 }
 
 std::uint32_t DrawTextFormat(std::uint32_t flags) {
@@ -343,7 +338,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/
                                                const TextRect* rect, std::uint32_t flags,
                                                const msvc6::WString* text) {
     String converted;
-    S3RE_CALL(kWideToNarrow, WideToNarrowString)(&converted, text);
+    WideToNarrowString(&converted, text);
     String narrow{};
     narrow.allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_AssignSubstr(&narrow, nullptr, &converted, 0, 0xFFFFFFFFu);
@@ -352,7 +347,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(CTextSurface* self, void* /*edx*/
     msvc6::String_Tidy(&converted, nullptr, 1);
     TextRect drawn;
     const TextRect* const area =
-        S3RE_CALL(kDrawText, CTextSurface_DrawText)(self, nullptr, &drawn, font, rect, flags, &narrow);
+        CTextSurface_DrawText(self, nullptr, &drawn, font, rect, flags, &narrow);
     *result = *area;
     msvc6::detail::Erase(&narrow, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&narrow, nullptr, 1);
@@ -500,14 +495,14 @@ TextRect* __cdecl CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, s
     char buffer[kFormatBuffer];
     va_list args;
     va_start(args, format);
-    S3RE_CALL(kVsprintf, msvc6::Crt_vsprintf)(buffer, format, args);
+    msvc6::Crt_vsprintf(buffer, format, args);
     va_end(args);
 
     String text{};
     msvc6::String_Tidy(&text, nullptr, 0);
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
-    const TextRect* const area = S3RE_CALL(kDrawText, CTextSurface_DrawText)(self, nullptr, &drawn, font, rect, flags,
+    const TextRect* const area = CTextSurface_DrawText(self, nullptr, &drawn, font, rect, flags,
                                                                          &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.

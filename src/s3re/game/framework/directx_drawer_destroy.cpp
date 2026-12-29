@@ -43,7 +43,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct IsvSList;
 std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/vectors_framework.cpp
@@ -59,7 +59,7 @@ s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);  // directx_drawer_lifetime.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -68,27 +68,18 @@ namespace {
 
 using framework::CGameDrawer;
 
-constexpr std::uintptr_t kShutdown = 0x005b6f00;              // DirectX::CGameDrawer::Shutdown()
-constexpr std::uintptr_t kDeviceDeletingDestroy = 0x005b8540; // CDirectDrawDevice scalar deleting destructor(flags)
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy()
-constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;        // WCIsvListBase::~WCIsvListBase()
-
-// The vectors' own destructors (the original's unwind actions).
-constexpr std::uintptr_t kModeVectorDestroy = 0x005b7c10;
-constexpr std::uintptr_t kDeviceVectorDestroy = 0x005b7ac0;
-
 constexpr std::size_t kDeviceBytes = 0x30;
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
     S3RE_TRY {
         if (drawer->directDraw != nullptr) {
-            S3RE_CALL(kShutdown, DirectX_CGameDrawer_Shutdown)(drawer, nullptr);
+            DirectX_CGameDrawer_Shutdown(drawer, nullptr);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // the original's unwind actions of the vectors
-            S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10)(
+            watcom::VectorDestructor_5b7c10(
                 drawer->modes->Plain(), nullptr);
-            S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0)(
+            watcom::ElementVectorDestructor_5b7ac0(
                 drawer->devices->Plain(), nullptr);
         }
     } S3RE_END;

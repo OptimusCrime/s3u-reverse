@@ -65,7 +65,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // buildings/building_crush.cpp
 // spells/spells.cpp
 // world/players.cpp
@@ -124,30 +124,6 @@ using layout::Player;
 using layout::Settler;
 using U = std::uint32_t;
 
-// Callees' S3.EXE addresses, called through S3RE_CALL (in the injected build
-// Detours sends a call to our replacement; tests can stub them).
-constexpr std::uintptr_t kDispatchPileCarrier = 0x005052c0;
-constexpr std::uintptr_t kSpawnSpellEffects = 0x005474e0;
-constexpr std::uintptr_t kExecuteSpell = 0x005480b0;
-constexpr std::uintptr_t kQueuePendingEvent = 0x004e8ba0;
-constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
-constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
-constexpr std::uintptr_t kSpawnCatapultHit = 0x00544f80;  // MapEffects::Spawn_544f80
-constexpr std::uintptr_t kSpawnShipHit = 0x00545070;      // MapEffects::Spawn_545070
-constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
-constexpr std::uintptr_t kClearSightSlice = 0x00518ec0;
-constexpr std::uintptr_t kMarkBuildingSight = 0x00519fa0;
-constexpr std::uintptr_t kMarkSettlerSight = 0x0051a150;
-constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
-constexpr std::uintptr_t kUpdateMinimapSlice = 0x004fb520;
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-constexpr std::uintptr_t kRandom = 0x004feb70;
-constexpr std::uintptr_t kSpellOnArea = 0x00548380;
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kExpireSome = 0x00545d40;
-constexpr std::uintptr_t kDebugLogFn = 0x00428720;
-
 using S = SettlerType;
 
 constexpr std::uint8_t kNobody = 0xff;  // Settler::owner of a free record, Area::player of a free area
@@ -189,11 +165,11 @@ Tile& TileAt(CGameData* world, U x, U y) {
 }
 
 void DebugLog(const GameText& format) {
-    S3RE_CALL(kDebugLogFn, Hooked_DebugLog)(format.c_str());
+    Hooked_DebugLog(format.c_str());
 }
 
 void DebugLog(const GameText& format, U value) {
-    S3RE_CALL(kDebugLogFn, Hooked_DebugLog)(format.c_str(), value);
+    Hooked_DebugLog(format.c_str(), value);
 }
 
 // Removes a settler from its owner's list of its type (prev/next links;
@@ -292,7 +268,7 @@ void ShipHit(CGameData* world, const Timer& e) {
             if (s.art == S::TradeShip) {
                 // Cargo: up to four (good, count) pairs, counts in nibbles
                 // of +0x17 / +0x18, goods in the low bytes of +0x1c / +0x20.
-                const auto subtract = S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter);
+                const auto subtract = &CGameData_SubtractPlayerCounter;
                 if ((s.cargo_amounts01 & 0x0f) != 0) {
                     subtract(world, nullptr, s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
                 }
@@ -419,7 +395,7 @@ void UpdateLandscapeTile(CGameData* world) {
     auto x = [world] { return world->landscape_x; };
     auto y = [world] { return world->landscape_y; };
     auto object = [&]() -> std::uint8_t& { return TileAt(world, x(), y()).object; };
-    const auto random = S3RE_CALL(kRandom, CGameData_Random);
+    const auto random = &CGameData_Random;
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
     if (TileAt(world, x(), y()).terrain == kTerrainField &&
@@ -546,8 +522,8 @@ void UpdateLandscapeTile(CGameData* world) {
     const std::uint8_t fish = TileAt(world, x(), y()).resources;
     if (fish <= kResourceMaxAmount && fish != 0) {
         const U direction = world->RandomBelow6();
-        const U nx = S3RE_CALL(kNeighbourX, NeighbourX)(x(), direction);
-        const U ny = S3RE_CALL(kNeighbourY, NeighbourY)(y(), direction);
+        const U nx = NeighbourX(x(), direction);
+        const U ny = NeighbourY(y(), direction);
         if (nx < world->map_size && ny < world->map_size) {
             Tile& to = TileAt(world, nx, ny);
             if ((to.terrain & kTerrainClassMask) == kTerrainClassWater &&

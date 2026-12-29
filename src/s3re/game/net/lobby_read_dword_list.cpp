@@ -34,7 +34,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
@@ -57,9 +57,6 @@ namespace s3re::game {
 namespace {
 
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kResultUnwind = 0x005de2d0;         // the result's destructor (unwinding)
-constexpr std::uintptr_t kListUnwind = 0x00457a10;           // the local's destructor (unwinding)
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
@@ -108,11 +105,11 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
             watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
             if (resultBegun) {
-                S3RE_CALL(kResultUnwind, watcom::VectorDestructor_5de2d0)(
+                watcom::VectorDestructor_5de2d0(
                     result, nullptr);
             }
-            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
-                                                                    nullptr);
+            watcom::VectorDestructor_457a10(&list,
+                                            nullptr);
         }
     } S3RE_END;
     return result;

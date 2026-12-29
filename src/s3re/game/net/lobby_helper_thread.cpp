@@ -23,7 +23,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void*);  // game/framework/win32_app_start.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(
@@ -39,9 +39,6 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrid
 
 namespace {
 
-constexpr std::uintptr_t kMessagedThreadOnStart = 0x0060f430;  // Win32::CMessagedThread::OnStart
-constexpr std::uintptr_t kThreadSetPriority = 0x0060e9d0;      // Win32::CThread::SetPriority(level)
-constexpr std::uintptr_t kRunWithIdle = 0x0060d6d0;            // Win32::CMessageQueue::RunWithIdle
 constexpr std::uint32_t kHelperPriority = 2;         // THREAD_PRIORITY_HIGHEST
 
 }  // namespace
@@ -53,7 +50,7 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, decltype(&LobbyClient_C
 // thread's start-up, then a high thread priority.
 void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
     CHelperThread* const thread = framework::ObjectFromThread(self);
-    S3RE_CALL(0x0060f430, Win32_CMessagedThread_OnStart)(
+    Win32_CMessagedThread_OnStart(
         framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
     thread->SetPriority(kHelperPriority);
 }

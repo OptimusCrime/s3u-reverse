@@ -113,14 +113,14 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
                                                                      const char* where);  // framework/directx_input.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                      // framework/win32_classes.cpp
@@ -156,17 +156,12 @@ using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory(ECX text, EDX file, line)
-constexpr std::uintptr_t kExceptionConstruct = 0x005b9160;  // CDirectInputException::CDirectInputException
 S3RE_CODE_CONSTANT std::uintptr_t kGetDescription = S3RE_CODE(0x005b95c0, DirectX_CDirectInputException_GetDescription);     // CDirectInputException::GetDescription
 S3RE_CODE_CONSTANT std::uintptr_t kErrorCodeToString = S3RE_CODE(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString);  // CDirectInputException::ErrorCodeToString
 S3RE_CODE_CONSTANT std::uintptr_t kPlayGetDescription = S3RE_CODE(0x005c0110, DirectX_CDirectPlayException_GetDescription);     // CDirectPlayException::GetDescription
 S3RE_CODE_CONSTANT std::uintptr_t kPlayErrorCodeToString = S3RE_CODE(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString);  // CDirectPlayException::ErrorCodeToString
 S3RE_CODE_CONSTANT std::uintptr_t kDrawGetDescription = S3RE_CODE(0x005be4e0, DirectX_CDirectDrawException_GetDescription);     // CDirectDrawException::GetDescription
 S3RE_CODE_CONSTANT std::uintptr_t kDrawErrorCodeToString = S3RE_CODE(0x005be800, DirectX_CDirectDrawException_ErrorCodeToString);  // CDirectDrawException::ErrorCodeToString
-constexpr std::uintptr_t kCheckResult = 0x005b9bb0;        // CDirectInputErrorHandler::CheckResult
-constexpr std::uintptr_t kItoa = 0x006213aa;               // _itoa(value, buffer, radix)
-constexpr std::uintptr_t kGetApplication = 0x005b8c00;     // DirectX::GetApplication
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
 constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectInputException);  // 0x20
@@ -178,7 +173,7 @@ constexpr std::uint32_t kItoaBufferBytes = 16;
 
 std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-    return S3RE_CALL(kCheckResult, DirectX_CDirectInputErrorHandler_CheckResult)(self, nullptr, hr, where);
+    return DirectX_CDirectInputErrorHandler_CheckResult(self, nullptr, hr, where);
 }
 
 // One of the exceptions' ErrorCodeToString functions (ECX = result, EDX =
@@ -186,8 +181,7 @@ std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, c
 using ErrorCodeToStringFn = String*(__fastcall*)(String* result, std::int32_t code);
 
 String* ErrorCodeToString(String* result, std::int32_t code,
-                          ErrorCodeToStringFn function = S3RE_CALL(kErrorCodeToString,
-                                                                   DirectX_CDirectInputException_ErrorCodeToString)) {
+                          ErrorCodeToStringFn function = &DirectX_CDirectInputException_ErrorCodeToString) {
     return function(result, code);
 }
 
@@ -264,7 +258,7 @@ framework::CDirectInputException::CDirectInputException(std::int32_t result_, co
       result(result_), where(where_) {
     S3RE_PART_FUNCTION(DirectX_CDirectInputException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectInputException);
-    framework::DropDescription(this, S3RE_CALL(kGetDescription, DirectX_CDirectInputException_GetDescription));
+    framework::DropDescription(this, &DirectX_CDirectInputException_GetDescription);
 }
 
 namespace {
@@ -308,7 +302,7 @@ String* __fastcall DirectX_CDirectInputException_GetDescription(framework::CDire
 
 String* framework::CDirectInputException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectInputError.c_str(),
-                                   S3RE_CALL(kErrorCodeToString, DirectX_CDirectInputException_ErrorCodeToString));
+                                   &DirectX_CDirectInputException_ErrorCodeToString);
 }
 
 S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_CDirectPlayException_Construct),
@@ -326,7 +320,7 @@ framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, cons
       result(result_), where(where_) {
     S3RE_PART_FUNCTION(DirectX_CDirectPlayException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectPlayException);
-    framework::DropDescription(this, S3RE_CALL(kPlayGetDescription, DirectX_CDirectPlayException_GetDescription));
+    framework::DropDescription(this, &DirectX_CDirectPlayException_GetDescription);
 }
 
 S3RE_HOOK(0x005c0110, DirectX_CDirectPlayException_GetDescription, decltype(&DirectX_CDirectPlayException_GetDescription),
@@ -340,7 +334,7 @@ String* __fastcall DirectX_CDirectPlayException_GetDescription(framework::CDirec
 
 String* framework::CDirectPlayException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectPlayError.c_str(),
-                                   S3RE_CALL(kPlayErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString));
+                                   &DirectX_CDirectPlayException_ErrorCodeToString);
 }
 
 S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_CDirectDrawException_Construct),
@@ -357,7 +351,7 @@ framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, cons
       result(result_), where(where_) {
     S3RE_PART_FUNCTION(DirectX_CDirectDrawException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectDrawException);
-    framework::DropDescription(this, S3RE_CALL(kDrawGetDescription, DirectX_CDirectDrawException_GetDescription));
+    framework::DropDescription(this, &DirectX_CDirectDrawException_GetDescription);
 }
 
 S3RE_HOOK(0x005be4e0, DirectX_CDirectDrawException_GetDescription, decltype(&DirectX_CDirectDrawException_GetDescription),
@@ -371,7 +365,7 @@ String* __fastcall DirectX_CDirectDrawException_GetDescription(framework::CDirec
 
 String* framework::CDirectDrawException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectDrawError.c_str(),
-                                   S3RE_CALL(kDrawErrorCodeToString, DirectX_CDirectDrawException_ErrorCodeToString));
+                                   &DirectX_CDirectDrawException_ErrorCodeToString);
 }
 
 namespace {
@@ -413,7 +407,7 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
     }
     char digits[kItoaBufferBytes];
     using ItoaFn = char*(__cdecl*)(std::int32_t value, char* buffer, std::int32_t radix);
-    const char* const hex = S3RE_CALL(kItoa, msvc6::Crt_ultoa)(code, digits, kHexRadix);
+    const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
     MakeEmpty(result, allocator);
@@ -475,7 +469,7 @@ std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*sel
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = S3RE_CALL(kExceptionConstruct, DirectX_CDirectInputException_Construct)(static_cast<framework::CDirectInputException*>(exception), nullptr, hr, where, 1);
+            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), nullptr, hr, where, 1);
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
         msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
@@ -556,7 +550,7 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework
     if (create == nullptr) {
         CheckResult(self, kNoInterface, texts::kDICreate2.c_str());
     }
-    const framework::CApplication* const application = S3RE_CALL(kGetApplication, DirectX_GetApplication)();
+    const framework::CApplication* const application = DirectX_GetApplication();
     void* const instance = application->instance;
     const auto directInputCreate = framework::ProcedureAs<framework::DirectInputCreateFn>(create);
     CheckResult(self,
@@ -670,8 +664,8 @@ framework::CDIMouse::CDIMouse() : event(nullptr) {
     }
     event = newEvent;
     if (event == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEvent.c_str(),
-                                                                         texts::kDInputCpp.c_str(), kEventLine);
+        Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(),
+                                           texts::kDInputCpp.c_str(), kEventLine);
     }
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);

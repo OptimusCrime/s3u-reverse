@@ -16,7 +16,7 @@ struct ThrowInfo;  // msvc6/exception_data.h
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 
 inline void ThrowObject(void* object, const ThrowInfo* throwInfo) {
-    S3RE_CALL(0x0061f027, Crt_CxxThrowException)(object, throwInfo);
+    Crt_CxxThrowException(object, throwInfo);
 }
 
 }  // namespace s3re::msvc6

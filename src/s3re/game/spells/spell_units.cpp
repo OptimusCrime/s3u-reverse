@@ -74,7 +74,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // settlers/settler_records.cpp
 // spells/godly_events.cpp
 // spells/godly_events.cpp
@@ -93,8 +93,6 @@ using layout::MapOffset;
 using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kMakeEffect = 0x00543930;  // MapEffect::Make_543930
 
 // Timed event type 3 (UpdateEnvironment): settler flags &= mask when due.
 constexpr U kTimedEventSettlerFlags = 3;
@@ -138,7 +136,7 @@ void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
     MapEffect effect;
-    S3RE_CALL(kMakeEffect, MapEffect_Make_543930)(&effect, tick, kind, sx, sy, x, y, graphics);
+    MapEffect_Make_543930(&effect, tick, kind, sx, sy, x, y, graphics);
     world->map_effects.Add(&effect);
 }
 

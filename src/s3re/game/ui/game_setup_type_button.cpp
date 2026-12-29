@@ -53,7 +53,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_misc.cpp
@@ -62,13 +62,13 @@ std::int32_t __cdecl Crt_atoi(const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/graphics_helpers.cpp
 // ui/game_setup_apply_teams.cpp
 // ui/game_setup_read_controls.cpp
@@ -86,7 +86,6 @@ using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
 
-constexpr std::uintptr_t kAtoi = 0x0061f39d;             // atoi
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
 S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
 
@@ -210,7 +209,7 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 void AskNgoMinutes(CGameSetupDialog* self, String* value) {
     ShowText(self, kTextNgoQuestion, value);
     const char* digits = value->ptr != nullptr ? value->ptr : g_stringNullBuffer.get();
-    const std::uint32_t minutes = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(digits));
+    const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::Crt_atoi(digits));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;

@@ -162,7 +162,7 @@ def target_name(address):
 
 
 def macro_line(t):
-    target = f"CallAddress(S3RE_CALL(0x{t.target:08x}, {target_name(t.target)}))"
+    target = f"CallAddress(&{target_name(t.target)})"
     if t.shape == "vtordisp":
         return f"S3RE_THUNK_VTORDISP({t.cpp}, {t.vtordisp}, {target});"
     if t.shape == "vtordisp_adjust":

@@ -149,13 +149,13 @@ std::uint32_t __fastcall ElementVectorDestructor_458980(s3re::watcom::VectorBase
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/host_crt_locale.cpp
@@ -256,7 +256,7 @@ std::uint32_t CheckIndex(Vector& vector, std::int32_t index, Resize* bareResize)
 
 lobby::Group* GroupAt(lobby::GroupVector& groups, std::uint32_t index) {
     const std::uint32_t checked = CheckIndex(groups, static_cast<std::int32_t>(index),
-                                             S3RE_CALL(callee::kGroupBareResize, watcom::LobbyGroupVector_BareResize));
+                                             &watcom::LobbyGroupVector_BareResize);
     return groups.Elements() + checked;
 }
 
@@ -547,7 +547,7 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, vo
     if (index == -1) {
         return 1;  // AL only
     }
-    const auto resize = S3RE_CALL(callee::kPtrVectorResize, watcom::PtrVector_Resize);
+    const auto resize = &watcom::PtrVector_Resize;
     self->texts.lookup_key = self->entries.Words()[CheckIndex(self->entries, index, resize)];
     const watcom::SkipLinks* const found = watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
     return msvc6::ByteOverLeftover(found, found != nullptr ? 1 : 0);
@@ -648,7 +648,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
 // activation, and marks it inactive unless the mode is 1.
 std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, void*, std::uint32_t mode,
                                                           std::uint32_t active) {
-    S3RE_CALL(callee::kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+    CSiedlerMainWindow_ReleaseCursorClip(self, nullptr);
     const auto activeByte = static_cast<std::uint8_t>(active);
     self->active = activeByte;
     self->mouse_mode = mode;
@@ -657,7 +657,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* se
         eax = (eax & 0xffffff00u) | self->close_pending;
         if (self->close_pending != 0) {
             self->close_pending = 0;
-            eax = S3RE_CALL(callee::kOnClose, DirectX_CGameMainWindow_OnClose)(
+            eax = DirectX_CGameMainWindow_OnClose(
                 self, nullptr, self->window);
         }
     }
@@ -729,7 +729,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
         break;
     default: {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL(callee::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
         return;
     }
     }
@@ -934,7 +934,7 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize
 // the last entry (the list's scroll buttons, probably also the arrow keys).
 void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direction) {
     watcom::PtrVector& entries = self->entries;
-    const auto bareResize = S3RE_CALL(kEntriesBareResize, watcom::PtrVector_ResizeClampLength);
+    const auto bareResize = &watcom::PtrVector_ResizeClampLength;
     std::uint32_t key = 0;  // uninitialized in the original (see above)
 
     // 0x457336..0x457386: the current position.
@@ -973,8 +973,8 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
     }
     default: {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL(callee::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidDirection, texts::kLobbyManagerFile,
-                                                                     kInvalidDirectionLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile,
+                                    kInvalidDirectionLine);
         break;
     }
     }
@@ -1064,10 +1064,10 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (&local != source) {
-                    if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&local, nullptr, 0u) != 0 && local.length != 0) {
+                    if (watcom::StringVector_Resize(&local, nullptr, 0u) != 0 && local.length != 0) {
                         local.length = 0;
                     }
-                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(&local, nullptr, source);
+                    watcom::StringVector_BaseCopy(&local, nullptr, source);
                     const auto* from = source;
                     local.grow = from->grow;
                     local.length = local.data != 0 ? from->length : 0;
@@ -1077,20 +1077,20 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
             watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    S3RE_CALL(kStringVectorAssign, watcom::LobbyStringVector_Assign_44cf10)(result, nullptr, &local);
+                    watcom::LobbyStringVector_Assign_44cf10(result, nullptr, &local);
                 },
-                [&] { S3RE_CALL(kBareStringsDestroy, watcom::StringVectorDestructor_40a280)(result, nullptr); });
+                [&] { watcom::StringVectorDestructor_40a280(result, nullptr); });
         },
-        [&] { S3RE_CALL(kOrderedStringsDestroy, watcom::StringVectorDestructor_409d50)(&local, nullptr); });
+        [&] { watcom::StringVectorDestructor_409d50(&local, nullptr); });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             framework::UndoOnUnwind(  // state 3
                 [&] {
                     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);  // 0x4578bb
                 },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(&local), nullptr); });
+                [&] { watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(&local), nullptr); });
         },
-        [&] { S3RE_CALL(kOrderedStringsDestroy, watcom::StringVectorDestructor_409d50)(result, nullptr); });
+        [&] { watcom::StringVectorDestructor_409d50(result, nullptr); });
     return result;
 }
 
@@ -1158,7 +1158,7 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                 do {
                     lobby::GroupVector& sub = GroupSubList(groups, i);
                     const std::int32_t k = ClampedIndex(sub, static_cast<std::int32_t>(j),
-                                                        S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_Resize));
+                                                        &watcom::LobbyGroupVector_Resize);
                     const lobby::Group* const element = sub.Elements() + k;
                     std::int32_t place = 0;
                     if (local.length != 0) {
@@ -1172,22 +1172,22 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
             watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    S3RE_CALL(kGroupCopyPart, watcom::LobbyGroupVector_CopyPart)(result, nullptr, &local);
+                    watcom::LobbyGroupVector_CopyPart(result, nullptr, &local);
                 },
-                [&] { S3RE_CALL(kBareGroupsDestroy, watcom::ElementVectorDestructor_458980)(result, nullptr); });
+                [&] { watcom::ElementVectorDestructor_458980(result, nullptr); });
             result->grow = local.grow;
             result->length = result->data != 0 ? local.length : 0;
         },
-        [&] { S3RE_CALL(kSortedGroupsDestroy, watcom::ElementVectorDestructor_44c580)(&local, nullptr); });
+        [&] { watcom::ElementVectorDestructor_44c580(&local, nullptr); });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             framework::UndoOnUnwind(  // state 3
                 [&] {
                     watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local);  // 0x4572c2
                 },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(&local), nullptr); });
+                [&] { watcom::WCSkipNonTempBase_Destroy(watcom::VectorOf<watcom::WCExcept>(&local), nullptr); });
         },
-        [&] { S3RE_CALL(kSortedGroupsDestroy, watcom::ElementVectorDestructor_44c580)(result, nullptr); });
+        [&] { watcom::ElementVectorDestructor_44c580(result, nullptr); });
     return result;
 }
 
@@ -1254,7 +1254,7 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
             from = local.ptr + i;
         }
         text[0] = static_cast<unsigned char>(*from);
-        S3RE_CALL(kMbsUpr, msvc6::HostCrt_Mbsupr)(text);
+        msvc6::HostCrt_Mbsupr(text);
         *WritableAt(&local, i) = static_cast<char>(text[0]);
     }
     result->allocator = msvc6::AllocatorByteFrom(result);
@@ -1317,7 +1317,7 @@ void __fastcall CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, void*, CListB
     listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
         const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b),
-                                            S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_Resize));
+                                            &watcom::LobbyGroupVector_Resize);
         msvc6::String name;  // constructed by GetName
         const msvc6::String* const text = (groups->Elements() + k)->GetName(&name);
         listBox->AddItem(text, 0u);

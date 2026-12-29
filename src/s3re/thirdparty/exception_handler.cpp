@@ -19,7 +19,7 @@
 #include <string>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
@@ -36,7 +36,6 @@ S3RE_HOOK(0x0061c2c0, Win32_GetExceptionDescription, GetExceptionDescriptionFn, 
 
 namespace {
 
-constexpr std::uintptr_t kStrrchr = 0x00622aa0;  // CRT strrchr, cdecl
 constexpr int kBackslash = '\\';
 
 struct ExceptionName {
@@ -48,7 +47,7 @@ struct ExceptionName {
 
 // Purpose: The file name part of a module's path for the crash report.
 const char* __fastcall Win32_GetFilePart(const char* path, void* /*edx*/) {
-    const char* const last = S3RE_CALL(kStrrchr, msvc6::Crt_strrchr)(path, kBackslash);
+    const char* const last = msvc6::Crt_strrchr(path, kBackslash);
     return last != nullptr ? last + 1 : path;
 }
 

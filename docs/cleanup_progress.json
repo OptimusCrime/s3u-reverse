@@ -50,26 +50,26 @@
     },
     {
       "date": "2026-12-29",
-      "gameLines": 269363,
+      "gameLines": 265828,
       "scaffolding": {
         "tests": 200,
         "hooks": 4945,
-        "generated": 64856,
+        "generated": 64854,
         "tooling": 11918,
         "emulator": 0,
-        "libraries": 39567
+        "libraries": 39343
       },
       "habits": {
         "conventions": 11133,
         "casts": 419,
-        "addresses": 9802,
+        "addresses": 4306,
         "hooks": 3168,
         "unknown": 844,
         "ownership": 389,
         "layout": 1396
       },
       "files": 1016,
-      "filesLeft": 927
+      "filesLeft": 924
     }
   ],
   "steps": [
@@ -169,44 +169,44 @@
     {
       "name": "game/ui",
       "files": 288,
-      "left": 286,
-      "places": 6363
+      "left": 285,
+      "places": 4978
     },
     {
       "name": "game/net",
       "files": 191,
       "left": 185,
-      "places": 6152
+      "places": 4610
     },
     {
       "name": "game/framework",
       "files": 178,
       "left": 164,
-      "places": 5222
+      "places": 4269
     },
     {
       "name": "game/ai",
       "files": 68,
       "left": 68,
-      "places": 2878
+      "places": 2376
     },
     {
       "name": "game/graphics",
       "files": 60,
       "left": 58,
-      "places": 1928
+      "places": 1589
+    },
+    {
+      "name": "game/logic",
+      "files": 57,
+      "left": 49,
+      "places": 832
     },
     {
       "name": "game",
       "files": 18,
       "left": 10,
-      "places": 1054
-    },
-    {
-      "name": "game/logic",
-      "files": 57,
-      "left": 51,
-      "places": 1034
+      "places": 773
     },
     {
       "name": "host",
@@ -215,58 +215,52 @@
       "places": 573
     },
     {
-      "name": "game/settlers",
-      "files": 17,
-      "left": 12,
-      "places": 294
-    },
-    {
       "name": "game/map",
       "files": 15,
       "left": 15,
-      "places": 287
+      "places": 275
+    },
+    {
+      "name": "game/settlers",
+      "files": 17,
+      "left": 12,
+      "places": 238
     },
     {
       "name": "game/environment",
       "files": 7,
       "left": 7,
-      "places": 277
+      "places": 220
     },
     {
       "name": "game/fileformats",
       "files": 8,
       "left": 8,
-      "places": 213
+      "places": 181
     },
     {
       "name": "game/world",
       "files": 17,
       "left": 16,
-      "places": 175
-    },
-    {
-      "name": "game/spells",
-      "files": 6,
-      "left": 6,
-      "places": 166
-    },
-    {
-      "name": "game/sound",
-      "files": 4,
-      "left": 4,
-      "places": 154
+      "places": 164
     },
     {
       "name": "game/buildings",
       "files": 6,
       "left": 6,
-      "places": 150
+      "places": 131
     },
     {
-      "name": "game/economy",
+      "name": "game/sound",
+      "files": 4,
+      "left": 4,
+      "places": 125
+    },
+    {
+      "name": "game/spells",
       "files": 6,
       "left": 6,
-      "places": 110
+      "places": 119
     },
     {
       "name": "game/pathing",
@@ -275,10 +269,16 @@
       "places": 85
     },
     {
+      "name": "game/economy",
+      "files": 6,
+      "left": 6,
+      "places": 82
+    },
+    {
       "name": "game/mapgen",
       "files": 2,
       "left": 2,
-      "places": 32
+      "places": 31
     },
     {
       "name": "system",

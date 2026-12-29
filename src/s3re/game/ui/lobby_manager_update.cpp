@@ -177,7 +177,7 @@ void TakeIds(CLobbyManager* self, Group* group) {
     const watcom::VectorBase* const source = group->GetTextIds();
     if (&self->entries != source) {
         self->entries.ResizeClampLength(0);
-        S3RE_CALL(up::kIdsAssign, watcom::DwordVector_Assign)(static_cast<s3re::watcom::VectorBase *>(&self->entries), nullptr, source);
+        watcom::DwordVector_Assign(static_cast<s3re::watcom::VectorBase *>(&self->entries), nullptr, source);
     }
 }
 
@@ -212,11 +212,11 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
         return;
     }
     LobbyKeyedText keyedText;
-    S3RE_CALL(up::kKeyedText, LobbyKeyedText_Construct)(&keyedText, nullptr, &key, text);
+    LobbyKeyedText_Construct(&keyedText, nullptr, &key, text);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
-    S3RE_CALL(up::kKeyedLines, watcom::KeyedStringVector_Construct)(&keyedLines, nullptr, &key, &lines);
+    watcom::KeyedStringVector_Construct(&keyedLines, nullptr, &key, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.value);
     self->selection_changed = 1;
@@ -293,9 +293,9 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     Destroy(&keyedText.text);
     watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
     keyedLines.key = key;
-    S3RE_CALL(up::kLinesCopy, watcom::StringVector_CopyConstruct)(&keyedLines.value, nullptr, &lines);
+    watcom::StringVector_CopyConstruct(&keyedLines.value, nullptr, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    S3RE_CALL(up::kLinesDestroy, watcom::StringVectorDestructor_409d50)(&keyedLines.value, nullptr);
+    watcom::StringVectorDestructor_409d50(&keyedLines.value, nullptr);
     if (self->selected_key != -1) {
         self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
         self->selected_key = -1;
@@ -324,7 +324,7 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         EraseAndTidy(&first);
         if (take) {
             const ChatMessage* const message = MessageAt(messages, i);
-            S3RE_CALL(up::kChatLogInsertAt, ChatMessageVector_InsertAt)(
+            ChatMessageVector_InsertAt(
                 &self->chat_messages, nullptr, static_cast<std::int32_t>(self->chat_messages.length), message);
         }
     }
@@ -354,7 +354,7 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
-    S3RE_CALL(up::kZeroThreeDwords, LobbyClient_CStatusMessage_ConstructEmpty)(&unused, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&unused, nullptr);
     msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
     english->Construct();
     const char* const themes[up::kLanguages] = {

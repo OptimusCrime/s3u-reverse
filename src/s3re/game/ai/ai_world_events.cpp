@@ -86,7 +86,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
@@ -96,7 +96,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
@@ -128,29 +128,18 @@ enum EventType : std::int32_t {
     kAreasChanged = 6,
 };
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileDistance = 0x004ff320;
-constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;
-constexpr std::uintptr_t kQueueChangeGarrison = 0x00590bb0;
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;
-constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;
-constexpr std::uintptr_t kNearestStartCastle = 0x0058b1a0;
-constexpr std::uintptr_t kOrderXran = 0x00596570;
-constexpr std::uintptr_t kGarrisonXran = 0x0058b520;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
 std::uint32_t Random() {
     return g_aiMapWorld->Random();
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 using ArmyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
+    AI_ResetUnitGroup(player, group);
 }
 
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
@@ -178,7 +167,7 @@ template <typename... Args>
 void LogDebugLog(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+    Hooked_DebugLog(text);
 }
 
 std::uint32_t LoggedRandom() {
@@ -222,7 +211,7 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
-        S3RE_CALL(kOrderXran, msvc6::Bitset_Xran_596570)(orders.settlers_with_orders, nullptr);
+        msvc6::Bitset_Xran_596570(orders.settlers_with_orders, nullptr);
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
@@ -296,7 +285,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
 // 0x5910a1..0x5911a3: event 2.
 void BuildingGone(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        S3RE_CALL(kGarrisonXran, msvc6::Bitset_Xran_58b520)(&g_aiGarrisonedBuildings.get(), nullptr);
+        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get(), nullptr);
     }
     g_aiGarrisonedBuildings.get()[building >> 5] &= ~(1u << (building & 31));
     AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -409,7 +398,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 // castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
     const std::int32_t castle =
-        S3RE_CALL(kNearestStartCastle, AI_MilitaryBuildingNearestStart)(&g_aiEnemySearch.get(), nullptr, player);
+        AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), nullptr, player);
     if (castle <= 0) {
         return;
     }
@@ -491,7 +480,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiers, AI_CountEnemySoldiersNear)(&g_aiEnemySearch.get(), nullptr,
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), nullptr,
                                                                                 record.x, record.y, kThreatDistance,
                                                                                 defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)

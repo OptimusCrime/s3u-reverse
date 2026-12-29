@@ -77,7 +77,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
@@ -86,18 +86,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 namespace {
 
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;    // CGraphicsData::AnimationPointer(out, id) ret 8
-constexpr std::uintptr_t kSetHotspot = 0x00469130;          // Dirk::CMouseSurface::SetHotspot(x, y) ret 8
-constexpr std::uintptr_t kClearMouseSurface = 0x00469310;   // Dirk::CMouseSurface::Clear() ret
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;         // DirectX::CSurface::Lock(rect, desc, flags) ret 0Ch
-constexpr std::uintptr_t kNegate = 0x005fdad0;              // Point16::Negate(out) ret 4
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;          // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction) ret 14h
 S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);         // DirectX::CSurface::CheckResult(hr, where) ret 8
-constexpr std::uintptr_t kGameDrawerRestoreSurfaces = 0x005b72e0;  // DirectX::CGameDrawer::RestoreSurfaces() ret
-constexpr std::uintptr_t kGameDrawerReleaseSurfaces = 0x005b7170;  // DirectX::CGameDrawer::ReleaseSurfaces(keep) ret 4
-constexpr std::uintptr_t kGraphicsClose = 0x005fa690;       // CGraphicsData::Close() ret
-constexpr std::uintptr_t kSetMouseCursor = 0x0042cb60;
-constexpr std::uintptr_t kSetDisplayMode = 0x0042ce90;      // CDrawer::SetDisplayMode(w, h, bpp, refresh, flags) ret 14h
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
 constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
@@ -193,7 +182,7 @@ std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
 }
 
 std::uint32_t CDrawer::RestoreSurfaces() {
-    S3RE_CALL(kGameDrawerRestoreSurfaces, DirectX_CGameDrawer_RestoreSurfaces)(this, nullptr);
+    DirectX_CGameDrawer_RestoreSurfaces(this, nullptr);
     const std::int32_t cursor = cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
@@ -214,7 +203,7 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
         framework::DestructorOf(text_surface).DeletingDestructor(1);
     }
     text_surface = nullptr;
-    S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    DirectX_CGameDrawer_ReleaseSurfaces(this, nullptr, keepGraphics);
     surface_5f6cc = nullptr;
     draw_surface = nullptr;
     back_surface = nullptr;

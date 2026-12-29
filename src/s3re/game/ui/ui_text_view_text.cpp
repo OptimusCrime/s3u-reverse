@@ -31,7 +31,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_text_reflow.cpp
 // ui/ui_text_view_layout.cpp
 
@@ -40,10 +40,8 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
 using msvc6::String;
 
-constexpr std::uintptr_t kReflow = 0x00420eb0;          // CTextView::Reflow (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);  // CVScrollBar::SetRange (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);        // CTextView::ScrollTo (ours)
-constexpr std::uintptr_t kUpdateLayout = 0x00420d90;    // CTextView::UpdateLayout (ours)
 
 constexpr char kLineSeparator = '\n';
 constexpr std::int32_t kEndMargin = 3;      // the last lines that count as "at the end"

@@ -31,49 +31,49 @@ bool __fastcall DirectX_CGameNetSession_Startup(s3re::game::framework::CGameNetS
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t CGameNetSession::Close() {
-    return S3RE_CALL(0x005bb790, s3re::game::DirectX_CGameNetSession_Close)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_Close(this, nullptr);
 }
 __forceinline s3re::game::framework::CConnectionShortcut* CGameNetSession::Connect(const s3re::game::framework::CConnectionShortcut* shortcut) {
-    return S3RE_CALL(0x005bb810, s3re::game::DirectX_CGameNetSession_Connect)(this, nullptr, shortcut);
+    return s3re::game::DirectX_CGameNetSession_Connect(this, nullptr, shortcut);
 }
 __forceinline s3re::game::framework::CGameNetSession* CGameNetSession::Construct(const s3re::game::framework::Guid* application) {
-    return S3RE_CALL(0x005bb410, s3re::game::DirectX_CGameNetSession_Construct)(this, nullptr, application);
+    return s3re::game::DirectX_CGameNetSession_Construct(this, nullptr, application);
 }
 __forceinline void CGameNetSession::DPClose() {
-    return S3RE_CALL(0x005bb950, s3re::game::DirectX_CGameNetSession_DPClose)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_DPClose(this, nullptr);
 }
 __forceinline void CGameNetSession::Destroy() {
-    return S3RE_CALL(0x005bb520, s3re::game::DirectX_CGameNetSession_Destroy)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_Destroy(this, nullptr);
 }
 __forceinline std::uint8_t CGameNetSession::FindSession(s3re::game::framework::SessionDescription* desc, std::uint32_t flags) {
-    return S3RE_CALL(0x005bbed0, s3re::game::DirectX_CGameNetSession_FindSession)(this, nullptr, desc, flags);
+    return s3re::game::DirectX_CGameNetSession_FindSession(this, nullptr, desc, flags);
 }
 __forceinline s3re::watcom::VectorBase* CGameNetSession::GetConnections() {
-    return S3RE_CALL(0x005bbb00, s3re::game::DirectX_CGameNetSession_GetConnections)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_GetConnections(this, nullptr);
 }
 __forceinline s3re::game::framework::CPlayer* CGameNetSession::GetPlayer(std::uint32_t id) {
-    return S3RE_CALL(0x005bd080, s3re::game::DirectX_CGameNetSession_GetPlayer)(this, nullptr, id);
+    return s3re::game::DirectX_CGameNetSession_GetPlayer(this, nullptr, id);
 }
 __forceinline s3re::game::framework::CRunningSession* CGameNetSession::GetSessionDesc(s3re::game::framework::CRunningSession* out) {
-    return S3RE_CALL(0x005bbd10, s3re::game::DirectX_CGameNetSession_GetSessionDesc)(this, nullptr, out);
+    return s3re::game::DirectX_CGameNetSession_GetSessionDesc(this, nullptr, out);
 }
 __forceinline std::uint8_t CGameNetSession::IsLobbyConnected() {
-    return S3RE_CALL(0x005bb800, s3re::game::DirectX_CGameNetSession_IsLobbyConnected)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_IsLobbyConnected(this, nullptr);
 }
 __forceinline void CGameNetSession::OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3) {
-    return S3RE_CALL(0x005bcdc0, s3re::game::DirectX_CGameNetSession_OnSystemMessage)(this, nullptr, message, arg3);
+    return s3re::game::DirectX_CGameNetSession_OnSystemMessage(this, nullptr, message, arg3);
 }
 __forceinline std::uint32_t CGameNetSession::Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags) {
-    return S3RE_CALL(0x005bb840, s3re::game::DirectX_CGameNetSession_Open)(this, nullptr, desc, flags);
+    return s3re::game::DirectX_CGameNetSession_Open(this, nullptr, desc, flags);
 }
 __forceinline std::uint32_t CGameNetSession::OpenFromLobby(std::uint32_t value) {
-    return S3RE_CALL(0x005bb910, s3re::game::DirectX_CGameNetSession_OpenFromLobby)(this, nullptr, value);
+    return s3re::game::DirectX_CGameNetSession_OpenFromLobby(this, nullptr, value);
 }
 __forceinline s3re::game::framework::CGameNetSession* CGameNetSession::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x005bb500, s3re::game::DirectX_CGameNetSession_ScalarDeletingDestructor)(this, nullptr, flags);
+    return s3re::game::DirectX_CGameNetSession_ScalarDeletingDestructor(this, nullptr, flags);
 }
 __forceinline bool CGameNetSession::Startup() {
-    return S3RE_CALL(0x005bb630, s3re::game::DirectX_CGameNetSession_Startup)(this, nullptr);
+    return s3re::game::DirectX_CGameNetSession_Startup(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

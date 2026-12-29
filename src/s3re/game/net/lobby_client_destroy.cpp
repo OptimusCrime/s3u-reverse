@@ -31,7 +31,6 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
 constexpr std::uint32_t kDeletingDestructorSlot = 1;
 
 }  // namespace

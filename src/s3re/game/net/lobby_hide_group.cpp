@@ -33,7 +33,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);  // game/framework/win32_exceptions.cpp
@@ -55,9 +55,6 @@ constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindIndex = 1;
 constexpr std::int32_t kLineContains = 2477;
-
-constexpr std::uintptr_t kRemoveAt = 0x005e0730;        // WCValOrderedVector<CGroup>::RemoveAt
-constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError(text, file; line)
 
 std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::int32_t* at) {
     return v->Find(value, mode, at);
@@ -88,7 +85,7 @@ void FailContains(std::uint8_t allocator) {
     BuildCheckString(&file, texts::kLobbyClientSourceFile.c_str(), allocator);
     BuildCheckString(&expression, texts::kVisibleGroupsContains.c_str(), allocator);
     S3RE_TRY {
-        S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError)(&expression, &file, kLineContains);
+        Lobby_ThrowSyncError(&expression, &file, kLineContains);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
@@ -107,7 +104,7 @@ void __fastcall Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, l
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {
-        S3RE_CALL(kRemoveAt, watcom::GroupVector_RemoveAt)(groups, nullptr, index);
+        watcom::GroupVector_RemoveAt(groups, nullptr, index);
     }
 }
 

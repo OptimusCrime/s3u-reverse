@@ -57,7 +57,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
@@ -76,12 +76,6 @@ constexpr std::uint16_t kLargeTowerDistance = 48;
 constexpr std::uint16_t kCastleDistance = 64;
 constexpr std::uint16_t kEnoughProtection = 3;  // this many towers / castles near: nothing asked
 constexpr std::uint32_t kSafetyPriority = 30000;
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCountBuildingsNear = 0x00571e30;  // AI::CountBuildingsNear (fastcall)
-constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;    // AI::HasSiteNoteNear (fastcall)
-constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCandidate (fastcall)
-constexpr std::uintptr_t kCheckNextGridCell = 0x005868a0;  // T_SAFETY_AGENT::CheckNextGridCell
 
 std::uint32_t Random() {
     return g_aiWorld->Random();
@@ -202,14 +196,14 @@ void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*
     const std::uint32_t type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
     const std::uint32_t distance = castle ? kCastleDistance : kLargeTowerDistance;
     const auto nearby = static_cast<std::uint16_t>(
-        S3RE_CALL(kCountBuildingsNear, AI_CountBuildingsNear)(type, centreX, centreY, distance, g_aiPlayerNumber));
+        AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber));
     if (nearby >= kEnoughProtection) {
         return;
     }
-    if (S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(type, centreX, centreY, distance) != 0) {
+    if (AI_HasSiteNoteNear(type, centreX, centreY, distance) != 0) {
         return;
     }
-    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(type, kSafetyPriority, centreX, centreY);
+    AI_RecordBestCandidate(type, kSafetyPriority, centreX, centreY);
 }
 
 void SafetyAgent::Run() {
@@ -218,7 +212,7 @@ void SafetyAgent::Run() {
     }
     run_count = 0;
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
-        S3RE_CALL(kCheckNextGridCell, T_SAFETY_AGENT_CheckNextGridCell)(this, nullptr);
+        T_SAFETY_AGENT_CheckNextGridCell(this, nullptr);
     }
 }
 

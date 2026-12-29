@@ -39,13 +39,13 @@
 #include <vector>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -62,11 +62,11 @@ constexpr std::uint32_t kNotFound = 0xffffffffu;
 
 msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
     using Fn = msvc6::String*(__fastcall*)(const msvc6::String*, void*, msvc6::String*);
-    return S3RE_CALL(callee::kToUpperCopy, Lobby_ToUpperCopy)(source, nullptr, result);
+    return Lobby_ToUpperCopy(source, nullptr, result);
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
-    return S3RE_CALL(callee::kCompare, msvc6::String_CompareString)(self, nullptr, other);
+    return msvc6::String_CompareString(self, nullptr, other);
 }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {

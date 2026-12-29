@@ -17,7 +17,7 @@
 // instances: 0x44cd00 (1), 0x4281a0 (2), 0x499120 (3).
 //
 // A dialog's constructor builds its functors in place:
-//   ::new (&dialog->ok_functor) ui::CDefaultFunctor<CMessageBox>(dialog, S3RE_CALL(0x00492d40, CMessageBox_OnOk));
+//   ::new (&dialog->ok_functor) ui::CDefaultFunctor<CMessageBox>(dialog, &CMessageBox_OnOk);
 
 #include "game/class_types.h"
 #include "game/raw.h"

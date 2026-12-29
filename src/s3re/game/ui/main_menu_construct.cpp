@@ -80,7 +80,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void __cdecl NoOp_ret4();
 
@@ -166,15 +166,15 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       quit_button(ButtonAt(135), 0x90003, 0, kButtonGfx),
       load_game_button(ButtonAt(85), 0x900d5, 0, kButtonGfx),
       version_text(Place{Scaled(8, 143, 195, 149)}, &kNoCaption, kStaticTextFlags),
-      tutorial_functor(this, S3RE_CALL(0x004753c0, CMainMenu_OnTutorialButton)),
-      campaign_functor(this, S3RE_CALL(0x00475a20, CMainMenu_OnCampaignButton)),
-      option_functor(this, S3RE_CALL(0x00475640, CMainMenu_OnOptionButton)),
-      help_functor(this, S3RE_CALL(0x004763c0, CMainMenu_OnHelpButton)),
-      credits_functor(this, S3RE_CALL(0x00476770, CMainMenu_OnCredits)),
-      single_player_functor(this, S3RE_CALL(0x00475e40, CMainMenu_OnSinglePlayerButton)),
-      lan_functor(this, S3RE_CALL(0x00475e70, CMainMenu_OnLanButton)),
-      internet_functor(this, S3RE_CALL(0x004760b0, CMainMenu_OnInternetButton)),
-      quit_functor(this, S3RE_CALL(0x00582530, CMainMenu_OnQuitButton)) {
+      tutorial_functor(this, &CMainMenu_OnTutorialButton),
+      campaign_functor(this, &CMainMenu_OnCampaignButton),
+      option_functor(this, &CMainMenu_OnOptionButton),
+      help_functor(this, &CMainMenu_OnHelpButton),
+      credits_functor(this, &CMainMenu_OnCredits),
+      single_player_functor(this, &CMainMenu_OnSinglePlayerButton),
+      lan_functor(this, &CMainMenu_OnLanButton),
+      internet_functor(this, &CMainMenu_OnInternetButton),
+      quit_functor(this, &CMainMenu_OnQuitButton) {
     S3RE_PART_FUNCTION(CMainMenu_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMainMenu_group);
     S3RE_ORIGINAL_VTABLE(this, kCMainMenu);

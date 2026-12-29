@@ -102,19 +102,19 @@
 #include <cstdint>
 #include <initializer_list>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game::ui {
 msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
                                             msvc6::String* result);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
@@ -124,17 +124,14 @@ using framework::CPlayer;
 using framework::EraseAndFree;
 using msvc6::String;
 
-constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
-constexpr std::uintptr_t kStringCopyOf = 0x00444580;      // Lobby_ToUpperCopy: upper-case copy of ECX into (result)
 constexpr std::uint32_t kAllContexts = 7;                 // CLSCTX_ALL
 constexpr std::uint32_t kPlayVersion = 4;                 // IDirectPlay4
-
 
 CDirectPlay* AsPlay(framework::CDirectPlay* self) { return self; }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    return S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(hr, where);
+    return DirectX_ThrowIfDPFailed(hr, where);
 }
 
 // CoCreateInstance(clsid, 0, CLSCTX_ALL, iid, &local), checked; `local`
@@ -152,7 +149,6 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 }
 
 }  // namespace
-
 
 void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
 void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
@@ -485,7 +481,7 @@ S3RE_HOOK(0x005c0d20, DirectX_CPlayer_Destroy,decltype(&DirectX_CPlayer_Destroy)
 framework::CPlayer::~CPlayer() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCPlayer);
     if (id != 0) {
-        S3RE_CALL(0x005c0ef0, DirectX_CPlayer_Clear)(this, nullptr);
+        DirectX_CPlayer_Clear(this, nullptr);
     }
     EraseAndFree(&name1c);
     EraseAndFree(&name0c);
@@ -561,8 +557,8 @@ namespace {
 // case-folded copies made (the other's first), compared, both destroyed.
 bool NameLess(const String* mine, const String* theirs) {
     String theirCopy, myCopy;
-    S3RE_CALL(kStringCopyOf, ui::Lobby_ToUpperCopy)(theirs, nullptr, &theirCopy);
-    S3RE_CALL(kStringCopyOf, ui::Lobby_ToUpperCopy)(mine, nullptr, &myCopy);
+    ui::Lobby_ToUpperCopy(theirs, nullptr, &theirCopy);
+    ui::Lobby_ToUpperCopy(mine, nullptr, &myCopy);
     const char* const text = msvc6::detail::CStr(&theirCopy);  // null: the static empty string
     const bool less = myCopy.CompareChars(0, myCopy.len, text, theirCopy.len) < 0;
     framework::CallEraseAndFree(&myCopy);

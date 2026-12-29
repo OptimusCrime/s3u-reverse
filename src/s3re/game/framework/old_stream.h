@@ -21,7 +21,7 @@ Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text)
 Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // msvc6/host_crt_iostream.cpp
 
 inline Ostream* PutText(Ostream* stream, const char* text) {
-    return S3RE_CALL(0x0061c6b2, Host_Ostream_PutText)(stream, nullptr, text);
+    return Host_Ostream_PutText(stream, nullptr, text);
 }
 
 }  // namespace s3re::msvc6::old_ios
@@ -38,8 +38,8 @@ msvc6::old_ios::Ostream* __cdecl ostream_Flush(msvc6::old_ios::Ostream* stream);
 // "<< endl" as the original writes it: put('\n'), then the flush manipulator.
 inline void EndLine(msvc6::old_ios::Ostream* stream) {
     msvc6::old_ios::Ostream* const afterNewline =
-        S3RE_CALL(0x0061c4f0, msvc6::old_ios::Host_Ostream_PutChar)(stream, nullptr, '\n');
-    S3RE_CALL(0x004063f0, ostream_ApplyManipulator)(afterNewline, nullptr, S3RE_CALL(0x00406410, ostream_Flush));
+        msvc6::old_ios::Host_Ostream_PutChar(stream, nullptr, '\n');
+    ostream_ApplyManipulator(afterNewline, nullptr, &ostream_Flush);
 }
 
 }  // namespace s3re::game

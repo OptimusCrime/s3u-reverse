@@ -66,7 +66,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e1e30
@@ -94,15 +94,7 @@ using namespace lobby_handlers;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGetResult = S3RE_CODE(0x005e1e30, Lobby_CLMResult_GetDword4);      // Lobby::CLMResult::GetDword4
 S3RE_CODE_CONSTANT std::uintptr_t kGetResultValue = S3RE_CODE(0x005e2080, Lobby_CLMResult_GetDword8);  // Lobby::CLMResult::GetDword8
-constexpr std::uintptr_t kChatIndexCheck = 0x0044db00;  // WCValOrderedVector<CPrivateChat>::base_index_check
-constexpr std::uintptr_t kChatFromId = 0x005dc5f0;      // CPrivateChat(id)
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);     // ~CPrivateChat
-constexpr std::uintptr_t kChatsIndex = 0x005dfca0;      // WCValSortedVector<CPrivateChat>::index
-constexpr std::uintptr_t kStatusConstruct = 0x005dc820;  // CStatusMessage(category, code, value)
-constexpr std::uintptr_t kStatusAppend = 0x005dfef0;     // WCValSList<CStatusMessage>::append
-constexpr std::uintptr_t kPlayerCount = 0x00608f70;      // Lobby::CLobbyProtocol::GetPlayerCount
-constexpr std::uintptr_t kPlayerKeyAt = 0x00608f80;      // Lobby::CLobbyProtocol::GetPlayerKeyAt
-constexpr std::uintptr_t kProtocolUpdatePlayer = 0x00608ea0;  // Lobby::CLobbyProtocol::Update_608ea0
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kLogonPending = 3;    // LogonRetval while the logon runs
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated
@@ -166,8 +158,8 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t code, std::uint32_t value) {
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
-        S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, code, value);
-    return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(session->statusList.get(), nullptr, made);
+        LobbyClient_CStatusMessage_Construct(&status, nullptr, category, code, value);
+    return watcom::StatusList_Append(session->statusList.get(), nullptr, made);
 }
 
 lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
@@ -175,7 +167,7 @@ lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->priv
 lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
     lobby::PrivateChatVector* const chats = ChatsOf(session);
     const std::uint32_t at =
-        S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, index);
+        watcom::LobbyPrivateChatVector_FixIndex(chats, nullptr, index);
     return &(*chats)[at];
 }
 
@@ -220,20 +212,20 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    key->ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), key.get());
+    key->ConstructWithId(Lobby_CLMResult_GetDword8(message, nullptr));
+    c.Push(&LobbyClient_CPrivateChat_Destroy, key.get());
     const std::uint32_t index =
-        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, key.get());
+        watcom::SortedVector_Index_5dfca0(ChatsOf(session), nullptr, key.get());
     c.Pop();
     key->Destroy();
     if (index == kNotFound) {
-        Assert(kFromChars, texts::kIndexFound, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), firstLine);
+        Assert(kFromChars, texts::kIndexFound, kFromChars, &Lobby_ThrowSyncError, firstLine);
     }
     if (ChatAddress(session, index) != sender) {
-        Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), firstLine + 1);
+        Assert(kFromChars, texts::kChatIndexAddressIsSender, kFromChars, &Lobby_ThrowDataError, firstLine + 1);
     }
     if ((ChatAt(session, index)->IsFlag174() & 0xff) != 0) {
-        Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), firstLine + 2);
+        Assert(kFromChars, texts::kChatIndexNotAccepted, kFromChars, &Lobby_ThrowDataError, firstLine + 2);
     }
     if (accept) {
         ChatAt(session, index)->SetFlag174();
@@ -244,9 +236,9 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby
 void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                   const Options& options) {
     if (!FromChatPartner(session, sender) && session->server != 0 && session->server != sender) {
-        Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kFoundLine);
+        Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, &Lobby_ThrowDataError, kFoundLine);
     }
-    const std::uint32_t result = S3RE_CALL(kGetResult, Lobby_CLMResult_GetDword4)(message, nullptr);
+    const std::uint32_t result = Lobby_CLMResult_GetDword4(message, nullptr);
     session->answerCode = result;
     GameDebugLog(texts::kLogResult, result);
 
@@ -256,12 +248,12 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         }
         auto checkLobby = [&] {
             if (session->lobbyServer == 0) {
-                Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), r.lobbyLine);
+                Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, &Lobby_ThrowDataError, r.lobbyLine);
             }
         };
         auto checkRetval = [&] {
             if (session->logonRetval != kLogonPending) {
-                Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), r.retvalLine);
+                Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, &Lobby_ThrowDataError, r.retvalLine);
             }
         };
         if (r.retvalFirst) {
@@ -278,7 +270,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
     for (int k = 0; k < 2; ++k) {
         if (kIndexServerResults[k] == result) {
             if (session->indexServer == 0) {
-                Assert(kFromChars, texts::kIndexServer, kFromChars, S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kIndexServerLines[k]);
+                Assert(kFromChars, texts::kIndexServer, kFromChars, &Lobby_ThrowDataError, kIndexServerLines[k]);
             }
             session->answerReceived = 1;
             TakeServer(session, sender);
@@ -286,7 +278,7 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         }
     }
     if (result == kAcceptPrivateChat) {
-        GameDebugLog(texts::kLogAcceptPrivateChat, S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
+        GameDebugLog(texts::kLogAcceptPrivateChat, Lobby_CLMResult_GetDword8(message, nullptr));
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1629, true);
         AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
         return;
@@ -295,12 +287,12 @@ void HandleResult(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketA
         const std::uint32_t partner = AnsweredChat(c, session, sender, message, 1637, false);
         AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
         AppendStatus(session, kRefuseFollowUp.category, kRefuseFollowUp.code,
-                            S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
+                            Lobby_CLMResult_GetDword8(message, nullptr));
         return;
     }
     for (const StatusResult& r : kStatusResults) {
         if (r.result == result) {
-            AppendStatus(session, r.category, r.code, S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
+            AppendStatus(session, r.category, r.code, Lobby_CLMResult_GetDword8(message, nullptr));
             return;
         }
     }

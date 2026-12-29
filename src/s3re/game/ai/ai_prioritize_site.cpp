@@ -44,7 +44,7 @@
 #include <vector>
 
 namespace s3re::replay {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
                                          std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
@@ -54,12 +54,9 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
-
-constexpr std::uintptr_t kIsHost = 0x004318a0;  // GameSettings::IsHost
-constexpr std::uintptr_t kPush = 0x004309c0;    // MessageQueue::Push
 
 constexpr std::size_t kMessageBytes = 8;
 constexpr std::uint8_t kSiteRequested = 0x01;    // Building::request_flags bit 0
@@ -71,7 +68,7 @@ std::uint32_t IsHost() {
 }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
-    S3RE_CALL(kPush, replay::Hooked_MessageQueue_Push)(queue, nullptr, message, message[2] >> 2, 1);
+    replay::Hooked_MessageQueue_Push(queue, nullptr, message, message[2] >> 2, 1);
 }
 
 }  // namespace

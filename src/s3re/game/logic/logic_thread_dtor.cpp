@@ -43,7 +43,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
@@ -54,23 +54,20 @@ struct SLink;
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);  // framework/framework_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
-
-constexpr std::uintptr_t kLogicThreadDestroy = 0x0053c7d0;
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::int32_t kMessageLines = 20;
 constexpr std::int32_t kSaveSlotCaptions = 16;
@@ -117,16 +114,16 @@ CLogicThread::~CLogicThread() noexcept(false) {
     if (world != nullptr) {
         framework::DestructorOf(world).DeletingDestructor(1);
     }
-    msvc6::EhDestroyObjects(messages, sizeof(MessageLine), kMessageLines, S3RE_CALL(0x00409a50, DestroyMessageLine));
+    msvc6::EhDestroyObjects(messages, sizeof(MessageLine), kMessageLines, &DestroyMessageLine);
     DestroyChatText(chat_text);
     watcom::DestroyInPlace(wait_set.get());
-    msvc6::EhDestroyObjects(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, S3RE_CALL(0x00401b60, DestroyString));
+    msvc6::EhDestroyObjects(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, &DestroyString);
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the
 // vtable).
 s3re::game::CLogicThread* __fastcall CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
-    S3RE_CALL(kLogicThreadDestroy, CLogicThread_Destroy)(self, nullptr);
+    CLogicThread_Destroy(self, nullptr);
     CLogicThread* const thread = framework::ObjectOfHandle<CLogicThread>(self);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);

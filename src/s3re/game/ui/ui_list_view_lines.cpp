@@ -63,7 +63,7 @@ struct VectorBase;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_group_members.cpp
 void __fastcall CLine_Destroy(s3re::game::ListLine* self, void*);
 // ui/ui_list_view_cell_create.cpp
@@ -77,15 +77,9 @@ namespace {
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);  // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kGroupShowChild = 0x00417090;  // CScreenGroup::ShowChild (ours)
-constexpr std::uintptr_t kUpdateScrollBar = 0x00425b50;  // CListView::UpdateScrollBar (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineConstruct = S3RE_CODE(0x004276d0, CListView_CLine_CLine);   // CListView::CLine::CLine (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);        // CLine::CLine(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);      // CLine::operator= (ours)
-constexpr std::uintptr_t kLineDestroy = 0x004277d0;     // CLine::~CLine (ours)
-constexpr std::uintptr_t kCreateCell = 0x00425ca0;      // CListView::CreateCell
-constexpr std::uintptr_t kLayoutLines = 0x004252c0;     // CListView::LayoutLines (ours)
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;     // CListView::LayoutCells (ours)
 
 constexpr std::int32_t kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
@@ -166,7 +160,7 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     const std::uint32_t newLine = self->lines.length;
     ListLine temporary;  // built by CLine's constructor
     ListLine* const added = &temporary;
-    S3RE_CALL(kLineConstruct, CListView_CLine_CLine)(added, nullptr, newLine, height, flag);
+    CListView_CLine_CLine(added, nullptr, newLine, height, flag);
 
     LineVector& lines = self->lines;
     auto index = static_cast<std::int32_t>(lines.length);
@@ -177,7 +171,7 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     if (lines.length == lines.capacity) {
         const std::uint32_t step = self->lines.grow;
         const std::uint32_t capacity = step + lines.capacity;
-        room = step != 0 && S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(&lines, nullptr, capacity) != 0;
+        room = step != 0 && WCBareVectorBase_CLine_resize(&lines, nullptr, capacity) != 0;
         if (room && lines.length > capacity) {
             lines.length = capacity;
         }

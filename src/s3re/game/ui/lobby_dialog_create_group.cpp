@@ -55,13 +55,13 @@
 #include <iterator>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -126,15 +126,15 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr
     } else {
         // 0x443197..0x443276: the create-group dialog.
         void* const block =
-            S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(ui::WithElement<CCreateGroupDialog>));
+            msvc6::Crt_OperatorNew(sizeof(ui::WithElement<CCreateGroupDialog>));
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
             dialog = static_cast<CCreateGroupDialog*>(block)->Construct(
                 self->graphics, self->menu_thread, 1u);
         }
         if (dialog == nullptr) {
-            S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                                     cg::kOutOfMemoryLine);
+            Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,
+                                   cg::kOutOfMemoryLine);
         }
         if (self->menu_thread->RunModalDialog(dialog) == cg::kModalCreate) {
             dialog->GetTexts(&name, &description, &password);

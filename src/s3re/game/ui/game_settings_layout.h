@@ -356,18 +356,18 @@ std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*);
 std::uint32_t __fastcall GetMemberDword70(const DirkPlayer* self, void*);
 msvc6::String* __fastcall DirkPlayer_GetName(const DirkPlayer* self, void*, msvc6::String* result);  // the folded 0x5db260
 
-inline std::uint32_t DirkPlayer::NetPlayerId() const { return S3RE_CALL(0x00618250, DirkPlayer_NetPlayerId)(this, nullptr); }
-inline std::uint32_t DirkPlayer::PlayerId() const { return S3RE_CALL(0x0049f4d0, GetMemberDword10)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Party() const { return S3RE_CALL(0x0049f590, GetMemberDword14)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Type() const { return S3RE_CALL(0x0049f350, GetMemberDword5C)(this, nullptr); }
-inline std::uint32_t DirkPlayer::Race() const { return S3RE_CALL(0x0049f510, GetMemberDword64)(this, nullptr); }
-inline std::uint8_t DirkPlayer::RaceLocked() const { return S3RE_CALL(0x0049f580, GetMemberByte68)(this, nullptr); }
-inline std::uint32_t DirkPlayer::RequestedParty() const { return S3RE_CALL(0x0049dec0, GetMemberDword70)(this, nullptr); }
+inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this, nullptr); }
+inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this, nullptr); }
+inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this, nullptr); }
+inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this, nullptr); }
+inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this, nullptr); }
+inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this, nullptr); }
+inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this, nullptr); }
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const {
-    return S3RE_CALL(0x005db260, DirkPlayer_GetName)(this, nullptr, result);
+    return DirkPlayer_GetName(this, nullptr, result);
 }
 std::uint32_t __fastcall GameSettings_PlayerCount(const GameSettings* self, void* edx);  // game_settings_players.cpp
-inline std::uint32_t GameSettings::PlayerCount() { return S3RE_CALL(0x0049f540, GameSettings_PlayerCount)(this, nullptr); }
+inline std::uint32_t GameSettings::PlayerCount() { return GameSettings_PlayerCount(this, nullptr); }
 
 }  // namespace s3re::game
 

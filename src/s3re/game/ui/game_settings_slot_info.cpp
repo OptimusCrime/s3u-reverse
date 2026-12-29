@@ -38,7 +38,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/folded_getters.cpp
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
@@ -54,18 +54,9 @@ void __fastcall CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
-constexpr std::uintptr_t kPlayerIndexCheck = 0x00437950;  // WCValOrderedVector<CPlayer>::IndexCheck
-constexpr std::uintptr_t kParty = 0x0049f590;             // GetMemberDword14 (the setup's party)
-constexpr std::uintptr_t kTeamConstruct = 0x004a02d0;     // Dirk::CTeam::CTeam(id)
-constexpr std::uintptr_t kTeamInsertAt = 0x00438090;      // WCValSortedVector<CTeam>::insertAt(index, &team)
-constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;       // Dirk::CTeam::~CTeam
 S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // the team vector's resize(1)
-constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;       // Dirk::CTeam::AddPlayerId
 S3RE_CODE_CONSTANT std::uintptr_t kSetupResize = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);       // the player vector's resize(1), no clamp
 S3RE_CODE_CONSTANT std::uintptr_t kSetupResizeClamp = S3RE_CODE(0x00437820, PlayerVector_Resize);  // the player vector's resize(1), length clamped
-constexpr std::uintptr_t kSetupSet = 0x0049f120;          // Dirk::CPlayer::Set (9 arguments)
-constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;   // Dirk::CPlayer::AttachNetPlayer
-constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // Dirk::CPlayer::LogSlot
 constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
 constexpr std::int32_t kNoParty = -1;
 
@@ -83,17 +74,17 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     TeamVector* teams = Teams(self);
     while (party >= teams->length) {
         alignas(void*) CTeam team;
-        S3RE_CALL(kTeamConstruct, CTeam_ConstructId)(&team, nullptr,
-                                                     static_cast<std::int32_t>(teams->length));
+        CTeam_ConstructId(&team, nullptr,
+                          static_cast<std::int32_t>(teams->length));
         std::int32_t index = 0;
         if (teams->length > 0) {
             teams->Find(&team, watcom::FindMode::AfterLast, &index);
         }
-        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, &team);
-        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
+        TeamVector_InsertAt(teams, nullptr, index, &team);
+        CTeam_Destroy(&team, nullptr);
     }
     InlinedVectorAtResize<false>(teams, static_cast<std::int32_t>(party),
-                                 S3RE_CALL(kTeamResize, TeamVector_ResizeClampLength))
+                                 &TeamVector_ResizeClampLength)
         ->AddPlayerId(slot);
 }
 
@@ -108,16 +99,16 @@ std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, S
     const auto index = static_cast<std::int32_t>(slot);
     PlayerSetupVector* setups = Setups(self);
     const auto checked = static_cast<std::uint32_t>(
-        static_cast<std::uint32_t>(S3RE_CALL(kPlayerIndexCheck, PlayerVector_Index)(setups, nullptr, static_cast<std::int32_t>(slot))));
+        static_cast<std::uint32_t>(PlayerVector_Index(setups, nullptr, static_cast<std::int32_t>(slot))));
     DirkPlayer* const setup = setups->Elements() + checked;
     if (static_cast<std::int32_t>(setup->Party()) == kNoParty) {
         JoinTeam(self, info.party, slot);
     }
-    DirkPlayer* const forSet = InlinedVectorAtResize<false>(setups, index, S3RE_CALL(kSetupResize, PlayerVector_ResizeClampLength));
-    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
-    auto* forAttach = InlinedVectorAtResize<false>(setups, index, S3RE_CALL(kSetupResize, PlayerVector_ResizeClampLength));
+    DirkPlayer* const forSet = InlinedVectorAtResize<false>(setups, index, &PlayerVector_ResizeClampLength);
+    DirkPlayer_SetHook(forSet, nullptr, info.type, 0u, info.party, info.race, Dword09(info), info.a, info.b, info.c, info.colour);
+    auto* forAttach = InlinedVectorAtResize<false>(setups, index, &PlayerVector_ResizeClampLength);
     forAttach->AttachNetPlayer(static_cast<std::uint32_t>(info.id), info.netId, netPlayer, isLocal);
-    const DirkPlayer* const forLog = InlinedVectorAtResize<true>(setups, index, S3RE_CALL(kSetupResizeClamp, PlayerVector_Resize));
+    const DirkPlayer* const forLog = InlinedVectorAtResize<true>(setups, index, &PlayerVector_Resize);
     const std::uint32_t eax = forLog->LogSlot();
     const auto local = static_cast<std::uint8_t>(isLocal);
     if (local != 0) {

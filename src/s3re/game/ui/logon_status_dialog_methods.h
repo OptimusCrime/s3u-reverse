@@ -27,22 +27,22 @@ void __fastcall CLogonStatusDialog_RunDownloadDialog(s3re::game::CLogonStatusDia
 namespace s3re::game {
 
 __forceinline std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
-    return S3RE_CALL(0x0043aa30, s3re::game::ui::CLogonStatusDialog_Close)(this, nullptr, command);
+    return s3re::game::ui::CLogonStatusDialog_Close(this, nullptr, command);
 }
 __forceinline s3re::game::CLogonStatusDialog* CLogonStatusDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0043a5a0, s3re::game::ui::CLogonStatusDialog_Construct)(this, nullptr, graphics, drawThread, sharedData, name, password, newPlayer, remember, mostDerived);
+    return s3re::game::ui::CLogonStatusDialog_Construct(this, nullptr, graphics, drawThread, sharedData, name, password, newPlayer, remember, mostDerived);
 }
 __forceinline void CLogonStatusDialog::Destroy() {
-    return S3RE_CALL(0x0044f780, s3re::game::ui::CLogonStatusDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::ui::CLogonStatusDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline void CLogonStatusDialog::OnCancel(std::uintptr_t arg2) {
-    return S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel)(this, nullptr, arg2);
+    return CLogonStatusDialog_OnCancel(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CLogonStatusDialog::OnPoll(std::uintptr_t unused) {
-    return S3RE_CALL(0x0043adb0, s3re::game::ui::CLogonStatusDialog_OnPoll)(this, nullptr, unused);
+    return s3re::game::ui::CLogonStatusDialog_OnPoll(this, nullptr, unused);
 }
 __forceinline void CLogonStatusDialog::RunDownloadDialog() {
-    return S3RE_CALL(0x0043bed0, s3re::game::ui::CLogonStatusDialog_RunDownloadDialog)(this, nullptr);
+    return s3re::game::ui::CLogonStatusDialog_RunDownloadDialog(this, nullptr);
 }
 
 }  // namespace s3re::game

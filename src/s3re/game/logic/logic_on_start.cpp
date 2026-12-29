@@ -104,17 +104,17 @@ std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTime
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
@@ -138,17 +138,10 @@ using msvc6::String;
 using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
-constexpr std::uintptr_t kSettingsRandomSeed = 0x00437050;    // GameSettings::GetRandomSeed
 // As SeedRandom's argument the whole EAX is passed on (the seed is AX).
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (fastcall kind)
-constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
-constexpr std::uintptr_t kAiLoadGlobals = 0x00551210;         // AI::LoadGlobals(map file)
 // As the callers use it: a member of the computer player that ignores `this`.
-constexpr std::uintptr_t kShowMessage = 0x0051e440;           // CLogicThread::ShowMessage(wstring, kind)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerCreate = S3RE_CODE(0x0060d040, Win32_CTimer_Create);           // Win32::CTimer::Create(0, 0, 0)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerStartPeriodic = S3RE_CODE(0x0060d3a0, Win32_CTimer_StartPeriodic);    // Win32::CTimer::StartPeriodic(ms)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kMembersResize = 0x0044d0d0;         // the members vector's resize(n)
 
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kGameDataBytes = sizeof(CGameData);  // 0x153a128
@@ -193,7 +186,7 @@ GameSettings* Settings() {
 }
 
 void ThrowOutOfMemory(const char* what, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kLogicInitFile.c_str(), line);
+    Win32_ThrowOutOfMemory(what, texts::kLogicInitFile.c_str(), line);
 }
 
 // framework::EraseAndFree with the erase's EH state (states 6, 7, 9): the
@@ -231,7 +224,7 @@ void ShowWideText(CLogicThread* self, const GameWideText& text) {
     const std::uint8_t allocator = 0;  // (an unrelated frame byte in the original; not kept)
     WString wide;
     wide.FromWcs(text.c_str(), &allocator);
-    S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, 0);
+    CLogicThread_ShowMessage(self, nullptr, wide, 0);
 }
 
 // "LOGIC: Reading Player %i, %i, %i, %i" (index, type, party, race): the
@@ -278,7 +271,7 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::
 
 // 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
-    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
+    DirectX_CGameThread_OnStart(self, nullptr);
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
@@ -310,7 +303,7 @@ void ResetGameState(CLogicThread* self) {
     self->tick = 0;
     self->panel_value_count = 0;
     self->published_panel_values = 0;
-    const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitGraphicsLock);
+    const std::uint32_t timeout = App_WaitTime(kWaitGraphicsLock);
     g_graphicsDataLock.get()->Wait(timeout, kThrowOnTimeout);
 }
 
@@ -354,7 +347,7 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
             continue;  // (computer_players[i] is left as it is)
         }
         ai::ComputerPlayer* const computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
-        S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)(computer, nullptr, Settings()->GetMapFile());
+        AI_LoadGlobals(computer, nullptr, Settings()->GetMapFile());
         self->world->flag15394b0 = 1;
     }
     self->world->search_generation = kSearchGenerationReset;
@@ -416,7 +409,7 @@ lobby::Player* MemberAt(lobby::PlayerVector* members, std::int32_t index) {
             watcom::ErrorHook(members);
             bool grown = true;
             if (members->capacity == 0) {
-                grown = S3RE_CALL(kMembersResize, watcom::LobbyPlayerVector_BareResize)(members, nullptr, 1) != 0;
+                grown = watcom::LobbyPlayerVector_BareResize(members, nullptr, 1) != 0;
                 if (grown && members->length > 1) {
                     members->length = 1;
                 }
@@ -529,9 +522,9 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
         self->world->GenerateRandomMap(random->seed, random->map_size, random->symmetry);
         mapFile->ReleaseChunk(kRandomMapChunk, 0);
     }
-    S3RE_CALL(kSeedRandom, CGameData_SeedRandom)(
+    CGameData_SeedRandom(
         self->world, nullptr,
-        S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)(Settings(), nullptr));  // (only 16 bits are used)
+        GameSettings_GetRandomSeed(Settings(), nullptr));  // (only 16 bits are used)
     GameDebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);
@@ -583,8 +576,8 @@ void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
+    Win32_CTimer_Create(self->timer, nullptr, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(self->timer, nullptr, kTimerPeriodMs);
     framework::AppendWaitable(self->wait_set.get(), self->timer);
     framework::AppendWaitable(self->wait_set.get(), self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);

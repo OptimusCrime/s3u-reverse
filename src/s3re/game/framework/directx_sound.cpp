@@ -98,13 +98,13 @@
 
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(
     s3re::game::framework::CDirectSoundException* self, void* /*edx*/, std::int32_t hr, const char* where,
     std::uint32_t mostDerived);  // framework/directx_sound_files.cpp
@@ -117,7 +117,6 @@ using framework::CPrimaryBuffer;
 using framework::CSecondaryBuffer;
 using framework::CSoundEffectBuffer;
 
-constexpr std::uintptr_t kDirectSoundExceptionCtor = 0x005c15d0;
 constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectSoundException);  // 0x20
 
 constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001);  // E_NOTIMPL
@@ -150,7 +149,7 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* /*self*/, void* /*edx*/, st
     if (hr != 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = S3RE_CALL(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct)(static_cast<framework::CDirectSoundException*>(exception), nullptr, hr, where, 1);
+            exception = DirectX_CDirectSoundException_Construct(static_cast<framework::CDirectSoundException*>(exception), nullptr, hr, where, 1);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
     }

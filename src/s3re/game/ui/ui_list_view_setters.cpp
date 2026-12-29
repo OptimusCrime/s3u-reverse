@@ -87,20 +87,20 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct SkipListIterBase;
 // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void*, ui::Message);
 // ui/ui_constant_slots.cpp
@@ -119,25 +119,15 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 S3RE_CODE_CONSTANT std::uintptr_t kTextButtonSetText = S3RE_CODE(0x0041b810, CTextButton_SetText);  // CTextButton::SetText
 S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText (ours)
-constexpr std::uintptr_t kStaticTextSetText = 0x0041c810;  // CStaticText::SetText (ours; string by value)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // std::string::assign(x, pos, n) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticImageSetImage = S3RE_CODE(0x0041d7c0, CStaticImage_SetImage);  // CStaticImage::SetImage (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonSetGfx = S3RE_CODE(0x0041acb0, CImageButton_SetGfxFile);   // CImageButton::SetGfxFile (ours)
-constexpr std::uintptr_t kStaticFrameSet = 0x0041d9c0;      // CStaticFrame::SetFrame (ours)
-constexpr std::uintptr_t kIndexedFrameSet = 0x0041dbc0;     // CStaticColorIndexedFrame::SetFrame (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticTextSetHighlight = S3RE_CODE(0x0041ca20, CStaticText_SetHighlight);  // CStaticText::SetHighlight (ours)
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;       // WCSkipListIterBase::operator++ (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);      // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
-constexpr std::uintptr_t kElementOnMessage13 = 0x00415c80;  // CScreenElement::vf12 (xor al,al; ret 0x14)
 S3RE_CODE_CONSTANT std::uintptr_t kSetSelection = S3RE_CODE(0x00426f60, CListView_SetSelection);        // CListView::SetSelection (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnAssign = S3RE_CODE(0x00427600, CColumn_Assign);        // CColumn::operator= (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);       // CColumn::~CColumn (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);          // CLine::operator= (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);         // CLine::~CLine (ours)
-constexpr std::uintptr_t kLayoutColumns = 0x00425150;       // CListView::LayoutColumns (ours)
-constexpr std::uintptr_t kLayoutLines = 0x004252c0;         // CListView::LayoutLines
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::LayoutCells (ours)
 
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
@@ -221,7 +211,7 @@ void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t 
     auto* label = CellAs<ui::CStaticText>(self, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
-    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(label, nullptr, copy);
+    CStaticText_SetText(label, nullptr, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
@@ -366,7 +356,7 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
-    S3RE_CALL(kElementOnMessage13, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
+    CScreenElement_OnLButtonDown(self->Element(), nullptr, message);
     if (!PointInside(self->client, PixelPoint{x, y})) {
         return result;
     }

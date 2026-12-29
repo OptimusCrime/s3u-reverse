@@ -13,7 +13,7 @@ For each class in CLASSES:
 - the method declarations inside its struct (between the generated-methods
   markers, which are added by hand with a new class);
 - a header with the functions' declarations and the methods, each an
-  S3RE_CALL of the function. That is the one place with its original
+  call of the function. That is the one place with its original
   address: the injected build calls it there (hooks, callee stubs and the
   emulator see the same call as before), the direct build calls our
   function. The struct's header includes it at its end (layout.h: through
@@ -893,7 +893,7 @@ def generated():
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            call = f"S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments})"
+            call = f"{target}({this}, nullptr{arguments})"
             if name in virtual:
                 declared = virtual[name]
                 if returns == "void" and declared != "void":

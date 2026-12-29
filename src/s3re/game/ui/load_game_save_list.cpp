@@ -76,7 +76,7 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 // watcom/string_vector.cpp
@@ -88,7 +88,7 @@ std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
@@ -98,7 +98,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
@@ -115,14 +115,8 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kNamesResize = 0x0040a580;      // WCValVector<string>::resize (ours)
-constexpr std::uintptr_t kNamesInsert = 0x004148a0;      // WCValVector<string>::insertAt (ours)
-constexpr std::uintptr_t kHeadersResize = 0x00499790;    // WCBareVectorBase<GameChunkDescription>::resize (ours)
-constexpr std::uintptr_t kHeadersInsert = 0x00499980;    // WCValOrderedVector<GameChunkDescription>::insertAt
-constexpr std::uintptr_t kHeaderIndex = 0x00499840;      // ...::base_index_check (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // the CRT's _findfirst
 S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // the CRT's _findnext
-constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 
@@ -217,7 +211,7 @@ using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
     const std::uint32_t index =
-        S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(self->chunks.Plain(), nullptr, i);
+        watcom::GameChunkVector_FixIndex(self->chunks.Plain(), nullptr, i);
     return self->chunks[index];
 }
 
@@ -251,13 +245,13 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = self->chunks.Plain();
-            S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
+            watcom::ChunkDescriptionInsertAt(
                 headers, nullptr,
                 static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
-                S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt)(names, nullptr,
-                                                                       static_cast<std::int32_t>(names->length), name);
+                watcom::StringVector_InsertAt(names, nullptr,
+                                              static_cast<std::int32_t>(names->length), name);
             });
         }
     }
@@ -295,8 +289,8 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
-    const msvc6::Msvc6Tm* const when = S3RE_CALL(kLocalTime, msvc6::HostCrt_Localtime)(&Header(self, row).save_time);
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
+    const msvc6::Msvc6Tm* const when = msvc6::HostCrt_Localtime(&Header(self, row).save_time);
+    msvc6::Crt_strftime(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
     if (Header(self, row).mission_minus_one == kNoMission) {
         const char* name = Header(self, row).map_name;
@@ -346,18 +340,18 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
             mapFileAt->Construct(0u);
             S3RE_TRY {
                 auto* names = self->names.Plain();
-                S3RE_CALL(kNamesResize, watcom::StringVector_Resize)(names, nullptr, 0u);
+                watcom::StringVector_Resize(names, nullptr, 0u);
                 names->length = 0;
                 auto* headers = self->chunks.Plain();
-                S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);
+                watcom::ChunkDescriptionBareResize(headers, nullptr, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
-                const auto handle = S3RE_CALL(kFindFirst, msvc6::HostCrt_FindFirst)(patternText, &findData);
+                const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
                 if (handle != kNoHandle) {
                     do {
                         ReadSave(self, mapFileAt, &folder, findData.name);
-                    } while (S3RE_CALL(kFindNext, msvc6::HostCrt_FindNext)(handle, &findData) == 0);
-                    S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
+                    } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
+                    msvc6::HostCrt_FindClose(handle);
                 }
                 auto* list = &self->list;
                 list->Clear();

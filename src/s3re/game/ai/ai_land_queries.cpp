@@ -54,17 +54,12 @@ using namespace ai;
 using layout::kMapRowTiles;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kResourceAmountAt = 0x00599990;       // AI_ResourceAmountAt
-constexpr std::uintptr_t kResourceKindAt = 0x005999e0;         // AI_ResourceKindAt
-constexpr std::uintptr_t kResourceAmountOfKindAt = 0x00571f60;  // AI::ResourceAmountOfKindAt
 
 constexpr std::uint16_t kRings = 2;
 constexpr std::uint16_t kSides = 6;
@@ -78,7 +73,7 @@ constexpr std::int32_t kSparseOffsets = 20000;
 constexpr std::int32_t kSparseGrowth = 32;
 
 std::uint32_t AmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
-    return S3RE_CALL(kResourceAmountOfKindAt, AI_ResourceAmountOfKindAt)(x, y, kind);
+    return AI_ResourceAmountOfKindAt(x, y, kind);
 }
 
 void Step(WrappedPos* position, std::uint32_t direction) {
@@ -109,11 +104,11 @@ S3RE_HOOK(0x0058a250, AI_NextSparseMapOffset, SparseOffsetFn, Original_AI_NextSp
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind) {
     const auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
-    const std::uint32_t found = S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)(&x, &y);
+    const std::uint32_t found = AI_ResourceKindAt(&x, &y);
     if (static_cast<std::uint16_t>(found) != static_cast<std::uint16_t>(kind)) {
         return found & 0xffff0000u;  // AX cleared, the rest is the query's
     }
-    return S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)(&x, &y);
+    return AI_ResourceAmountAt(&x, &y);
 }
 
 // Purpose: How much of a resource lies in the ground on and around a tile

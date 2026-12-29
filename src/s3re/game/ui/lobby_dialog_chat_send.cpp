@@ -31,7 +31,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
@@ -66,8 +66,8 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
         ++slot;
     }
     if (slot == 3) {
-        S3RE_CALL(cs::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kLobbyDialogsFile,
-                                                                 cs::kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile,
+                                    cs::kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
     const Dword partner = self->slot_ids[slot];
@@ -79,7 +79,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     BuildEmpty(&empty, EmptyStart::kTidy);
     edit.SetText(&empty);
     EraseAndTidy(&empty);
-    if (static_cast<std::uint32_t>(S3RE_CALL(cs::kCompareText, msvc6::String_CompareText)(&text, nullptr, texts::kEmpty.c_str())) != 0) {
+    if (static_cast<std::uint32_t>(msvc6::String_CompareText(&text, nullptr, texts::kEmpty.c_str())) != 0) {
         WithSharedLock(self->shared, [&] {
             msvc6::ObjectBytes<PrivateChat> chat;
             chat->ConstructWithId(partner);

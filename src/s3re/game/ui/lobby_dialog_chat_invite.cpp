@@ -53,19 +53,19 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 std::uint32_t __fastcall LobbyStatusMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
@@ -73,7 +73,7 @@ void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_helpers.cpp
@@ -96,9 +96,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // LobbyClient::CStatusMessage::CStatusMessage_empty
-constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<CStatusMessage>::base_index_check
-
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAskYesNo = 3;             // ShowMessageBox's kind: probably yes / no
 constexpr std::uint32_t kAnswerYes = 1;
@@ -114,13 +111,13 @@ void Destroy(String* s) { s->Destroy(); }
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
     watcom::VectorBase& v = *self->messages.Plain();
-    *request = Requests(v)[S3RE_CALL(kRequestIndex, watcom::LobbyStatusMessageVector_FixIndex)(&v, nullptr, 0u)];
+    *request = Requests(v)[watcom::LobbyStatusMessageVector_FixIndex(&v, nullptr, 0u)];
     if (v.length == 0) {
         watcom::ErrorHook(&v);
         return;
     }
     for (std::int32_t k = static_cast<std::int32_t>(
-             S3RE_CALL(kRequestIndex, watcom::LobbyStatusMessageVector_FixIndex)(&v, nullptr, 0u));
+             watcom::LobbyStatusMessageVector_FixIndex(&v, nullptr, 0u));
          k < static_cast<std::int32_t>(v.length - 1); ++k) {
         Requests(v)[k] = Requests(v)[k + 1];
     }
@@ -214,7 +211,7 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_O
 // and opens the chat when accepted.
 void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t) {
     lobby::StatusMessage request;
-    S3RE_CALL(kZeroRecord, LobbyClient_CStatusMessage_ConstructEmpty)(&request, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&request, nullptr);
     if (self->messages.length == 0) {
         return;
     }

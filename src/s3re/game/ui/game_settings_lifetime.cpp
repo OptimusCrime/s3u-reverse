@@ -55,13 +55,13 @@
 #include <string>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
 // msvc6/host_crt_time.cpp
@@ -70,7 +70,7 @@ std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
@@ -85,11 +85,7 @@ std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_
 namespace {
 
 using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kTeamVectorResize = 0x00437d00;          // WCValSortedVector<Dirk::CTeam>::resize
-constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;        // WCValOrderedVector<Dirk::CPlayer>::resize
 using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
-constexpr std::uintptr_t kTime = 0x0061f6a7;   // the CRT's time
-constexpr std::uintptr_t kSrand = 0x0061f7f5;  // the CRT's srand
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -119,9 +115,9 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
+    TeamVector_Resize(self->teams.get(), nullptr, 0);
     self->teams->length = 0;
-    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
+    PlayerVector_Resize(self->player_setups.get(), nullptr, 0);
     self->player_setups->length = 0;
     self->start_goods = 0;
     self->local_player_id = kNoPlayer;
@@ -160,7 +156,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     {
         GameLock lock(&self->lock);
         self->Reset();
-        S3RE_CALL(kSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr)));
+        msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
     }
     return self;
 }

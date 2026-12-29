@@ -16,13 +16,13 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
@@ -51,11 +51,11 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
     watcom::ErrorHook(v);
     if (v->capacity == 0) {
         if (grow == Grow::kResizeClamp) {
-            if (S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(v, nullptr, 1u) == 0) {
+            if (watcom::PtrVector_ResizeClampLength(v, nullptr, 1u) == 0) {
                 return 0;
             }
         } else {
-            if (S3RE_CALL(kResize, watcom::PtrVector_Resize)(v, nullptr, 1u) == 0) {
+            if (watcom::PtrVector_Resize(v, nullptr, 1u) == 0) {
                 return 0;
             }
             if (v->length > 1) {

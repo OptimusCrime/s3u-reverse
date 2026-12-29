@@ -78,13 +78,10 @@ using layout::kMapRowTiles;
 using layout::kPlayers;
 using layout::Tile;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kBuildingArea = 0x00599610;  // AI_BuildingArea
 
 constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint32_t kWalkSearchSteps = 16;
@@ -329,7 +326,7 @@ std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const s
         const layout::Building* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == *player && building->buildup != 0) {
             const std::uint32_t number = id;
-            if (*area == static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number)))) {
+            if (*area == static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
                 ++count;
             }
         }

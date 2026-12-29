@@ -68,7 +68,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
                                     std::uint32_t code);  // framework/win32_throwers.cpp
 
@@ -99,7 +99,6 @@ constexpr std::uint32_t kNoTrack = 0xFFFFFFFF;        // DoPlay's "from the star
 constexpr std::uint32_t kTrackMask = 0xFF;            // MCI_MAKE_TMSF(track, 0, 0, 0)
 constexpr std::uint32_t kLineOpen = 83;               // the checks' lines in cdaudio.cpp
 constexpr std::uint32_t kLineClose = 155;
-constexpr std::uintptr_t kThrowMCIError = 0x006114f0;
 
 using ThrowMCIErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                           std::uint32_t error);
@@ -108,8 +107,8 @@ using CDCountFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 // The MCI checks: an error (its low word) is thrown as CMCIException.
 void CheckMci(std::uint32_t error, std::uint32_t line) {
     if ((error & kMciErrorMask) != 0) {
-        S3RE_CALL(kThrowMCIError, Win32_ThrowMCIError)(texts::kErrorCheck.c_str(),
-                                                                           texts::kCDAudioFile.c_str(), line, error);
+        Win32_ThrowMCIError(texts::kErrorCheck.c_str(),
+                                                texts::kCDAudioFile.c_str(), line, error);
     }
 }
 

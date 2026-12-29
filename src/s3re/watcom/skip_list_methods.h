@@ -26,34 +26,34 @@ s3re::watcom::SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(s3re::watc
 namespace s3re::watcom {
 
 __forceinline std::uint32_t SkipNonTempBase::BaseAssign(const s3re::watcom::SkipNonTempBase* other) {
-    return S3RE_CALL(0x0060ba60, WCSkipNonTempBase_BaseAssign)(this, nullptr, other);
+    return WCSkipNonTempBase_BaseAssign(this, nullptr, other);
 }
 __forceinline s3re::watcom::SkipLinks* SkipNonTempBase::BaseFind(const void* key) {
-    return S3RE_CALL(0x0060bab0, WCSkipNonTempBase_BaseFind)(this, nullptr, key);
+    return WCSkipNonTempBase_BaseFind(this, nullptr, key);
 }
 __forceinline s3re::watcom::SkipLinks* SkipNonTempBase::BaseFindWithUpdate(const void* key, s3re::watcom::SkipLinks** update) {
-    return S3RE_CALL(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate)(this, nullptr, key, update);
+    return WCSkipNonTempBase_BaseFindWithUpdate(this, nullptr, key, update);
 }
 __forceinline std::uint32_t SkipNonTempBase::BaseInit(std::uint32_t probability, std::uint32_t levels) {
-    return S3RE_CALL(0x0060bb80, WCSkipNonTempBase_BaseInit)(this, nullptr, probability, levels);
+    return WCSkipNonTempBase_BaseInit(this, nullptr, probability, levels);
 }
 __forceinline s3re::watcom::SkipLinks* SkipNonTempBase::BaseInsert(const void* key) {
-    return S3RE_CALL(0x0060bbe0, WCSkipNonTempBase_BaseInsert)(this, nullptr, key);
+    return WCSkipNonTempBase_BaseInsert(this, nullptr, key);
 }
 __forceinline std::uint32_t SkipNonTempBase::BaseRandomLevel() {
-    return S3RE_CALL(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel)(this, nullptr);
+    return WCSkipNonTempBase_BaseRandomLevel(this, nullptr);
 }
 __forceinline std::uint32_t SkipNonTempBase::BaseRemove(const void* key) {
-    return S3RE_CALL(0x0060be20, WCSkipNonTempBase_BaseRemove)(this, nullptr, key);
+    return WCSkipNonTempBase_BaseRemove(this, nullptr, key);
 }
 __forceinline s3re::watcom::SkipLinks* SkipNonTempBase::BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut) {
-    return S3RE_CALL(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate)(this, nullptr, key, levelOut);
+    return WCSkipNonTempBase_BaseRemoveWithUpdate(this, nullptr, key, levelOut);
 }
 __forceinline std::uint32_t SkipNonTempBase::Clear() {
-    return S3RE_CALL(0x0060bd80, WCSkipNonTempBase_Clear)(this, nullptr);
+    return WCSkipNonTempBase_Clear(this, nullptr);
 }
 __forceinline s3re::watcom::SkipNonTempBase* SkipNonTempBase::Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates) {
-    return S3RE_CALL(0x0060b9f0, WCSkipNonTempBase_Construct)(this, nullptr, probability, levels, allowDuplicates);
+    return WCSkipNonTempBase_Construct(this, nullptr, probability, levels, allowDuplicates);
 }
 
 }  // namespace s3re::watcom

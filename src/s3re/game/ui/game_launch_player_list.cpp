@@ -74,7 +74,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
@@ -83,14 +83,14 @@ void __fastcall WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
@@ -113,9 +113,6 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;        // WideToNarrowString (fastcall)
-constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
 
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
@@ -340,7 +337,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     const msvc6::WString* const wide = l.player.ChatLine(&l.wide);
     S3RE_TRY {  // state 63: the wide string destroyed (0x409a50) on unwinding
         String* narrow =
-            S3RE_CALL(kWideToNarrow, WideToNarrowString)(&l.temp, wide);
+            WideToNarrowString(&l.temp, wide);
         WithString(&l.temp, true, [&] {  // state 64
             list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
         });
@@ -348,7 +345,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         l.temp.Tidy(1u);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            S3RE_CALL(kWideDestroy, msvc6::WString_Destroy)(&l.wide, nullptr);
+            msvc6::WString_Destroy(&l.wide, nullptr);
         }
     } S3RE_END;
     ReleaseWideInline(&l.wide);

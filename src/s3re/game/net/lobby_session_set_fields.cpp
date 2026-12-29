@@ -27,7 +27,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
@@ -45,10 +45,6 @@ constexpr std::uint32_t kFlagD = 0x08;
 constexpr std::uint32_t kFlagE = 0x10;
 constexpr std::uint32_t kFlagRecord = 0x20;
 constexpr std::uint32_t kFlagBytes = 0x40;
-
-constexpr std::uintptr_t kRecordAssign = 0x005ed590;  // LobbyRecord_Assign
-constexpr std::uintptr_t kFreeBlock = 0x00601250;     // Lobby::FreeBlock_601250
-constexpr std::uintptr_t kAppendBytes = 0x006011c0;   // CMemoryBlock::AppendBytes(p, n)
 
 // std::string::assign(x, 0, npos) as inlined here.
 void AssignString(String* self, const String* x) {
@@ -107,7 +103,7 @@ void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*e
         self->entry.league = record->league;
     }
     if ((flags & kFlagBytes) != 0) {
-        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->user_data.get(), nullptr);
+        Lobby_FreeBlock_601250(self->user_data.get(), nullptr);
         self->user_data->AppendBytes(bytes, count);
     }
 }

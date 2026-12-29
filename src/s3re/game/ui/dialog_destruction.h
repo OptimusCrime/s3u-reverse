@@ -25,7 +25,7 @@ void __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/button.cpp
 void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/control.cpp
 void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
@@ -60,7 +60,7 @@ inline void EraseText(CStaticText& label) {
 // A button with ~CButton called for its CButton part.
 template <typename Button>
 void DestroyButton(WithElement<Button>& button) {
-    S3RE_CALL(0x0041a900, CButton_Destroy)(ElementPlace<CButton>(&button), nullptr);
+    CButton_Destroy(ElementPlace<CButton>(&button), nullptr);
     CompleteElement(button).Destroy();
 }
 inline void DestroyTextButton(WithElement<CTextButton>& button) {
@@ -75,7 +75,7 @@ inline void EraseTextButton(WithElement<CTextButton>& button) {
 // A member with its own class's destructor called.
 #define S3RE_DESTROY_CONTROL(Control, address)                                        \
     inline void DestroyControl(WithElement<Control>& control) {                       \
-        S3RE_CALL(address, Control##_Destroy)(ElementPlace<Control>(&control), nullptr); \
+        Control##_Destroy(ElementPlace<Control>(&control), nullptr); \
         CompleteElement(control).Destroy();                                           \
     }
 S3RE_DESTROY_CONTROL(CScreenGroup, 0x00416da0)
@@ -91,23 +91,23 @@ S3RE_DESTROY_CONTROL(CVScrollBar, 0x0041f010)
 
 // A member destroyed by one call: its control and its element.
 inline void DestroyComplete(WithElement<CTextButton>& button) {
-    S3RE_CALL(0x00439520, msvc6::CompleteDestructor_439520)(&button, nullptr);
+    msvc6::CompleteDestructor_439520(&button, nullptr);
 }
 inline void DestroyComplete(WithElement<CButton>& button) {
-    S3RE_CALL(0x00476ef0, msvc6::CompleteDestructor_476ef0)(&button, nullptr);
+    msvc6::CompleteDestructor_476ef0(&button, nullptr);
 }
 inline void DestroyComplete(WithElement<CTextView>& view) {
-    S3RE_CALL(0x004416e0, msvc6::CompleteDestructor_4416e0)(&view, nullptr);
+    msvc6::CompleteDestructor_4416e0(&view, nullptr);
 }
 inline void DestroyComplete(WithElement<CEditControl>& edit) {
-    S3RE_CALL(0x00421f30, msvc6::CompleteDestructor_421f30)(&edit, nullptr);
+    msvc6::CompleteDestructor_421f30(&edit, nullptr);
 }
 
 // ~CTextView inlined: its text, its scroll bar, its CGroupControl part.
 inline void EraseTextView(WithElement<CTextView>& view) {
     EraseString(view.text);
     DestroyControl(view.scroll_bar);
-    S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(&view), nullptr);
+    CGroupControl_Destroy(ElementPlace<CGroupControl>(&view), nullptr);
     CompleteElement(view).Destroy();
 }
 
@@ -116,13 +116,13 @@ inline void EraseTextView(WithElement<CTextView>& view) {
 // the CScreenGroup part's address.
 template <typename Dialog>
 void DestroyGroupControl(Dialog* dialog) {
-    S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(dialog), nullptr);
+    CGroupControl_Destroy(ElementPlace<CGroupControl>(dialog), nullptr);
 }
 template <typename Dialog>
 void DestroyGroupAndControl(Dialog* dialog) {
     CScreenGroup* const group = dialog == nullptr ? nullptr : static_cast<CScreenGroup*>(dialog);
-    S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(ElementPlace(group), nullptr);
-    S3RE_CALL(0x004180a0, CControl_Destroy)(ElementPlace<CControl>(dialog), nullptr);
+    CScreenGroup_Destroy(ElementPlace(group), nullptr);
+    CControl_Destroy(ElementPlace<CControl>(dialog), nullptr);
 }
 
 // Deletes an object the dialog owns through its deleting destructor, if it

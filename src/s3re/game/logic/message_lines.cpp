@@ -56,20 +56,19 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 // msvc6/host_crt_locale.cpp
 std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
 
 using msvc6::WString;
 
-constexpr std::uintptr_t kPushUiFeedback = 0x0053f560;  // CLogicThread::PushUiFeedback(value)
 constexpr std::uint32_t kFeedbackMessage = 0x3d;        // the UI feedback ShowMessage pushes
 constexpr std::int32_t kLifetime = 800;                 // ticks a message stays
 constexpr std::int32_t kLongLifetime = 1000000;         // kinds >= 250 (tutorial and system texts)
@@ -143,7 +142,6 @@ std::uint32_t __fastcall CLogicThread_ChatInputKey(CLogicThread* self, void*, st
 }
 
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);      // the CRT's iswctype(c, mask)
-constexpr std::uintptr_t kWideConcat = 0x00429600;    // operator+(const wstring&, const wstring&), cdecl
 constexpr std::uint32_t kPrintable = 0x157;           // _ALPHA | _DIGIT | _PUNCT | _BLANK
 constexpr std::uint32_t kControl = 0x20;              // _CONTROL
 constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (prompt included)
@@ -151,7 +149,7 @@ constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
 std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, std::uint32_t character) {
-    const auto hasKind = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
+    const auto hasKind = &msvc6::HostCrt_Iswctype;
     if (hasKind(character, kPrintable) == 0 || hasKind(character, kControl) != 0) {
         return 0;
     }
@@ -162,7 +160,7 @@ std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, s
     typed.allocator = static_cast<std::uint8_t>(character);
     typed.AssignRepeat(1, character);
     WString joined;
-    const WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &self->chat_text, &typed);
+    const WString* sum = msvc6::WString_Concat(&joined, &self->chat_text, &typed);
     Assign(&self->chat_text, sum, 0, g_wstringNpos);
     DestroyText(joined);
     DestroyText(typed);

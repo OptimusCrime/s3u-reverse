@@ -128,12 +128,12 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       game_list(nullptr),
       player_list(nullptr),
       status_text(nullptr),
-      provider_functor(this, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected)),
-      game_functor(this, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected)),
-      idle_functor(this, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle)),
-      search_functor(this, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)),
-      new_game_functor(this, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame)),
-      join_functor(this, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame)) {
+      provider_functor(this, &CConnectionDialog_OnProviderSelected),
+      game_functor(this, &CConnectionDialog_OnGameSelected),
+      idle_functor(this, &CConnectionDialog_OnIdle),
+      search_functor(this, &CConnectionDialog_OnSearchGames),
+      new_game_functor(this, &CConnectionDialog_OnNewGame),
+      join_functor(this, &CConnectionDialog_OnJoinGame) {
     S3RE_PART_FUNCTION(CConnectionDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);

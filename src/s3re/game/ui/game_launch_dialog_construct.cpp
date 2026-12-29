@@ -192,18 +192,18 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
       map_text(Place{Scaled(125, 5, 195, 11)}, &kNoCaption, kFont),
       goods_text(Place{Scaled(125, 11, 195, 17)}, &kNoCaption, kFont),
       objective_text(Place{Scaled(5, 129, 90, 135)}, 0x90169, kFont),
-      cancel_functor(this, S3RE_CALL(0x0048c550, CGameLaunchDialog_OnCancel)),
-      start_functor(this, S3RE_CALL(0x0048c590, CGameLaunchDialog_OnStartGame)),
-      warp_functor(this, S3RE_CALL(0x0048c820, CGameLaunchDialog_OnWarp)),
-      idle_functor(this, S3RE_CALL(0x0048e180, CGameLaunchDialog_OnIdle)),
-      ready_functor(this, S3RE_CALL(0x0048d930, CGameLaunchDialog_OnReadyCell)),
-      chat_functor(this, S3RE_CALL(0x0048d620, CGameLaunchDialog_OnChatCell)),
-      remove_functor(this, S3RE_CALL(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell)),
-      close_slot_functor(this, S3RE_CALL(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell)),
-      team_functor(this, S3RE_CALL(0x0048d9e0, CGameLaunchDialog_OnTeamCell)),
-      race_functor(this, S3RE_CALL(0x0048ddf0, CGameLaunchDialog_OnRaceButton)),
-      hover_on_functor(this, S3RE_CALL(0x0048c530, CGameLaunchDialog_OnHoverOn)),
-      hover_off_functor(this, S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff)) {
+      cancel_functor(this, &CGameLaunchDialog_OnCancel),
+      start_functor(this, &CGameLaunchDialog_OnStartGame),
+      warp_functor(this, &CGameLaunchDialog_OnWarp),
+      idle_functor(this, &CGameLaunchDialog_OnIdle),
+      ready_functor(this, &CGameLaunchDialog_OnReadyCell),
+      chat_functor(this, &CGameLaunchDialog_OnChatCell),
+      remove_functor(this, &CGameLaunchDialog_OnRemovePlayerCell),
+      close_slot_functor(this, &CGameLaunchDialog_OnCloseSlotCell),
+      team_functor(this, &CGameLaunchDialog_OnTeamCell),
+      race_functor(this, &CGameLaunchDialog_OnRaceButton),
+      hover_on_functor(this, &CGameLaunchDialog_OnHoverOn),
+      hover_off_functor(this, &CGameLaunchDialog_OnHoverOff) {
     S3RE_PART_FUNCTION(CGameLaunchDialog_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameLaunchDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameLaunchDialog);

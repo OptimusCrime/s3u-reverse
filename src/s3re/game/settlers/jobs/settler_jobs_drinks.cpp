@@ -283,8 +283,8 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
         const std::uint32_t cy = world->tile_ring2[read].y;
         world->UpdateBorderFlagsAround(cx, cy);
         for (std::uint32_t d = 0; d <= 5; ++d) {
-            const std::uint32_t ex = S3RE_CALL(kNeighbourX, NeighbourX)(cx, d);
-            const std::uint32_t ey = S3RE_CALL(kNeighbourY, NeighbourY)(cy, d);
+            const std::uint32_t ex = NeighbourX(cx, d);
+            const std::uint32_t ey = NeighbourY(cy, d);
             if (ex >= world->map_size || ey >= world->map_size) {
                 continue;
             }
@@ -324,14 +324,14 @@ bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, s
     std::uint32_t closed = 0;
     std::uint32_t turns = 0;
     while (closed != 3) {
-        const std::uint32_t px = S3RE_CALL(kNeighbourX, NeighbourX)(cx, dir);
-        const std::uint32_t py = S3RE_CALL(kNeighbourY, NeighbourY)(cy, dir);
+        const std::uint32_t px = NeighbourX(cx, dir);
+        const std::uint32_t py = NeighbourY(cy, dir);
         const Tile& t = TileAt(world, px, py);
         const bool sameTeam = SameTeam(ctx, t.owner);
         if (!sameTeam && (t.flags & kTileBlockedOrFootprint) != 0 && (t.terrain & 0xf0) != 0) {
             cx = px;
             cy = py;
-            dir = S3RE_CALL(kNextDirection, NextDirection)(dir);
+            dir = NextDirection(dir);
             turns = 0;
             if (px == ctx.frame.slot20 && py == ctx.frame.slot14) {
                 ++closed;
@@ -341,7 +341,7 @@ bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, s
         if (!sameTeam && (t.terrain & 0xf0) != 0) {
             return false;  // 0x4f3ac9 (closed is never 3 here)
         }
-        dir = S3RE_CALL(kPreviousDirection, PreviousDirection)(dir);
+        dir = PreviousDirection(dir);
         if (++turns == 6) {
             closed = 3;
         }
@@ -372,9 +372,9 @@ JobResult PioneerWork(SettlerContext& ctx) {
     world->SetOwnerOfFreeTile(ctx.settler.x, ctx.settler.y, ctx.settler.owner);
     world->UpdateBorderFlagsAround(ctx.settler.x, ctx.settler.y);
     for (std::uint32_t d = 0; d <= 5; ++d) {
-        const std::uint32_t nx = S3RE_CALL(kNeighbourX, NeighbourX)(ctx.settler.x, d);
+        const std::uint32_t nx = NeighbourX(ctx.settler.x, d);
         ctx.frame.slot20 = nx;
-        const std::uint32_t ny = S3RE_CALL(kNeighbourY, NeighbourY)(ctx.settler.y, d);
+        const std::uint32_t ny = NeighbourY(ctx.settler.y, d);
         ctx.frame.slot14 = ny;
         Tile& next = TileAt(world, nx, ny);
         if (SameTeam(ctx, next.owner)) {

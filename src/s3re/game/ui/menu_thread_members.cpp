@@ -129,12 +129,12 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct IsvSList;
 // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
@@ -142,7 +142,7 @@ struct IsvSList;
 namespace s3re::game {
 void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/directx_draw_thread.cpp
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
@@ -190,23 +190,7 @@ using menus::CDrawThread;
 using menus::CDrawer;
 using msvc6::String;
 
-constexpr std::uintptr_t kDrawThreadDestroy = 0x00493140;      // Menus::CDrawThread::~CDrawThread
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;    // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kTimerStop = 0x0060d3e0;              // Win32::CTimer::Stop (ours)
-constexpr std::uintptr_t kDialogShutdown = 0x00416760;         // Dialog::Shutdown (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawerConstruct = S3RE_CODE(0x00497d50, MenuDrawer_Construct);        // Menus::priv::CDrawer::CDrawer (ours, below)
-constexpr std::uintptr_t kElementVf12 = 0x00415c80;            // CScreenElement::vf12
-constexpr std::uintptr_t kQueuePop = 0x00430980;               // MessageQueue::Pop (ours)
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;      // Win32::CMessagedThread::PostThreadMessage (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;            // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kStopVideo = 0x00498d60;              // Menus::priv::CDrawer::StopVideo
-constexpr std::uintptr_t kDrawerSetCursor = 0x004986b0;        // Menus::priv::CDrawer::SetCursor
-constexpr std::uintptr_t kGetMemberDword90 = 0x00412360;       // the folded getter of +0x90 (ours)
-constexpr std::uintptr_t kGetMemberDword8C = 0x00412350;       // the folded getter of +0x8c (ours)
-constexpr std::uintptr_t kInitDialogs = 0x00417f30;            // CScreen::InitDialogs (ours)
-constexpr std::uintptr_t kGameDrawerRestore = 0x005b72e0;      // DirectX::CGameDrawer::RestoreSurfaces (ours)
-constexpr std::uintptr_t kGameDrawerRelease = 0x005b7170;      // DirectX::CGameDrawer::ReleaseSurfaces (ours)
-constexpr std::uintptr_t kDDBltFast = 0x005bf130;              // DirectX::CSurface::DDBltFast (ours)
 
 constexpr std::uint32_t kElementPart = 0x150;      // the thread's CScreenElement (virtual base)
 constexpr std::uint32_t kHandlePart = 4;           // the thread's handle part (the destructor's `this`)
@@ -302,7 +286,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // Purpose: Deletes the menu thread (called through its handle part).
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
-    S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread, nullptr);
+    MenusDrawThread_Destroy(thread, nullptr);
     ui::CompleteElement(*thread).Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);
@@ -314,13 +298,13 @@ s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestruct
 // and the menu resources, and remembers the chosen campaign mission.
 void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
     self->waits.ClearAndDestroy();
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
+    Win32_CTimer_Stop(self->timer, nullptr);
     self->RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
         DeleteDialog(self->current_screen);
     }
-    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->Element(), nullptr);
-    S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(self, nullptr);
+    Dialog_Shutdown(self->Element(), nullptr);
+    DirectX_CGameDrawThread_OnExit(self, nullptr);
     if (self->sound != nullptr) {
         framework::DestructorOf(self->sound).DeletingDestructor(1);
     }
@@ -340,8 +324,8 @@ framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThrea
     menus::CDrawer* drawer = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
-            drawer = S3RE_CALL(kDrawerConstruct, MenuDrawer_Construct)(block, nullptr, self->direct_draw,
-                                                                       self->graphics, self->sound);
+            drawer = MenuDrawer_Construct(block, nullptr, self->direct_draw,
+                                          self->graphics, self->sound);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
@@ -365,7 +349,7 @@ std::uint32_t __fastcall MenuDrawThread_OnSkipVideoMessage(ui::ElementThis<menus
         return (self->OnVideoFinished() & 0xffffff00u) |
                1;  // AL = 1, the rest left over
     }
-    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
+    return CScreenElement_OnLButtonDown(self->Element(), nullptr, message);
 }
 
 // (One function in the original, for both slots.)
@@ -380,7 +364,7 @@ std::uint32_t __fastcall MenuDrawThread_OnKeyDown(ui::ElementThis<menus::CDrawTh
     if (message.key != kKeyMenu && self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) | 1;
     }
-    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
+    return CScreenElement_OnLButtonDown(self->Element(), nullptr, message);
 }
 
 // Purpose: A message box closed: its buttons 1 and 2 end the thread with
@@ -592,7 +576,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameSetupResult(menus::CDrawThread* se
 ui::Message* __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, ui::Message* out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *S3RE_CALL(kQueuePop, MessageQueue_Pop)(self->event_queue, nullptr);
+        dword = *MessageQueue_Pop(self->event_queue, nullptr);
     }
     std::memcpy(out, event, sizeof(event));
     return out;
@@ -758,7 +742,7 @@ void __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::u
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageReleaseSurfaces, 0, 0);
     graphics->Close();
-    S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    DirectX_CGameDrawer_ReleaseSurfaces(this, nullptr, keepGraphics);
     primary = nullptr;
     back = nullptr;
     mouse_surface = nullptr;
@@ -770,7 +754,7 @@ std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(menus::CDrawer* drawer, void
 }
 
 std::uint32_t CDrawer::RestoreSurfaces() {
-    S3RE_CALL(kGameDrawerRestore, DirectX_CGameDrawer_RestoreSurfaces)(this, nullptr);
+    DirectX_CGameDrawer_RestoreSurfaces(this, nullptr);
     return SetCursor(cursor);
 }
 

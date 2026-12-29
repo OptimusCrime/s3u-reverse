@@ -53,7 +53,7 @@
 #include <utility>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
@@ -61,7 +61,7 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(const GameConfig*, void*,
                                                         std::int32_t kind);  // framework/game_config.cpp
 
@@ -69,16 +69,11 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kAccess = 0x0061f874;            // CRT _access(path, mode)
-
 constexpr char kFirstLetter = '.';
 constexpr char kLastLetter = 'Z';
 constexpr std::int32_t kAccessFailed = -1;
 constexpr std::uint32_t kAccessExists = 0;
 constexpr std::uint32_t kAccessWrite = 2;
-
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 constexpr std::int32_t kKindVideoMain = 1;  // file kinds of the video folders
 constexpr std::int32_t kKindVideoAddOn = 3;
@@ -97,7 +92,7 @@ const char* TextOf(const String& s) {
 std::int32_t AccessJoined(const char* root, const String* file, std::uint32_t mode, bool callErase) {
     String path;
     msvc6::Join(&path, root, file);
-    const std::int32_t result = S3RE_CALL(kAccess, msvc6::HostCrt_Access)(TextOf(path), mode);
+    const std::int32_t result = msvc6::HostCrt_Access(TextOf(path), mode);
     if (callErase) {
         framework::CallEraseAndFree(&path);
     } else {
@@ -204,7 +199,7 @@ String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*,
         AssignPathPlus(self, &folder, kKindVideoQuota, texts::kVideoFolderQuota.c_str(), false);
         break;
     default:
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(), kLineInvalidVideo);
         break;
     }
@@ -273,10 +268,6 @@ String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t w
 
 namespace {
 
-constexpr std::uintptr_t kFindCDDrive = 0x004137e0;
-constexpr std::uintptr_t kSetCDDrive = 0x00412830;
-constexpr std::uintptr_t kNotEqualText = 0x00413ad0;  // operator!=(const string&, const char*)
-
 constexpr std::int32_t kGroupMain = -1;    // CD 1, CD 2, the mission CD, the Amazons CD
 constexpr std::int32_t kGroupAmazons = -2;  // CD 1, the Amazons CD
 constexpr std::int32_t kGroupGold = -3;    // the two Gold Edition CDs
@@ -294,7 +285,7 @@ bool FindByValue(GameConfig* config, std::int32_t which) {
 
 bool NotEmptyText(const String* s) {
     return static_cast<std::uint8_t>(
-               S3RE_CALL(kNotEqualText, msvc6::String_NotEqualText)(s, texts::kEmpty.c_str())) != 0;
+               msvc6::String_NotEqualText(s, texts::kEmpty.c_str())) != 0;
 }
 
 // Tries the CDs of a group in order (each only when its flag allows), sets
@@ -375,14 +366,14 @@ std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t
     }
     {
         String found;
-        S3RE_CALL(kFindCDDrive, GameConfig_FindCDDrive)(&found, &file);
+        GameConfig_FindCDDrive(&found, &file);
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&found);
     }
     const bool rootEmpty = root.CompareText(texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
-        S3RE_CALL(kFindCDDrive, GameConfig_FindCDDrive)(&found, &secondFile);
+        GameConfig_FindCDDrive(&found, &secondFile);
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&found, nullptr);
     }

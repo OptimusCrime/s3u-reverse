@@ -45,14 +45,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 
 namespace {
 
 using framework::CGameThread;
 
-constexpr std::uintptr_t kGetTimeout = 0x005b8c10;  // DirectX::GetTimeout(ECX kind)
 constexpr std::uint32_t kRequestQuit = 1;
 constexpr std::uint32_t kRequestActivation = 2;
 constexpr std::uint32_t kRequestStop = 4;
@@ -160,7 +159,7 @@ std::uint32_t framework::CGameThread::Main() {
         }
         Leave(this);
         if (active == 0 && wait_inactive != 0) {
-            event->Wait(S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kTimeoutKind), 0);
+            event->Wait(DirectX_GetTimeout(kTimeoutKind), 0);
         } else {
             Step();
         }

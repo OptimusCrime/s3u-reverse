@@ -79,7 +79,7 @@
 
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
 struct IsvSListIter;
@@ -90,7 +90,7 @@ SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);      // framework/win32_errors.cpp
@@ -110,11 +110,6 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uintptr_t kListFind = 0x00463db0;        // WCPtrSList<CWin32Waitable>::find (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (verified)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
-constexpr std::uintptr_t kTimeoutConstruct = 0x00615120;  // Win32::CTimeout::CTimeout (verified)
-
 constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kLineHandles = 229;    // Win32\synchronize.ipp
@@ -130,7 +125,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     Win32Handle* const handles = static_cast<Win32Handle*>(
         msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->count) * sizeof(Win32Handle)));
     if (handles == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file, kLineHandles);
+        Win32_ThrowOutOfMemory(texts::kLpHandles.c_str(), file, kLineHandles);
     }
     Win32Handle* out = handles;
     while (iterator.Advance(1) != nullptr) {
@@ -159,7 +154,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::String_Tidy(&text, nullptr, 1);
             messageLive = true;
             using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
-            thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
+            thrown = Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } S3RE_FINALLY {
@@ -181,7 +176,7 @@ void CheckLastError(const char* file) {
     S3RE_TRY {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&location, nullptr);
@@ -198,7 +193,7 @@ CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t mess
     if (r >= static_cast<std::uint32_t>(bag->count)) {
         CheckLastError(file);
     }
-    return S3RE_CALL(kListFind, WCPtrSList_CWin32Waitable_Find)(bag, nullptr, r);
+    return WCPtrSList_CWin32Waitable_Find(bag, nullptr, r);
 }
 
 std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout,

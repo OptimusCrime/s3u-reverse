@@ -56,13 +56,11 @@ namespace s3re::game {
 
 using framework::CLandscapeSurface;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
-
-constexpr std::uintptr_t kFindOrAddColour = 0x0054c940;
 
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -112,7 +110,7 @@ struct TextureWriter {
     std::uint8_t* out;
 
     void Put(std::uint32_t index) {
-        *out++ = static_cast<std::uint8_t>(S3RE_CALL(kFindOrAddColour, Landscape_FindOrAddColour)(self, nullptr, rle[index + 1]));
+        *out++ = static_cast<std::uint8_t>(Landscape_FindOrAddColour(self, nullptr, rle[index + 1]));
     }
 };
 

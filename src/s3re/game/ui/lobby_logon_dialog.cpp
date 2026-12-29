@@ -114,10 +114,10 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
       cancel_button(Place{PixelRect{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
       remember_box(Place{PixelRect{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
-      log_on_functor(this, S3RE_CALL(0x0043a130, CLogonDialog_LogOn)),
-      cancel_functor(this, S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)),
-      edit_functor(this, S3RE_CALL(0x00439f40, Lobby_ShowMessage90159)),
-      poll_functor(this, S3RE_CALL(0x00439c20, CLogonDialog_OnPoll)) {
+      log_on_functor(this, &CLogonDialog_LogOn),
+      cancel_functor(this, &CLogonDialog_OnCancel),
+      edit_functor(this, &Lobby_ShowMessage90159),
+      poll_functor(this, &CLogonDialog_OnPoll) {
     S3RE_PART_FUNCTION(CLogonDialog_ConstructPart, 44);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLogonDialog);
@@ -164,9 +164,9 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
     {  // 0x4393b8: a serial asked for and dropped at once.
         StringResult serial;
-        S3RE_CALL(0x00439540, Lobby_AskSerial)(this, nullptr, serial.out());
+        Lobby_AskSerial(this, nullptr, serial.out());
     }
-    S3RE_CALL(0x004399d0, Lobby_ForgetLogin)(this, nullptr, 0);
+    Lobby_ForgetLogin(this, nullptr, 0);
 }
 
 }  // namespace s3re::game

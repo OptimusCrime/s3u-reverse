@@ -37,7 +37,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
@@ -89,7 +89,7 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
         if (n != 0) {
-            S3RE_CALL(sz::kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
+            msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
             if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
                 text.len = rest;
@@ -98,7 +98,7 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
         }
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    const auto pressed = S3RE_CALL(sz::kSetButtonPressed, Lobby_SetButtonPressed);
+    const auto pressed = &Lobby_SetButtonPressed;
     pressed(1, zone, &self->zone_buttons[0]);
     pressed(4, zone, &self->zone_buttons[2]);
     pressed(6, zone, &self->zone_buttons[3]);

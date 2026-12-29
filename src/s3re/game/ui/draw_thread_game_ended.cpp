@@ -72,12 +72,12 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_logon_dialog.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
@@ -90,7 +90,7 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
 // framework/game_config_lobby.cpp
@@ -107,13 +107,6 @@ namespace {
 
 using msvc6::String;
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;  // CMainMenu::CMainMenu
-constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
-constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::string_concat_string (fastcall)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (cdecl)
-constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 
 constexpr std::size_t kLogonDialogBytes = sizeof(CLogonDialog);  // 0x5b4
 constexpr std::size_t kMainMenuBytes = sizeof(CMainMenu);  // 0x98c
@@ -242,7 +235,7 @@ struct VideoStrings {
 void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& state, std::uint32_t which,
                        const VideoStrings& strings, String* text, String* built, String* copy) {
     self->menuState = kStateVideo;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->Element(), nullptr);
+    Dialog_Shutdown(self->Element(), nullptr);
     const auto* directory = g_config.get().GetCDVideoDirectory(strings.directory, which);
     state = strings.first;
     const String* file = msvc6::Join(strings.file, directory, &frame.video);
@@ -383,7 +376,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
                                           .GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            auto* const block = static_cast<CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));
+            auto* const block = static_cast<CLogonDialog*>(msvc6::Crt_OperatorNew(kLogonDialogBytes));
             frame.allocation = block;
             state = 3;
             CLogonDialog* dialog = nullptr;
@@ -400,7 +393,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 self->unk144 = kNoMission;
-                auto* const block = static_cast<CMainMenu*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes));
+                auto* const block = static_cast<CMainMenu*>(msvc6::Crt_OperatorNew(kMainMenuBytes));
                 frame.allocation = block;
                 state = 4;
                 CMainMenu* menu = nullptr;

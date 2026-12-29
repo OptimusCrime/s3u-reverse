@@ -49,7 +49,7 @@
 #include <cstdint>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
@@ -94,18 +94,10 @@ using lobby::LobbySession;
 using watcom::VectorBase;
 
 S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kListAssign = 0x005e00a0;        // operator=
 S3RE_CODE_CONSTANT std::uintptr_t kListDestroy = S3RE_CODE(0x005ddba0, ElementVectorDestructor_5ddba0);       // ~WCValSortedVector<CLobbyServer>
 S3RE_CODE_CONSTANT std::uintptr_t kListBaseDestroy = S3RE_CODE(0x005e0390, ElementVectorDestructor_5e0390);   // the base's destructor (the EH map's)
-constexpr std::uintptr_t kListInsertAt = 0x005e0ea0;      // insertAt (place, server)
-constexpr std::uintptr_t kServersResize = 0x005df470;     // the server data list's bare_resize
-constexpr std::uintptr_t kServersCheckIndex = 0x005df6b0;
-constexpr std::uintptr_t kRequestConstruct = 0x005e16f0;  // Lobby::CLMGetLobbyServerList
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendProtocolMessage
-constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
 S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
-constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
 const msvc6::ThrowInfo* const& kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kServerSecond = 0x10;
@@ -139,7 +131,7 @@ std::uint32_t __fastcall FreeBlock(void* block, void*) {
 }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+    c.Retarget(&msvc6::String_TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -147,12 +139,12 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame) {
     VectorBase* const servers = session->serverData->Plain();
-    S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 0);
+    watcom::LobbyPairVector_BareResize(servers, nullptr, 0);
     servers->length = 0;
     session->protocolPending = 1;
     session->answerReceived = 0;
     framework::CLMGeneric* const request = frame->request.message.get();
-    framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr);
+    framework::CLMGeneric* const made = Lobby_CLMGetLobbyServerList_Construct(request, nullptr);
     c.Push(MessageUnwind(), request);
     session->connection->SendProtocolMessage(session->server, made, 0);
     c.Pop();
@@ -169,15 +161,15 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVec
         // The original reads [ebp+0Bh]: the high byte of the result's address.
         text->allocator = msvc6::AllocatorByteFrom(result, msvc6::LeftoverByte::High);
         text->Tidy(0);
-        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), text);
+        c.Push(&msvc6::String_TidyFree, text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
         c.Pop();
         flags = flags | kTextBuilt;
-        c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, kTextBuilt);
-        error = S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct)(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, kErrorCode, kErrorFlag);
+        c.PushIf(&msvc6::String_Destroy, text, &flags, kTextBuilt);
+        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), nullptr, text, kErrorCode, kErrorFlag);
     }
     c.PopTo(base);
-    c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), text, &flags, kTextBuilt);
+    c.PushIf(&msvc6::String_Destroy, text, &flags, kTextBuilt);
     lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
@@ -193,23 +185,21 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
     String* const server = &built->name;
     String* const second = &built->address;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
-        const lobby::ServerData* const a = &(*servers)[S3RE_CALL(
-            kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers->Plain(), nullptr, i)];
-        const lobby::ServerData* const b = &(*servers)[S3RE_CALL(
-            kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers->Plain(), nullptr, i)];
-        framework::CLobbyServer* const made = S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom)(
+        const lobby::ServerData* const a = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), nullptr, i)];
+        const lobby::ServerData* const b = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), nullptr, i)];
+        framework::CLobbyServer* const made = LobbyClient_CLobbyServer_ConstructFrom(
             built, nullptr, &b->name, &a->address);
-        c.Push(S3RE_CALL(kServerUnwind, LobbyClient_CLobbyServer_Destroy), built);  // its first string (+0)
+        c.Push(&LobbyClient_CLobbyServer_Destroy, built);  // its first string (+0)
         std::int32_t place = 0;
         if (list->length != 0) {
             list->Find(made, watcom::FindMode::AfterLast, &place);
         }
         // (made: the constructor's EAX, the server built in the frame.)
-        S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(
+        watcom::LobbyPairVector_InsertAt2(
             list->Plain(), nullptr, place, made);
         c.Pop();
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), server);
-        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), second);
+        c.Push(&msvc6::String_Destroy, server);
+        c.Push(&msvc6::String_TidyFree, second);
         second->Erase(0, Npos());
         c.Pop();
         second->Tidy(1);
@@ -223,8 +213,8 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
 void ReturnList(Cleanups& c, LobbyServerVector* result, LobbyServerVector* list, volatile std::uint32_t& flags,
                 int resultDepth) {
     ::new (result) LobbyServerVector(0, 0);
-    c.Push(S3RE_CALL(kListBaseDestroy, watcom::ElementVectorDestructor_5e0390), result->Plain());
-    S3RE_CALL(kListAssign, watcom::VectorAssign_5e00a0)(result->Plain(), nullptr, list->Plain());
+    c.Push(&watcom::ElementVectorDestructor_5e0390, result->Plain());
+    watcom::VectorAssign_5e00a0(result->Plain(), nullptr, list->Plain());
     flags = flags | kResultBuilt;
     c.PopTo(resultDepth);
     watcom::DestroyInPlace(list);
@@ -258,18 +248,18 @@ LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbySer
     Cleanups c;
     volatile std::uint32_t flags = 0;
     Guarded(c, [&] {
-        c.PushIf(S3RE_CALL(kListDestroy, watcom::ElementVectorDestructor_5ddba0), resultVector->Plain(), &flags,
+        c.PushIf(&watcom::ElementVectorDestructor_5ddba0, resultVector->Plain(), &flags,
                  kResultBuilt);
         const int resultDepth = c.Depth();
         ::new (list) LobbyServerVector();
-        c.Push(S3RE_CALL(kListDestroy, watcom::ElementVectorDestructor_5ddba0), list->Plain());
+        c.Push(&watcom::ElementVectorDestructor_5ddba0, list->Plain());
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
             ReturnList(c, resultVector, list, flags, resultDepth);
             return;
         }
         session->lock->Enter();
-        c.Push(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock);  // the catch (...)
+        c.Push(&Win32_CCriticalSection_Leave, session->lock);  // the catch (...)
         if (session->protocolPending == 0) {
             RequestServerList(c, session, frame);
         }

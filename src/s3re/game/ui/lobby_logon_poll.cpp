@@ -43,13 +43,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/lobby_logon.cpp
@@ -62,8 +62,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kLogOn = 0x0043a130;          // CLogonDialog::LogOn
 
 constexpr std::uint32_t kTextAskLogOn = 0x9010d;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;

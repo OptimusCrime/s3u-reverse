@@ -94,7 +94,6 @@ constexpr std::uint32_t kMaxLevels = 20;
 constexpr std::uint32_t kProbabilityQuarter = 3;  // a level up with probability 1/4
 constexpr std::uint32_t kProbabilityHalf = 1;
 constexpr std::int32_t kRandomBitPairs = 7;       // pairs of bits used from one rand() value
-constexpr std::uintptr_t kCrtRand = 0x0061f802;
 
 // A list as the library's class, for its virtual functions. A pair is the key
 // and, for an insertion, the value behind it; only the dictionaries know its
@@ -257,7 +256,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self
             // through 2^32 steps).
             const std::uint64_t steps = left == 0 ? (std::uint64_t{1} << 32) : static_cast<std::uint32_t>(left);
             level += static_cast<std::uint32_t>(steps);
-            bits = S3RE_CALL(kCrtRand, msvc6::Crt_rand)();
+            bits = msvc6::Crt_rand();
             left = kRandomBitPairs;
             continue;
         }
@@ -268,7 +267,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self
         bits >>= 2;
         left -= 1;
         if (left == 0) {
-            bits = S3RE_CALL(kCrtRand, msvc6::Crt_rand)();
+            bits = msvc6::Crt_rand();
             left = kRandomBitPairs;
         }
         if (step != 0) {

@@ -52,7 +52,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
@@ -107,7 +107,6 @@ constexpr std::uint32_t kMaxStackDump = 0x800;  // dwords
 constexpr int kStackColumns = 8;
 constexpr std::uint32_t kStackTextSize = 1000;
 constexpr std::uint32_t kStackSafetyZone = 50;
-constexpr std::uintptr_t kStrrchr = 0x00622aa0;  // CRT strrchr, cdecl
 constexpr int kPeriod = '.';
 constexpr std::uint32_t kDosYearBase = 1980;
 constexpr std::uint32_t kBytesPerMegabyte = 1024 * 1024;
@@ -362,7 +361,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     // The program's name without its extension; the report goes next to it.
     char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath, nullptr));
     g_importLstrcpyA.get()(fileName, filePart);
-    char* const period = S3RE_CALL(kStrrchr, msvc6::Crt_strrchr)(fileName, kPeriod);
+    char* const period = msvc6::Crt_strrchr(fileName, kPeriod);
     if (period != nullptr) {
         *period = 0;
     }

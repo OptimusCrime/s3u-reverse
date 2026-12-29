@@ -53,100 +53,100 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(s3re::game::CSiedlerMa
 namespace s3re::game {
 
 __forceinline void CSiedlerMainWindow::ClipCursorToPoint() {
-    return S3RE_CALL(0x0045cf20, CSiedlerMainWindow_ClipCursorToPoint)(this, nullptr);
+    return CSiedlerMainWindow_ClipCursorToPoint(this, nullptr);
 }
 __forceinline void CSiedlerMainWindow::Create(const s3re::msvc6::String* title) {
-    return S3RE_CALL(0x0045ade0, CSiedlerMainWindow_Create)(this, nullptr, title);
+    return CSiedlerMainWindow_Create(this, nullptr, title);
 }
 __forceinline void CSiedlerMainWindow::FlushMouseDelta() {
-    return S3RE_CALL(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta)(this, nullptr);
+    return CSiedlerMainWindow_FlushMouseDelta(this, nullptr);
 }
 __forceinline WindowClass* CSiedlerMainWindow::GetWindowClass(s3re::WindowClass* result) {
-    return S3RE_CALL(0x0045aeb0, CSiedlerMainWindow_GetWindowClass)(this, nullptr, result);
+    return CSiedlerMainWindow_GetWindowClass(this, nullptr, result);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::OnActivateApp(s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
-    return S3RE_CALL(0x0045c780, CSiedlerMainWindow_OnActivateApp)(this, nullptr, hwnd, activate, threadId);
+    return CSiedlerMainWindow_OnActivateApp(this, nullptr, hwnd, activate, threadId);
 }
 __forceinline void CSiedlerMainWindow::OnChar(s3re::SystemWindow* arg2, std::uint32_t ch, std::uint32_t arg4) {
-    return S3RE_CALL(0x0045b420, CSiedlerMainWindow_OnChar)(this, nullptr, arg2, ch, arg4);
+    return CSiedlerMainWindow_OnChar(this, nullptr, arg2, ch, arg4);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::OnClose(s3re::SystemWindow* hwnd) {
-    return S3RE_CALL(0x0045c2c0, CSiedlerMainWindow_OnClose)(this, nullptr, hwnd);
+    return CSiedlerMainWindow_OnClose(this, nullptr, hwnd);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::OnDestroy(s3re::SystemWindow* hwnd) {
-    return S3RE_CALL(0x0045c300, CSiedlerMainWindow_OnDestroy)(this, nullptr, hwnd);
+    return CSiedlerMainWindow_OnDestroy(this, nullptr, hwnd);
 }
 __forceinline void* CSiedlerMainWindow::OnDisplayChange(s3re::SystemWindow* arg2, std::uint32_t bits, std::uint32_t width, std::uint32_t height) {
-    return S3RE_CALL(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange)(this, nullptr, arg2, bits, width, height);
+    return CSiedlerMainWindow_OnDisplayChange(this, nullptr, arg2, bits, width, height);
 }
 __forceinline void CSiedlerMainWindow::OnKey(s3re::SystemWindow* arg2, std::uint32_t vk, std::uint32_t down, std::uint32_t arg5, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045b370, CSiedlerMainWindow_OnKey)(this, nullptr, arg2, vk, down, arg5, arg6);
+    return CSiedlerMainWindow_OnKey(this, nullptr, arg2, vk, down, arg5, arg6);
 }
 __forceinline void CSiedlerMainWindow::OnLButtonDown(s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045b630, CSiedlerMainWindow_OnLButtonDown)(this, nullptr, hwnd, doubleClick, x, y, arg6);
+    return CSiedlerMainWindow_OnLButtonDown(this, nullptr, hwnd, doubleClick, x, y, arg6);
 }
 __forceinline void CSiedlerMainWindow::OnLButtonUp(s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045b850, CSiedlerMainWindow_OnLButtonUp)(this, nullptr, hwnd, x, y, arg5);
+    return CSiedlerMainWindow_OnLButtonUp(this, nullptr, hwnd, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindow::OnMciNotify(s3re::SystemWindow* arg2, std::uint32_t flags, std::uint32_t arg4) {
-    return S3RE_CALL(0x0045c350, CSiedlerMainWindow_OnMciNotify)(this, nullptr, arg2, flags, arg4);
+    return CSiedlerMainWindow_OnMciNotify(this, nullptr, arg2, flags, arg4);
 }
 __forceinline std::uintptr_t CSiedlerMainWindow::OnMessage(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x0045c860, CSiedlerMainWindow_OnMessage)(this, nullptr, hwnd, message, wParam, lParam);
+    return CSiedlerMainWindow_OnMessage(this, nullptr, hwnd, message, wParam, lParam);
 }
 __forceinline void CSiedlerMainWindow::OnMouseData(const s3re::game::framework::DirectInputEvent* data) {
-    return S3RE_CALL(0x0045ce10, CSiedlerMainWindow_OnMouseData)(this, nullptr, data);
+    return CSiedlerMainWindow_OnMouseData(this, nullptr, data);
 }
 __forceinline void CSiedlerMainWindow::OnMouseMove(s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045be80, CSiedlerMainWindow_OnMouseMove)(this, nullptr, hwnd, x, y, arg5);
+    return CSiedlerMainWindow_OnMouseMove(this, nullptr, hwnd, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindow::OnNcLButtonDown(s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown)(this, nullptr, arg2, doubleClick, x, y, arg6);
+    return CSiedlerMainWindow_OnNcLButtonDown(this, nullptr, arg2, doubleClick, x, y, arg6);
 }
 __forceinline void CSiedlerMainWindow::OnNcLButtonUp(s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp)(this, nullptr, arg2, x, y, arg5);
+    return CSiedlerMainWindow_OnNcLButtonUp(this, nullptr, arg2, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindow::OnNcMouseMove(s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c200, CSiedlerMainWindow_OnNcMouseMove)(this, nullptr, hwnd, x, y, arg5);
+    return CSiedlerMainWindow_OnNcMouseMove(this, nullptr, hwnd, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindow::OnNcRButtonDown(s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown)(this, nullptr, arg2, doubleClick, x, y, arg6);
+    return CSiedlerMainWindow_OnNcRButtonDown(this, nullptr, arg2, doubleClick, x, y, arg6);
 }
 __forceinline void CSiedlerMainWindow::OnNcRButtonUp(s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp)(this, nullptr, arg2, x, y, arg5);
+    return CSiedlerMainWindow_OnNcRButtonUp(this, nullptr, arg2, x, y, arg5);
 }
 __forceinline void CSiedlerMainWindow::OnRButtonDown(s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6) {
-    return S3RE_CALL(0x0045ba50, CSiedlerMainWindow_OnRButtonDown)(this, nullptr, hwnd, doubleClick, x, y, arg6);
+    return CSiedlerMainWindow_OnRButtonDown(this, nullptr, hwnd, doubleClick, x, y, arg6);
 }
 __forceinline void CSiedlerMainWindow::OnRButtonUp(s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045bc70, CSiedlerMainWindow_OnRButtonUp)(this, nullptr, hwnd, x, y, arg5);
+    return CSiedlerMainWindow_OnRButtonUp(this, nullptr, hwnd, x, y, arg5);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::OnSetCursor(s3re::SystemWindow* arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5) {
-    return S3RE_CALL(0x0045c330, CSiedlerMainWindow_OnSetCursor)(this, nullptr, arg2, arg3, arg4, arg5);
+    return CSiedlerMainWindow_OnSetCursor(this, nullptr, arg2, arg3, arg4, arg5);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::OnSysKey(s3re::SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
-    return S3RE_CALL(0x0045b530, CSiedlerMainWindow_OnSysKey)(this, nullptr, hwnd, vk, down, repeat, flags);
+    return CSiedlerMainWindow_OnSysKey(this, nullptr, hwnd, vk, down, repeat, flags);
 }
 __forceinline void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post) {
-    return S3RE_CALL(0x0045cea0, CSiedlerMainWindow_PostMouseDelta)(this, nullptr, dx, dy, post);
+    return CSiedlerMainWindow_PostMouseDelta(this, nullptr, dx, dy, post);
 }
 __forceinline void CSiedlerMainWindow::ReleaseCursorClip() {
-    return S3RE_CALL(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip)(this, nullptr);
+    return CSiedlerMainWindow_ReleaseCursorClip(this, nullptr);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, std::uint32_t active) {
-    return S3RE_CALL(0x0045ae60, s3re::game::ui::CSiedlerMainWindow_SetActiveMode)(this, nullptr, mode, active);
+    return s3re::game::ui::CSiedlerMainWindow_SetActiveMode(this, nullptr, mode, active);
 }
 __forceinline void CSiedlerMainWindow::SetGameCursor(s3re::SystemWindow* arg2, std::uint32_t id) {
-    return S3RE_CALL(0x0045c3a0, CSiedlerMainWindow_SetGameCursor)(this, nullptr, arg2, id);
+    return CSiedlerMainWindow_SetGameCursor(this, nullptr, arg2, id);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(s3re::SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
-    return S3RE_CALL(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor)(this, nullptr, hwnd, surface);
+    return CSiedlerMainWindow_SetSoftwareCursor(this, nullptr, hwnd, surface);
 }
 __forceinline std::uintptr_t CSiedlerMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x0045c820, CSiedlerMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
+    return CSiedlerMainWindow_WindowProc(this, nullptr, hwnd, message, wParam, lParam);
 }
 __forceinline std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const {
-    return S3RE_CALL(0x004120d0, CSiedlerMainWindow_IsRightButtonHeld)(this, nullptr);
+    return CSiedlerMainWindow_IsRightButtonHeld(this, nullptr);
 }
 
 }  // namespace s3re::game

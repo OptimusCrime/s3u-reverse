@@ -34,7 +34,7 @@
 #include <vector>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, std::uint32_t);  // ui/lobby_manager_update.cpp
 }  // namespace s3re::game::ui
 
@@ -55,13 +55,13 @@ struct CTimer;
 }  // namespace s3re::game::framework
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
 void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
@@ -74,17 +74,6 @@ void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/conso
 
 namespace {
 
-constexpr std::uintptr_t kEventReset = 0x00523110;        // Win32::CEvent::Reset
-constexpr std::uintptr_t kLobbyConnected = 0x005dd3a0;    // Lobby_sub_5dd3a0 (AL)
-constexpr std::uintptr_t kLobbyUpdate = 0x004532f0;       // Menus::priv::CLobbyManager::Update(bool)
-constexpr std::uintptr_t kPollLobbyStatus = 0x00540980;   // CLogicThread::PollLobbyStatus
-constexpr std::uintptr_t kPollLobbyChat = 0x00540f40;     // CLogicThread::PollLobbyChat
-constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy
-constexpr std::uintptr_t kStopMusic = 0x0053f5c0;         // CLogicThread::StopMusic
-constexpr std::uintptr_t kTimerStop = 0x0060d3e0;         // Win32::CTimer::Stop
-constexpr std::uintptr_t kSemaphoreRelease = 0x0053e830;  // Win32::CSemaphore::Release(count)
-constexpr std::uintptr_t kGameThreadOnExit = 0x005b6470;  // DirectX::CGameThread::OnExit
-constexpr std::uintptr_t kDrawDataDestroy = 0x00405a50;   // DrawData::~DrawData (ours, through its hook)
 constexpr std::uint32_t kPollOnce = 1;                    // CLobbyManager::Update's argument
 constexpr std::uint32_t kReleaseOne = 1;
 constexpr std::uint32_t kDeleteObject = 1;                // the deleting destructor's flag
@@ -108,7 +97,7 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
     framework::CEvent* const event = self->draw_request_event;
     const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
-    S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
+    Win32_CEvent_Reset(self->draw_request_event, nullptr);
     return signalled;
 }
 
@@ -116,13 +105,13 @@ std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* 
 // step when it is connected.
 void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
     if (self->lobby == nullptr ||
-        static_cast<std::uint8_t>(S3RE_CALL(kLobbyConnected, LobbyClient_CLobbyClient_IsLoggedIn)(
+        static_cast<std::uint8_t>(LobbyClient_CLobbyClient_IsLoggedIn(
             static_cast<lobby::LobbyClient*>(self->lobby), nullptr)) == 0) {
         return;
     }
-    S3RE_CALL(kLobbyUpdate, game::ui::CLobbyManager_Update)(self->lobby_client, nullptr, kPollOnce);
-    S3RE_CALL(kPollLobbyStatus, CLogicThread_PollLobbyStatus)(self, nullptr);
-    S3RE_CALL(kPollLobbyChat, CLogicThread_PollLobbyChat)(self, nullptr);
+    game::ui::CLobbyManager_Update(self->lobby_client, nullptr, kPollOnce);
+    CLogicThread_PollLobbyStatus(self, nullptr);
+    CLogicThread_PollLobbyChat(self, nullptr);
 }
 
 // Purpose: The logic thread's shutdown: stops the music and the tick
@@ -133,13 +122,13 @@ void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
 }
 
 void CLogicThread::OnExit() {
-    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(wait_set.get(), nullptr);
-    S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(this, nullptr);
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(timer, nullptr);
-    S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);
-    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(this, nullptr);
+    watcom::WCIsvSListBase_ClearAndDestroy(wait_set.get(), nullptr);
+    CLogicThread_StopMusic(this, nullptr);
+    Win32_CTimer_Stop(timer, nullptr);
+    Win32_CSemaphore_Release(g_graphicsDataLock.get(), nullptr, kReleaseOne);
+    DirectX_CGameThread_OnExit(this, nullptr);
     if (void* data = draw_data; data != nullptr) {
-        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
+        DrawData_Destroy(static_cast<DrawDataView*>(data), nullptr);
         msvc6::GameOperatorDelete(data);
     }
     draw_data = nullptr;

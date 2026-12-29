@@ -38,7 +38,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
@@ -62,7 +62,6 @@ constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr char kSeparator = ':';
-constexpr std::uintptr_t kAtoi = 0x0061f39d;  // atoi
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -120,7 +119,7 @@ lobby::SocketAddress::SocketAddress(const String* text) {
                 AssignPart(&portText, text, pos + 1, kLiteralNpos, &textByte);
 
                 family = kAfInet;
-                const std::int32_t number = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&portText));
+                const std::int32_t number = msvc6::Crt_atoi(msvc6::detail::CStr(&portText));
                 port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(number)));
                 const std::uint32_t resolved = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
                 if (resolved == kInaddrNone) {

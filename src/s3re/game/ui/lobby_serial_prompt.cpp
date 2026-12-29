@@ -60,14 +60,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
 void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
@@ -86,18 +86,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSerialNumber = 0x00411a90;    // GameConfig::SerialNumber(out) (ours)
-constexpr std::uintptr_t kIsValidSerial = 0x00411d10;   // GameConfig::IsValidSerial (ours)
-constexpr std::uintptr_t kSetSerial = 0x00411bc0;       // GameConfig::SetSerial (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kShowInputBox = 0x00496f20;    // Menus::CDrawThread::ShowMessageBox3 (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kConstructCopy = 0x00408cc0;   // string(x, pos, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;           // erase(pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
-constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string (ours)
 constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
 constexpr std::int32_t kAllVariants = -1;
@@ -204,7 +192,6 @@ String* __fastcall Lobby_AskSerial(CLogonDialog* self, void*, String* result) {
 
 namespace {
 
-constexpr std::uintptr_t kSetLobbyLogin = 0x00412380; // GameConfig::SetLobbyLogin (ours)
 constexpr std::uint32_t kCloseCommand = 1;            // PostCommand(1, 0)
 
 // A copy of "" in `out` (emptied first) through two temporaries.
@@ -240,7 +227,7 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1u);
+    msvc6::String_Tidy(&second, nullptr, 1u);
 }
 
 using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);

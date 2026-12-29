@@ -42,19 +42,19 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_manager_members.cpp
 msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
@@ -65,7 +65,7 @@ std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // net/lobby_player_records.cpp
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
@@ -78,10 +78,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kToUpperCopy = 0x00444580;     // Lobby_ToUpperCopy (this: source; result)
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;    // string::compare_cstr
-constexpr std::uintptr_t kEqualChars = 0x00444710;      // string::equal_cstr (fastcall: string, text)
 
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -179,9 +175,9 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
         msvc6::String_FromSubstr(&head, nullptr, &text, 0, kWhisperLength, allocator);
         LiveThenInline(&head, [&] {
             String upper;
-            S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
+            game::ui::Lobby_ToUpperCopy(&head, nullptr, &upper);
             LiveThenInline(&upper, [&] {
-                equal = static_cast<std::uint32_t>(S3RE_CALL(kCompareChars, msvc6::String_CompareText)(&upper, nullptr, texts::kWhisperCommandSpace.c_str())) == 0;
+                equal = static_cast<std::uint32_t>(msvc6::String_CompareText(&upper, nullptr, texts::kWhisperCommandSpace.c_str())) == 0;
             });
         });
     });
@@ -203,10 +199,10 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
         }
         LiveThenDestroy(&head, [&] {
             String upper;
-            S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
+            game::ui::Lobby_ToUpperCopy(&head, nullptr, &upper);
             LiveThenDestroy(&upper, [&] {
                 equal = static_cast<std::uint8_t>(
-                    S3RE_CALL(kEqualChars, msvc6::String_EqualsText)(&upper, prefix));
+                    msvc6::String_EqualsText(&upper, prefix));
             });
         });
     });

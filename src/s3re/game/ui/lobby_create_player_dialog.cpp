@@ -78,7 +78,7 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
       repeat_caption(Place{Scaled(55, 61, 85, 67)}, kRepeatText, kTextFlags),
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
-      ok_functor(this, S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm)) {
+      ok_functor(this, &CCreatePlayerDialog_OnConfirm) {
     S3RE_PART_FUNCTION(CCreatePlayerDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreatePlayerDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreatePlayerDialog);

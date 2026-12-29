@@ -37,7 +37,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
     net::NetThread* self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
@@ -49,8 +49,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;    // CNetThread::CorrectExecuteTo(message)
 constexpr std::uint8_t kMessageCorrectExecuteTo = 0x18;
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
@@ -87,7 +85,7 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     }
     if (allReported) {
         message.step = step;
-        S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, &message);
+        CNetThread_CorrectExecuteTo(self, nullptr, &message);
         std::uint32_t packet[1 + kMessageDwords];
         std::memcpy(&packet[1], &message, sizeof(message));
         packet[0] = self->Crc32(&packet[1], kMessageDwords);

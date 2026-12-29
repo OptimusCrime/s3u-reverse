@@ -37,7 +37,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
@@ -121,8 +121,8 @@ std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dw
             current = self->start_mode;
             break;
         default: {
-            S3RE_CALL(es::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidZone, texts::kLobbyManagerFile,
-                                                                     es::kInvalidZoneLine);
+            Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile,
+                                        es::kInvalidZoneLine);
             break;
         }
         }

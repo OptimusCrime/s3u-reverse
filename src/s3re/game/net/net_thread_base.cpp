@@ -39,7 +39,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
@@ -52,11 +52,6 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
-constexpr std::uintptr_t kSetPriority = 0x0060e9d0;          // Win32::CThread::SetPriority (ours)
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;    // Win32::CMessagedThread::PostThreadMessage (ours)
-constexpr std::uintptr_t kDestroyThunk = 0x0046a050;         // CNetThreadBase::~CNetThreadBase (ours, below)
 
 constexpr std::uint32_t kNetThreadPriority = 2;            // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application's message thread
@@ -96,7 +91,7 @@ net::NetThreadBase::~NetThreadBase() noexcept(false) {
 
 // Purpose: Destroys a network thread and frees it if asked to.
 NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    S3RE_CALL(kDestroyThunk, CNetThreadBase_Destroy)(part, nullptr);
+    CNetThreadBase_Destroy(part, nullptr);
     NetThreadBase* self = framework::ObjectOfHandle<NetThreadBase>(part);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -122,7 +117,7 @@ void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
 }
 
 void net::NetThreadBase::OnStart() {
-    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(this, nullptr);
+    DirectX_CGameThread_OnStart(this, nullptr);
     SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, game_counter, 0);
     GameDebugLog(texts::kNetThreadInitDone);

@@ -27,37 +27,37 @@ std::uint8_t* __fastcall CMemoryBlock_GetData(const s3re::game::framework::CMemo
 namespace s3re::game::framework {
 
 __forceinline void CMemoryBlock::Append(const s3re::game::framework::CMemoryBlock* other) {
-    return S3RE_CALL(0x00601170, s3re::game::Lobby_MemoryBlock_Append)(this, nullptr, other);
+    return s3re::game::Lobby_MemoryBlock_Append(this, nullptr, other);
 }
 __forceinline std::uint32_t CMemoryBlock::AppendBytes(const void* p, std::uint32_t n) {
-    return S3RE_CALL(0x006011c0, s3re::game::Lobby_MemoryBlock_AppendBytes)(this, nullptr, p, n);
+    return s3re::game::Lobby_MemoryBlock_AppendBytes(this, nullptr, p, n);
 }
 __forceinline s3re::game::framework::CMemoryBlock* CMemoryBlock::Assign(const s3re::game::framework::CMemoryBlock* other) {
-    return S3RE_CALL(0x00600e80, s3re::game::Lobby_MemoryBlock_Assign)(this, nullptr, other);
+    return s3re::game::Lobby_MemoryBlock_Assign(this, nullptr, other);
 }
 __forceinline std::uint8_t* CMemoryBlock::At(std::uint32_t index) {
-    return S3RE_CALL(0x00600ee0, s3re::game::Lobby_MemoryBlock_At)(this, nullptr, index);
+    return s3re::game::Lobby_MemoryBlock_At(this, nullptr, index);
 }
 __forceinline std::uint8_t* CMemoryBlock::CheckedAt(std::uint32_t index) {
-    return S3RE_CALL(0x00600f10, s3re::game::Lobby_MemoryBlock_CheckedAt)(this, nullptr, index);
+    return s3re::game::Lobby_MemoryBlock_CheckedAt(this, nullptr, index);
 }
 __forceinline s3re::game::framework::CMemoryBlock* CMemoryBlock::Copy(const s3re::game::framework::CMemoryBlock* other) {
-    return S3RE_CALL(0x00600e40, s3re::game::Lobby_MemoryBlock_Copy)(this, nullptr, other);
+    return s3re::game::Lobby_MemoryBlock_Copy(this, nullptr, other);
 }
 __forceinline void CMemoryBlock::Destroy() {
-    return S3RE_CALL(0x00600e70, s3re::game::Lobby_MemoryBlock_Destroy)(this, nullptr);
+    return s3re::game::Lobby_MemoryBlock_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t CMemoryBlock::Equal(const s3re::game::framework::CMemoryBlock* other) {
-    return S3RE_CALL(0x00600ea0, s3re::game::Lobby_MemoryBlock_Equal)(this, nullptr, other);
+    return s3re::game::Lobby_MemoryBlock_Equal(this, nullptr, other);
 }
 __forceinline std::uint32_t CMemoryBlock::Reserve(std::uint32_t n) {
-    return S3RE_CALL(0x00601280, s3re::game::Lobby_MemoryBlock_Reserve)(this, nullptr, n);
+    return s3re::game::Lobby_MemoryBlock_Reserve(this, nullptr, n);
 }
 __forceinline std::uint32_t CMemoryBlock::Size() {
-    return S3RE_CALL(0x00601270, s3re::game::Lobby_MemoryBlock_Size)(this, nullptr);
+    return s3re::game::Lobby_MemoryBlock_Size(this, nullptr);
 }
 __forceinline std::uint8_t* CMemoryBlock::GetData() const {
-    return S3RE_CALL(0x00618250, s3re::game::CMemoryBlock_GetData)(this, nullptr);
+    return s3re::game::CMemoryBlock_GetData(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

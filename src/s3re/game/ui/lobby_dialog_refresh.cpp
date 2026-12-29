@@ -53,7 +53,7 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_static_text.cpp
 void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
@@ -127,7 +127,7 @@ void SetTitle(CLobbyDialog* self) {
     String argument;
     const std::uint8_t allocator = 0;
     msvc6::String_FromSubstr(&argument, nullptr, &title, 0, kAllChars, &allocator);
-    S3RE_CALL(rf::kSetStaticText, CStaticText_SetText)(&self->title, nullptr, argument);
+    CStaticText_SetText(&self->title, nullptr, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
     EraseAndTidy(&label);
@@ -155,7 +155,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         {
             String extra;
-            list.SetCellText(i, 1, S3RE_CALL(rf::kPlayerString1c, LobbyPlayer_GetText1c)(PlayerAt(self, i), nullptr, &extra));
+            list.SetCellText(i, 1, LobbyPlayer_GetText1c(PlayerAt(self, i), nullptr, &extra));
             EraseAndTidy(&extra);
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
@@ -164,8 +164,8 @@ void FillPlayers(CLobbyDialog* self) {
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const String* const got = S3RE_CALL(rf::kPlayerString1c, LobbyPlayer_GetText1c)(PlayerAt(self, i), nullptr, &extra);
-            const bool bb = S3RE_CALL(rf::kCompareText, msvc6::String_CompareText)(got, nullptr, texts::kBb.c_str()) == 0;
+            const String* const got = LobbyPlayer_GetText1c(PlayerAt(self, i), nullptr, &extra);
+            const bool bb = msvc6::String_CompareText(got, nullptr, texts::kBb.c_str()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);
@@ -203,7 +203,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     ui::CTextView* const view = &self->chat_view;
     if (message()->GetMember8() == 0) {
         String text;
-        const String* const got = S3RE_CALL(0x005da3b0, ChatMessage_GetText)(message(), nullptr, &text);
+        const String* const got = ChatMessage_GetText(message(), nullptr, &text);
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), got);
         view->AppendLine(&line, 1);
@@ -217,7 +217,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     }
     const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const String* const got = S3RE_CALL(0x005da3b0, ChatMessage_GetText)(message(), nullptr, &text);
+    const String* const got = ChatMessage_GetText(message(), nullptr, &text);
     String who;
     const String* const name = PlayerAt(self, line)->GetName(&who);
     String prefix;

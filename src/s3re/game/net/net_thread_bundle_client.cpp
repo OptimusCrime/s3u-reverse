@@ -34,7 +34,7 @@
 #include <cstring>
 #include <tuple>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 
@@ -42,7 +42,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;    // DebugLog (cdecl)
 constexpr std::uint32_t kFirstPacketsAlways = 3;
 constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;

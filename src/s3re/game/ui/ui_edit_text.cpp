@@ -91,7 +91,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
@@ -105,7 +105,7 @@ std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_small.cpp
 char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void*, std::uint32_t n);
@@ -123,9 +123,6 @@ namespace {
 
 using msvc6::WString;
 
-constexpr std::uintptr_t kWideConcat = 0x00429600;      // operator+(wstring, wstring) (ours)
-constexpr std::uintptr_t kWideEos = 0x00428880;         // std::wstring::_Eos (ours)
-constexpr std::uintptr_t kCopyWords = 0x00418fb0;       // UI_CopyWords (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
 S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
 
@@ -133,7 +130,6 @@ constexpr std::uint32_t kPrintable = 0x157;  // iswctype: _UPPER | _LOWER | _DIG
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;
 constexpr std::int32_t kSingleByteLocale = 1;  // MB_CUR_MAX
-
 
 constexpr std::int32_t kKeyEnd = 0x23;
 constexpr std::int32_t kKeyHome = 0x24;
@@ -166,8 +162,8 @@ void ClearText(WString* text) {
         ++n;
     }
     if (text->Grow(n, 1)) {
-        S3RE_CALL(kCopyWords, UI_CopyWords_418fb0)(text->ptr, empty, n);
-        S3RE_CALL(kWideEos, std_wstring_Eos)(text, nullptr, n);
+        UI_CopyWords_418fb0(text->ptr, empty, n);
+        std_wstring_Eos(text, nullptr, n);
     }
 }
 
@@ -183,7 +179,7 @@ void RemoveAtCursor(WString* text, std::uint32_t cursor, std::uint8_t allocator)
     head.Tidy(0);
     head.AssignSubstr(text, 0, cursor);
     WString joined;
-    WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &head, &tail);
+    WString* sum = msvc6::WString_Concat(&joined, &head, &tail);
     text->AssignSubstr(sum, 0, g_wstringNpos.get());
     DestroyInline(&joined);
     DestroyInline(&head);
@@ -197,7 +193,7 @@ void AssignSubstr(WString* s, const WString* x, std::uint32_t pos, std::uint32_t
 }
 
 WString* Concat(WString* result, const WString* left, const WString* right) {
-    return S3RE_CALL(kWideConcat, msvc6::WString_Concat)(result, left, right);
+    return msvc6::WString_Concat(result, left, right);
 }
 
 // 0x41933f..0x419475: inserts `c` at the cursor.
@@ -260,10 +256,6 @@ std::uint32_t Refresh(ui::CEditControl* self) {
     return self->Element()->Invalidate();
 }
 
-constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)
-
-constexpr std::uintptr_t kDialogPen = 0x00416c50;       // Dialog::Pen (ours)
-
 constexpr std::uint32_t kLineDrawFont = 0x56b;
 constexpr std::uint32_t kLineDrawColour = 0x56c;
 constexpr std::uint32_t kLineDrawBkMode = 0x56f;
@@ -306,7 +298,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
     visible->Tidy(0);
     AssignSubstr(visible, &text, first, 0xffffffffu);
     msvc6::String narrow;
-    msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&narrow, visible);
+    msvc6::String* narrowed = WideToNarrowString(&narrow, visible);
     draw->Tidy(0);
     draw->AssignSubstr(narrowed, 0, 0xffffffffu);
     narrow.Erase(0, g_stringNpos.get());
@@ -330,7 +322,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
 void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     DeviceContext dc = nullptr;
-    framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
+    framework::CSurface* surface = Dialog_Surface();
     while (surface->DDGetDC(&dc) != 0) {
     }
     if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
@@ -375,7 +367,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
             visibleGuard.armed = false;
         }
     }
-    SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
+    SurfaceReleaseDC(Dialog_Surface(), dc);
 }
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
@@ -396,7 +388,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
     if (edit->password == 0) {
-        msvc6::String* narrowed = S3RE_CALL(kWideToNarrow, WideToNarrowString)(&source, &visible);
+        msvc6::String* narrowed = WideToNarrowString(&source, &visible);
         shown.AssignSubstr(narrowed, 0, g_stringNpos.get());
     } else {
         source.allocator = areaByte;
@@ -435,7 +427,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent, areaByte);
         }
-        void* const pen = S3RE_CALL(kDialogPen, Dialog_Pen)();
+        void* const pen = Dialog_Pen();
         if (pen == nullptr) {
             ThrowVerify(texts::kPenNotNull, kLinePen, areaByte);
         }
@@ -522,8 +514,8 @@ std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* 
                                 static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
-        const auto hasKind = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
-        const auto iswascii = S3RE_CALL(kIswascii, msvc6::HostCrt_Iswascii);
+        const auto hasKind = &msvc6::HostCrt_Iswctype;
+        const auto iswascii = &msvc6::HostCrt_Iswascii;
         std::int32_t last = hasKind(c, kPrintable);
         const bool printable = last != 0 && (last = hasKind(c, kControlClass)) == 0;
         if (printable) {

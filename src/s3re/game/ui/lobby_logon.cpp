@@ -63,19 +63,19 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/lobby_dialog_members.cpp
 // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/game_config_fields.cpp
 // framework/game_config_lobby.cpp
 // framework/string_members.cpp
@@ -95,20 +95,8 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kAskSerial = 0x00439540;            // Lobby_AskSerial (string by value)
-constexpr std::uintptr_t kEditGetText = 0x00418a10;          // CEditControl::GetText (string by value)
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;            // CButton::IsChecked
-constexpr std::uintptr_t kCompare = 0x0040a140;              // std::string::compare(pos, n, s, n2)
 S3RE_CODE_CONSTANT std::uintptr_t kCreatePlayerDialog = S3RE_CODE(0x0043bf90, CCreatePlayerDialog_Construct);   // CCreatePlayerDialog::CCreatePlayerDialog
-constexpr std::uintptr_t kSetNameText = 0x0043c440;          // CCreatePlayerDialog::SetNameText
-constexpr std::uintptr_t kGetTexts = 0x0043c460;             // CCreatePlayerDialog::GetTexts
-constexpr std::uintptr_t kRunModalDialog = 0x00496cd0;       // Menus::CDrawThread::RunModalDialog
-constexpr std::uintptr_t kSetString14 = 0x00412130;          // SetStringMember14_412130 (the config's login name)
-constexpr std::uintptr_t kSetByte24 = 0x00412280;            // GameConfig::SetByte24
-constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;        // GameConfig::SetLobbyLogin
 S3RE_CODE_CONSTANT std::uintptr_t kLogonStatusDialog = S3RE_CODE(0x0043a5a0, CLogonStatusDialog_Construct);    // CLogonStatusDialog::CLogonStatusDialog
-constexpr std::uintptr_t kPostCommand = 0x00416140;          // CScreenElement::PostCommand
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall name, file; line)
 
 constexpr std::uint32_t kCreatePlayerDialogBytes = 0x4ac;
 constexpr std::uint32_t kLogonStatusDialogBytes = 0x244;
@@ -118,7 +106,7 @@ constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
 void ThrowOutOfMemory(const char* name, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kLobbyDialogsFile.c_str(), line);
+    Win32_ThrowOutOfMemory(name, texts::kLobbyDialogsFile.c_str(), line);
 }
 
 template <typename Dialog, typename... Args>
@@ -166,7 +154,7 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     CopyEditText(&d->password_edit, &d->password, false);
     {
         String temp{};
-        const auto* text = S3RE_CALL(kAskSerial, Lobby_AskSerial)(d, nullptr, &temp);
+        const auto* text = Lobby_AskSerial(d, nullptr, &temp);
         msvc6::String_AssignSubstr(serial, nullptr, text, 0, g_stringNpos.get());
         msvc6::String_Destroy(&temp, nullptr);
     }

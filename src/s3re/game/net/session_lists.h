@@ -35,13 +35,13 @@ T* Elements(const watcom::VectorBase& list) {
 inline framework::CConnectionShortcut& ShortcutAt(watcom::WCValOrderedVector<framework::CConnectionShortcut>& list,
                                                   std::uint32_t index) {
     const std::uint32_t at =
-        S3RE_CALL(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
+        WCValOrderedVector_CConnectionShortcut_IndexCheck(
             list.Plain(), nullptr, static_cast<std::int32_t>(index));
     return list[at];
 }
 
 inline framework::CRunningSession& SessionAt(watcom::VectorBase& list, std::uint32_t index) {
-    const std::uint32_t at = S3RE_CALL(0x00499700, watcom::NetDialogsVector_FixIndex)(&list, nullptr, index);
+    const std::uint32_t at = watcom::NetDialogsVector_FixIndex(&list, nullptr, index);
     return Elements<framework::CRunningSession>(list)[at];
 }
 
@@ -52,8 +52,8 @@ inline framework::CPlayer* PlayerAt(watcom::WCPtrSortedVector<framework::CPlayer
 // The session list's operator=.
 inline void AssignSessions(watcom::VectorBase* to, const watcom::VectorBase* from) {
     if (to != from) {
-        S3RE_CALL(0x00463bc0, RunningSessionVector_Resize)(to, nullptr, 0);
-        S3RE_CALL(0x00463b80, RunningSessionVector_Assign)(to, nullptr, from);
+        RunningSessionVector_Resize(to, nullptr, 0);
+        RunningSessionVector_Assign(to, nullptr, from);
     }
 }
 

@@ -28,7 +28,7 @@ namespace s3re::replay {
 using game::MessageQueue;
 
 // Outside the anonymous namespace: game/logic/logic_step.cpp calls it
-// (S3RE_CALL, game/call.h).
+//.
 void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
                                          const void* dwords, int count, int signal);
 

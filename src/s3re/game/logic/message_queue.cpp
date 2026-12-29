@@ -50,21 +50,18 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kOverflowConstruct = 0x00430410;  // CEventQueueOverflow::CEventQueueOverflow
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
 constexpr std::uint32_t kOverflowBytes = sizeof(CEventQueueOverflow);  // 0x18
 constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second argument
@@ -102,7 +99,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         msvc6::String_AssignSubstr(&text, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
-        S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
+        CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
     S3RE_UNREACHABLE();
@@ -125,9 +122,9 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifySetEvent.c_str(),
-                                                          texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
-                                                          &location);
+    Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
+                             texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
+                             &location);
     // Not reached: ThrowWin32Error throws (the original destroys the
     // location after it).
 }

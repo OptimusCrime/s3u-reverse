@@ -49,7 +49,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/deleting_destructors.cpp
 s3re::game::ListColumn* __fastcall ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags);
 }  // namespace s3re::msvc6
@@ -67,11 +67,9 @@ using watcom::VectorBase;
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);   // WCValVector<String>::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);     // WCBareVectorBase<CColumn>::resize (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);       // WCBareVectorBase<CLine>::resize (ours)
-constexpr std::uintptr_t kColumnDeletingDestroy = 0x00429730;  // CColumn's scalar deleting destructor (ours)
 // The elements' members (called as ListColumn's and ListLine's methods).
 S3RE_CODE_CONSTANT std::uintptr_t kColumnCopy = S3RE_CODE(0x004275a0, CColumn_CopyConstruct);           // CColumn::CColumn(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);        // CColumn::~CColumn (ours)
-constexpr std::uintptr_t kColumnAssign = 0x00427600;         // CColumn::operator= (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);             // CLine::CLine(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);          // CLine::~CLine (ours)
 
@@ -133,20 +131,20 @@ using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::ui
 // makes an empty vector one long).
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(VectorBase* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(
-        self, index, [&] { return S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(self, nullptr, 1); });
+        self, index, [&] { return watcom::StringVector_Resize(self, nullptr, 1); });
 }
 
 // Purpose: The checked index of the list view's column vector.
 std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(self->Plain(), index, [&] {
-        return S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize)(self, nullptr, 1);
+        return WCBareVectorBase_CColumn_resize(self, nullptr, 1);
     });
 }
 
 // Purpose: The checked index of the list view's line vector.
 std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(self->Plain(), index, [&] {
-        return S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(self, nullptr, 1);
+        return WCBareVectorBase_CLine_resize(self, nullptr, 1);
     });
 }
 
@@ -180,7 +178,7 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self,
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
+            msvc6::ScalarDeletingDestructor_429730(
                 self->data + i, nullptr, 0);
         }
         msvc6::GameOperatorDelete(self->data);

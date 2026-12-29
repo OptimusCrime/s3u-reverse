@@ -42,24 +42,13 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
 void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
 std::uint32_t __cdecl AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
 std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTakeAreaSnapshot = 0x00567910;     // T_ECONOMY_AGENT::TakeAreaSnapshot
-constexpr std::uintptr_t kConsiderBuildings = 0x0056a1a0;    // T_ECONOMY_AGENT::ConsiderBuildings
-constexpr std::uintptr_t kDemolishSurplus = 0x0056a000;      // T_ECONOMY_AGENT::DemolishSurplusResidence
-constexpr std::uintptr_t kPromoteSoldiers = 0x0056a0f0;      // T_ECONOMY_AGENT::PromoteSoldiers
-constexpr std::uintptr_t kAdjustSoldierShares = 0x0056a840;  // T_ECONOMY_AGENT::AdjustSoldierShares
-constexpr std::uintptr_t kUpdateShortages = 0x0056aa60;      // T_ECONOMY_AGENT::UpdateMaterialShortages
-constexpr std::uintptr_t kHasBasicEconomy = 0x005720b0;      // AI::HasBasicEconomy (cdecl)
-constexpr std::uintptr_t kEmergencyWood = 0x00573670;        // COMP_EmergencyPowersActWood (fastcall)
-constexpr std::uintptr_t kEmergencyStone = 0x00573560;       // COMP_EmergencyPowersActStone (fastcall)
 
 constexpr std::uint32_t kRunsBetweenActions = 14;  // past player number + 14 runs
 constexpr std::uint32_t kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
@@ -74,7 +63,7 @@ using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
 
 bool HasBasicEconomy() {
-    return S3RE_CALL(kHasBasicEconomy, AI_HasBasicEconomy)() != 0;
+    return AI_HasBasicEconomy() != 0;
 }
 
 // The stage-1 entry of a per-race stock table (not range-checked: the
@@ -111,7 +100,7 @@ S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONO
 void EconomyAgent::Run() {
     area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
     race = PlayerRace(g_aiPlayerNumber);
-    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(this, nullptr);
+    T_ECONOMY_AGENT_TakeAreaSnapshot(this, nullptr);
     ConsiderBuildings();
     ++run_count;
     if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
@@ -136,9 +125,9 @@ void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
 // the current economy area, from its boards and stones in stock.
 void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* /*edx*/) {
     UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   &AiArea::short_of_wood, S3RE_CALL(kEmergencyWood, COMP_EmergencyPowersActWood));
+                   &AiArea::short_of_wood, &COMP_EmergencyPowersActWood);
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),
-                   &AiArea::short_of_stone, S3RE_CALL(kEmergencyStone, COMP_EmergencyPowersActStone));
+                   &AiArea::short_of_stone, &COMP_EmergencyPowersActStone);
 }
 
 }  // namespace s3re::game

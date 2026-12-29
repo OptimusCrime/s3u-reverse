@@ -80,7 +80,7 @@
 #include <cstdint>
 #include <initializer_list>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
                                                const msvc6::String* value);  // ../watcom/string_vector.cpp
@@ -88,7 +88,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
                                              std::uint32_t n);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
@@ -103,10 +103,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
-
-constexpr std::uintptr_t kVectorResize = 0x0040a580;     // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt (ours)
-constexpr std::uintptr_t kValueInfoDestroy = 0x00616320; // ~CRegistryValueInfo (ours)
 
 // The game's settings.
 constexpr std::int32_t kMaxResolution = 2;     // screen layouts 0..2
@@ -124,8 +120,6 @@ constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
 constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
-
-
 
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 
@@ -363,26 +357,26 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
             const auto* got =
                 key->GetValueInfo(info.get(), static_cast<std::uint32_t>(i));
             infoLive = true;
-            S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
+            watcom::StringVector_InsertAt(
                 servers, nullptr, static_cast<std::int32_t>(servers->length), &got->name);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING && infoLive) {
-                S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
+                Win32_CRegistryValueInfo_Destroy(info.get(), nullptr);
             }
         } S3RE_END;
-        S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
+        Win32_CRegistryValueInfo_Destroy(info.get(), nullptr);
     }
 }
 
 void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     watcom::VectorBase* servers = &self->index_servers;
-    S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
+    watcom::StringVector_Resize(servers, nullptr, 0u);
     servers->length = 0;
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         ReadIndexServerValues(key, servers);
     } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
+        watcom::StringVector_Resize(servers, nullptr, 0u);
         servers->length = 0;
         msvc6::DeleteCaughtException(caught);
     } S3RE_CATCH_END
@@ -414,7 +408,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     key->Close();
     watcom::VectorBase* servers = &self->index_servers;
     if (servers->length == 0) {
-        S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
+        watcom::StringVector_InsertAt(
             servers, nullptr, static_cast<std::int32_t>(servers->length), &g_defaultIndexServer.get());
     }
 }

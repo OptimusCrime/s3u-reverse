@@ -43,34 +43,17 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
                                                            const framework::Guid* guid);            // framework/directx_input.cpp
 
 namespace {
-
-constexpr std::uintptr_t kDrawConstruct = 0x005bead0;    // DirectX::CDirectDraw::CDirectDraw (verified)
-constexpr std::uintptr_t kPlayConstruct = 0x005c0700;    // DirectX::CDirectPlay::CDirectPlay
-constexpr std::uintptr_t kSoundConstruct = 0x005c1cc0;   // DirectX::CDirectSound::CDirectSound (verified)
-constexpr std::uintptr_t kInputConstruct = 0x005b9d80;   // DirectX::CDirectInputDevice::CDirectInputDevice
-constexpr std::uintptr_t kInputCreate = 0x005b9ec0;      // CDirectInputDevice::Create
-constexpr std::uintptr_t kInputRelease = 0x005b9f70;     // CDirectInputDevice::Release
-constexpr std::uintptr_t kDrawConnect = 0x005bec00;      // CDirectDraw::Connect (verified)
-constexpr std::uintptr_t kDrawDisconnect = 0x005bec50;   // CDirectDraw::Disconnect (verified)
-constexpr std::uintptr_t kPlayOpen = 0x005c0770;         // Render_sub_5c0770 (a CDirectPlay member)
-constexpr std::uintptr_t kPlayClose = 0x005c07d0;        // Render_sub_5c07d0 (a CDirectPlay member)
-constexpr std::uintptr_t kSoundConnect = 0x005c1d20;     // CDirectSound::Connect (verified)
-constexpr std::uintptr_t kSoundDisconnect = 0x005c1da0;  // CDirectSound::Disconnect (verified)
-constexpr std::uintptr_t kInputDestroy = 0x005b9e40;     // ~CDirectInputDevice
-constexpr std::uintptr_t kSoundDestroy = 0x005c1d00;     // ~CDirectSound (verified)
-constexpr std::uintptr_t kPlayDestroy = 0x005c0740;      // ~CDirectPlay
-constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verified)
 
 struct Catch {
     const msvc6::rtti::TypeDescriptor* const& descriptor;  // (a reference: filled in by another file at the start)
@@ -104,8 +87,8 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
-        S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect)(draw, nullptr, nullptr);
-        S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect)(draw, nullptr);
+        DirectX_CDirectDraw_Connect(draw, nullptr, nullptr);
+        DirectX_CDirectDraw_Disconnect(draw, nullptr);
         self->has_direct_draw = 1;
     } S3RE_CATCH(Filter(S3RE_THROWN, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);

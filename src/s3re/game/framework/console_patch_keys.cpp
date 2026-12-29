@@ -56,14 +56,14 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t __cdecl Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self, void* /*edx*/,
@@ -79,19 +79,6 @@ std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* sel
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kKeyConstruct = 0x00616430;   // CRegistryKey::CRegistryKey
-constexpr std::uintptr_t kKeyDestruct = 0x00616490;    // CRegistryKey::~CRegistryKey
-constexpr std::uintptr_t kKeyAssign = 0x00618260;      // CRegistryKey::operator=
-constexpr std::uintptr_t kKeyClose = 0x00616b20;       // CRegistryKey::Close
-constexpr std::uintptr_t kSubKeyCount = 0x006171f0;    // CRegistryKey::GetSubKeyCount
-constexpr std::uintptr_t kEnumKey = 0x00616f90;        // CRegistryKey::EnumKey
-constexpr std::uintptr_t kGetSubKey = 0x00617220;      // CRegistryKey::GetSubKey (by value)
-constexpr std::uintptr_t kQueryDword = 0x00617c40;     // CRegistryKey::QueryDword
-constexpr std::uintptr_t kQueryString = 0x00617a40;    // CRegistryKey::QueryString (by value)
-constexpr std::uintptr_t kSetDword = 0x00618000;       // CRegistryKey::SetDword
-constexpr std::uintptr_t kDeleteSubKey = 0x006166e0;   // CRegistryKey::DeleteSubKey
-constexpr std::uintptr_t kAtoi = 0x0061f39d;           // atoi
 
 // The value names (std::string globals built at startup; by address).
 const String* const kPatchDoneValue = &g_patchDoneValueName.get();
@@ -235,7 +222,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
             ++index;
             continue;
         }
-        const int number = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(text);
+        const int number = msvc6::Crt_atoi(text);
         OpenSubKey(key, sub, index);
         index = TryHandleSubKey(key, sub, index, number, text, file, name, allocator);
     }

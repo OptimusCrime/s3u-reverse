@@ -72,13 +72,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 }  // namespace s3re::game
@@ -130,7 +130,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
         block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        S3RE_CALL(dld::kStringDestroy, msvc6::ScalarDeletingDestructor_44e300)(&Strings(v)[k], nullptr, 0);
+        msvc6::ScalarDeletingDestructor_44e300(&Strings(v)[k], nullptr, 0);
     }
     msvc6::GameOperatorDelete(Strings(v));
     v->data = block;
@@ -164,9 +164,9 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
             bool grown = true;
             if (v->capacity == 0) {
                 switch (resize) {
-                case Resize::Call44e340: grown = S3RE_CALL(dld::kResize44e340, watcom::LobbyStringVector_Resize_44e340)(v, nullptr, 1) != 0; break;
+                case Resize::Call44e340: grown = watcom::LobbyStringVector_Resize_44e340(v, nullptr, 1) != 0; break;
                 case Resize::Call40a580:
-                    grown = S3RE_CALL(dld::kResize40a580, watcom::StringVector_Resize)(v, nullptr, 1) != 0;
+                    grown = watcom::StringVector_Resize(v, nullptr, 1) != 0;
                     if (grown && v->length > 1) {
                         v->length = 1;
                     }
@@ -222,8 +222,8 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     }
     dialog->thread = NewDownloadThread(shared);
     if (dialog->thread == nullptr) {
-        S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
-                                                                  dld::kOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kLpFtp, texts::kLobbyDialogsFile,
+                               dld::kOutOfMemoryLine);
     }
     dialog->thread->Start(framework::AppThread());
 }
@@ -241,8 +241,8 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       thread(nullptr),
       text(nullptr),
       button(nullptr),
-      poll_functor(this, S3RE_CALL(0x0043d1e0, CDownloadDialog_OnPoll)),
-      cancel_functor(this, S3RE_CALL(0x0043d1a0, ui::CDownloadDialog_Cancel)) {
+      poll_functor(this, &CDownloadDialog_OnPoll),
+      cancel_functor(this, &ui::CDownloadDialog_Cancel) {
     S3RE_PART_FUNCTION(CDownloadDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
     S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);

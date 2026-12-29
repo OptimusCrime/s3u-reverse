@@ -20,16 +20,16 @@ std::uint32_t __fastcall DirectX_CPlayerIndex_Less(s3re::game::framework::Sessio
 namespace s3re::game::framework {
 
 __forceinline void* SessionPlayerIndex::Construct(s3re::game::framework::CPlayer* player) {
-    return S3RE_CALL(0x005bd220, s3re::game::DirectX_CPlayerIndex_Construct)(this, nullptr, player);
+    return s3re::game::DirectX_CPlayerIndex_Construct(this, nullptr, player);
 }
 __forceinline s3re::game::framework::SessionPlayerIndex* SessionPlayerIndex::ConstructFromId(std::uint32_t id, s3re::game::framework::CPlayer* player) {
-    return S3RE_CALL(0x005bd200, s3re::game::DirectX_CPlayerIndex_ConstructFromId)(this, nullptr, id, player);
+    return s3re::game::DirectX_CPlayerIndex_ConstructFromId(this, nullptr, id, player);
 }
 __forceinline void SessionPlayerIndex::DeletePlayer() {
-    return S3RE_CALL(0x005bd240, s3re::game::DirectX_CPlayerIndex_DeletePlayer)(this, nullptr);
+    return s3re::game::DirectX_CPlayerIndex_DeletePlayer(this, nullptr);
 }
 __forceinline std::uint32_t SessionPlayerIndex::Less(const s3re::game::framework::SessionPlayerIndex* other) {
-    return S3RE_CALL(0x005bd260, s3re::game::DirectX_CPlayerIndex_Less)(this, nullptr, other);
+    return s3re::game::DirectX_CPlayerIndex_Less(this, nullptr, other);
 }
 
 }  // namespace s3re::game::framework

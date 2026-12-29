@@ -75,7 +75,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
@@ -91,7 +91,7 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
                                                                 void* drawer);  // framework/directx_devices.cpp
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);  // framework/directx_devices.cpp
@@ -103,13 +103,8 @@ namespace {
 using framework::CGameDrawer;
 using framework::CSurface;
 
-constexpr std::uintptr_t kDDDirectDrawEnumerate = 0x005beb90;
-constexpr std::uintptr_t kPaletteRelease = 0x005bfd60;
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;
-constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
-
 
 constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
 static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);
@@ -121,7 +116,6 @@ static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);
 using Link = watcom::SLink;
 
 template <typename Fn>
-
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -136,7 +130,7 @@ CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
 // inserted and made the last; without one the error hook. Returns insert's
 // result or 0.
 std::uint32_t Append(watcom::IsvSList* list, void* element) {
-    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, &element);
+    Link* const link = watcom::WCPtrListBase_NewLink(list, nullptr, &element);
     if (link == nullptr) {
         return 0;  // (error hook)
     }
@@ -217,8 +211,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* 
 
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
-    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(
-        this, nullptr, S3RE_CALL(kEnumDevicesCallback, DirectX_CGameDrawer_EnumDevicesCallback), this);
+    DirectX_CDirectDraw_DDDirectDrawEnumerate(
+        this, nullptr, &DirectX_CGameDrawer_EnumDevicesCallback, this);
     SetConfiguredDisplayMode();
     return CreateSurfaces(0);
 }
@@ -228,8 +222,8 @@ namespace {
 // Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    return S3RE_CALL(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes)(
-        self, nullptr, 0, nullptr, self, S3RE_CALL(0x005b7810, DirectX_CGameDrawer_EnumModesCallback));
+    return DirectX_CDirectDraw_DDEnumDisplayModes(
+        self, nullptr, 0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
 }
 
 }  // namespace
@@ -244,7 +238,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(framework::CGameDraw
 }
 
 std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
-    void* const guid = S3RE_CALL(kReturnThis, ReturnThis)(device, nullptr);
+    void* const guid = ReturnThis(device, nullptr);
     return ConnectAndListModes(this, guid);
 }
 
@@ -418,7 +412,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDra
 std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
     watcom::WCPtrConstSListIter<framework::CPalette> iterator(&palettes);
     while (iterator.Advance(1) != nullptr) {
-        S3RE_CALL(kPaletteRelease, DirectX_CPalette_Release)(iterator.Current(), nullptr);
+        DirectX_CPalette_Release(iterator.Current(), nullptr);
     }
     return 0;
 }

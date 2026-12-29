@@ -77,7 +77,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
 void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
@@ -133,25 +133,9 @@ namespace {
 using namespace lobby_handlers;
 
 S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);     // WCValOrderedVector<CChatMessage>::insertAt (index, &msg)
-constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;   // WCValOrderedVector<CChatMessage>::base_index_check
-constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<CChatMessage>::removeAt (as LobbyRecord20)
-constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
-constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
-constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
-constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatMessage
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);      // CChatMessage::~CChatMessage
-constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;
-constexpr std::uintptr_t kMemmove = 0x0061e860;          // the CRT's memmove
 // The CRT's clock (platform library).
-constexpr std::uintptr_t kTime = 0x0061f6a7;
-constexpr std::uintptr_t kLocaltime = 0x0061f547;
-constexpr std::uintptr_t kAsctime = 0x0061f455;
 // The chat log stream (MSVCIRT, platform library).
-constexpr std::uintptr_t kStreamBuffer = 0x005c9e10;     // the ofstream's filebuf (ios::bp through the vbtable)
-constexpr std::uintptr_t kStreamOpen = 0x0061cdba;       // ofstream::open(name, mode, prot)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;        // ostream::put(char)
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;    // ostream::operator<<(const char*)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0; // ostream_ApplyManipulator
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kChatBytes = 0x20;
@@ -164,7 +148,7 @@ constexpr std::uint32_t kFindPlayerMode = 1;
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+    c.Retarget(&msvc6::String_TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -180,7 +164,7 @@ Ofstream* StreamOf(LobbySession* session) { return session->chatLog.get(); }
 // --- the stream --------------------------------------------------------------
 
 Ostream* Put(Ostream* stream, const char* text) {
-    return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(stream, nullptr, text);
+    return msvc6::old_ios::Host_Ostream_PutText(stream, nullptr, text);
 }
 
 // "<< endl" as the original writes it: put('\n'), then the flush manipulator.
@@ -188,10 +172,10 @@ void EndLine(Ostream* stream) { game::EndLine(stream); }
 
 // The stream opened (with the session header) unless it has a file.
 void OpenIfClosed(Ofstream* stream) {
-    if (S3RE_CALL(kStreamBuffer, Ofstream_Rdbuf)(stream, nullptr)->fd != kNoFile) {
+    if (Ofstream_Rdbuf(stream, nullptr)->fd != kNoFile) {
         return;
     }
-    S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open)(stream, nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
+    msvc6::old_ios::Host_Ofstream_Open(stream, nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
     EndLine(stream);
     EndLine(stream);
     EndLine(stream);
@@ -214,10 +198,10 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
-    c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
+    c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId()->GetMember4();
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
+    c.Push(&LobbyClient_CGroup_Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
@@ -241,7 +225,7 @@ template <class GetName>
 void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
     String temporary{};
     const msvc6::String* const made = getName(&temporary);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &temporary);
+    c.Push(&msvc6::String_Destroy, &temporary);
     target->AssignSubstr(made, 0, Npos());
     EraseAndFree(c, &temporary);
 }
@@ -251,7 +235,7 @@ void AssignFromText(Cleanups& c, String* target, const char* text) {
     String temporary{};
     const std::uint8_t allocator = 0;
     temporary.FromText(text, &allocator);
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &temporary);
+    c.Push(&msvc6::String_TidyFree, &temporary);
     target->AssignSubstr(&temporary, 0, Npos());
     c.Pop();
     temporary.Tidy(1);
@@ -277,7 +261,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     }
     msvc6::ObjectBytes<lobby::Player> player{};
     player->ConstructWithId(message()->GetMember8());
-    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
+    c.Push(&LobbyClient_CPlayer_Destroy, player.get());
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
@@ -291,7 +275,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
-            S3RE_CALL(kPlayersIndexCheck, watcom::LobbyPlayerVector_FixIndex)(list, nullptr, at);
+            watcom::LobbyPlayerVector_FixIndex(list, nullptr, at);
         lobby::Player* const named = &(*list)[checked];
         AssignFromTemporary(c, sender, [named](String* result) { return named->GetName(result); });
     } else if (pidFallback) {
@@ -314,8 +298,8 @@ template <class Message>
 void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t* now, StampStart start,
                const String* groupName, const String* sender, bool whispered) {
     const msvc6::Msvc6Tm* const calendar =
-        S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(now);
-    const char* const asctime = S3RE_CALL(kAsctime, msvc6::HostCrt_Asctime)(calendar);
+        msvc6::HostCrt_Localtime(now);
+    const char* const asctime = msvc6::HostCrt_Asctime(calendar);
     String stamp{};
     const std::uint8_t allocator = 0;
     if (start == StampStart::Default) {
@@ -323,17 +307,17 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
     } else {
         stamp.Tidy(0);
     }
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &stamp);
+    c.Push(&msvc6::String_TidyFree, &stamp);
     if (asctime != nullptr) {
         AssignThroughTemporaries(c, &stamp, asctime, FirstTemp::FromText);
     }
-    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+    c.Retarget(&msvc6::String_Destroy);
     String text{};
-    const auto* const textMade = S3RE_CALL(0x005da3b0, LobbyClient_CChatMessage_GetText)(message(), nullptr, &text);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
+    const auto* const textMade = LobbyClient_CChatMessage_GetText(message(), nullptr, &text);
+    c.Push(&msvc6::String_Destroy, &text);
     String clock{};
     clock.FromSubstr(&stamp, 0, kStampChars, &allocator);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &clock);
+    c.Push(&msvc6::String_Destroy, &clock);
     Put(stream, CStr(clock));
     Ostream* out = Put(stream, texts::kSpaceBracket.c_str());
     Put(out, CStr(*groupName));
@@ -351,9 +335,9 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
 void StartName(Cleanups& c, String* name) {
     const std::uint8_t allocator = 0;
     name->Default(&allocator);
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), name);
+    c.Push(&msvc6::String_TidyFree, name);
     AssignThroughTemporaries(c, name, texts::kChatNone.c_str(), FirstTemp::FromText);
-    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+    c.Retarget(&msvc6::String_Destroy);
 }
 
 }  // namespace
@@ -381,8 +365,8 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
         StartName(c, &groupName);
         StartName(c, &sender);
         VectorBase* const lines = ChatLinesOf(session);
-        S3RE_CALL(kChatInsertAt, ChatMessageVector_InsertAt)(lines, nullptr, static_cast<std::int32_t>(lines->length),
-                                                             message);
+        ChatMessageVector_InsertAt(lines, nullptr, static_cast<std::int32_t>(lines->length),
+                                   message);
         const auto theMessage = [message] { return message; };
         const std::uint32_t index = FindMessageGroup(c, session, theMessage);
         if (static_cast<std::int32_t>(index) >= 0) {
@@ -392,27 +376,27 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
             Ofstream* const stream = StreamOf(session);
             OpenIfClosed(stream);
             std::int32_t now = 0;  // a time_t
-            S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
+            msvc6::HostCrt_Time(&now);
             const bool whispered =
                 (message->GetUnk1c() & 1) != 0;
             WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
         } else {
             VectorBase* const backlog = BacklogOf(session);
-            S3RE_CALL(kChatInsertAt, ChatMessageVector_InsertAt)(backlog, nullptr,
-                                                                 static_cast<std::int32_t>(backlog->length), message);
+            ChatMessageVector_InsertAt(backlog, nullptr,
+                                       static_cast<std::int32_t>(backlog->length), message);
             while (backlog->length > kBacklogLines) {
                 if (backlog->length == 0) {
                     watcom::ErrorHook(backlog);  // removeAt(0) inlined: never with more than 100 lines
                 } else {
-                    S3RE_CALL(kChatRemoveAt, watcom::LobbyRecordVector_RemoveAt)(backlog, nullptr, S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, 0));
+                    watcom::LobbyRecordVector_RemoveAt(backlog, nullptr, watcom::LobbyChatMessageVector_FixIndex(backlog, nullptr, 0));
                 }
             }
         }
         EraseAndFree(c, &sender);
-        c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+        c.Retarget(&msvc6::String_TidyFree);
         groupName.Erase(0, Npos());
         c.Pop();
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&groupName, nullptr, 1);
+        msvc6::String_Tidy(&groupName, nullptr, 1);
     });
 }
 
@@ -433,7 +417,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group
     msvc6::ObjectBytes<lobby::ChatMessage> chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const made = chat->ConstructFull(group->GetId(), own, text, 0);
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat.get());
+    c.Push(&LobbyClient_CChatMessage_Destroy, chat.get());
     session->AddChatMessage(made);
     c.Pop();
     chat->Destroy();
@@ -441,7 +425,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group
 
 lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
     lobby::ChatMessageVector* const backlog = &session->chatBacklog;
-    const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(backlog, nullptr, i);
+    const std::uint32_t at = watcom::LobbyChatMessageVector_FixIndex(backlog, nullptr, i);
     return &(*backlog)[at];
 }
 
@@ -449,7 +433,7 @@ lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
 void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
     Ofstream* const stream = StreamOf(session);
     std::int32_t now = 0;  // a time_t
-    S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
+    msvc6::HostCrt_Time(&now);
     EndLine(Put(stream, texts::kBacklogStart.c_str()));
     VectorBase* const backlog = BacklogOf(session);
     for (std::uint32_t i = 0; i < (backlog->length > kBacklogLines ? kBacklogLines : backlog->length); ++i) {
@@ -461,7 +445,7 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
         const bool whispered = (line()->GetUnk1c() & 1) != 0;
         WriteLine(c, stream, line, &now, StampStart::Tidy, groupName, sender, whispered);
     }
-    S3RE_CALL(kChatBareResize, watcom::LobbyChatMessageVector_BareResize)(backlog, nullptr, 0);
+    watcom::LobbyChatMessageVector_BareResize(backlog, nullptr, 0);
     backlog->length = 0;
     EndLine(Put(stream, texts::kBacklogEnd.c_str()));
 }
@@ -499,9 +483,9 @@ void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const
         String line{};
         if (session->chatLogEnabled != 0) {
             line.Default(frame + kOffLineAllocatorAt);
-            c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &line);
+            c.Push(&msvc6::String_TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOff.c_str(), FirstTemp::FromText);
-            c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+            c.Retarget(&msvc6::String_Destroy);
             AddStatusLine(c, session, group, &line);
             EraseAndFree(c, &line);
             session->chatLogEnabled = 0;
@@ -513,27 +497,27 @@ void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const
             }
             line.allocator = frame[kOnLineAllocatorAt];
             line.Tidy(0);
-            c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &line);
+            c.Push(&msvc6::String_TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOn.c_str(), FirstTemp::TidyAssign);
-            c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+            c.Retarget(&msvc6::String_Destroy);
             AddStatusLine(c, session, group, &line);
             EraseAndFree(c, &line);
         }
         EraseAndFree(c, &sender);
         // erase(0, npos) inlined: _Split, the rest moved down, _Grow, _Eos.
-        c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+        c.Retarget(&msvc6::String_TidyFree);
         const std::uint32_t npos = Npos();
         groupName.Split();
         const std::uint32_t erased = groupName.len < npos ? groupName.len : npos;
         if (erased != 0) {
-            S3RE_CALL(kMemmove, msvc6::Crt_memmove)(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
+            msvc6::Crt_memmove(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
             const std::uint32_t left = groupName.len - erased;
             if (static_cast<std::uint8_t>(groupName.Grow(left, 0)) != 0) {
                 groupName.Eos(left);
             }
         }
         c.Pop();
-        S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&groupName, nullptr, 1);
+        msvc6::String_Tidy(&groupName, nullptr, 1);
     });
 }
 

@@ -33,7 +33,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
 int __cdecl Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
 
@@ -71,8 +71,8 @@ namespace {
 constexpr std::int32_t kDigit = 4;  // _DIGIT
 constexpr std::int32_t kSpace = 8;  // _SPACE
 
-const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
-const auto CrtStrcmp = S3RE_CALL(0x00624ab0, Crt_strcmp);        // strcmp
+const auto CrtIsCtype = &HostCrt_Isctype;  // _isctype
+const auto CrtStrcmp = &Crt_strcmp;        // strcmp
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {

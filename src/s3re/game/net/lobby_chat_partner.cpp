@@ -33,7 +33,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
@@ -52,13 +52,6 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
 
 namespace {
 
-constexpr std::uintptr_t kPlayerConstruct = 0x005d9e20;  // LobbyClient::CPlayer::CPlayer()
-constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;       // CPlayer(const CPlayer&)
-constexpr std::uintptr_t kPlayerDestroy = 0x005da200;    // ~CPlayer
-constexpr std::uintptr_t kPlayerAssign = 0x005da500;     // CPlayer::operator=
-constexpr std::uintptr_t kChatPartner = 0x005dc760;      // CPrivateChat::GetPartner (+0x120)
-constexpr std::uintptr_t kChatId = 0x005dc770;           // CPrivateChat::GetAddress (+0x178)
-constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kPlayerBytes = 0x54;
 

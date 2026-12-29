@@ -72,7 +72,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
@@ -131,13 +131,9 @@ constexpr std::uint32_t kCountOffset = 8;   // the first list's count
 constexpr std::uint32_t kFirstText = 12;
 constexpr std::uint32_t kFindPosition = 3;  // the sorted vector's slot 3 mode: the insertion position
 
-constexpr std::uintptr_t kSortedStringsAssign = 0x0044cf10;     // operator=
 S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsDestroy = S3RE_CODE(0x005df310, StringVectorDestructor_5df310);    // ~WCValSortedVector<String>
 S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsUnwind = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);     // the EH map's destructor
-constexpr std::uintptr_t kStringsInsertAt = 0x004148a0;         // WC...Vector<String>::insertAt(index, &value)
-constexpr std::uintptr_t kStringsCopy = 0x00409c40;             // its copy constructor
 S3RE_CODE_CONSTANT std::uintptr_t kStringsUnwind = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // the EH map's destructor
-constexpr std::uintptr_t kIdsCopy = 0x005f3e40;                 // its copy constructor
 S3RE_CODE_CONSTANT std::uintptr_t kIdsDestroy = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);              // its destructor (also the EH map's)
 
 constexpr std::int32_t kSortedSizeLine = 1215;
@@ -157,12 +153,12 @@ constexpr StringRecipe kFromChars{Make::FromChars};
 
 void AssertSizeAboveHeader(StringRecipe fileRecipe, std::int32_t line) {
     AssertFailed({texts::kLobbyFile.c_str(), fileRecipe, texts::kSizeAboveHeaderThreeUints.c_str(), kDefaultTemps,
-                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
+                  &Lobby_ThrowDataError, line});
 }
 
 void AssertPosition(StringRecipe fileRecipe, StringRecipe conditionRecipe, std::int32_t line) {
     AssertFailed({texts::kLobbyFile.c_str(), fileRecipe, texts::kPosBelowSize.c_str(), conditionRecipe,
-                  S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), line});
+                  &Lobby_ThrowDataError, line});
 }
 
 // The text `text` into `s` through a default-constructed string T
@@ -172,13 +168,13 @@ void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
     String t{};
     std::uint8_t allocator = 0;
     t.Default(&allocator);
-    c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &t);
+    c.Push(&msvc6::String_TidyFree, &t);
     if (text != nullptr) {
         AssignThroughTemporaries(c, &t, text, FirstTemp::FromText);
     }
-    c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
+    c.Retarget(&msvc6::String_Destroy);
     s->AssignSubstr(&t, 0, Npos());
-    c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
+    c.Retarget(&msvc6::String_TidyFree);
     t.Erase(0, Npos());
     c.Pop();
     t.Tidy(1);
@@ -188,7 +184,7 @@ void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
 void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
     String u{};
     u.FromChars(text, 0xFFFFFFFFu);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &u);
+    c.Push(&msvc6::String_Destroy, &u);
     s->AssignSubstr(&u, 0, Npos());
     c.Pop();
     u.Destroy();
@@ -199,7 +195,7 @@ void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
 void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
     s->allocator = *allocator;
     s->Tidy(0);
-    c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s);
+    c.Push(&msvc6::String_Destroy, s);
 }
 
 // The first list skipped (GetEntryTexts / GetEntryIds): each text read into
@@ -301,8 +297,8 @@ VectorBase* __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* mes
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
-        c.PushIf(S3RE_CALL(kSortedStringsUnwind, watcom::StringVectorDestructor_44c980), result, &resultConstructed);
-        c.Push(S3RE_CALL(kSortedStringsUnwind, watcom::StringVectorDestructor_44c980), &list);
+        c.PushIf(&watcom::StringVectorDestructor_44c980, result, &resultConstructed);
+        c.Push(&watcom::StringVectorDestructor_44c980, &list);
         StartLocalString(c, &s, &frame->textAllocator);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kTidyTemps, kSortedSizeLine);
@@ -316,11 +312,11 @@ VectorBase* __fastcall GetSortedTextsBody(s3re::game::framework::CLMGeneric* mes
             if (list.length > 0) {
                 list.Find(&s, kFindPosition, &index);
             }
-            S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(index), &s);
+            watcom::StringVector_InsertAt(&list, nullptr, static_cast<std::int32_t>(index), &s);
         }
         watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(result, 0, 0);
-        c.Push(S3RE_CALL(kSortedStringsDestroy, watcom::StringVectorDestructor_5df310), result);
-        S3RE_CALL(kSortedStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(result, nullptr, &list);
+        c.Push(&watcom::StringVectorDestructor_5df310, result);
+        watcom::LobbyStringVector_Assign_44cf10(result, nullptr, &list);
         c.Pop();
         resultConstructed = 1;
         c.Pop();
@@ -342,8 +338,8 @@ VectorBase* __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* mess
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
-        c.PushIf(S3RE_CALL(kStringsUnwind, watcom::StringVectorDestructor_409d50), result, &resultConstructed);
-        c.Push(S3RE_CALL(kStringsUnwind, watcom::StringVectorDestructor_409d50), &list);
+        c.PushIf(&watcom::StringVectorDestructor_409d50, result, &resultConstructed);
+        c.Push(&watcom::StringVectorDestructor_409d50, &list);
         StartLocalString(c, &s, &frame->textAllocator);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kTextsSizeLine);
@@ -360,9 +356,9 @@ VectorBase* __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* mess
             }
             ReadTextFromChars(c, &s, MessageText(message, offset));
             offset += s.len + 5;  // the text, its zero and the entry's dword
-            S3RE_CALL(kStringsInsertAt, watcom::StringVector_InsertAt)(&list, nullptr, static_cast<std::int32_t>(list.length), &s);
+            watcom::StringVector_InsertAt(&list, nullptr, static_cast<std::int32_t>(list.length), &s);
         }
-        S3RE_CALL(kStringsCopy, watcom::StringVector_CopyConstruct)(result, nullptr, &list);
+        watcom::StringVector_CopyConstruct(result, nullptr, &list);
         resultConstructed = 1;
         c.Pop();
         s.Destroy();
@@ -383,8 +379,8 @@ VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* messag
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&list, kListCapacity, kListGrow);
-        c.PushIf(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), result, &resultConstructed);
-        c.Push(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), &list);
+        c.PushIf(&watcom::VectorDestructor_44caa0, result, &resultConstructed);
+        c.Push(&watcom::VectorDestructor_44caa0, &list);
         StartLocalString(c, &s, &frame->textAllocator);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kIdsSizeLine);
@@ -408,12 +404,12 @@ VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* messag
             watcom::IntVectorOf(&list)->InsertAt(list.length, &value);
             offset += 4;
         }
-        S3RE_CALL(kIdsCopy, watcom::VectorCopy_5f3e40)(result, nullptr, &list);
+        watcom::VectorCopy_5f3e40(result, nullptr, &list);
         resultConstructed = 1;
         c.Pop();
         s.Destroy();
         c.Pop();
-        S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0)(&list, nullptr);
+        watcom::VectorDestructor_44caa0(&list, nullptr);
     });
     return result;
 }

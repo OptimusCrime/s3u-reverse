@@ -40,16 +40,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 
 namespace {
 
-constexpr std::uintptr_t kEnter = 0x0060d670;  // Win32::CCriticalSection::Enter
-constexpr std::uintptr_t kLeave = 0x0060d680;  // Win32::CCriticalSection::Leave
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock(section)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock(rect, desc, flags)
 
 using ddraw::SurfaceDesc;
 using framework::CSurface;
@@ -146,13 +141,6 @@ void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
 
 namespace {
 
-constexpr std::uintptr_t kOverlayCreate = 0x005bfbc0;     // COverlaySurface::Create(width, height) ret 8
-constexpr std::uintptr_t kOverlayHide = 0x005bfc50;       // COverlaySurface::Hide(target) ret 4
-constexpr std::uintptr_t kOverlayUpdate = 0x005bfc70;     // COverlaySurface::UpdateOverlay(src, target, dst, flags, fx)
-constexpr std::uintptr_t kSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
-constexpr std::uintptr_t kSectionDestroy = 0x0060d660;    // Win32::CCriticalSection::~CCriticalSection
-constexpr std::uintptr_t kDDGetCaps = 0x005bedb0;         // DirectX::CDirectDraw::DDGetCaps(driver, hel) ret 8
-
 constexpr std::int32_t kStartX = 400;
 constexpr std::int32_t kStartY = 300;
 constexpr std::uint32_t kOverlayShow = 0x86000;  // raw-ok: DDOVER flag bits, not an offset; DDOVER_SHOW | DDOVER_DDFX | 0x80000 (DDOVER_KEYDESTOVERRIDE)
@@ -243,7 +231,7 @@ S3RE_HOOK(0x004690c0, CMouseSurface_Create, decltype(&CMouseSurface_Create), Ori
 void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
     self->lock.Enter();
-    S3RE_CALL(kOverlayCreate, DirectX_COverlaySurface_Create)(self, nullptr, width, height);
+    DirectX_COverlaySurface_Create(self, nullptr, width, height);
     self->hotspot_y = hotY;
     self->hotspot_x = hotX;
     self->target = target;
@@ -272,7 +260,7 @@ S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hi
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Enter();
     if (--self->shown <= 0) {
-        S3RE_CALL(kOverlayHide, DirectX_COverlaySurface_Hide)(self, nullptr, self->target);
+        DirectX_COverlaySurface_Hide(self, nullptr, self->target);
     }
     return self->lock.Leave();
 }

@@ -65,7 +65,7 @@ struct DirkPlayer;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
 std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
@@ -73,14 +73,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;       // GameSettings::IsMultiplayer
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
-constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Option2A
-constexpr std::uintptr_t kPlayerName = 0x005db260;          // DirkPlayer: its name (+0x18) into result
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress(id, variant)
-constexpr std::uintptr_t kShowTextScreen = 0x0042dbb0;      // CDrawer::ShowTextScreen(surface, string)
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
 constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) {
@@ -105,7 +97,7 @@ const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) {
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
 void Show(CDrawer* self, void* surface, const String& copy) {
-    S3RE_CALL(kShowTextScreen, CDrawer_ShowTextScreen)(self, nullptr, static_cast<s3re::game::framework::CSurface*>(surface), copy);
+    CDrawer_ShowTextScreen(self, nullptr, static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {

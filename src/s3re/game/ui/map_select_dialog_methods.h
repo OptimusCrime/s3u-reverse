@@ -28,40 +28,40 @@ void __fastcall CMapSelectDialog_UpdateMapTypeTabs(s3re::game::CMapSelectDialog*
 namespace s3re::game {
 
 __forceinline s3re::game::CMapSelectDialog* CMapSelectDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0047fea0, CMapSelectDialog_Construct)(this, nullptr, graphics, owner, showSavedTab, mostDerived);
+    return CMapSelectDialog_Construct(this, nullptr, graphics, owner, showSavedTab, mostDerived);
 }
 __forceinline void CMapSelectDialog::Destroy() {
-    return S3RE_CALL(0x004816f0, CMapSelectDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return CMapSelectDialog_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CMapSelectDialog::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return S3RE_CALL(0x00484260, CMapSelectDialog_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
+    return CMapSelectDialog_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
 }
 __forceinline void CMapSelectDialog::FillMapList() {
-    return S3RE_CALL(0x004821a0, CMapSelectDialog_FillMapList)(this, nullptr);
+    return CMapSelectDialog_FillMapList(this, nullptr);
 }
 __forceinline void CMapSelectDialog::GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map) {
-    return S3RE_CALL(0x00481e90, CMapSelectDialog_GetSelectedMap)(this, nullptr, directory, name, isType1, map);
+    return CMapSelectDialog_GetSelectedMap(this, nullptr, directory, name, isType1, map);
 }
 __forceinline void CMapSelectDialog::OnCancel(std::uintptr_t arg2) {
-    return S3RE_CALL(0x00482c10, CMapSelectDialog_OnCancel)(this, nullptr, arg2);
+    return CMapSelectDialog_OnCancel(this, nullptr, arg2);
 }
 __forceinline void CMapSelectDialog::OnMapSelected(std::uintptr_t arg2, std::uint32_t index) {
-    return S3RE_CALL(0x004833a0, CMapSelectDialog_OnMapSelected)(this, nullptr, arg2, index);
+    return CMapSelectDialog_OnMapSelected(this, nullptr, arg2, index);
 }
 __forceinline void CMapSelectDialog::OnOk(std::uintptr_t arg2) {
-    return S3RE_CALL(0x00482c30, CMapSelectDialog_OnOk)(this, nullptr, arg2);
+    return CMapSelectDialog_OnOk(this, nullptr, arg2);
 }
 __forceinline std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
-    return S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton)(this, nullptr, sender);
+    return CMapSelectDialog_OnTabButton(this, nullptr, sender);
 }
 __forceinline std::uint32_t CMapSelectDialog::OpenSelectedMap() {
-    return S3RE_CALL(0x00483760, CMapSelectDialog_OpenSelectedMap)(this, nullptr);
+    return CMapSelectDialog_OpenSelectedMap(this, nullptr);
 }
 __forceinline void CMapSelectDialog::SetCurrentMap(const s3re::msvc6::String* directory, const s3re::msvc6::String* name, s3re::game::fileformats::CMapFile* map) {
-    return S3RE_CALL(0x00481ae0, CMapSelectDialog_SetCurrentMap)(this, nullptr, directory, name, map);
+    return CMapSelectDialog_SetCurrentMap(this, nullptr, directory, name, map);
 }
 __forceinline void CMapSelectDialog::UpdateMapTypeTabs() {
-    return S3RE_CALL(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs)(this, nullptr);
+    return CMapSelectDialog_UpdateMapTypeTabs(this, nullptr);
 }
 
 }  // namespace s3re::game

@@ -113,7 +113,7 @@
 #include <iterator>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 struct MessageQueue;
@@ -127,7 +127,7 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
@@ -138,13 +138,6 @@ s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawExcep
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);       // MessageQueue::Push (verified)
-constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
-constexpr std::uintptr_t kGameMainWindowOnClose = 0x005b5dc0;  // DirectX::CGameMainWindow::OnClose
-constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWindow::ClipCursorToPoint (ours)
-constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
-constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;     // DirectX::CGameMainWindow::WindowProc (ours)
-constexpr std::uintptr_t kSetDisplayMode = 0x00405c80;         // CConsoleThread::SetDisplayMode (ours)
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
@@ -172,7 +165,7 @@ constexpr std::uint32_t kOffsetButton3 = 15;
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+    replay::Hooked_MessageQueue_Push(
         self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
@@ -365,7 +358,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindow* self, voi
     }
     PostAt(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
     if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
+        CSiedlerMainWindow_ClipCursorToPoint(self, nullptr);
     }
 }
 
@@ -378,7 +371,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindow* self, void*
     }
     PostAt(self, input::kRightUp, x, y);
     if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+        CSiedlerMainWindow_ReleaseCursorClip(self, nullptr);
     }
 }
 
@@ -392,7 +385,7 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindow* self, void*, 
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+    replay::Hooked_MessageQueue_Push(
         self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
@@ -432,7 +425,7 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*, 
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // nothing
     } else {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kUnexpectedDeviceData, texts::kMainWindowFile, kUnexpectedDataLine);
     }
 }

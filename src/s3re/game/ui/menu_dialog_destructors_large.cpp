@@ -81,7 +81,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
@@ -91,13 +91,6 @@ void __fastcall Menus_StopBriefingAudio(menus::CDrawThread*, void*);
 using namespace ui;
 
 namespace {
-
-constexpr std::uintptr_t kStopBriefingAudio = 0x004979e0;    // Menus::StopBriefingAudio
-constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;      // Win32::ThrowWin32Error (ours)
-constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' exception hook (`ret`)
 
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
@@ -110,10 +103,10 @@ CCampaignDialog::~CCampaignDialog() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
     if (mission >= 0 && mission < kFirstCampaignMissions) {
-        S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio)(draw_thread, nullptr);
+        Menus_StopBriefingAudio(draw_thread, nullptr);
     }
     if (mission >= kSecondCampaignStart && mission < kSecondCampaignStart + kFirstCampaignMissions) {
-        S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio)(draw_thread, nullptr);
+        Menus_StopBriefingAudio(draw_thread, nullptr);
     }
 }
 

@@ -88,21 +88,21 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 // msvc6/wstring.cpp
 bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/directx_play.cpp
 const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void*);
 // framework/framework_small.cpp
@@ -135,11 +135,6 @@ constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::int32_t kNoTeam = -1;
 
-// The original functions these call (ours in the game, through their
-// S3.EXE addresses as the original does).
-constexpr std::uintptr_t kResizeClampLength = 0x00438070;  // WCValOrderedVector<CPlayer>::resize
-constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's name (netPlayer + 0xc)
-
 // operator[] of the player vector (the out-of-line check 0x437950).
 DirkPlayer* SetupAt(PlayerSetupVector* players, std::int32_t index) {
     const std::int32_t i = PlayerVectorIndex(players, index);
@@ -164,7 +159,7 @@ std::uint32_t GrowWithOwnCopy(PlayerSetupVector* players) {
 
 // FindTeamForClan's first index check grows through 0x438070.
 std::uint32_t GrowWithResizeClamp(PlayerSetupVector* players) {
-    return S3RE_CALL(kResizeClampLength, PlayerVector_ResizeClampLength)(players, nullptr, 1);
+    return PlayerVector_ResizeClampLength(players, nullptr, 1);
 }
 
 // The loop of FirstClan and CheckClans: the first non-zero clan of the
@@ -419,7 +414,7 @@ void __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_
     if (self->net_player == nullptr) {
         return;
     }
-    const msvc6::String* const name = S3RE_CALL(kNetPlayerName, DirectX_CPlayer_GetName)(self->net_player, nullptr);
+    const msvc6::String* const name = DirectX_CPlayer_GetName(self->net_player, nullptr);
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     msvc6::String_AssignSubstr(&self->text18, nullptr, name, 0, static_cast<std::uint32_t>(g_stringNpos));

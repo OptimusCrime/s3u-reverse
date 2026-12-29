@@ -38,7 +38,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
@@ -48,17 +48,13 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::DeviceVector* self, void* /*edx*/,
                                                                      std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
 
 using framework::CGameDrawer;
-
-constexpr std::uintptr_t kListGet = 0x0060b500;               // WCIsvSListBase::get(index) ret 4
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy() ret
-constexpr std::uintptr_t kDeviceVectorResize = 0x005b8080;    // WCValOrderedVector<CDirectDrawDevice>::resize(n) ret 4
 
 constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
 constexpr std::uint32_t kListSlotDestroyLink = 1;
@@ -142,7 +138,7 @@ std::uint32_t framework::CGameDrawer::Shutdown() {
     }
     list->ClearAndDestroy();
     const std::uint32_t result =
-        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(devices.get(), nullptr, 0);
+        WCValOrderedVector_CDirectDrawDevice_Resize(devices.get(), nullptr, 0);
     devices->length = 0;
     return result;
 }

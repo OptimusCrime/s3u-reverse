@@ -23,12 +23,6 @@
 
 namespace s3re::game {
 
-namespace {
-
-constexpr std::uintptr_t kLeave = 0x0060d680;
-
-}  // namespace
-
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
 s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);

@@ -44,7 +44,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_helpers.cpp
 
 namespace {
@@ -52,7 +52,6 @@ namespace {
 using Team = CTeam;
 
 constexpr std::int32_t kNoId = -1;
-constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 
 void ConstructMembers(Team* team) {
     ::new (team->player_ids.get()) watcom::WCValSortedVector<int>();  // (10, 5)

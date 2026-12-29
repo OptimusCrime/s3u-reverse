@@ -109,13 +109,13 @@ std::uint32_t __fastcall LobbyStringVector_Resize_44e340(s3re::watcom::VectorBas
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_static_text.cpp
 void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
@@ -296,8 +296,8 @@ void TakeSelectedStrings(CLobbyDialog* self, Locals& l) {
     StringVector temp;
     const StringVector* const got = Manager(self)->GetSelectedStrings(&temp);
     if (&l.strings != got) {
-        S3RE_CALL(oi::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(&l.strings, nullptr, 0);
-        S3RE_CALL(oi::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(&l.strings, nullptr, got);
+        watcom::LobbyStringVector_Resize_44e340(&l.strings, nullptr, 0);
+        watcom::LobbyStringVector_Assign_44cf10(&l.strings, nullptr, got);
     }
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&temp);
 }
@@ -319,7 +319,7 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Banner record;
         const Banner* const last =
-            S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, &record);
+            watcom::LobbyImageDescriptionVector_Last(group->GetImages(), nullptr, &record);
         l.banner.id = last->id;
         l.banner.second = last->second;
         l.banner.name.AssignSubstr(&last->name, 0, msvc6::detail::Npos());
@@ -376,7 +376,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
     S3RE_TRY {
-        l.error = S3RE_CALL(fn::kGetMember8, CLobbyManager_IsSuspended)(Manager(self), nullptr);
+        l.error = CLobbyManager_IsSuspended(Manager(self), nullptr);
         l.state = Manager(self)->GetState();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;
@@ -398,7 +398,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
 // (0x446e65).
 void ShowLobbyError(CLobbyDialog* self, Dword error) {
     char buffer[oi::kBufferBytes];
-    S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kLobbyErrorFormat.c_str(), error);
+    msvc6::Crt_sprintf(buffer, texts::kLobbyErrorFormat.c_str(), error);
     String message;
     BuildText(&message, buffer, EmptyStart::kTidy, TextTemp::kConstruct);
     self->menu_thread
@@ -427,11 +427,11 @@ void ShowServerPage(CLobbyDialog* self, Locals& l) {  // 0x447043
     const std::uint8_t allocator = 0;
     msvc6::String_FromSubstr(&args.banner.name, nullptr, &l.banner.name, 0, kAllChars, &allocator);
     std::memcpy(args.stats, l.stats, sizeof(args.stats));
-    S3RE_CALL(oi::kStringsCopy, watcom::StringVector_CopyConstruct)(&args.lines, nullptr, &l.strings);
+    watcom::StringVector_CopyConstruct(&args.lines, nullptr, &l.strings);
     args.received = l.found ? 1 : 0;
     args.showMotd = l.selectionChanged ? 1 : 0;
     args.title = &l.text;
-    S3RE_CALL(oi::kShowServerInfo, CLobbyDialog_ShowServerInfo)(self, nullptr, args);
+    CLobbyDialog_ShowServerInfo(self, nullptr, args);
 }
 
 Group* GroupAt(GroupVector& groups, Dword i) {
@@ -474,8 +474,8 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
     list.RemoveAllLines();
     for (Dword i = 0; i < channels.length; ++i) {
         char buffer[oi::kBufferBytes];
-            S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(),
-                                                                  GroupAt(channels, i)->GetPlayerCount());
+            msvc6::Crt_sprintf(buffer, texts::kIntFormat.c_str(),
+                                         GroupAt(channels, i)->GetPlayerCount());
         list.AddLine(oi::kNone, 0);
         SetGroupCell(list, channels, i, 0, &Group::GetName);
         {
@@ -498,8 +498,8 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
 void SetCaption(CLobbyDialog* self, const char* text) {
     String argument;
     BuildText(&argument, text, EmptyStart::kTidy, TextTemp::kAssign);
-    S3RE_CALL(oi::kSetStaticText, CStaticText_SetText)(&self->info_caption, nullptr,
-                                                       argument);
+    CStaticText_SetText(&self->info_caption, nullptr,
+                        argument);
 }
 
 const char* Text(CLobbyDialog* self, Dword id) {
@@ -514,13 +514,13 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
     const char* second = Text(self, oi::kSelectionText2);
     const char* first = Text(self, oi::kSelectionText1);
     char buffer[oi::kBufferBytes];
-    S3RE_CALL(oi::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kDownloadProgressFormat.c_str(), first,
-                                                              l.selectionIndex + 1, second, l.selectionCount, third);
+    msvc6::Crt_sprintf(buffer, texts::kDownloadProgressFormat.c_str(), first,
+                                     l.selectionIndex + 1, second, l.selectionCount, third);
     SetCaption(self, buffer);
-    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(&l.strings, nullptr, 0, &l.text);
+    watcom::StringVector_InsertAt(&l.strings, nullptr, 0, &l.text);
     String empty;
     BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kConstruct);
-    S3RE_CALL(oi::kStringsInsertAt, watcom::StringVector_InsertAt)(&l.strings, nullptr, 1, &empty);
+    watcom::StringVector_InsertAt(&l.strings, nullptr, 1, &empty);
     EraseAndTidy(&empty);
 }
 
@@ -541,14 +541,14 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         return;
     }
     view.Clear();
-    const bool noText = static_cast<std::uint32_t>(S3RE_CALL(oi::kCompareChars, msvc6::String_CompareChars)(&l.text, nullptr, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
+    const bool noText = static_cast<std::uint32_t>(msvc6::String_CompareChars(&l.text, nullptr, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
     if (noText && l.strings.length == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
     } else {
         DescribeSelection(self, l);
     }
     for (Dword i = 0; i < l.strings.length; ++i) {
-        const Dword index = S3RE_CALL(oi::kStringsIndex, WCValOrderedVector_String_IndexCheck)(&l.strings, nullptr, i);
+        const Dword index = WCValOrderedVector_String_IndexCheck(&l.strings, nullptr, i);
         view.AppendLine(static_cast<const String*>(l.strings.data) + index, 1);
     }
     view.ScrollTo(0);
@@ -587,8 +587,8 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     l.text.allocator = 0;
     msvc6::String_Tidy(&l.text, nullptr, 0);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
-    S3RE_CALL(oi::kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(l.stats, nullptr);
-    S3RE_CALL(oi::kBannerConstruct, Lobby_CImageDescription_Construct)(&l.banner, nullptr);
+    Lobby_CGamePlayerStatus_Construct(l.stats, nullptr);
+    Lobby_CImageDescription_Construct(&l.banner, nullptr);
     {
         Lock lock;
         TakeLock(self, lock);

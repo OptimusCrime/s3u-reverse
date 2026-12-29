@@ -41,13 +41,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
@@ -55,10 +55,6 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String 
 
 namespace {
 
-constexpr std::uintptr_t kSetValue = 0x00422b90;          // CUpDown::SetValue (ours)
-constexpr std::uintptr_t kUpdateText = 0x00422c20;        // CUpDown::UpdateText (ours)
-constexpr std::uintptr_t kSetText = 0x0041c810;           // CStaticText::SetText (ours)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
 constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of the assert
 
 constexpr std::size_t kTextBufferSize = 1024;
@@ -133,7 +129,7 @@ void __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text, nullptr);
-    S3RE_CALL(kSetText, CStaticText_SetText)(&self->text, nullptr, argument);
+    CStaticText_SetText(&self->text, nullptr, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
@@ -149,8 +145,8 @@ void __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, ui::CScree
             --value;
         }
     } else {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
-                                                                       kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kDialogFile,
+                                    kInvalidSenderLine);
     }
     self->SetValue(value);
 }

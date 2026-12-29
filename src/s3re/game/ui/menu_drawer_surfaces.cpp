@@ -81,7 +81,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // graphics/directx_surface.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 // graphics/gfx_draw.cpp
@@ -118,41 +118,6 @@ namespace {
 using menus::CDrawer;
 using msvc6::String;
 
-constexpr std::uintptr_t kConfigByte59 = 0x004122a0;      // GameConfig::Byte59: no software cursor
-constexpr std::uintptr_t kConfigDword84 = 0x00412340;     // GetMemberDword84
-constexpr std::uintptr_t kConfigDword2C = 0x0049d8f0;     // GetMemberDword2C (the detach flags)
-constexpr std::uintptr_t kConfigSetDword28 = 0x004120b0;  // GameConfig::SetDword28 (language)
-constexpr std::uintptr_t kSetByte7C = 0x005b7160;         // SetMemberByte7CToOne(arg)
-constexpr std::uintptr_t kPrimaryConstruct = 0x005bf790;  // CPrimarySurface(int)
-constexpr std::uintptr_t kPrimaryCreate = 0x005bf800;
-constexpr std::uintptr_t kSetPrimarySurface = 0x005b7040; // CGameDrawer::SetPrimarySurface
-constexpr std::uintptr_t kOffscreenConstruct = 0x005bfab0;
-constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;   // (width, height)
-constexpr std::uintptr_t kAddSurface = 0x005b7000;        // CGameDrawer::AddSurface
-constexpr std::uintptr_t kSetDirectDraw = 0x005bf2b0;
-constexpr std::uintptr_t kSurfaceBlt = 0x005bf0c0;        // CSurface::DDBlt(dstRect, src, srcRect, flags, fx)
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;       // (rect, desc, flags)
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;
-constexpr std::uintptr_t kSetPixelFormat = 0x005bf3e0;
-constexpr std::uintptr_t kGfxOpen = 0x005f6fd0;
-constexpr std::uintptr_t kGfxLanguageCount = 0x005faa50;
-constexpr std::uintptr_t kGfxSetLanguage = 0x005faa60;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;  // CGraphicsData::AnimationPointer(out, id)
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;        // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction)
-constexpr std::uintptr_t kPoint16 = 0x005fdab0;           // Point16(x, y)
-constexpr std::uintptr_t kSoundOpen = 0x005fe760;
-constexpr std::uintptr_t kSoundSetNumber = 0x005ff4e0;    // CSoundData::GetSetNumber
-constexpr std::uintptr_t kSoundClose = 0x005ff1c0;
-constexpr std::uintptr_t kMouseConstruct = 0x00468fe0;
-constexpr std::uintptr_t kMouseCreate = 0x004690c0;       // (surface, width, height, x, y)
-constexpr std::uintptr_t kMouseHide = 0x00469190;
-constexpr std::uintptr_t kMouseClear = 0x00469310;
-constexpr std::uintptr_t kMouseOverlay = 0x00469470;      // IsOverlaySupported
-constexpr std::uintptr_t kMouseSetPosition = 0x004691e0;  // (x, y)
-constexpr std::uintptr_t kSetCursor = 0x004986b0;         // Menus::priv::CDrawer::SetCursor
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-
 constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
 constexpr std::uint32_t kOffscreenBytes = sizeof(framework::COffscreenSurface);  // 0x50
 constexpr std::uint32_t kLinePrimary = 6409;     // netdialogs.cpp
@@ -173,7 +138,7 @@ constexpr std::uint8_t kAllocator = 0;               // uninitialized stack byte
 
 GameConfig* Config() { return &g_config.get(); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
+    Win32_ThrowOutOfMemory(name.c_str(), texts::kNetdialogsFile.c_str(), line);
 }
 
 // operator new + a constructor; the block is freed when the constructor
@@ -199,14 +164,14 @@ void* NewObject(std::uint32_t size, Construct construct) {
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = static_cast<framework::CPrimarySurface*>(NewObject(kPrimaryBytes, [](void* block) {
-        return S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurface*>(block), nullptr, 1);
+        return DirectX_CPrimarySurface_Construct(static_cast<framework::CPrimarySurface*>(block), nullptr, 1);
     }));
     self->primary = primary;
     if (primary == nullptr) {
         OutOfMemory(texts::kLpPrimary, kLinePrimary);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(primary, nullptr, self);
-    S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(primary, nullptr);
+    DirectX_CSimpleSurface_SetDirectDraw(primary, nullptr, self);
+    DirectX_CPrimarySurface_Create(primary, nullptr);
     self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
@@ -223,7 +188,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (back == nullptr) {
         OutOfMemory(texts::kLpBack, kLineBack);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(back, nullptr, self);
+    DirectX_CSimpleSurface_SetDirectDraw(back, nullptr, self);
     back->Create(desc->width, desc->height);
     self->CGameDrawer::AddSurface(back);
 }
@@ -267,9 +232,9 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), kAllocator);
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyGetCursorPosCursor.c_str(),
-                                                           texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
-                                                           &location);
+        Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(),
+                              texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
+                              &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     S3RE_UNREACHABLE();
@@ -332,7 +297,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (mouse == nullptr) {
         OutOfMemory(texts::kLpMouse, kLineMouse);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(mouse, nullptr, self);
+    DirectX_CSimpleSurface_SetDirectDraw(mouse, nullptr, self);
     if ((mouse->IsOverlaySupported() & 0xff) == 0) {
         DeleteMouseSurface(self);
         return false;
@@ -355,7 +320,7 @@ std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, s
 
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(this, nullptr, keepGraphics);
+    SetMemberByte7CToOne(this, nullptr, keepGraphics);
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);
     OpenData(this, &desc);

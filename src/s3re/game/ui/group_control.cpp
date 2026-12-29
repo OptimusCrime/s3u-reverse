@@ -34,15 +34,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
-
-namespace {
-
-constexpr std::uintptr_t kElementSlot5 = 0x00416180;          // CScreenElement::AcceptsFocus (`xor al, al`)
-
-}  // namespace
 
 // Builds a control that is also a group.
 ui::CGroupControl::CGroupControl(PixelRect place)
@@ -72,7 +66,7 @@ s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupCont
 std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
-    S3RE_CALL(kElementSlot5, CScreenElement_AcceptsFocus)(control->Element(), nullptr);
+    CScreenElement_AcceptsFocus(control->Element(), nullptr);
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
     return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);

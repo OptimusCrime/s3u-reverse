@@ -151,7 +151,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 namespace s3re::game::ui {
 struct CListView;
@@ -212,14 +212,7 @@ using net::NetThread;
 S3RE_CODE_CONSTANT std::uintptr_t kNetThreadDestroy = S3RE_CODE(0x0046a3c0, CNetThread_Destroy);        // CNetThread::~CNetThread
 S3RE_CODE_CONSTANT std::uintptr_t kBounceThreadDestroy = S3RE_CODE(0x0046f640, CNetBounceThread_Destroy);     // CNetBounceThread::~CNetBounceThread
 S3RE_CODE_CONSTANT std::uintptr_t kMenuNetThreadDestroy = S3RE_CODE(0x0045f170, MenuCNetThread_Destroy);    // Menus::CNetThread::~CNetThread
-constexpr std::uintptr_t kEventFileSetHeader = 0x0049ded0;      // CEventFile::SetHeaderValue (ours)
-constexpr std::uintptr_t kEventFileClose = 0x0049dda0;          // CEventFile::Close (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);        // MessageQueue::Push (ours)
-constexpr std::uintptr_t kSetMemberByte7CToOne = 0x005b7160;    // (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;             // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kSetupType = 0x0049f350;               // GetMemberDword5C (ours)
-constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;           // NetPlayerOfId (ours, below)
-constexpr std::uintptr_t kSkipBaseInsert = 0x0060bbe0;          // WCSkipNonTempBase::base_insert
 S3RE_CODE_CONSTANT std::uintptr_t kNetVectorAssignBase = S3RE_CODE(0x00473120, ConnectionShortcutVector_CopyPart);     // Net_sub_473120
 S3RE_CODE_CONSTANT std::uintptr_t kMenuVectorAssignBase = S3RE_CODE(0x00463dd0, RunningSessionVector_CopyPart);    // Menu_sub_463dd0
 S3RE_CODE_CONSTANT std::uintptr_t kListClearAndDestroy = S3RE_CODE(0x0060b560, WCIsvSListBase_ClearAndDestroy);     // WCIsvSListBase::clearAndDestroy (ours)
@@ -300,17 +293,17 @@ void* FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
 
 // Purpose: Deletes the in-game network thread.
 s3re::game::net::NetThread* __fastcall CNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<net::NetThread>(part, flags, S3RE_CALL(kNetThreadDestroy, CNetThread_Destroy));
+    return DeleteThreadAtPart<net::NetThread>(part, flags, &CNetThread_Destroy);
 }
 
 // Purpose: Deletes the single-player echo thread.
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<net::BounceThread>(part, flags, S3RE_CALL(kBounceThreadDestroy, CNetBounceThread_Destroy));
+    return DeleteThreadAtPart<net::BounceThread>(part, flags, &CNetBounceThread_Destroy);
 }
 
 // Purpose: Deletes the menu's network thread.
 s3re::game::menus::CNetThread* __fastcall MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<menus::CNetThread>(part, flags, S3RE_CALL(kMenuNetThreadDestroy, MenuCNetThread_Destroy));
+    return DeleteThreadAtPart<menus::CNetThread>(part, flags, &MenuCNetThread_Destroy);
 }
 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
@@ -320,7 +313,7 @@ void __fastcall CNetThread_OnExit(net::NetThread* self, void*) {
 }
 
 void net::NetThread::OnExit() {
-    S3RE_CALL(0x005b6470, DirectX_CGameThread_OnExit)(this, nullptr);
+    DirectX_CGameThread_OnExit(this, nullptr);
     FinishEventFile(recording, playing, event_file, last_step);
 }
 
@@ -331,7 +324,7 @@ void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, voi
 }
 
 void net::BounceThread::OnExit() {
-    S3RE_CALL(0x005b6470, DirectX_CGameThread_OnExit)(this, nullptr);
+    DirectX_CGameThread_OnExit(this, nullptr);
     FinishEventFile(recording, playing, event_file, execute_step + kBounceHeaderExtra);
 }
 
@@ -347,7 +340,7 @@ void __fastcall CNetThread_MarkPlayerAndUpdate(net::NetThread* self, void*, cons
 void __fastcall CNetThread_PassToLogic(net::NetThread* self, void*, const std::uint8_t* packet, std::uint32_t) {
     const std::uint32_t dwords = packet[2] >> 2;
     // The queue takes the message as dwords (a received message is dword aligned).
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
+    replay::Hooked_MessageQueue_Push(
         self->from_net_queue, nullptr, packet, static_cast<int>(dwords), 1);
 }
 
@@ -405,7 +398,7 @@ std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, const st
     if (flag == 0) {
         self->became_host = 1;
     } else {
-        S3RE_CALL(0x005b7160, GameSettings_SetIsHost)(&g_gameSettings.get(), nullptr, 1);  // keeps EAX
+        GameSettings_SetIsHost(&g_gameSettings.get(), nullptr, 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }
@@ -435,7 +428,7 @@ void __fastcall CNetSession_SendKillPlayer(net::NetSession* self, void*, s3re::g
 // Purpose: Throws a player out of the network game.
 void __fastcall CNetSession_KillPlayer(net::NetSession* self, void*, std::uint32_t target,
                                                 std::uint32_t reason) {
-    framework::CPlayer* const to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
+    framework::CPlayer* const to = NetPlayerOfId(target);
     self->SendKillPlayer(to, target, reason);
 }
 
@@ -529,13 +522,13 @@ std::uint32_t __fastcall Net_InsertRecord20(s3re::watcom::SkipNonTempBase* self,
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
 void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
-    S3RE_CALL(kNetVectorAssignBase, watcom::ConnectionShortcutVector_CopyPart)(self, nullptr, other);
+    watcom::ConnectionShortcutVector_CopyPart(self, nullptr, other);
     return FinishAssign(self, other);
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CRunningSession> (0x60-byte elements; the session list).
 void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
-    S3RE_CALL(kMenuVectorAssignBase, watcom::RunningSessionVector_CopyPart)(self, nullptr, other);
+    watcom::RunningSessionVector_CopyPart(self, nullptr, other);
     return FinishAssign(self, other);
 }
 
@@ -563,8 +556,8 @@ void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
 
 void menus::CNetThread::OnExit() {
     waits->ClearAndDestroy();
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(timer, nullptr);
-    S3RE_CALL(0x005b6470, DirectX_CGameThread_OnExit)(this, nullptr);
+    Win32_CTimer_Stop(timer, nullptr);
+    DirectX_CGameThread_OnExit(this, nullptr);
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).
@@ -614,7 +607,7 @@ std::uint32_t __fastcall Menu_VectorGrowZeroed(watcom::PtrVector* vector, void*,
 
 // Purpose: Resizes the vector of running sessions, clamping its length.
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
-    const std::uint32_t result = S3RE_CALL(kBareResize463510, watcom::RunningSessionVector_BareResize)(self, nullptr, n);
+    const std::uint32_t result = watcom::RunningSessionVector_BareResize(self, nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }
@@ -624,7 +617,7 @@ std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* s
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
 // offset; probably).
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*) {
-    return S3RE_CALL(kGetMemberDword10, CFTPSession_BytesReceived)(&self->session, nullptr) + self->progress;
+    return CFTPSession_BytesReceived(&self->session, nullptr) + self->progress;
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
@@ -646,9 +639,9 @@ void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) 
 menus::CFTPThread* __fastcall CFTPThread_ScalarDeletingDestructor(framework::ThreadThis<menus::CFTPThread>* part, void*,
                                                              std::uint32_t flags) {
     menus::CFTPThread* const object = framework::ObjectFromThread(part);
-    S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
-    S3RE_CALL(0x005befd0, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
+    CFTPThread_Destroy(part, nullptr);
+    Win32_CObject_Destroy(framework::QueueOverridePlace(object), nullptr);
+    Win32_CThread_Destroy(part, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -692,8 +685,8 @@ void __fastcall CNetThread_PostStatus(net::NetThread* self, void*, const net::Pi
         copy.host.average_ping = static_cast<std::uint16_t>(self->average_ping[player]);
         copy.host.silence = static_cast<std::uint16_t>(self->now - self->player_times[player]);
     }
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(self->from_net_queue, nullptr, &copy, kStatusDwords,
-                                                                   0);
+    replay::Hooked_MessageQueue_Push(self->from_net_queue, nullptr, &copy, kStatusDwords,
+                                     0);
     self->last_status = self->now;
 }
 

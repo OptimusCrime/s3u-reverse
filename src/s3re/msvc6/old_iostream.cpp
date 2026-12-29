@@ -38,9 +38,6 @@ namespace {
 
 using old_ios::Ios;
 
-constexpr std::uintptr_t kMtLock = 0x0061d1b5;    // _mtlock (CRT)
-constexpr std::uintptr_t kMtUnlock = 0x0061d1c0;  // _mtunlock (CRT)
-
 }  // namespace
 
 using IosLockFn = void(__cdecl*)(Ios* stream);
@@ -49,14 +46,14 @@ using IosLockFn = void(__cdecl*)(Ios* stream);
 // locks at all) before its flags are changed.
 void __cdecl Ios_Lock(Ios* stream) {
     if (stream->lockFlag < 0) {
-        S3RE_CALL(kMtLock, old_ios::Host_MtLock)(stream->lock);
+        old_ios::Host_MtLock(stream->lock);
     }
 }
 
 // Purpose: Old iostream: unlocks a stream again.
 void __cdecl Ios_Unlock(Ios* stream) {
     if (stream->lockFlag < 0) {
-        S3RE_CALL(kMtUnlock, old_ios::Host_MtUnlock)(stream->lock);
+        old_ios::Host_MtUnlock(stream->lock);
     }
 }
 
@@ -64,12 +61,12 @@ void __cdecl Ios_Unlock(Ios* stream) {
 // output for the crash report), returning the previous ones.
 std::uint32_t __fastcall Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask) {
     if (self->lockFlag < 0) {
-        S3RE_CALL(kMtLock, old_ios::Host_MtLock)(self->lock);
+        old_ios::Host_MtLock(self->lock);
     }
     const std::uint32_t old = self->flags;
     self->flags = (old & ~mask) | (flags & mask);
     if (self->lockFlag < 0) {
-        S3RE_CALL(kMtUnlock, old_ios::Host_MtUnlock)(self->lock);
+        old_ios::Host_MtUnlock(self->lock);
     }
     return old;
 }

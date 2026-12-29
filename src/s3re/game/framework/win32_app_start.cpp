@@ -66,7 +66,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);  // ../msvc6/crt_misc.cpp
 void __cdecl JmpThunk_60e5d0();                         // ../msvc6/thunks_adjustor.cpp
@@ -74,18 +74,13 @@ void __cdecl JmpThunk_60e5d0();                         // ../msvc6/thunks_adjus
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
 void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);  // framework/win32_structured_exception.cpp
 
 namespace {
 
-constexpr std::uintptr_t kSetSeTranslator = 0x00622a47;   // the CRT's _set_se_translator
 S3RE_CODE_CONSTANT std::uintptr_t kSeTranslator = S3RE_CODE(0x00610380, Win32_TranslateStructuredException);      // throws Win32::CStructuredException
-constexpr std::uintptr_t kThreadOnStartThunk = 0x0060e5d0;  // jmp CThread::OnStart
-constexpr std::uintptr_t kEventSet = 0x0042cf80;          // Win32::CEvent::Set
-constexpr std::uintptr_t kMessageQueueRun = 0x0060d6b0;   // Win32::CMessageQueue::Run
-constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (ECX = HMODULE)
 
 // ThrowInfo of the rethrown objects.
 const msvc6::ThrowInfo* const& kThrowExceptionPointer = throw_info::kCExceptionPointer;
@@ -161,7 +156,7 @@ void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* /*edx*/) {
 }
 
 void framework::CThread::OnStart() {
-    S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(S3RE_CALL(0x00610380, Win32_TranslateStructuredException));
+    msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException);
 }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
@@ -169,7 +164,7 @@ void framework::CThread::OnStart() {
 // thread is told that it runs.
 void __fastcall Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* /*edx*/) {
     framework::CMessagedThread* const thread = framework::ObjectFromThread(self);
-    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(thread, nullptr);
+    Win32_CThread_OnStart(thread, nullptr);
     CreateMessageQueue();
     framework::CEvent* const started = thread->startedEvent;
     if (started == nullptr) {
@@ -188,14 +183,14 @@ std::uint32_t __fastcall Win32_CMessagedThread_Main(framework::ThreadOverrideThi
 }
 
 std::uint32_t framework::CMessagedThread::Main() {
-    return S3RE_CALL(0x0060f470, Win32_CMessagedThread_Main)(ThreadOverridePlace(this), nullptr);
+    return Win32_CMessagedThread_Main(ThreadOverridePlace(this), nullptr);
 }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
 void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* /*edx*/) {
     CreateMessageQueue();
-    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(
+    Win32_CThread_OnStart(
         framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), nullptr);
 }
 
@@ -265,7 +260,7 @@ std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter) {
 // Purpose: a checksum of the game's own code (probably a tamper check;
 // CConsoleThread::OnStart keeps it).
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/) {
-    return S3RE_CALL(kChecksumModuleCode, Win32_ChecksumModuleCode)(self->instance);
+    return Win32_ChecksumModuleCode(self->instance);
 }
 
 }  // namespace s3re::game

@@ -30,7 +30,7 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
@@ -39,7 +39,7 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_text_reflow.cpp
@@ -49,9 +49,6 @@ namespace {
 
 using namespace ui::gdi;
 using msvc6::String;
-
-constexpr std::uintptr_t kSurfaceReleaseDC = 0x00421210;   // DirectX::CSurface::ReleaseDC (ours)
-constexpr std::uintptr_t kMemmove = 0x0061e860;            // the game's memmove
 
 constexpr std::int32_t kNoLimit = -1;
 constexpr std::int32_t kMeasureHeight = 10000;
@@ -86,7 +83,7 @@ void DropFirstLine(String* text) {
         count = newline.len;
     }
     if (count != 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(newline.ptr, newline.ptr + count, newline.len - count);
+        msvc6::Crt_memmove(newline.ptr, newline.ptr + count, newline.len - count);
         const std::uint32_t length = newline.len - count;
         if (newline.Grow(length, 0)) {
             newline.Eos(length);
@@ -95,7 +92,7 @@ void DropFirstLine(String* text) {
     Tidy(&newline, true);
 }
 
-framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_Surface)(); }
+framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 }  // namespace
 
@@ -118,7 +115,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
         }
         const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
                                                             self->format | kCalcRect);
-        S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
+        DirectX_CSurface_ReleaseDC(
             DialogSurface(), nullptr, dc);
         const std::int32_t lineHeight = self->line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.

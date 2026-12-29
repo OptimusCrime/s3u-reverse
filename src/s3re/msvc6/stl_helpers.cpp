@@ -22,7 +22,7 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace {
 
-const auto GameMemmove = S3RE_CALL(0x0061e860, Crt_memmove);
+const auto GameMemmove = &Crt_memmove;
 
 }  // namespace
 

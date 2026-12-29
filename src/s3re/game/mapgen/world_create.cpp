@@ -69,7 +69,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 
 namespace {
@@ -1100,7 +1100,7 @@ void FinishTiles(CGameData* world) {
 }
 
 void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
-    S3RE_CALL(0x004feb40, CGameData_SeedRandom)(world, nullptr, seed);
+    CGameData_SeedRandom(world, nullptr, seed);
 }
 
 }  // namespace

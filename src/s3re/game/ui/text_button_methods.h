@@ -22,22 +22,22 @@ std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, 
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CTextButton* CTextButton::Construct(const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0041b470, s3re::game::CTextButton_Construct)(this, nullptr, rect, text, toggle, file, mostDerived);
+    return s3re::game::CTextButton_Construct(this, nullptr, rect, text, toggle, file, mostDerived);
 }
 __forceinline s3re::game::ui::CTextButton* CTextButton::ConstructTextId(const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0041b640, s3re::game::CTextButton_ConstructTextId)(this, nullptr, rect, textId, toggle, file, mostDerived);
+    return s3re::game::CTextButton_ConstructTextId(this, nullptr, rect, textId, toggle, file, mostDerived);
 }
 __forceinline void CTextButton::Destroy() {
-    return S3RE_CALL(0x0042ab70, s3re::game::CTextButton_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
+    return s3re::game::CTextButton_Destroy(s3re::game::ui::ElementPlace(this), nullptr);
 }
 __forceinline std::uint32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b) {
-    return static_cast<std::uint32_t>(S3RE_CALL(0x0041b980, s3re::game::CTextButton_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b));
+    return static_cast<std::uint32_t>(s3re::game::CTextButton_Draw(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b));
 }
 __forceinline void CTextButton::SetStyle(std::uint32_t style) {
-    return S3RE_CALL(0x0041b960, s3re::game::CTextButton_SetStyle)(this, nullptr, style);
+    return s3re::game::CTextButton_SetStyle(this, nullptr, style);
 }
 __forceinline std::uint32_t CTextButton::SetText(const s3re::msvc6::String* text) {
-    return S3RE_CALL(0x0041b810, s3re::game::CTextButton_SetText)(this, nullptr, text);
+    return s3re::game::CTextButton_SetText(this, nullptr, text);
 }
 
 }  // namespace s3re::game::ui

@@ -66,7 +66,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void __cdecl JmpThunk_5befd0();                                             // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
@@ -90,17 +90,6 @@ void __fastcall LobbyClient_CHelperThread_Destroy(framework::ThreadThis<CHelperT
 void __fastcall LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self, void* edx);
 
 namespace {
-
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;      // Win32::CMessagedThread::PostThreadMessage
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;          // Win32::CLock::CLock(section)
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;            // Win32::CLock::~CLock
-constexpr std::uintptr_t kReportConnectionError = 0x005c4fe0;  // CLobbySession::ReportConnectionError(error)
-constexpr std::uintptr_t kSessionHasData = 0x005eeaf0;         // the session's "data waiting" test (AL)
-constexpr std::uintptr_t kSessionReceive = 0x005ee5d0;         // (buffer, size, &id) -> length
-constexpr std::uintptr_t kSessionRelease = 0x005eea60;         // (id)
-constexpr std::uintptr_t kProtocolTake = 0x006075b0;           // the protocol handler: (id, buffer, length)
-constexpr std::uintptr_t kProtocolKeeps = 0x00608ee0;          // (id) -> AL
-constexpr std::uintptr_t kProtocolIdle = 0x00607390;
 
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kFrameBytes = 0x10000;

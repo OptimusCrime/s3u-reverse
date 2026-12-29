@@ -34,7 +34,7 @@ std::uint32_t CallThenJump(std::uintptr_t init, std::uintptr_t reg) {
 }
 
 std::uint32_t RegisterAtexit(std::uintptr_t function) {
-    return static_cast<std::uint32_t>(S3RE_CALL(kAtexit, Crt_atexit)(function));
+    return static_cast<std::uint32_t>(Crt_atexit(function));
 }
 
 std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self) {
@@ -52,7 +52,7 @@ std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::ui
 }
 
 std::uint32_t StringFromChars(std::uintptr_t self, std::uintptr_t text) {
-    return CallWithThis(CallAddress(S3RE_CALL(kStringFromChars, String_FromChars)), self, text, kNpos);
+    return CallWithThis(CallAddress(&String_FromChars), self, text, kNpos);
 }
 
 std::uint32_t GuardThenJump(std::uintptr_t guard, std::uintptr_t reg) {

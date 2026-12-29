@@ -39,7 +39,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             const void* value);  // watcom/vector_insert.cpp
@@ -60,8 +60,6 @@ using watcom::VectorBase;
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
 constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
-
-constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
 
 // The sorted insert: at = 0, the position from slot 3 when not empty.
 void InsertSorted(IdVector* v, const std::uint32_t* value) {
@@ -97,7 +95,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
                 watcom::ErrorHook(early);
             } else {
                 const std::uint32_t at = early->Plain()->Index(0);
-                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early->Plain(), nullptr, at);
+                Lobby_DwordVector_RemoveAt_60b1e0(early->Plain(), nullptr, at);
             }
             ++self->nextReceived;
         }

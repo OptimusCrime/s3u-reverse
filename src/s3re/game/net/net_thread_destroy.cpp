@@ -46,7 +46,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
@@ -69,17 +69,6 @@ void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase::operator++ (ours)
-constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
-constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (ours)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
-constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // CAnnounceType::FreeData (ours)
-constexpr std::uintptr_t kAcknowledgeDelete = 0x0046db20;  // the acknowledge record's scalar deleting destructor (ours)
-constexpr std::uintptr_t kSListClear = 0x0060b560;         // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kBagDestroy = 0x00463020;        // ~CWin32WaitableBag<CWin32Waitable> (ours)
 
 constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uint32_t kDeleteFlag = 1;
@@ -114,11 +103,11 @@ void DeleteExecuteTypes(NetThread* thread) {
     while (++iterator != 0) {
         msvc6::ObjectBytes<net::ExecuteTypes> copy;
         auto* const types = watcom::VectorOf<net::ExecuteTypes>(
-            S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator.Plain(), nullptr, copy->Plain()));
+            watcom::SkipIterValue_472ef0(iterator.Plain(), nullptr, copy->Plain()));
         for (std::uint32_t i = 0; i < types->length; ++i) {
             net::CExecuteType* const type = types->At(i);
             if (type != nullptr) {
-                S3RE_CALL(kExecuteTypeDestroy, CExecuteType_Destroy)(type, nullptr);
+                CExecuteType_Destroy(type, nullptr);
                 msvc6::GameOperatorDelete(type);
             }
         }
@@ -141,7 +130,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
 }
 
 net::ThreadWaits::~ThreadWaits() noexcept(false) {
-    S3RE_CALL(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor)(bag.get(), nullptr);
+    Win32_CWin32WaitableBag_Waitable_Destructor(bag.get(), nullptr);
 }
 
 net::NetThread::~NetThread() noexcept(false) {
@@ -163,8 +152,8 @@ net::NetThread::~NetThread() noexcept(false) {
     Empty(&pending);
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
         if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
-            S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
-                                                                                  kDeleteFlag);
+            msvc6::ScalarDeletingDestructor_46db20(acknowledge, nullptr,
+                                                   kDeleteFlag);
         }
     }
     Empty(&acknowledge_vector);
@@ -176,7 +165,7 @@ net::NetThread::~NetThread() noexcept(false) {
     // (the counters follow each other in the order of the texts)
     GameDebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&packets_received)[i]);
+        Hooked_DebugLog(kStatTexts[i]->c_str(), (&packets_received)[i]);
     }
 }
 

@@ -246,8 +246,8 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
         std::uint32_t wx = x;
         std::uint32_t wy = y;
         for (std::uint32_t step = 0; step < kMaxWalk; ++step) {
-            wx = S3RE_CALL(kNeighbourX, NeighbourX)(wx, direction);
-            wy = S3RE_CALL(kNeighbourY, NeighbourY)(wy, direction);
+            wx = NeighbourX(wx, direction);
+            wy = NeighbourY(wy, direction);
             if (!OnMap(world, wx, wy) || world->tiles[wx][wy].terrain != kTerrainShore) {
                 continue;
             }
@@ -256,7 +256,7 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
                 break;  // a shore of another area ends this direction
             }
             const std::uint32_t distance =
-                S3RE_CALL(kTileDistance, TileDistance)(wx, wy, building.door_x, building.door_y);
+                TileDistance(wx, wy, building.door_x, building.door_y);
             if (distance < best.distance) {
                 best = {true, direction, x, y, distance};
             }
@@ -266,10 +266,10 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
 }
 
 std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
+    return NeighbourX(x, direction);
 }
 std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
+    return NeighbourY(y, direction);
 }
 
 }  // namespace

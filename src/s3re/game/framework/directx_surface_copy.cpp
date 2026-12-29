@@ -107,7 +107,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const PixelRect* srcRect, std::uint32_t flags,
                                                 void* fx);  // graphics/directx_surface.cpp
@@ -116,21 +116,6 @@ std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurf
                                                     std::uint32_t flags);  // graphics/directx_surface.cpp
 
 namespace {
-
-constexpr std::uintptr_t kCpuDetect = 0x005c3810;
-constexpr std::uintptr_t kCpuGetSignature = 0x005c3900;
-constexpr std::uintptr_t kCpuHasMmx = 0x005c3970;
-constexpr std::uintptr_t kCopyMovs = 0x005c3a40;
-constexpr std::uintptr_t kCopyRectsMovs = 0x005c3a60;
-constexpr std::uintptr_t kLockedCopy = 0x005c3b40;
-constexpr std::uintptr_t kCopyFpu = 0x005c3d40;
-constexpr std::uintptr_t kCopyRectsFpu = 0x005c3d60;
-constexpr std::uintptr_t kCopyMmx = 0x005c3ee0;
-constexpr std::uintptr_t kCopyRectsMmx = 0x005c3f00;
-constexpr std::uintptr_t kCopyBlt = 0x005c4070;
-constexpr std::uintptr_t kCopyBltFast = 0x005c40f0;
-constexpr std::uintptr_t kMeasureTime = 0x005c4140;
-constexpr std::uintptr_t kGetBltStatus = 0x005bf1a0;    // CSimpleSurface::DDGetBltStatus(flags)
 
 constexpr std::uint32_t kCpuidFeatures = 1;          // cpuid leaf: signature and feature bits
 constexpr std::uint32_t kSignatureMask = 0x3fff;
@@ -328,7 +313,7 @@ void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* ds
 void WaitUntilIdle(framework::CSimpleSurface* surface) {
     do {
         PauseThread(0);
-    } while (static_cast<std::uint32_t>(S3RE_CALL(kGetBltStatus, DirectX_CSimpleSurface_DDGetBltStatus)(surface, nullptr, kCanBlt)) != 0);
+    } while (static_cast<std::uint32_t>(DirectX_CSimpleSurface_DDGetBltStatus(surface, nullptr, kCanBlt)) != 0);
 }
 
 }  // namespace
@@ -426,8 +411,8 @@ S3RE_HOOK(0x005c3810, Cpu_Detect,decltype(&Cpu_Detect), Original_Cpu_Detect, Cpu
 // Purpose: identifies the CPU (signature, MMX, a name for Intel Pentium /
 // Pentium Pro / Pentium II and some AMD models) before the copy benchmark.
 std::uint32_t __cdecl Cpu_Detect() {
-    g_cpuSignature.get() = S3RE_CALL(kCpuGetSignature, Cpu_GetSignature)();
-    g_cpuHasMmx.get() = S3RE_CALL(kCpuHasMmx, Cpu_HasMmx)();
+    g_cpuSignature.get() = Cpu_GetSignature();
+    g_cpuHasMmx.get() = Cpu_HasMmx();
     const std::uint32_t signature = g_cpuSignature.get();
     const std::uint32_t family = (signature >> 8) & 0xf;
     const std::uint32_t model = (signature >> 4) & 0xf;
@@ -516,8 +501,8 @@ S3RE_HOOK(0x005c3a40, SurfaceCopy_Movs, decltype(&SurfaceCopy_Movs), Original_Su
 // Purpose: copies rectangles from one surface to another with rep movs.
 std::uint32_t __fastcall SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
                                           const PixelRect* dstRects) {
-    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
-                                                                           S3RE_CALL(kCopyRectsMovs, SurfaceCopy_CopyRectsMovs));
+    return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects,
+                                                   &SurfaceCopy_CopyRectsMovs);
 }
 
 S3RE_HOOK(0x005c3d40, SurfaceCopy_Fpu, decltype(&SurfaceCopy_Fpu), Original_SurfaceCopy_Fpu, SurfaceCopy_Fpu);
@@ -525,8 +510,8 @@ S3RE_HOOK(0x005c3d40, SurfaceCopy_Fpu, decltype(&SurfaceCopy_Fpu), Original_Surf
 // Purpose: copies rectangles from one surface to another through the FPU.
 std::uint32_t __fastcall SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
                                          const PixelRect* dstRects) {
-    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
-                                                                           S3RE_CALL(kCopyRectsFpu, SurfaceCopy_CopyRectsFpu));
+    return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects,
+                                                   &SurfaceCopy_CopyRectsFpu);
 }
 
 S3RE_HOOK(0x005c3ee0, SurfaceCopy_Mmx, decltype(&SurfaceCopy_Mmx), Original_SurfaceCopy_Mmx, SurfaceCopy_Mmx);
@@ -534,8 +519,8 @@ S3RE_HOOK(0x005c3ee0, SurfaceCopy_Mmx, decltype(&SurfaceCopy_Mmx), Original_Surf
 // Purpose: copies rectangles from one surface to another with MMX.
 std::uint32_t __fastcall SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
                                          const PixelRect* dstRects) {
-    return S3RE_CALL(kLockedCopy, SurfaceCopy_LockedCopy)(src, dst, count, srcRects, dstRects,
-                                                                           S3RE_CALL(kCopyRectsMmx, SurfaceCopy_CopyRectsMmx));
+    return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects,
+                                                   &SurfaceCopy_CopyRectsMmx);
 }
 
 S3RE_HOOK(0x005c4070, SurfaceCopy_Blt, decltype(&SurfaceCopy_Blt), Original_SurfaceCopy_Blt, SurfaceCopy_Blt);
@@ -621,13 +606,13 @@ S3RE_HOOK(0x005c3740, SurfaceCopy_SelectFastest, SelectFastestFn, Original_Surfa
 // Purpose: picks the fastest way to copy between the drawer's surfaces on
 // this machine (rep movs, FPU, MMX, Blt or BltFast) by timing each.
 framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst) {
-    S3RE_CALL(kCpuDetect, Cpu_Detect)();
-    const framework::SurfaceCopyFn routines[kRoutineCount] = {S3RE_CALL(kCopyMovs, SurfaceCopy_Movs), S3RE_CALL(kCopyFpu, SurfaceCopy_Fpu), S3RE_CALL(kCopyBlt, SurfaceCopy_Blt), S3RE_CALL(kCopyBltFast, SurfaceCopy_BltFast),
-                                                    g_cpuHasMmx.get() != 0 ? S3RE_CALL(kCopyMmx, SurfaceCopy_Mmx) : nullptr};
+    Cpu_Detect();
+    const framework::SurfaceCopyFn routines[kRoutineCount] = {&SurfaceCopy_Movs, &SurfaceCopy_Fpu, &SurfaceCopy_Blt, &SurfaceCopy_BltFast,
+                                                    g_cpuHasMmx.get() != 0 ? &SurfaceCopy_Mmx : nullptr};
     double times[kRoutineCount];
     for (std::uint32_t i = 0; i != kRoutineCount; ++i) {
         if (routines[i] != nullptr) {
-            S3RE_CALL(kMeasureTime, SurfaceCopy_MeasureTime)(routines[i], src, dst, &times[i]);
+            SurfaceCopy_MeasureTime(routines[i], src, dst, &times[i]);
         } else {
             times[i] = 0.0;
         }
@@ -640,7 +625,7 @@ framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimple
             chosen = routines[i];
         }
     }
-    return chosen != nullptr ? chosen : S3RE_CALL(kCopyBltFast, SurfaceCopy_BltFast);
+    return chosen != nullptr ? chosen : &SurfaceCopy_BltFast;
 }
 
 }  // namespace s3re::game

@@ -67,6 +67,6 @@ using GetPtdFn = ThreadData*(__cdecl*)();
 // Our replacement (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
 // host's _getptd).
 ThreadData* __cdecl HostCrt_GetPtd();
-inline const auto CrtGetPtd = S3RE_CALL(0x0062293a, HostCrt_GetPtd);  // _getptd
+inline const auto CrtGetPtd = &HostCrt_GetPtd;  // _getptd
 
 }  // namespace s3re::msvc6

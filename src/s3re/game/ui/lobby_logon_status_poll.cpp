@@ -81,11 +81,11 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/wait_times.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
 std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*);  // framework/win32_exception_copies.cpp
@@ -106,7 +106,7 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String 
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n);  // lobby_record_vectors.cpp
 void* __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from);
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
@@ -242,8 +242,8 @@ void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
     const char* text = Text(self, id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
-    S3RE_CALL(callee::kStaticSetText, CStaticText_SetText)(&self->status_text, nullptr,
-                                                           argument);
+    CStaticText_SetText(&self->status_text, nullptr,
+                        argument);
 }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
@@ -292,7 +292,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
         return;
     }
     const std::uint32_t elapsed = Milliseconds() - self->state_time;
-    if (elapsed <= S3RE_CALL(callee::kWaitTime, App_WaitTime)(poll::kWaitKind)) {
+    if (elapsed <= App_WaitTime(poll::kWaitKind)) {
         return;
     }
     ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
@@ -305,8 +305,8 @@ void CheckTimeout(CLogonStatusDialog* self) {
 // The inlined operator= of a string vector.
 void AssignStrings(VectorBase* target, VectorBase* source) {
     if (target != source) {
-        S3RE_CALL(callee::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(target, nullptr, 0);
-        S3RE_CALL(callee::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(target, nullptr, source);
+        watcom::LobbyStringVector_Resize_44e340(target, nullptr, 0);
+        watcom::LobbyStringVector_Assign_44cf10(target, nullptr, source);
     }
 }
 
@@ -387,7 +387,7 @@ void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* 
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     VectorBase names;
-    VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
+    VectorBase* result = LobbyClient_GetLobbyServerNames(
         Client(self), nullptr, &names, poll::kServerListWait);
     AssignStrings(self->servers.Plain(), result);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<msvc6::String>>(&names);
@@ -421,11 +421,11 @@ void TryListServers(CLogonStatusDialog* self) {
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
-    const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
+    const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
         self->servers.Plain(), nullptr, 0);
     const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
-    const std::uint32_t result = S3RE_CALL(callee::kConnect, LobbyClient_CLobbyClient_LogonToServer)(
+    const std::uint32_t result = LobbyClient_CLobbyClient_LogonToServer(
         Client(self), nullptr, server, newPlayer, self->remember);
     std::uint32_t id = 0;
     switch (result) {
@@ -443,7 +443,7 @@ void Connect(CLogonStatusDialog* self) {
         break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        S3RE_CALL(callee::kClearSerial, Lobby_ClearSerial)(self, nullptr);
+        Lobby_ClearSerial(self, nullptr);
         Close(self);
         return;
     case 7: id = poll::kTextResult7; break;
@@ -480,9 +480,9 @@ void PollStates(CLogonStatusDialog* self, Locals* locals) {
 // 0x43be82..0x43beb6 (and the unwinding): the locals destroyed.
 std::uint32_t DestroyLocals(Locals* locals) {
     locals->lock.Unlock();
-    S3RE_CALL(callee::kUIntVectorDestruct, watcom::VectorDestructor_44caa0)(&locals->ids, nullptr);
-    S3RE_CALL(callee::kFilesDestruct, watcom::StringVectorDestructor_409d50)(&locals->files, nullptr);
-    return S3RE_CALL(callee::kServersDestruct, watcom::StringVectorDestructor_44c980)(&locals->servers, nullptr);
+    watcom::VectorDestructor_44caa0(&locals->ids, nullptr);
+    watcom::StringVectorDestructor_409d50(&locals->files, nullptr);
+    return watcom::StringVectorDestructor_44c980(&locals->servers, nullptr);
 }
 
 }  // namespace

@@ -36,7 +36,7 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
 
@@ -45,16 +45,11 @@ namespace {
 using B = BuildingType;
 using Agent = EconomyAgent;
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCountAreaSettlersOfType = 0x0059dc70;    // AI_CountAreaSettlersOfType
-constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;            // AI_AreaGoodsAmount
-constexpr std::uintptr_t kAreaPopulation = 0x0059dcc0;             // AI::AreaPopulation
-
 constexpr std::uint8_t kCarrierType = 0;  // SettlerType 0: carriers
 
 std::uint16_t GoodsInArea(const Agent& agent, Good good) {
     const std::uint8_t goods = Value(good);
-    return static_cast<std::uint16_t>(S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, &agent.area));
+    return static_cast<std::uint16_t>(AI_AreaGoodsAmount(&goods, &agent.area));
 }
 
 // The node's buildings of a type (g_aiPlayerData is re-read each time, as
@@ -84,13 +79,13 @@ std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area) {
 // area's population, carriers, goods in stock and buildings per type.
 std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*edx*/) {
     const std::uint8_t carrier = kCarrierType;
-    agent->carriers = static_cast<std::uint16_t>(S3RE_CALL(kCountAreaSettlersOfType, AI_CountAreaSettlersOfType)(&carrier, &agent->area));
+    agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&carrier, &agent->area));
     const AiAgentData& census = g_aiCensus;
     if (census.settlers_counted != 0) {
         // The census's settlers of the player (the low word).
         agent->population = static_cast<std::uint16_t>(census.all_settlers[g_aiPlayerNumber]);
     } else {
-        agent->population = static_cast<std::uint16_t>(S3RE_CALL(kAreaPopulation, AI_AreaPopulation)(&agent->area));
+        agent->population = static_cast<std::uint16_t>(AI_AreaPopulation(&agent->area));
     }
     agent->logs = GoodsInArea(*agent, Good::Log);
     agent->boards = GoodsInArea(*agent, Good::Board);

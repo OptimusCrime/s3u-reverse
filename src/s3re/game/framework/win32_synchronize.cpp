@@ -66,7 +66,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, std::uint32_t(__stdcall* start)(void* argument), void* argument,
                                              std::uint32_t flags,
@@ -77,7 +77,7 @@ namespace s3re::game {
 
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter);  // framework/win32_app_start.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
@@ -89,9 +89,6 @@ namespace {
 
 using framework::CWin32Handle;
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowTimeout = 0x00610ba0;
 
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kOwned = 1;            // CWin32Handle::Set's second argument
@@ -130,8 +127,8 @@ void ThrowLastError(const char* expression, const char* file, std::uint32_t line
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, file, line, error,
-                                                                                 &location);
+        Win32_ThrowWin32Error(expression, file, line, error,
+                                                    &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
@@ -260,7 +257,7 @@ std::uint32_t framework::CWin32Waitable::Wait(std::uint32_t timeout, std::uint32
         if ((throwOnTimeout & 0xFF) == 0) {
             return result & 0xFFFFFF00u;  // AL = false over WAIT_TIMEOUT
         }
-        S3RE_CALL(kThrowTimeout, Win32_ThrowTimeout)(
+        Win32_ThrowTimeout(
             texts::kWaitForTimeout.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitTimeout);
         return 1;  // not reached (the original returns true after the throw call)
     }
@@ -342,7 +339,6 @@ void __fastcall Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*
 
 namespace {
 
-constexpr std::uintptr_t kBeginThreadEx = 0x0062279a;  // the CRT's _beginthreadex
 constexpr std::uint32_t kThreadStackSize = 0x1000;
 constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
 constexpr std::int32_t kShowWindow = 5;          // SW_SHOW
@@ -373,8 +369,8 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
     auto* thread = self;
     thread->unk24 = parameter;
     // (_beginthreadex returns the thread's handle as a number)
-    void* const handle = msvc6::HandleOfCrtNumber(S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(
-        nullptr, kThreadStackSize, S3RE_CALL(0x0060ec20, Win32_CThread_ThreadProcedure), self, kCreateSuspended,
+    void* const handle = msvc6::HandleOfCrtNumber(msvc6::HostCrt_BeginThreadEx(
+        nullptr, kThreadStackSize, &Win32_CThread_ThreadProcedure, self, kCreateSuspended,
         &thread->threadId));
     if (handle == nullptr) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);

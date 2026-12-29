@@ -74,7 +74,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // settlers/settler_records.cpp
 // world/counting.cpp
 // settlers/settler_queries.cpp
@@ -97,36 +97,6 @@ using layout::Pile;
 using layout::Player;
 using layout::Settler;
 using layout::Tile;
-
-// Callees (S3.EXE addresses).
-constexpr std::uintptr_t kRequestSettlerForBuilding = 0x004dacd0;
-constexpr std::uintptr_t kIsFreeOfCatapultsNearby = 0x005199e0;
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;
-constexpr std::uintptr_t kAddBuildingGoodsRequest = 0x004ddf30;
-constexpr std::uintptr_t kSendNearestWorkerToBuilding = 0x004db500;
-constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
-constexpr std::uintptr_t kLeaveBuildingSlot = 0x0050cc10;
-constexpr std::uintptr_t kClearSettlerJob = 0x00510440;
-constexpr std::uintptr_t kSetTowerSoldierAnimation = 0x0050e200;
-constexpr std::uintptr_t kCountAreaSettlersOfClass0 = 0x0050e750;
-constexpr std::uintptr_t kCountAreaSettlersOfType = 0x0050e820;
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;
-constexpr std::uintptr_t kSetSettlerAnimation = 0x0050e2c0;
-constexpr std::uintptr_t kTakeBuildingExtraTiles = 0x004dd6f0;
-constexpr std::uintptr_t kSetAreaBuildingSlotA = 0x004ddfe0;
-constexpr std::uintptr_t kSetAreaBuildingSlotB = 0x004de040;
-constexpr std::uintptr_t kSendNearestSettlerToBuilding = 0x004ddd70;
-constexpr std::uintptr_t kSendNearestSettlerToPile = 0x004ddbd0;
-constexpr std::uintptr_t kTakeGoodFromPile = 0x00505820;
-constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
-constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;
-constexpr std::uintptr_t kPileIncAmountComing = 0x00505bc0;
-constexpr std::uintptr_t kDispatchPileCarrier = 0x005052c0;
-constexpr std::uintptr_t kFetchGoodsToTradeBuilding = 0x004de0a0;
-constexpr std::uintptr_t kBuildingInputWord2A = 0x004df150;
-constexpr std::uintptr_t kBuildingInputWord24 = 0x004df220;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;  // stdcall; called with ECX = world like the original
-constexpr std::uintptr_t kSetSettlerTarget = 0x00503610;
 
 constexpr std::uint8_t kFree = 0xff;  // owner of a free record
 constexpr std::uint32_t kPhases = 18;
@@ -228,7 +198,7 @@ void Dispatch(CGameData* world, std::uint32_t pile) {
     world->DispatchPileCarrier(pile);
 }
 std::uint32_t Distance(CGameData* world, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 // --- shared building parts -------------------------------------------------

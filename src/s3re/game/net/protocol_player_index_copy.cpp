@@ -52,7 +52,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 void* __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
@@ -72,11 +72,6 @@ constexpr std::uint32_t kProtocolSize = sizeof(PlayerProtocol);
 constexpr std::int32_t kLineProtocol = 1573;
 constexpr std::int32_t kLineAssignProtocol = 1620;
 
-constexpr std::uintptr_t kMessagesCopy = 0x0060a350;
-constexpr std::uintptr_t kDictCopy = 0x0060ba60;
-constexpr std::uintptr_t kSortedAssign = 0x00463ab0;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-
 }  // namespace
 
 // Purpose: Destructor of a pair of the message block dictionary: the block's
@@ -91,7 +86,7 @@ namespace {
 
 // The library's assignments the copy constructors go through.
 void CopyMessages(watcom::VectorBase* to, const watcom::VectorBase* from) {
-    S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(to, nullptr, from);
+    Lobby_MessageVector_CopyContents_60a350(to, nullptr, from);
 }
 void AssignIds(watcom::VectorBase* to, const watcom::VectorBase* from) {
     watcom::IntVectorOf(to)->Assign(from);
@@ -155,8 +150,8 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     }
     protocol = CloneProtocol(other.protocol);
     if (protocol == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
-                                                             texts::kProtocolFile.c_str(), kLineProtocol);
+        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
+                               texts::kProtocolFile.c_str(), kLineProtocol);
     }
 }
 
@@ -173,8 +168,8 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(Pl
     }
     self->protocol = CloneProtocol(other->protocol);
     if (self->protocol == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpProtocol.c_str(),
-                                                             texts::kProtocolFile.c_str(), kLineAssignProtocol);
+        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
+                               texts::kProtocolFile.c_str(), kLineAssignProtocol);
     }
     return self;
 }

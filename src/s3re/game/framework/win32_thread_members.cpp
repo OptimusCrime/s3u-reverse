@@ -51,7 +51,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);    // framework/framework_small.cpp
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/);  // framework/win32_synchronize.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -65,11 +65,6 @@ void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int3
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kGetTimeout = 0x0060df50;        // Win32::GetTimeout (fastcall kind)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kDetachModule = 0x0061b190;      // Win32::DetachModule (stdcall)
-constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kSectionBytes = sizeof(framework::CCriticalSection);  // 0x18
@@ -132,7 +127,7 @@ void CreateEventAndSection(framework::CGameThread* thread) {
             return static_cast<framework::CCriticalSection*>(block->Construct());
         });
     if (thread->section == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(), kLineSignalGuard);
     }
 }
@@ -170,7 +165,7 @@ framework::CGameThread::CGameThread()
     S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
     event = NewSignalEvent();
     if (event == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
     }
     // catch (...) 0x5b6053: delete the event, throw;
@@ -187,7 +182,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
     framework::CThread* const threadPart =
         thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
-    const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
+    const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);
     thread->startedEvent->Wait(timeout, 1);
     return thread->startedEvent->Close();
 }
@@ -196,7 +191,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 // some sections) so that the CD can be taken out while the game runs.
 void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/, std::uint32_t all) {
     using DetachModuleFn = std::int32_t(__stdcall*)(std::uint32_t module, std::uint32_t flags);
-    const auto result = static_cast<std::int32_t>(S3RE_CALL(kDetachModule, Win32_DetachModule)(
+    const auto result = static_cast<std::int32_t>(Win32_DetachModule(
         self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
         const auto allocator = static_cast<std::uint8_t>(all);
@@ -205,7 +200,7 @@ void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* sel
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
         using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
                                                  std::int32_t result, const String* message);
-        S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(
+        Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
         msvc6::String_Tidy(&message, nullptr, 1);  // (not reached: ThrowHResult never returns)
     }

@@ -47,7 +47,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -189,7 +189,7 @@ S3RE_HOOK(0x004542c0, CLobbyManager_CreateChatGroup, decltype(&CLobbyManager_Cre
 // original (they never leave the frame).
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // game/net/lobby_game_description.cpp
 framework::CLMGeneric* __fastcall CLMGameDescription_Construct(framework::CLMGeneric* self, void* edx,
                                                                const msvc6::String* name, std::uint32_t a,
@@ -255,7 +255,7 @@ void EmptyThroughTemporaries(msvc6::String* s) {
 }
 
 void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& args, volatile int* stage) {
-    S3RE_CALL(hostcallee::kDescription, CLMGameDescription_Construct)(
+    CLMGameDescription_Construct(
         frame->description.get(), nullptr, args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
     *stage = 0;
     frame->group->Construct();
@@ -271,7 +271,7 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
         break;
     }
     default:
-        S3RE_CALL(hostcallee::kThrowAssert, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kInvalidZoneCapital.c_str(), texts::kLobbyManagerFile.c_str(), kInvalidZoneLine);
         break;
     }

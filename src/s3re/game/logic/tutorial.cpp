@@ -56,7 +56,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
@@ -78,13 +78,6 @@ namespace {
 
 using msvc6::String;
 using msvc6::WString;
-
-constexpr std::uintptr_t kClearMessages = 0x0051e650;      // CLogicThread::ClearMessages
-constexpr std::uintptr_t kShowMessage = 0x0051e440;        // CLogicThread::ShowMessage(wstring, kind)
-constexpr std::uintptr_t kStartTutorialWait = 0x00515af0;  // CGameData::StartTutorialWait
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress(id, language)
-constexpr std::uintptr_t kWiden = 0x0060b840;              // NarrowToWideString (fastcall wide out, narrow)
-constexpr std::uintptr_t kShowTutorialText = 0x00540400;
 
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kLineCharacters = 75;
@@ -128,32 +121,16 @@ S3RE_HOOK(0x0053fbb0, CLogicThread_UpdateTutorial, decltype(&CLogicThread_Update
 namespace {
 
 // The world's helpers the goals use (thiscall on the world).
-constexpr std::uintptr_t kIsUiSelectionMode = 0x005157b0;          // (mode)
-constexpr std::uintptr_t kIsUiField298 = 0x005157d0;               // (value)
-constexpr std::uintptr_t kIsUiSelectionParam1 = 0x005157f0;        // (value)
-constexpr std::uintptr_t kIsUiSelectionParam2 = 0x00515810;        // (value)
-constexpr std::uintptr_t kIsUiMode4Field298Is2 = 0x00515830;
-constexpr std::uintptr_t kCountBuildings = 0x00515850;             // (player, type)
-constexpr std::uintptr_t kCountBuildingsFlag21Clear = 0x005158a0;  // (player, type)
-constexpr std::uintptr_t kScreenCenterTileX = 0x005158f0;
-constexpr std::uintptr_t kScreenCenterTileY = 0x00515980;
-constexpr std::uintptr_t kCountBuildingsWord8 = 0x005159d0;        // (player, type)
-constexpr std::uintptr_t kCountSettlers = 0x00515a30;              // (player, type)
-constexpr std::uintptr_t kCountSettlersWithJob = 0x00515a80;       // (player, job)
-constexpr std::uintptr_t kIsGameOutcome1 = 0x00515ad0;             // (unused)
-constexpr std::uintptr_t kTutorialWaitDone = 0x00515b00;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;               // (x1, y1, x2, y2)
-constexpr std::uintptr_t kAdvanceTutorialStep = 0x0053f950;
 
 constexpr std::uint32_t kTutorialPlayer = 0;
 constexpr std::uint32_t kCameraMovedTiles = 30;
 constexpr std::uint32_t kStrengthGoal = 170;
 
 std::uint32_t Buildings(CGameData* world, BuildingType type) {
-    return S3RE_CALL(kCountBuildings, CGameData_CountBuildings)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return CGameData_CountBuildings(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
-    return S3RE_CALL(kCountBuildingsFlag21Clear, CGameData_CountBuildingsWithFlag21Clear)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return CGameData_CountBuildingsWithFlag21Clear(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 // Medium, small and large residences (in that order, as the original).
 std::uint32_t Residences(CGameData* world) {
@@ -163,7 +140,7 @@ std::uint32_t Residences(CGameData* world) {
     return count;
 }
 bool WaitDone(CGameData* world) {
-    return S3RE_CALL(kTutorialWaitDone, CGameData_TutorialWaitDone)(world, nullptr) != 0;
+    return CGameData_TutorialWaitDone(world, nullptr) != 0;
 }
 
 // Whether the goal of tutorial step `step` is reached (the checks of
@@ -177,19 +154,19 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
             return WaitDone(world);
         case 22: {
             // The camera moved at least 30 tiles away from the start.
-            const std::uint32_t y = S3RE_CALL(kScreenCenterTileY, CGameData_ScreenCenterTileY)(world, nullptr);
-            const std::uint32_t x = S3RE_CALL(kScreenCenterTileX, CGameData_ScreenCenterTileX)(self->world, nullptr);
+            const std::uint32_t y = CGameData_ScreenCenterTileY(world, nullptr);
+            const std::uint32_t x = CGameData_ScreenCenterTileX(self->world, nullptr);
             const auto& player = world->players[kTutorialPlayer];
-            return S3RE_CALL(kTileDistance, TileDistance)(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x, y) >=
+            return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x, y) >=
                    kCameraMovedTiles;
         }
         case 40:
-            return S3RE_CALL(kIsUiSelectionMode, CGameData_IsUiSelectionMode)(world, nullptr, 1) != 0;
+            return CGameData_IsUiSelectionMode(world, nullptr, 1) != 0;
         case 50:
-            return S3RE_CALL(kIsUiSelectionParam1, CGameData_IsUiSelectionParam1)(world, nullptr, 1) != 0;
+            return CGameData_IsUiSelectionParam1(world, nullptr, 1) != 0;
         case 55:
-            return S3RE_CALL(kIsUiSelectionParam1, CGameData_IsUiSelectionParam1)(world, nullptr, 1) != 0 &&
-                   S3RE_CALL(kIsUiSelectionParam2, CGameData_IsUiSelectionParam2)(self->world, nullptr, 1) != 0;
+            return CGameData_IsUiSelectionParam1(world, nullptr, 1) != 0 &&
+                   CGameData_IsUiSelectionParam2(self->world, nullptr, 1) != 0;
         case 60:
             return Buildings(world, BuildingType::Woodcutter) != 0;
         case 70:
@@ -205,13 +182,13 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 130:
             return Buildings(world, BuildingType::Forester) != 0;
         case 135:
-            return S3RE_CALL(kCountBuildingsWord8, CGameData_CountBuildingsWithWord8)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
+            return CGameData_CountBuildingsWithWord8(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
         case 140:
             return Buildings(world, BuildingType::Woodcutter) >= 2;
         case 160:
-            return S3RE_CALL(kCountSettlers, CGameData_CountSettlers)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
+            return CGameData_CountSettlers(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
         case 190:
-            return S3RE_CALL(kCountSettlersWithJob, CGameData_CountSettlersWithJob)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
+            return CGameData_CountSettlersWithJob(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
         case 220:
             return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
         case 225:
@@ -233,10 +210,10 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 350:
             return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
         case 355:
-            return S3RE_CALL(kIsUiMode4Field298Is2, CGameData_IsUiSelectionMode4Field298Is2)(world, nullptr) != 0;
+            return CGameData_IsUiSelectionMode4Field298Is2(world, nullptr) != 0;
         case 390:
-            return S3RE_CALL(kIsUiSelectionMode, CGameData_IsUiSelectionMode)(world, nullptr, 4) != 0 &&
-                   S3RE_CALL(kIsUiField298, CGameData_IsUiField298)(self->world, nullptr, 1) != 0;
+            return CGameData_IsUiSelectionMode(world, nullptr, 4) != 0 &&
+                   CGameData_IsUiField298(self->world, nullptr, 1) != 0;
         case 400:
             return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
                    Buildings(self->world, BuildingType::Bakery) != 0;
@@ -245,11 +222,11 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 505:
             return Residences(world) >= 3;
         case 520:
-            return S3RE_CALL(kCountSettlers, CGameData_CountSettlers)(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
+            return CGameData_CountSettlers(world, nullptr, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
         case 570:
             return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
         case 590:
-            return S3RE_CALL(kIsGameOutcome1, CGameData_IsGameOutcome1)(world, nullptr, 0) != 0;
+            return CGameData_IsGameOutcome1(world, nullptr, 0) != 0;
         default:
             return false;
     }
@@ -292,7 +269,7 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/,
             WString part;
             const std::uint8_t allocator = 0;
             part.SubstrConstruct(text, pos, end - pos, &allocator);
-            S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, part, lineKind);
+            CLogicThread_ShowMessage(self, nullptr, part, lineKind);
         }
         length = text->len;
         pos = end;
@@ -317,7 +294,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
         framework::AssignThroughAssigns(&narrow, textChars, 0);
     }
     WString wide;
-    const WString* widened = S3RE_CALL(kWiden, NarrowToWideString)(&wide, &narrow);
+    const WString* widened = NarrowToWideString(&wide, &narrow);
     self->ShowTutorialText(widened, entry.kind);
     DestroyWide(&wide);
     framework::EraseAndFree(&narrow);

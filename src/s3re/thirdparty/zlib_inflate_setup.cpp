@@ -64,11 +64,6 @@ constexpr std::uint32_t kStreamSize = sizeof(ZStream);
 S3RE_CODE_CONSTANT std::uintptr_t kZcalloc = S3RE_CODE(0x005b1520, zlib_zcalloc);
 S3RE_CODE_CONSTANT std::uintptr_t kZcfree = S3RE_CODE(0x005b1540, zlib_zcfree);
 S3RE_CODE_CONSTANT std::uintptr_t kAdler32 = S3RE_CODE(0x005b13f0, zlib_adler32);
-constexpr std::uintptr_t kInflateCodesFree = 0x005b2340;
-constexpr std::uintptr_t kInflateBlocksReset = 0x005b0520;
-constexpr std::uintptr_t kInflateBlocksNew = 0x005b05a0;
-constexpr std::uintptr_t kInflateBlocksFree = 0x005b1360;
-constexpr std::uintptr_t kInflateInit2 = 0x005aa310;
 
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
     return z->zalloc(z->opaque, items, size);
@@ -96,7 +91,7 @@ void FreeModeData(InflateBlocks* s, ZStream* z) {
         Release(z, s->blens);
     }
     if (s->mode == kBlocksCodes) {
-        S3RE_CALL(kInflateCodesFree, zlib_inflate_codes_free)(s->codes, z);
+        zlib_inflate_codes_free(s->codes, z);
     }
 }
 
@@ -107,7 +102,7 @@ std::int32_t EndStream(ZStream* z) {
     }
     InflateState* state = z->state;
     if (state->blocks != nullptr) {
-        S3RE_CALL(kInflateBlocksFree, zlib_inflate_blocks_free)(state->blocks, z);
+        zlib_inflate_blocks_free(state->blocks, z);
     }
     Release(z, z->state);
     z->state = nullptr;
@@ -123,7 +118,7 @@ std::int32_t ResetStream(ZStream* z) {
     z->msg = nullptr;
     InflateState* state = z->state;
     state->mode = state->nowrap != 0 ? kInflateBlocks : kInflateMethod;
-    S3RE_CALL(kInflateBlocksReset, zlib_inflate_blocks_reset)(state->blocks, z, nullptr);
+    zlib_inflate_blocks_reset(state->blocks, z, nullptr);
     return kZOk;
 }
 
@@ -261,11 +256,11 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     }
     z->msg = nullptr;
     if (z->zalloc == nullptr) {
-        z->zalloc = S3RE_CALL(kZcalloc, zlib_zcalloc);
+        z->zalloc = &zlib_zcalloc;
         z->opaque = nullptr;
     }
     if (z->zfree == nullptr) {
-        z->zfree = S3RE_CALL(kZcfree, zlib_zcfree);
+        z->zfree = &zlib_zcfree;
     }
     z->state = static_cast<InflateState*>(Allocate(z, 1, sizeof(InflateState)));
     if (z->state == nullptr) {
@@ -283,8 +278,8 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
         return kZStreamError;
     }
     state->wbits = static_cast<std::uint32_t>(windowBits);
-    const ZCheckFunc check = state->nowrap != 0 ? nullptr : S3RE_CALL(kAdler32, zlib_adler32);
-    state->blocks = S3RE_CALL(kInflateBlocksNew, zlib_inflate_blocks_new)(z, check, 1u << windowBits);
+    const ZCheckFunc check = state->nowrap != 0 ? nullptr : &zlib_adler32;
+    state->blocks = zlib_inflate_blocks_new(z, check, 1u << windowBits);
     if (z->state->blocks == nullptr) {
         EndStream(z);
         return kZMemError;
@@ -295,7 +290,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
 
 // Purpose: inflateInit with the default 32 KB window.
 std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
-    return S3RE_CALL(kInflateInit2, zlib_inflateInit2_)(z, kDefaultWindowBits, version, streamSize);
+    return zlib_inflateInit2_(z, kDefaultWindowBits, version, streamSize);
 }
 
 }  // namespace s3re::thirdparty

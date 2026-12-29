@@ -20,16 +20,16 @@ s3re::game::framework::CSurface* __fastcall CStaticSurface_GetSurface(s3re::game
 namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CStaticSurface* CStaticSurface::Construct(const s3re::PixelRect* rect) {
-    return S3RE_CALL(0x0041dd60, s3re::game::CStaticSurface_Construct)(this, nullptr, rect);
+    return s3re::game::CStaticSurface_Construct(this, nullptr, rect);
 }
 __forceinline void CStaticSurface::Destroy() {
-    return S3RE_CALL(0x0041dea0, s3re::game::CStaticSurface_Destroy)(this, nullptr);
+    return s3re::game::CStaticSurface_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t CStaticSurface::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB) {
-    return S3RE_CALL(0x0041df40, s3re::game::CStaticSurface_Draw)(this, nullptr, surface, rectA, rectB);
+    return s3re::game::CStaticSurface_Draw(this, nullptr, surface, rectA, rectB);
 }
 __forceinline s3re::game::framework::CSurface* CStaticSurface::GetSurface() {
-    return S3RE_CALL(0x0041df30, s3re::game::CStaticSurface_GetSurface)(this, nullptr);
+    return s3re::game::CStaticSurface_GetSurface(this, nullptr);
 }
 
 }  // namespace s3re::game::ui

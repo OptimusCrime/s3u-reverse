@@ -54,14 +54,6 @@ namespace {
 
 // The agent kinds: ai::AgentKind (ai_layout.h).
 
-constexpr std::uintptr_t kExpandEmpireAgentInit = 0x0056cd00;
-constexpr std::uintptr_t kComputerPlayerAgentInit = 0x00584680;
-constexpr std::uintptr_t kMapWorkerAgentInit = 0x0057cda0;
-constexpr std::uintptr_t kAttackAgentInit = 0x0055ebe0;
-constexpr std::uintptr_t kEconomyAgentInit = 0x00567850;
-constexpr std::uintptr_t kSafetyAgentInit = 0x00586830;
-constexpr std::uintptr_t kCentrumCheckAgentInit = 0x00560dd0;
-
 constexpr std::uint16_t kCentrumCheckInitial = 140;  // 0x560dd0: word +8 after the clearing
 
 void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, nullptr, static_cast<std::uint16_t>(kind)); }
@@ -190,31 +182,31 @@ std::uint32_t __fastcall CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAge
 // the vtable (over the base class's), then the agent's Init.
 ExpandEmpireAgent::ExpandEmpireAgent() {
     S3RE_ORIGINAL_VTABLE(this, kGlobalExpandEmpireAgent);
-    S3RE_CALL(kExpandEmpireAgentInit, GLOBAL_EXPAND_EMPIRE_AGENT_Init)(this, nullptr);
+    GLOBAL_EXPAND_EMPIRE_AGENT_Init(this, nullptr);
 }
 ComputerPlayerAgent::ComputerPlayerAgent() {
     S3RE_ORIGINAL_VTABLE(this, kComputerPlayerAgent);
-    S3RE_CALL(kComputerPlayerAgentInit, COMPUTER_PLAYER_AGENT_Init)(this, nullptr);
+    COMPUTER_PLAYER_AGENT_Init(this, nullptr);
 }
 MapWorkerAgent::MapWorkerAgent() {
     S3RE_ORIGINAL_VTABLE(this, kMapWorkerAgent);
-    S3RE_CALL(kMapWorkerAgentInit, T_MAP_WORKER_AGENT_Init)(this, nullptr);
+    T_MAP_WORKER_AGENT_Init(this, nullptr);
 }
 AttackAgent::AttackAgent() {
     S3RE_ORIGINAL_VTABLE(this, kAttackAgent);
-    S3RE_CALL(kAttackAgentInit, T_ATTACK_AGENT_Init)(this, nullptr);
+    T_ATTACK_AGENT_Init(this, nullptr);
 }
 EconomyAgent::EconomyAgent() {
     S3RE_ORIGINAL_VTABLE(this, kEconomyAgent);
-    S3RE_CALL(kEconomyAgentInit, T_ECONOMY_AGENT_Init)(this, nullptr);
+    T_ECONOMY_AGENT_Init(this, nullptr);
 }
 SafetyAgent::SafetyAgent() {
     S3RE_ORIGINAL_VTABLE(this, kSafetyAgent);
-    S3RE_CALL(kSafetyAgentInit, T_SAFETY_AGENT_Init)(this, nullptr);
+    T_SAFETY_AGENT_Init(this, nullptr);
 }
 CentrumCheckAgent::CentrumCheckAgent() {
     S3RE_ORIGINAL_VTABLE(this, kCentrumCheckAgent);
-    S3RE_CALL(kCentrumCheckAgentInit, CCentrumCheckAgent_Init)(this, nullptr);
+    CCentrumCheckAgent_Init(this, nullptr);
 }
 
 // ---------------------------------------------------------------- helpers

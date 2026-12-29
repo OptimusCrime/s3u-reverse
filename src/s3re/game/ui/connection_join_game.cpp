@@ -63,14 +63,14 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/string.cpp
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/framework_helpers.cpp
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
 // framework/game_config.cpp
@@ -97,9 +97,7 @@ using ui::message::CopyBy;
 using ui::message::HeldBy;
 using ui::message::MessageForm;
 
-constexpr std::uintptr_t kSessionDestroy = 0x0045f060;   // ~CRunningSession (DestroyStringMember50_45f060)
 S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);    // SetStringMember14_412130 (the string +0x14)
-constexpr std::uintptr_t kStringTidy = 0x00402170;       // string::_Tidy
 
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
@@ -267,7 +265,7 @@ void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*ed
         JoinGame(self, session);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&session, nullptr);
+            DestroyStringMember50_45f060(&session, nullptr);
         }
     } S3RE_END;
     S3RE_TRY {

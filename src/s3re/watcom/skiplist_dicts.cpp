@@ -79,11 +79,6 @@ namespace vt = game::vtables;
 
 namespace {
 
-constexpr std::uintptr_t kDictClear = 0x0060bd80;      // WCSkipNonTempBase::clear
-constexpr std::uintptr_t kNoOp = 0x0059f200;           // the library's empty error hook
-constexpr std::uintptr_t kBufferDestroy = 0x005c1fe0;  // DirectX::CDirectSoundBuffer::~CDirectSoundBuffer
-constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // Lobby::CLMMessageBlock::~CLMMessageBlock
-
 // ~WCSkipListBase<K, V> (watcom/value_skip_list.h) with the EAX that the
 // original leaves: Clear's.
 template <typename K, typename V>

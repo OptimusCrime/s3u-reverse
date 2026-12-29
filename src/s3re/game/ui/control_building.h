@@ -19,7 +19,7 @@ S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
 
 namespace s3re::game {
 
-// Our replacement called here (S3RE_CALL, game/call.h).
+// Our replacement called here.
 void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
 
 // The rectangle of a member, passed to its constructor by address.
@@ -90,7 +90,7 @@ private:
 // label.SetText(text) with the game's by-value string argument.
 inline void SetLabel(ui::CStaticText& label, const char* text) {
     TextCopy copy(text);
-    S3RE_CALL(0x0041c810, CStaticText_SetText)(&label, nullptr, copy.Release());
+    CStaticText_SetText(&label, nullptr, copy.Release());
 }
 
 // The allocator byte of an empty text that a constructor makes (an empty

@@ -45,7 +45,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
@@ -61,10 +61,6 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kListNext = 0x0060b400;           // WCIsvSListBase::base_next(link, first)
-constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kMemmove = 0x0061e860;            // memmove (cdecl)
 
 constexpr std::uint32_t kStatusLeft = 0x90013;   // status text id  // raw-ok: text id
 constexpr std::uint32_t kCompareSlot = 2;        // the list's slots
@@ -171,7 +167,7 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             const std::uint32_t npos = g_stringNpos.get();
             const std::uint32_t n = text.len < npos ? text.len : npos;
             if (n > 0) {
-                S3RE_CALL(kMemmove, msvc6::Crt_memmove)(text.ptr, text.ptr + n, text.len - n);
+                msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
                 const std::uint32_t rest = text.len - n;
                 if ((static_cast<std::uint32_t>(text.Grow(rest, 0)) & 0xff) != 0) {
                     text.len = rest;

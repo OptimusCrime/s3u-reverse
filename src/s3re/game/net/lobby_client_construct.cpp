@@ -42,7 +42,7 @@
 #include <new>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void*, std::uint32_t index,
                                                       const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
@@ -60,8 +60,6 @@ using ServerTexts = watcom::WCValOrderedVector<String>;
 
 using lobby::LobbyClientArgs;
 
-constexpr std::uintptr_t kAddressInsertAt = 0x005def20;    // WCValOrderedVector<CSocketAddress>::insertAt
-constexpr std::uintptr_t kTextIndexCheck = 0x00428c80;     // WCValOrderedVector<String>::operator[]'s index
 constexpr std::uint32_t kLocalFromEntry = 0x30;  // the local CSocketAddress: entry ESP - 0x30 in the original
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
@@ -89,14 +87,14 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
     unkB1 = 0;
 
     for (std::uint32_t i = 0; i < serverTexts.length; ++i) {
-        const std::uint32_t at = S3RE_CALL(kTextIndexCheck, WCValOrderedVector_String_IndexCheck)(
+        const std::uint32_t at = WCValOrderedVector_String_IndexCheck(
             serverTexts.Plain(), nullptr, static_cast<std::int32_t>(i));
         const String* const text = &serverTexts[at];
         msvc6::ObjectBytes<SocketAddress> address{};  // (zeroed: the padding the parse leaves, frame leftovers in the original)
         Lobby_CSocketAddress_ConstructFromText(address.get(), nullptr, text);
         const std::uint32_t length = indexServerAddresses.length;
-        S3RE_CALL(kAddressInsertAt, watcom::SocketAddressVector_InsertAt)(indexServerAddresses.Plain(), nullptr, length,
-                                                                          address.get());
+        watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), nullptr, length,
+                                             address.get());
         if (indexServerAddresses.length > length && indexServerAddresses.data != nullptr) {
             indexServerAddresses[length].host.allocator = addressAllocator;
         }

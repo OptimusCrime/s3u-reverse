@@ -54,13 +54,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 
 namespace {
@@ -165,10 +165,6 @@ std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::ui
 
 namespace {
 
-constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;  // CSoundData::IsEnabled
-constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;  // CSoundData::GetEffect(id, variant)
-constexpr std::uintptr_t kEffectPlay = 0x005c2fc0;      // DirectX::CSoundEffect::Play(volume, pan, flags)
-constexpr std::uintptr_t kCrtRand = 0x0061f802;         // the C runtime's rand()
 constexpr std::int32_t kAnyVariant = -1;
 
 // One ambient sound: the source kind, the count it needs, the rand()
@@ -214,7 +210,7 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
             if (self->ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()) <= sound.chance) {
+            if (static_cast<std::int32_t>(msvc6::Crt_rand()) <= sound.chance) {
                 continue;
             }
             const std::int32_t pan = self->AmbientSoundPan(sound.kind);
@@ -241,7 +237,7 @@ using ApplyLayoutFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx);
 void __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
     self->unk0f0 = -1;
     const std::uint32_t mode = g_config->GetScreenLayout();
-    S3RE_CALL(0x004c6d70, Render_SetScreenLayout)(mode);  // Render::SetScreenLayout
+    Render_SetScreenLayout(mode);  // Render::SetScreenLayout
 }
 
 S3RE_HOOK(0x004c6d40, CDrawer_ApplyScreenLayout, decltype(&CDrawer_ApplyScreenLayout), Original_CDrawer_ApplyScreenLayout,

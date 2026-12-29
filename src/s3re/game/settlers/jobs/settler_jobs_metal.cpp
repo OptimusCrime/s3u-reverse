@@ -622,7 +622,7 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job397:
     case Job::Job398:
     case Job::Job399:
-        S3RE_CALL(kNoOpRet4, CGameData_EmptyJob)(ctx.world, nullptr, ctx.number);
+        CGameData_EmptyJob(ctx.world, nullptr, ctx.number);
         return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);

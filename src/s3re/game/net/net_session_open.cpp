@@ -35,19 +35,13 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps (ours)
-constexpr std::uintptr_t kHumanPlayerCount = 0x00435ac0;  // GameSettings::HumanPlayerCount (ours)
-constexpr std::uintptr_t kRandomRaceAmazons = 0x00437450;  // GameSettings::RandomRaceAmazons (ours; AL)
-constexpr std::uintptr_t kGetInstance = 0x005bb200;       // DirectX::CRunningSession::GetInstance (ours)
-constexpr std::uintptr_t kOpen = 0x005bb840;              // DirectX::CGameNetSession::Open (ours)
 
 constexpr std::uint32_t kCapsBytes = 0x28;
 constexpr std::uint32_t kDescBytes = sizeof(framework::SessionDescription);  // 0x50

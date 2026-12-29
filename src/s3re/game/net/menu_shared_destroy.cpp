@@ -83,7 +83,7 @@ S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy
 // two thread events and destroys every member.
 void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     framework::CLock lock{};
-    lock.Lock(static_cast<framework::CCriticalSection*>(S3RE_CALL(0x005b6c20, ReturnThis)(&g_gameSettings, nullptr)));
+    lock.Lock(static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings, nullptr)));
     S3RE_TRY {
         if (self->online != 0 && self->unlinked == 0) {
             self->DisconnectFromLobby();

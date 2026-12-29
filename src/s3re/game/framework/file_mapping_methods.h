@@ -22,22 +22,22 @@ std::uint32_t __fastcall Win32_CFileMapping_UnmapView(s3re::game::framework::CFi
 namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CFileMapping* CFileMapping::Construct() {
-    return S3RE_CALL(0x0061a3a0, s3re::game::Win32_CFileMapping_Construct)(this, nullptr);
+    return s3re::game::Win32_CFileMapping_Construct(this, nullptr);
 }
 __forceinline void* CFileMapping::Create(s3re::game::framework::CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name) {
-    return S3RE_CALL(0x0061a520, s3re::game::Win32_CFileMapping_Create)(this, nullptr, file, security, protect, sizeHigh, sizeLow, name);
+    return s3re::game::Win32_CFileMapping_Create(this, nullptr, file, security, protect, sizeHigh, sizeLow, name);
 }
 __forceinline s3re::game::framework::CFileMapping* CFileMapping::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x0061a440, s3re::game::Win32_CFileMapping_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::Win32_CFileMapping_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CFileMapping::Destroy() {
-    return S3RE_CALL(0x0061a460, s3re::game::Win32_CFileMapping_Destroy)(this, nullptr);
+    return s3re::game::Win32_CFileMapping_Destroy(this, nullptr);
 }
 __forceinline std::uint8_t* CFileMapping::MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size) {
-    return S3RE_CALL(0x0061a7d0, s3re::game::Win32_CFileMapping_MapView)(this, nullptr, access, offsetHigh, offsetLow, size);
+    return s3re::game::Win32_CFileMapping_MapView(this, nullptr, access, offsetHigh, offsetLow, size);
 }
 __forceinline std::uint32_t CFileMapping::UnmapView(std::uint8_t* view) {
-    return S3RE_CALL(0x0061aa40, s3re::game::Win32_CFileMapping_UnmapView)(this, nullptr, view);
+    return s3re::game::Win32_CFileMapping_UnmapView(this, nullptr, view);
 }
 
 }  // namespace s3re::game::framework

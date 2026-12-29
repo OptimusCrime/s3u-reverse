@@ -45,7 +45,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
 void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
@@ -69,8 +69,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uintptr_t kGroupInsertPlayer = 0x005db790;  // LobbyClient::CGroup::InsertVector9c(&player)
-
 enum class Shape { AddPlayer, Message37, Message38 };
 
 struct PlayerHandler {
@@ -88,21 +86,21 @@ struct PlayerHandler {
 };
 
 PlayerHandler AddPlayerReaders() {
-    return {Shape::AddPlayer, 1936, kDefaultTemps, 1939, S3RE_CALL(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4),
-            S3RE_CALL(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8), S3RE_CALL(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress),
-            S3RE_CALL(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText), nullptr, nullptr, nullptr};
+    return {Shape::AddPlayer, 1936, kDefaultTemps, 1939, &Lobby_CLMAddPlayerToGroup_GetDword4,
+            &Lobby_CLMAddPlayerToGroup_GetDword8, &Lobby_CLMAddPlayerToGroup_GetAddress,
+            &Lobby_CLMAddPlayerToGroup_GetText, nullptr, nullptr, nullptr};
 }
 PlayerHandler Message37Readers() {
-    return {Shape::Message37, 1950, kDefaultTemps, 1953, S3RE_CALL(0x005e5940, Lobby_CLMMessage37_GetDword4),
-            S3RE_CALL(0x005e5b90, Lobby_CLMMessage37_GetDword8), S3RE_CALL(0x005e5de0, Lobby_CLMMessage37_GetAddress),
-            S3RE_CALL(0x005e6060, Lobby_CLMMessage37_GetText1), S3RE_CALL(0x005e6740, Lobby_CLMMessage37_GetText3),
-            S3RE_CALL(0x005e6550, Lobby_CLMMessage37_GetCount), nullptr};
+    return {Shape::Message37, 1950, kDefaultTemps, 1953, &Lobby_CLMMessage37_GetDword4,
+            &Lobby_CLMMessage37_GetDword8, &Lobby_CLMMessage37_GetAddress,
+            &Lobby_CLMMessage37_GetText1, &Lobby_CLMMessage37_GetText3,
+            &Lobby_CLMMessage37_GetCount, nullptr};
 }
 PlayerHandler Message38Readers() {
-    return {Shape::Message38, 1964, kTidyTemps, 1967, S3RE_CALL(0x005e6920, Lobby_CLMMessage38_GetDword4),
-            S3RE_CALL(0x005e6b70, Lobby_CLMMessage38_GetDword8), S3RE_CALL(0x005e6dc0, Lobby_CLMMessage38_GetAddress),
-            S3RE_CALL(0x005e7040, Lobby_CLMMessage38_GetText1), S3RE_CALL(0x005e7720, Lobby_CLMMessage38_GetText3),
-            S3RE_CALL(0x005e7530, Lobby_CLMMessage38_GetCount), S3RE_CALL(0x005e7900, Lobby_CLMMessage38_GetCount2)};
+    return {Shape::Message38, 1964, kTidyTemps, 1967, &Lobby_CLMMessage38_GetDword4,
+            &Lobby_CLMMessage38_GetDword8, &Lobby_CLMMessage38_GetAddress,
+            &Lobby_CLMMessage38_GetText1, &Lobby_CLMMessage38_GetText3,
+            &Lobby_CLMMessage38_GetCount, &Lobby_CLMMessage38_GetCount2};
 }
 
 // The player made from the message and inserted into group `index`.
@@ -120,31 +118,31 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
+        c.Push(&msvc6::String_Destroy, &empty);
         h.readAddress(message, nullptr, address.get());
-        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
+        c.Push(&DestroyStringMember14_411980, address.get());
         textARead = h.readTextA(message, nullptr, &textA);
         c.Pop();  // the address now belongs to the call
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
+        c.Push(&msvc6::String_Destroy, &textA);
         textBRead = &empty;
     } else {
         if (h.shape == Shape::Message38) {
             last = h.readLast(message, nullptr);
         }
         h.readAddress(message, nullptr, address.get());
-        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
+        c.Push(&DestroyStringMember14_411980, address.get());
         textBRead = h.readTextB(message, nullptr, &textB);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
+        c.Push(&msvc6::String_Destroy, &textB);
         textARead = h.readTextA(message, nullptr, &textA);
         c.PopTo(base);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
-        c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
+        c.Push(&msvc6::String_Destroy, &textA);
+        c.Push(&msvc6::String_Destroy, &textB);
         count = h.readCount(message, nullptr);
     }
     const std::uint32_t id = h.readPlayerId(message, nullptr);
-    lobby::Player* const made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
+    lobby::Player* const made = LobbyClient_CPlayer_ConstructFull(
         player.get(), nullptr, id, count, textARead, textBRead, address, last);
-    c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
+    c.Push(&LobbyClient_CPlayer_Destroy, player.get());
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
     player->Destroy();
@@ -170,7 +168,7 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
     msvc6::ObjectBytes<lobby::Player> unused{};
     Guarded(c, [&] {
         unused->Construct();
-        c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), unused.get());
+        c.Push(&LobbyClient_CPlayer_Destroy, unused.get());
         if (sender != session->server) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);
         }

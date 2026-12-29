@@ -61,7 +61,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
@@ -71,7 +71,7 @@ void __fastcall String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);
 std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
@@ -80,7 +80,7 @@ std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // fileformats/map_file_io.cpp
@@ -97,28 +97,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kMissionCd = 0x00413bf0;           // GameConfig::CampaignMissionCD
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
-constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kPathIndex = 0x00414050;           // GameConfig::PathIndexForFileKind
-constexpr std::uintptr_t kPathString = 0x00412b00;          // GameConfig::PathString
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;        // string(left + chars) (__fastcall helper)
-constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::Open
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kStringFromChars = 0x00407a50;     // string(const char*, const allocator&)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;    // string(const string&, pos, n, const allocator&)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;        // string::assign(const string&, pos, n)
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAmazons
-constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
-constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
 constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 1235;
@@ -172,7 +150,7 @@ bool CdPresent(const CCampaignDialog* dialog) {
 }
 
 fileformats::CMapFile* NewMapFile() {
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
+    void* block = msvc6::Crt_OperatorNew(kMapFileBytes);
     if (block == nullptr) {
         return nullptr;
     }
@@ -199,7 +177,7 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
     const String* left = config->PathString(&folder, index);
     S3RE_TRY {  // state 5 from here
         String path;
-        const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
+        const String* full = msvc6::String_ConcatChars2(&path, left, MissionMapName(mission));
         S3RE_TRY {  // state 6
             map->Open(full, kOpenMode);
         } S3RE_FINALLY {
@@ -283,8 +261,8 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
     }
     fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineNewMap);
     }
     OpenMissionMap(map, dialog->mission);
     std::uint8_t flag = 0;  // ReadPartySetup's out byte (an uninitialized stack byte before)

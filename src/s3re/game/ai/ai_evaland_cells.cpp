@@ -101,7 +101,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
@@ -110,7 +110,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -118,12 +118,6 @@ std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::ui
 std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kStoneAmountAt = 0x00599910;     // AI::StoneAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastcall, pointers)
-constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
 
 using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 constexpr std::uint32_t kCellTiles = 8;
@@ -171,10 +165,10 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 // 0x5541ab..0x5542f8: a grass-class tile.
 void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
     ++tally.grass;
-    const auto stones = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt), x, y));
+    const auto stones = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
     if (stones != 0) {
         tally.stones += stones;
-    } else if (AskTile(S3RE_CALL(kIsTreeAt, AI_IsTreeAt), x, y) != 0) {
+    } else if (AskTile(&AI_IsTreeAt, x, y) != 0) {
         ++tally.trees;
     } else if ((tile.flags & kTileNotFree) != 0) {
         return;
@@ -190,8 +184,8 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
 
 // 0x5542fd..0x554389: a mountain tile (both queries are made first).
 void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    const auto kind = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y));
-    const auto amount = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
+    const auto kind = static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y));
+    const auto amount = static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
     switch (kind) {
     case kResourceIron: tally.resources[kGridIron] += amount; break;
     case kResourceCoal: tally.resources[kGridCoal] += amount; break;
@@ -204,8 +198,8 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 
 // 0x5541e6..0x554233: a water tile.
 void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y)) == kResourceFish) {
-        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
+    if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) == kResourceFish) {
+        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
     }
 }
 
@@ -483,8 +477,6 @@ void __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
 
 namespace {
 
-constexpr std::uintptr_t kBitsetXran = 0x00559550;      // std::bitset::_Xran (thiscall, throws)
-
 constexpr std::uint32_t kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
 constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
@@ -575,7 +567,7 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {
-            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);  // throws out_of_range
+            msvc6::Bitset_Xran(bits, nullptr);  // throws out_of_range
         }
         bits[type >> 5] |= 1u << (type & 31);
     }

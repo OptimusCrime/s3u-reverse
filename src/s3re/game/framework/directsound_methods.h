@@ -23,25 +23,25 @@ std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(s3re::game::framew
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t CDirectSound::Connect(const void* device) {
-    return S3RE_CALL(0x005c1d20, s3re::game::DirectX_CDirectSound_Connect)(this, nullptr, device);
+    return s3re::game::DirectX_CDirectSound_Connect(this, nullptr, device);
 }
 __forceinline s3re::game::framework::CDirectSound* CDirectSound::Construct() {
-    return S3RE_CALL(0x005c1cc0, s3re::game::DirectX_CDirectSound_Construct)(this, nullptr);
+    return s3re::game::DirectX_CDirectSound_Construct(this, nullptr);
 }
 __forceinline std::uint32_t CDirectSound::DSDuplicateSoundBuffer(s3re::game::framework::DirectSoundBuffer* original, s3re::game::framework::DirectSoundBuffer** copy) {
-    return S3RE_CALL(0x005c1f40, s3re::game::DirectX_CDirectSound_DSDuplicateSoundBuffer)(this, nullptr, original, copy);
+    return s3re::game::DirectX_CDirectSound_DSDuplicateSoundBuffer(this, nullptr, original, copy);
 }
 __forceinline s3re::game::framework::CDirectSound* CDirectSound::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005c1ce0, s3re::game::DirectX_CDirectSound_DeletingDestroy)(this, nullptr, flags);
+    return s3re::game::DirectX_CDirectSound_DeletingDestroy(this, nullptr, flags);
 }
 __forceinline void CDirectSound::Destroy() {
-    return S3RE_CALL(0x005c1d00, s3re::game::DirectX_CDirectSound_Destroy)(this, nullptr);
+    return s3re::game::DirectX_CDirectSound_Destroy(this, nullptr);
 }
 __forceinline void CDirectSound::Disconnect() {
-    return S3RE_CALL(0x005c1da0, s3re::game::DirectX_CDirectSound_Disconnect)(this, nullptr);
+    return s3re::game::DirectX_CDirectSound_Disconnect(this, nullptr);
 }
 __forceinline std::uint32_t CDirectSound::RestoreIfActive() {
-    return S3RE_CALL(0x005c1dc0, s3re::game::DirectX_CDirectSound_RestoreIfActive)(this, nullptr);
+    return s3re::game::DirectX_CDirectSound_RestoreIfActive(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

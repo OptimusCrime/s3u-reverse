@@ -40,7 +40,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
@@ -48,12 +48,6 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
 
 namespace {
-
-constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
-constexpr std::uintptr_t kButtonIsPressed = 0x0041a990;       // CButton::IsPressed (ours)
-constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;       // CButton::IsChecked (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;    // CGraphicsData::SequenceFrameCount (ours)
 
 constexpr std::int32_t kNoSequence = -1;
 
@@ -162,7 +156,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedBu
             countdown = kNoSequence;
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
-            auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+            auto* graphics = Dialog_GraphicsData();
             countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
         }
     }

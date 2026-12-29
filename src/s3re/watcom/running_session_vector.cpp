@@ -58,12 +58,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // assign(x, pos, n)
-constexpr std::uintptr_t kStringTidy = 0x00402170;          // _Tidy(built)
-constexpr std::uintptr_t kStringAssignChars = 0x004021c0;   // assign(s, n)
-constexpr std::uintptr_t kStringGrow = 0x00401f80;          // _Grow(n, trim) (AL)
-constexpr std::uintptr_t kMemmove = 0x0061e860;             // memmove (cdecl)
-constexpr std::uintptr_t kStringEos = 0x00401f60;           // _Eos(n)
 constexpr std::uint8_t kShareLimit = 0xfe;                  // counts from here on are not shared
 constexpr std::uint32_t kDescriptionBytes = 0x50;
 constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy passes
@@ -91,7 +85,7 @@ void DestroyName(String* s) {
     }
     const std::uint32_t n = s->len < npos ? s->len : npos;  // erase(0, npos)
     if (n > 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, s->len - n);
+        msvc6::Crt_memmove(s->ptr, s->ptr + n, s->len - n);
         const std::uint32_t rest = s->len - n;
         if (s->Grow(rest, 0)) {
             s->len = rest;

@@ -64,7 +64,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
 framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid, const char* description,
                                              const char* name);  // framework/string_members.cpp
@@ -80,9 +80,6 @@ using msvc6::String;
 constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
 // EnumDevicesCallback's local device sits at its entry ESP - 0x3c.
 constexpr std::uintptr_t kLocalDeviceBelowEntry = 0x3c;
-
-constexpr std::uintptr_t kDeviceGuidConstruct = 0x005b6790;  // CDirectDrawDevice(guid, description, name)
-constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
 
 void EmptyString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -288,12 +285,12 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     // constructor takes the allocator bytes from that address.
     const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kLocalDeviceBelowEntry);
     DirectDrawDevice device;
-    S3RE_CALL(kDeviceGuidConstruct, CDirectDrawDevice_Construct)(&device, nullptr, guid,
-                                                                                     description, name);
+    CDirectDrawDevice_Construct(&device, nullptr, guid,
+                                                    description, name);
     Append(
         static_cast<CGameDrawer*>(drawer)->devices.get(),
         [](DeviceVector* vector, std::uint32_t n) {
-            return S3RE_CALL(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize)(vector, nullptr, n);
+            return WCValOrderedVector_CDirectDrawDevice_Resize(vector, nullptr, n);
         },
         &device,
         [allocator, &device](DirectDrawDevice* dst, const DirectDrawDevice* src) {
@@ -317,14 +314,14 @@ S3RE_HOOK(0x005b7810, DirectX_CGameDrawer_EnumModesCallback, EnumModesFn,
 // description) to the drawer's mode list.
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
     ddraw::SurfaceDesc mode;
-    S3RE_CALL(kModeConstruct, DirectX_CDisplayMode_Construct)(&mode, nullptr, desc);
+    DirectX_CDisplayMode_Construct(&mode, nullptr, desc);
     const auto copy = [](ddraw::SurfaceDesc* dst, const ddraw::SurfaceDesc* src) {
         std::memcpy(dst, src, sizeof(*dst));
     };
     Append(
         static_cast<CGameDrawer*>(drawer)->modes.get(),
         [](ModeVector* vector, std::uint32_t n) {
-            return S3RE_CALL(0x005b8330, WCValOrderedVector_CDisplayMode_Resize)(vector, nullptr, n);
+            return WCValOrderedVector_CDisplayMode_Resize(vector, nullptr, n);
         },
         &mode, copy, copy);
     return kEnumOk;

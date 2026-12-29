@@ -51,7 +51,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
 
 namespace {
@@ -60,10 +60,8 @@ constexpr std::uint32_t kFullFraction = 0x10000;  // 16.16: draw all of the imag
 constexpr std::int32_t kHitAreasPerHalf = 10000;
 constexpr std::uint32_t kGlyphWidth = 8;
 
-constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour, stdcall (c1, c2, c3)
-
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    return S3RE_CALL(kPackColour, Render_PackColour)(c1, c2, c3);
+    return Render_PackColour(c1, c2, c3);
 }
 
 bool IsDrawRow(std::int32_t row) {

@@ -66,7 +66,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
 net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
                                                         void*);  // game/net/net_thread_base.cpp
@@ -80,17 +80,6 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
-constexpr std::uintptr_t kEventFileOpen = 0x0049db10;           // CEventFile::Open(path, mode)
-constexpr std::uintptr_t kEventFileHeaderValue = 0x0049dec0;    // GetMemberDword70 (the header's last step)
-constexpr std::uintptr_t kEventFileReadEvent = 0x0049de10;      // CEventFile::ReadEvent (ours)
-constexpr std::uintptr_t kEventFileWriteEvent = 0x0049ddf0;     // CEventFile::WriteEvent (ours)
-constexpr std::uintptr_t kSettingsString18 = 0x00431880;        // GameSettings::String18 (the map path)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                // App::WaitTime (ECX = the kind)
-constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop
-constexpr std::uintptr_t kQueuePush = 0x004309c0;               // MessageQueue::Push
 
 constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
 constexpr std::uint32_t kEventFileLine = 2047;  // Net.cpp
@@ -117,7 +106,7 @@ using net::BounceThread;
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *S3RE_CALL(kQueuePop, MessageQueue_Pop)(thread->to_net_queue, nullptr);
+    return *MessageQueue_Pop(thread->to_net_queue, nullptr);
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -144,8 +133,8 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         thread->command_at = thread->count;
         thread->event = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
         if (thread->event == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEvent.c_str(),
-                                                                 texts::kNetCppFile.c_str(), kEventLine);
+            Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(),
+                                   texts::kNetCppFile.c_str(), kEventLine);
         }
         std::uint8_t* const event = thread->event;
         event[0] = kEventType;
@@ -259,8 +248,8 @@ net::BounceThread::BounceThread() {
         net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
         event_file = block != 0 ? block->Construct() : 0;
         if (event_file == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
-                                                                 texts::kNetCppFile.c_str(), kEventFileLine);
+            Win32_ThrowOutOfMemory(texts::kLpEventFile.c_str(),
+                                   texts::kNetCppFile.c_str(), kEventFileLine);
         }
     }
     if (recording != 0) {
@@ -285,7 +274,7 @@ void net::BounceThread::Step() {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    to_net_queue->Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
+    to_net_queue->Wait(App_WaitTime(kWaitKindNet), 0);
     while (QueueCount(this) != 0) {
         const std::uint32_t at = count;
         Append(this, PopDword(this));

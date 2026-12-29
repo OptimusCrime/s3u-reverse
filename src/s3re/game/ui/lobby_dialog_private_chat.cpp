@@ -32,7 +32,7 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // logic/draw_data.cpp
@@ -40,7 +40,7 @@ msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, voi
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
@@ -89,8 +89,8 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
                                                      std::uint32_t waiting) {
     msvc6::String texts[pc::kStringCount];
-    msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, S3RE_CALL(0x00523540, ConstructString),
-                              S3RE_CALL(0x00401b60, DestroyString));
+    msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
+                              &DestroyString);
     const auto allocator = static_cast<std::uint8_t>(player);
     {
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
@@ -126,10 +126,10 @@ void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uin
         }
     }
     if (!placed) {
-        S3RE_CALL(pc::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
-                                                                 pc::kNoFreeSlotLine);
+        Win32_ThrowAssertmentFailed(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
+                                    pc::kNoFreeSlotLine);
     }
-    msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, S3RE_CALL(0x00401b60, DestroyString));
+    msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, &DestroyString);
 }
 
 using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t player,

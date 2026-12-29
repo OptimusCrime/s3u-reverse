@@ -90,7 +90,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
 std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
@@ -102,7 +102,7 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 
 namespace s3re::thirdparty {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
@@ -163,7 +163,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kPngSetPacking = S3RE_CODE(0x005a5dd0, png_set
 S3RE_CODE_CONSTANT std::uintptr_t kPngReadImage = S3RE_CODE(0x005a5890, png_read_image);
 S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_end);
 S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
-constexpr std::uintptr_t kPaintlibPngError = 0x005a4970;  // PaintLib's error callback (throws)
 // PaintLib's warning callback does nothing (the shared NoOp 0x59f200); its
 // read callback returns a pointer that libpng's type has no place for.
 void __cdecl PaintlibPngWarning(PngStruct*, const char*) {}
@@ -172,12 +171,9 @@ void __cdecl PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t l
 }
 S3RE_FOLDED(0x0059f200, game::NoOp, PaintlibPngWarning);
 S3RE_FOLDED(0x005a4610, CPNGDecoder_ReadData, PaintlibPngRead);
-constexpr std::uintptr_t kCalcDestBpp = 0x005a4cc0;         // CPicDecoder::CalcDestBPP (thiscall)
 S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
 S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
-constexpr std::uintptr_t kFopen = 0x00621543;
-constexpr std::uintptr_t kFclose = 0x00621459;
 
 using SourceOpenFn = std::int32_t(__fastcall*)(CFileSource* self, void* edx, const char* name);
 using SourceVoidFn = void(__fastcall*)(CFileSource* self, void* edx);
@@ -201,7 +197,7 @@ int NoteTextException(msvc6::Thrown pointers, bool* seen) {
 // --- DoDecode ------------------------------------------------------------------
 
 void CalcDestBpp(CPicDecoder* self, std::int32_t srcBpp) {
-    S3RE_CALL(kCalcDestBpp, CPicDecoder_CalcDestBPP)(self, nullptr, srcBpp);
+    CPicDecoder_CalcDestBPP(self, nullptr, srcBpp);
 }
 
 // The grey ramp of an 8-bit grey image (0x5a4811..0x5a484d).
@@ -222,7 +218,7 @@ void FillGreyPalette(CPicDecoder* self, std::int32_t bitDepth) {
 void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
     PngColor* palette = nullptr;
     std::int32_t count = 0;
-    S3RE_CALL(kPngGetPlte, png_get_PLTE)(png, info, &palette, &count);
+    png_get_PLTE(png, info, &palette, &count);
     for (std::int32_t i = 0; i < count; ++i) {
         const PngColor color = palette[i];
         std::uint8_t* const entry =
@@ -237,19 +233,19 @@ void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
 // The try block of DoDecode (0x5a46a3..0x5a4919); png and info are the
 // function's locals, which the catch block reads.
 void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
-    *png = S3RE_CALL(kPngCreateReadStruct, png_create_read_struct)(game::texts::kPaintlibPngVersion, nullptr,
-                                                                   S3RE_CALL(kPaintlibPngError, CPNGDecoder_PngError),
-                                                                   S3RE_CALL(0x0059f200, PaintlibPngWarning));
-    *info = S3RE_CALL(kPngCreateInfoStruct, png_create_info_struct)(*png);
-    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, S3RE_CALL(0x005a4610, PaintlibPngRead));
-    S3RE_CALL(kPngReadInfo, png_read_info)(*png, *info);
+    *png = png_create_read_struct(game::texts::kPaintlibPngVersion, nullptr,
+                                  &CPNGDecoder_PngError,
+                                  &PaintlibPngWarning);
+    *info = png_create_info_struct(*png);
+    png_set_read_fn(*png, self->source, &PaintlibPngRead);
+    png_read_info(*png, *info);
     std::uint32_t width;
     std::uint32_t height;
     std::int32_t bitDepth;
     std::int32_t colorType;
     std::int32_t interlace;
-    S3RE_CALL(kPngGetIhdr, png_get_IHDR)(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr,
-                                         nullptr);
+    png_get_IHDR(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr,
+                 nullptr);
 
     bool alpha = false;
     switch (colorType) {
@@ -262,21 +258,21 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
                 CalcDestBpp(self, kTrueColorBpp);
-                S3RE_CALL(kPngSetGrayToRgb, png_set_gray_to_rgb)(*png);
-                S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
+                png_set_gray_to_rgb(*png);
+                png_set_expand(*png);
             }
             break;
         case kColorGrayAlpha:
             CalcDestBpp(self, kTrueColorBpp);
-            S3RE_CALL(kPngSetGrayToRgb, png_set_gray_to_rgb)(*png);
-            S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
+            png_set_gray_to_rgb(*png);
+            png_set_expand(*png);
             alpha = true;
             break;
         case kColorPalette:
             if (bitDepth != kSixteenBitDepth && self->dest_bpp != kTrueColorBpp) {
                 CalcDestBpp(self, kPaletteBpp);
             } else {
-                S3RE_CALL(kPngSetExpand, png_set_expand)(*png);
+                png_set_expand(*png);
                 CalcDestBpp(self, kTrueColorBpp);
             }
             break;
@@ -289,9 +285,9 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     }
 
     if (self->dest_bpp == kTrueColorBpp) {
-        S3RE_CALL(kPngSetBgr, png_set_bgr)(*png);
+        png_set_bgr(*png);
         if (!alpha) {
-            S3RE_CALL(kPngSetFiller, png_set_filler)(*png, kFillerOpaque, kFillerAfter);
+            png_set_filler(*png, kFillerOpaque, kFillerAfter);
         }
     }
     CBmp* const bitmap = self->bitmap;
@@ -305,14 +301,14 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
         CopyPalette(self, *png, *info);
     }
     if (bitDepth == kSixteenBitDepth) {
-        S3RE_CALL(kPngSetStrip16, png_set_strip_16)(*png);
+        png_set_strip_16(*png);
     }
     if (bitDepth < kByteDepth) {
-        S3RE_CALL(kPngSetPacking, png_set_packing)(*png);
+        png_set_packing(*png);
     }
-    S3RE_CALL(kPngReadImage, png_read_image)(*png, self->bitmap->lines);
-    S3RE_CALL(kPngReadEnd, png_read_end)(*png, *info);
-    S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(png, info, nullptr);
+    png_read_image(*png, self->bitmap->lines);
+    png_read_end(*png, *info);
+    png_destroy_read_struct(png, info, nullptr);
 }
 
 // --- MakeBmpFromFile -------------------------------------------------------------
@@ -323,13 +319,13 @@ void Trace(const char* text, std::int32_t minimum) {
         return;
     }
     msvc6::Msvc6File* const file =
-        S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+        msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
     // The text as the format, as in the original.
-    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(file, text);
-    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file);
+    msvc6::HostCrt_Fprintf(file, text);
+    msvc6::HostCrt_Fclose(file);
 }
 
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
@@ -341,7 +337,7 @@ CFileSource* NewFileSource() {
     }
     CFileSource* source = nullptr;
     S3RE_TRY {
-        source = S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(block, nullptr);
+        source = CFileSource_Construct(block, nullptr);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -358,7 +354,7 @@ CFileSource* NewFileSource() {
     msvc6::Sprintf(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
     msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(exception.get(), nullptr, code, text);
+    CTextException_Construct(exception.get(), nullptr, code, text);
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     S3RE_UNREACHABLE();
 }
@@ -405,7 +401,7 @@ void CPNGDecoder::DoDecode() {
         } S3RE_CATCH_END
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && exception) {  // the catch block 0x5a4932
-            S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(&png, &info, nullptr);
+            png_destroy_read_struct(&png, &info, nullptr);
         }
     } S3RE_END;
 }

@@ -41,13 +41,13 @@
 #include "msvc6/format.h"
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 // logic/draw_data.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 }  // namespace s3re::game
 
@@ -98,7 +98,6 @@ constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
 S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);         // string() (allocator byte from this)
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;        // (ECX = out wstring, EDX = string)
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
@@ -116,7 +115,7 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     String text;
     text.FromChars(buffer, kWholeString);
     WString wide;
-    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
     text.Destroy();
 }
@@ -130,9 +129,9 @@ void ReadSaveSlotCaptions(Run& run) {
         String second;  // [F+0x1b0] (constructed in the original's order)
         String third;   // [F+0x1a0]
         String label;   // [F+0x190]
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&second, nullptr);
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&third, nullptr);
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&label, nullptr);
+        String_EmptyHighByteAllocator(&second, nullptr);
+        String_EmptyHighByteAllocator(&third, nullptr);
+        String_EmptyHighByteAllocator(&label, nullptr);
         const auto valid = static_cast<std::uint8_t>(
             thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {

@@ -45,7 +45,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
@@ -83,14 +83,7 @@ using lobby::LobbyClient;
 using lobby::SocketAddress;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // WCValOrderedVector<CSocketAddress>::bare_resize
-constexpr std::uintptr_t kAddressesInsertAt = 0x005def20;  // WCValOrderedVector<CSocketAddress>::InsertAt
-constexpr std::uintptr_t kServerIndexCheck = 0x005e00e0;   // the server list's index check
-constexpr std::uintptr_t kServersResize = 0x005e1460;      // the server list's bare_resize
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;
-constexpr std::uintptr_t kAddressFromText = 0x005eca70;    // Lobby::CSocketAddress::CSocketAddress_fromText
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);     // ~CSocketAddress
-constexpr std::uintptr_t kSessionLogon = 0x005c5c10;       // CLobbySession::Logon
 
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
@@ -122,7 +115,7 @@ framework::CLobbyServer* ServerAt(lobby::LobbyServerVector* servers, std::uint32
             watcom::ErrorHook(servers);
             watcom::ErrorHook(servers);
             if (servers->capacity == 0) {
-                if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers->Plain(), nullptr, 1) == 0) {
+                if (watcom::LobbyPairVector_BareResize(servers->Plain(), nullptr, 1) == 0) {
                     return servers->Elements();
                 }
                 if (servers->length > 1) {
@@ -144,12 +137,12 @@ void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServe
     Cleanups c;
     Guarded(c, [&] {
         lobby::SocketAddress* const made = local->ConstructFromText(
-            static_cast<const s3re::msvc6::String*>(S3RE_CALL(kReturnThis, ReturnThis)(server, nullptr)));
-        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), local);
-        S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses->Plain(), nullptr,
-                                                                            addresses->length, made);
+            static_cast<const s3re::msvc6::String*>(ReturnThis(server, nullptr)));
+        c.Push(&DestroyStringMember14_411980, local);
+        watcom::SocketAddressVector_InsertAt(addresses->Plain(), nullptr,
+                                             addresses->length, made);
         c.Pop();
-        c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local->host);
+        c.Push(&msvc6::String_TidyFree, &local->host);
         local->host.Erase(0, Npos());
         c.Pop();
         local->host.Tidy(1);
@@ -197,12 +190,12 @@ std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
         client->serverName.AssignSubstr(server, 0, Npos());
-        S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(addresses->Plain(), nullptr, 0);
+        watcom::SocketAddressVector_BareResize(addresses->Plain(), nullptr, 0);
         addresses->length = 0;
         lobby::LobbyServerVector* const servers = &client->servers;
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
-                S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
+                watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), nullptr, i);
             const String* const name = (*servers)[at].GetSecond();
             if (SameText(*name, *server)) {
                 AppendAddress(addresses, ServerAt(servers, i), frame->local.get());

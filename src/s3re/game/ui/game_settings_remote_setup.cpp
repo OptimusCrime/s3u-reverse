@@ -95,7 +95,7 @@
 #include <string>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_strings.cpp
 void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
@@ -106,7 +106,7 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 // watcom/list_iterators.cpp
@@ -115,7 +115,7 @@ void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*)
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // fileformats/map_file.cpp
 void __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex, const game::fileformats::ChunkHeader* data);
@@ -134,24 +134,6 @@ namespace {
 
 using fileformats::CMapFile;
 using msvc6::String;
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;       // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;         // Win32::CLock::~CLock
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;        // result = left + chars
-constexpr std::uintptr_t kMemmove = 0x0061e860;             // the CRT's memmove
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70;    // Dirk::CMapFile::CMapFile
-constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;         // Dirk::CMapFile::Open
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;            // Dirk::CMapFile::GetChunk
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;        // Dirk::CMapFile::ReleaseChunk
-constexpr std::uintptr_t kMapFileClose = 0x004a5f40;        // Dirk::CMapFile::Close
-constexpr std::uintptr_t kSetMemoryOnly = 0x004a60c0;       // Dirk::CMapFile::SetMemoryOnly
-constexpr std::uintptr_t kAddChunk = 0x004a63f0;            // Dirk::CMapFile::AddChunk
-constexpr std::uintptr_t kGetChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
-constexpr std::uintptr_t kGetError = 0x004a60d0;            // Dirk::CMapFile::GetError
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CPlayer
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
-constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
 
 constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);  // 0x134
 constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
@@ -201,7 +183,7 @@ void InlineErase(String* s) {
         n = length;
     }
     if (n != 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + n, length - n);
+        msvc6::Crt_memmove(s->ptr, s->ptr + n, length - n);
         const std::uint32_t remaining = s->len - n;
         if (s->Grow(remaining, 0)) {
             s->Eos(remaining);
@@ -249,7 +231,7 @@ bool OpenSavegame(GameSettings* self) {
         msvc6::Join(&base, &g_gameFolder.get(), &folder);
         WithStringLive(&base, [&] {  // state 7
             String withGuid{};
-            S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&withGuid, &base, guidText);
+            msvc6::String_ConcatChars2(&withGuid, &base, guidText);
             WithStringLive(&withGuid, [&] {  // state 8
                 String path{};
                 msvc6::Join(&path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
@@ -302,7 +284,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     if (info.slot_count >= kMaxStartPositions) {
         info.slot_count = kMaxStartPositions;
     }
-    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkMapInfo, 0, &info);
+    CMapFile_AddChunk(self->map_file, nullptr, kChunkMapInfo, 0, &info);
     fileformats::RandomMapChunk chunk{};
     chunk.key = kChunkRandomMap;
     chunk.size = sizeof(fileformats::RandomMapChunk);
@@ -310,7 +292,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;
     chunk.seed = seed;
-    S3RE_CALL(kAddChunk, CMapFile_AddChunk)(self->map_file, nullptr, kChunkRandomMap, 0, &chunk);
+    CMapFile_AddChunk(self->map_file, nullptr, kChunkRandomMap, 0, &chunk);
 }
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
@@ -415,7 +397,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
             }
             self->map_file = file;
             if (file == nullptr) {
-                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+                Win32_ThrowOutOfMemory(
                     texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
             }
 
@@ -436,7 +418,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                     setup.Construct();  // (EAX = the setup)
                 framework::UndoOnUnwind(                                // state 20
                     [&] {
-                        S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
+                        PlayerVector_InsertAt(
                             self->player_setups.get(), nullptr,
                             static_cast<std::int32_t>(self->player_setups->length), constructed);
                     },

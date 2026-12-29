@@ -73,7 +73,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/crt_convert.cpp
 char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 // msvc6/crt_heap.cpp
@@ -85,13 +85,13 @@ String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const 
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/directx_drawer.cpp
 void* __fastcall ReturnThis(void* self, void*);
 // framework/directx_input.cpp
@@ -114,13 +114,7 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kConcatCstr2 = 0x00437480;     // its byte-identical twin
-constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
-constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;      // ReturnThis (the session's description)
-constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
 constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
@@ -218,7 +212,7 @@ void EraseAndFree(String* s) {
 void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t code) {
     if (code != kUserCancelled && code != kSessionLost) {
         const String* text =
-            S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&f.err, code);
+            DirectX_CDirectPlayException_ErrorCodeToString(&f.err, code);
         state = 2;
         const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
@@ -242,7 +236,7 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         f.flag = 1;
         state = 7;
         const std::uint32_t lastError = LastSystemError();
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+        Win32_ThrowWin32Error(
             texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError, &f.cat);
     }
     state = 6;
@@ -295,7 +289,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
 // A listed session's DirectPlay description (through a folded getter of the
 // object itself).
 const framework::SessionDescription& Description(framework::CRunningSession& session) {
-    return static_cast<framework::CRunningSession*>(S3RE_CALL(kReturnThis, ReturnThis)(&session, nullptr))->desc;
+    return static_cast<framework::CRunningSession*>(ReturnThis(&session, nullptr))->desc;
 }
 const framework::SessionDescription& Description(CConnectionDialog* self, std::uint32_t k) {
     return Description(SessionAt(*self->sessions.Plain(), k));
@@ -315,7 +309,7 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     msvc6::String_Tidy(&f.tE8, nullptr, 1);
     state = 28;
     const auto* text = self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
-    const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
+    const String* joined = msvc6::String_ConcatChars2(&f.t98, &f.err, text);
     state = 29;
     f.line.AppendSubstr(joined, 0, msvc6::detail::Npos());
     state = 30;
@@ -345,14 +339,14 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     char minor[36];
     const std::uint32_t majorValue = Description(majorSession).version / 100;
     const auto* majorText =
-        S3RE_CALL(kItoa, msvc6::Crt_itoa)(majorValue, major, 10u);
+        msvc6::Crt_itoa(majorValue, major, 10u);
     const String* a = msvc6::Join(&f.tA8, &f.cat, majorText);
     const String* b = msvc6::Join(&f.t88, a, texts::kFullStop.c_str());
     state = 16;
     state = 17;
     const std::uint32_t minorValue = Description(minorSession).version % 100;
     const auto* minorText =
-        S3RE_CALL(kItoa, msvc6::Crt_itoa)(minorValue, minor, 10u);
+        msvc6::Crt_itoa(minorValue, minor, 10u);
     const String* c = msvc6::Join(&f.tB8, b, minorText);
     const String* d = msvc6::Join(&f.tC8, c, texts::kCloseParenthesis.c_str());
     state = 18;
@@ -423,8 +417,8 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
-    S3RE_CALL(kStaticSetText, CStaticText_SetText)(self->status_text, nullptr,
-                                                   *f.argument);
+    CStaticText_SetText(self->status_text, nullptr,
+                        *f.argument);
 }
 
 void ReleaseInline(const String& s) {

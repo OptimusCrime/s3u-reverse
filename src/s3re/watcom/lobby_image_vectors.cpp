@@ -66,7 +66,6 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, 
 namespace {
 
 constexpr std::uint32_t kImageBytes = sizeof(ImageDescription);  // Lobby::CImageDescription
-constexpr std::uintptr_t kDebugLog = 0x00428720;  // DebugLog (a bare `ret` in this build)
 
 // The element at index of the vector's block.
 ImageDescription* ImageAt(const VectorBase* vector, std::uint32_t index) {
@@ -75,7 +74,7 @@ ImageDescription* ImageAt(const VectorBase* vector, std::uint32_t index) {
 
 // (The original passes the vector and the element; DebugLog ignores them.)
 void CallDebugLog(const void* vector, const ImageDescription* element) {
-    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(static_cast<const char*>(vector), element);
+    game::Hooked_DebugLog(static_cast<const char*>(vector), element);
 }
 
 // An element copied into raw memory: the two dwords, the string made empty
@@ -179,7 +178,6 @@ S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyIm
 
 namespace {
 
-constexpr std::uintptr_t kImageBareResize = 0x005de720;  // LobbyImageVector_BareResize (ours)
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;      // the constructor-like copies pass a literal -1
 
 // An element made in an unbuilt slot: the dwords, an empty string with the
@@ -216,7 +214,7 @@ std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (S3RE_CALL(kImageBareResize, LobbyImageVector_BareResize)(self, nullptr, capacity) == 0) {
+        if (LobbyImageVector_BareResize(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

@@ -67,16 +67,11 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;   // AI_BuildingIfUsed_58e1c0
-constexpr std::uintptr_t kBuildingArea = 0x00599610;   // AI_BuildingArea
-constexpr std::uintptr_t kTileDistance = 0x004ff320;     // TileDistance (ECX = world, unused)
 
 constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint16_t kAnyType = 0xffff;
@@ -96,7 +91,7 @@ constexpr std::uint32_t kUnk50c = 500;
 std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     using Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t);
-    return S3RE_CALL(kTileDistance, TileDistance)(x1, y1, x2, y2);
+    return TileDistance(x1, y1, x2, y2);
 }
 
 bool IsMilitary(BuildingType type) {
@@ -218,7 +213,7 @@ std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startAr
     // (AX: both callers, 0x56cd46 and 0x57e3ce, read the low word only)
     std::uint16_t id = start;
     for (;;) {
-        const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
+        const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
         if (building != nullptr && building->owner == player && building->garrison != 0 &&
             IsMilitary(building->art)) {
             return id;
@@ -285,7 +280,7 @@ void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const s
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(
-                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(id)))) {
+                         AI_BuildingArea(ai::LowWord(id)))) {
             ++(&node->value.building_counts[0])[Value(building->art)];  // not range-checked, as in the original
         }
     } while (error == 0);

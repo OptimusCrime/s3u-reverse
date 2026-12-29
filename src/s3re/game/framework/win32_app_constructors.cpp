@@ -64,7 +64,7 @@
 #include <new>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
 void ImportThunk_622a41();  // ../msvc6/import_thunks.cpp
 }  // namespace s3re::msvc6
@@ -73,8 +73,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handle::Set(handle, owned)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kLineSecondApplication = 245;
 
 using framework::CApplication;
@@ -110,7 +108,7 @@ CApplication::CApplication(void* programInstance)
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);
     if (g_app.get() != nullptr) {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
         return;  // (not reached: the assertion throws)
     }

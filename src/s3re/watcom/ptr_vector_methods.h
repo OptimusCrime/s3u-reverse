@@ -19,13 +19,13 @@ std::uint32_t __fastcall PtrVector_ResizeClampLength(s3re::watcom::PtrVector* se
 namespace s3re::watcom {
 
 __forceinline std::uint32_t PtrVector::Index(std::int32_t index) {
-    return S3RE_CALL(0x00428ee0, PtrVector_Index)(this, nullptr, index);
+    return PtrVector_Index(this, nullptr, index);
 }
 __forceinline std::uint32_t PtrVector::Resize(std::uint32_t n) {
-    return S3RE_CALL(0x00429a00, PtrVector_Resize)(this, nullptr, n);
+    return PtrVector_Resize(this, nullptr, n);
 }
 __forceinline std::uint32_t PtrVector::ResizeClampLength(std::uint32_t n) {
-    return S3RE_CALL(0x00437fe0, PtrVector_ResizeClampLength)(this, nullptr, n);
+    return PtrVector_ResizeClampLength(this, nullptr, n);
 }
 
 }  // namespace s3re::watcom

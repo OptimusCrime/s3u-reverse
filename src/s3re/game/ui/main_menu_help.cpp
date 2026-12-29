@@ -37,7 +37,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // msvc6/host_crt_files.cpp
 std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
 // msvc6/string.cpp
@@ -51,7 +51,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
 constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
@@ -125,7 +124,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     info.show = kShowDefault;
     if (OpenForUser(&info) == 0 && LastSystemError() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
-        S3RE_CALL(kSpawnl, msvc6::HostCrt_Spawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
+        msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
     }
     viewer.Destroy();
     page.Destroy();

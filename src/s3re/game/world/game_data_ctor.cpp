@@ -52,18 +52,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
 
 namespace {
-
-constexpr std::uintptr_t kMapEffectsConstruct = 0x005442c0;
-constexpr std::uintptr_t kBuildOffsetTable = 0x00516530;
-constexpr std::uintptr_t kInitReciprocals = 0x004a1eb0;
-constexpr std::uintptr_t kSetPromotionCost = 0x00508450;   // (player)
-constexpr std::uintptr_t kInitStatisticsKernel = 0x004ff4c0;
 
 constexpr std::size_t kSyncBlockBytes = 0x1000;    // zeroed from g_syncChecksums up to g_syncRandomHistory
 
@@ -153,7 +147,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 
 CGameData::CGameData() {
     S3RE_ORIGINAL_VTABLE(this, kCGameData);
-    S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(&map_effects, nullptr);
+    MapEffects_Construct(&map_effects, nullptr);
     GameDebugLog(texts::kInitialisingGlobals);
     pending_event_index = {0, 0};
     event_index = {0, 0};
