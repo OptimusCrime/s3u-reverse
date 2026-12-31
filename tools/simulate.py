@@ -136,6 +136,15 @@ def read_findings(lines):
             FINDINGS["\n    ".join(text)] += 1
 
 
+def remove(folder):
+    """The run's folder; Windows may hold a program that has just ended for a moment longer."""
+    for _ in range(20):
+        shutil.rmtree(folder, ignore_errors=True)
+        if not os.path.exists(folder):
+            return
+        time.sleep(0.5)
+
+
 def check(args, run):
     """(ok, text) of one run, in a folder of its own (the log and the trace are written next to the program)."""
     label, arguments, reference = run
@@ -181,7 +190,7 @@ def check(args, run):
             for line in open(name, encoding="utf-8", errors="replace").read().splitlines()]
     read_findings(said)
     if ok and not args.keep:
-        shutil.rmtree(folder)
+        remove(folder)
     else:
         text += f"\n  exit code {code}\n{report}\n{result.stderr.strip()[-2000:]}\n  kept: {folder}"
     return ok, text
