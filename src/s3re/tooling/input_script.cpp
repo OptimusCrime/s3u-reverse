@@ -165,13 +165,19 @@ ScriptState g_script;  // only touched by the logic thread
 std::string Trim(const std::string& s) {
     std::size_t a = 0;
     std::size_t b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
+    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) {
+        ++a;
+    }
+    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) {
+        --b;
+    }
     return s.substr(a, b - a);
 }
 
 std::string Lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : s) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
     return s;
 }
 
@@ -208,7 +214,9 @@ void Load(ScriptState& s) {
         std::string word;
         for (char c : line.rest + " ") {
             if (std::isspace(static_cast<unsigned char>(c))) {
-                if (!word.empty()) line.args.push_back(word);
+                if (!word.empty()) {
+                    line.args.push_back(word);
+                }
                 word.clear();
             } else {
                 word += c;
@@ -235,26 +243,34 @@ bool ParsePoint(const std::string& text, int* x, int* y) {
     int a = 0;
     int b = 0;
     if (text.rfind("panel:", 0) == 0) {
-        if (!ParsePair(text.substr(6), &a, &b)) return false;
+        if (!ParsePair(text.substr(6), &a, &b)) {
+            return false;
+        }
         const int cell = game::g_uiCellSize;
         *x = static_cast<int>(game::g_drawOriginX.get()) + a * cell + cell / 2;
         *y = static_cast<int>(game::g_drawOriginY.get()) + b * cell + cell / 2;
         return true;
     }
     if (text.rfind("minimap:", 0) == 0) {
-        if (!ParsePair(text.substr(8), &a, &b)) return false;
+        if (!ParsePair(text.substr(8), &a, &b)) {
+            return false;
+        }
         const int cell = game::g_uiCellSize;
         *x = static_cast<int>(game::g_minimapLeft.get()) + a * cell + cell / 2;
         *y = static_cast<int>(game::g_minimapTop.get()) + b * cell + cell / 2;
         return true;
     }
     if (text.rfind("map:", 0) == 0) {
-        if (!ParsePair(text.substr(4), &a, &b)) return false;
+        if (!ParsePair(text.substr(4), &a, &b)) {
+            return false;
+        }
         *x = (game::g_sidebarWidth + game::g_displayWidth) / 2 + a;
         *y = game::g_displayHeight / 2 + b;
         return true;
     }
-    if (!ParsePair(text, &a, &b)) return false;
+    if (!ParsePair(text, &a, &b)) {
+        return false;
+    }
     *x = a;
     *y = b;
     return true;
@@ -314,10 +330,14 @@ bool ParseKey(const std::string& text, Key* key) {
 }
 
 void PressKey(const Key& key) {
-    if (key.modifier != 0) InjectKey(key.modifier, true);
+    if (key.modifier != 0) {
+        InjectKey(key.modifier, true);
+    }
     InjectKey(key.vk, true);
     InjectKey(key.vk, false);
-    if (key.modifier != 0) InjectKey(key.modifier, false);
+    if (key.modifier != 0) {
+        InjectKey(key.modifier, false);
+    }
 }
 
 bool InSidebar(int x) { return x < game::g_sidebarWidth; }
@@ -395,13 +415,17 @@ void LogBuildings(const game::CGameData* world) {
     int finished[256] = {};
     int sites[256] = {};
     for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
-        if (!OwnBuilding(world, n)) continue;
+        if (!OwnBuilding(world, n)) {
+            continue;
+        }
         const game::layout::Building& b = world->buildings[n];
         (b.buildup == 0 ? finished : sites)[game::Value(b.art)]++;
     }
     std::string text;
     for (int type = 0; type < 256; ++type) {
-        if (finished[type] == 0 && sites[type] == 0) continue;
+        if (finished[type] == 0 && sites[type] == 0) {
+            continue;
+        }
         char item[48];
         std::snprintf(item, sizeof(item), " 0x%02x:%d/%d", type, finished[type], sites[type]);
         text += item;
@@ -424,9 +448,13 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
         const auto type = static_cast<std::uint32_t>(std::strtoul(item.c_str(), nullptr, 0));
         int seen = 0;
         for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
-            if (!OwnBuilding(world, n)) continue;
+            if (!OwnBuilding(world, n)) {
+                continue;
+            }
             const game::layout::Building& b = world->buildings[n];
-            if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) continue;
+            if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) {
+                continue;
+            }
             using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
             world->CenterCameraOnTile(b.x, b.y);
             g_script.target = n;
@@ -436,7 +464,9 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
                      site ? "site" : "finished", b.x, b.y, world->camera_x, world->camera_y);
             return;
         }
-        if (comma == std::string::npos) break;
+        if (comma == std::string::npos) {
+            break;
+        }
         start = comma + 1;
     }
     g_script.target = 0;
@@ -463,9 +493,13 @@ void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Li
 bool InList(const std::string& list, std::uint32_t value) {
     std::size_t start = 0;
     while (start < list.size()) {
-        if (std::strtoul(list.c_str() + start, nullptr, 0) == value) return true;
+        if (std::strtoul(list.c_str() + start, nullptr, 0) == value) {
+            return true;
+        }
         const std::size_t comma = list.find(',', start);
-        if (comma == std::string::npos) return false;
+        if (comma == std::string::npos) {
+            return false;
+        }
         start = comma + 1;
     }
     return false;
@@ -480,7 +514,9 @@ void PlayAs(game::CGameData* world, const Line& line) {
         for (std::uint32_t n = kPlayerSlots; n-- > 0;) {
             const game::layout::Player& p = world->players[n];
             const std::uint32_t race = static_cast<std::uint32_t>(p.race);  // -1: no race
-            if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) player = n;
+            if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) {
+                player = n;
+            }
         }
     }
     if (player >= kPlayerSlots || world->players[player].active == 0) {
@@ -504,7 +540,9 @@ void ViewAny(game::CGameData* world, const Line& line) {
         const std::int32_t used = world->map_effects.slots_used;
         for (std::int32_t n = 1; n <= used && n < 5000; ++n) {
             const game::layout::MapEffect& effect = world->map_effects.records[n];
-            if (effect.start_tick == 0 || skip-- > 0) continue;
+            if (effect.start_tick == 0 || skip-- > 0) {
+                continue;
+            }
             CenterOn(world, effect.end_tile_x, effect.end_tile_y, line, effect.graphic);
             return;
         }
@@ -512,7 +550,9 @@ void ViewAny(game::CGameData* world, const Line& line) {
         for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
             for (std::uint32_t y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
                 const std::uint32_t terrain = world->tiles[x][y].terrain;
-                if (!InList(line.args[0], terrain) || skip-- > 0) continue;
+                if (!InList(line.args[0], terrain) || skip-- > 0) {
+                    continue;
+                }
                 CenterOn(world, x, y, line, terrain);
                 return;
             }
@@ -521,7 +561,9 @@ void ViewAny(game::CGameData* world, const Line& line) {
         for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
             const game::layout::Settler& settler = world->settlers[n];
             const std::uint32_t value = line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
-            if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) continue;
+            if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) {
+                continue;
+            }
             CenterOn(world, settler.x, settler.y, line, n);
             return;
         }
@@ -533,7 +575,9 @@ template <typename Counts>
 void LogCounts(const char* what, const Counts& counts) {
     std::string text;
     for (std::size_t n = 0; n < std::size(counts); ++n) {
-        if (counts[n] != 0) text += " " + std::to_string(n) + ":" + std::to_string(counts[n]);
+        if (counts[n] != 0) {
+            text += " " + std::to_string(n) + ":" + std::to_string(counts[n]);
+        }
     }
     S3RE_LOG("input-script: %s:%s", what, text.c_str());
 }
@@ -541,7 +585,9 @@ void LogCounts(const char* what, const Counts& counts) {
 void Survey(const game::CGameData* world) {
     for (std::uint32_t n = 0; n < kPlayerSlots; ++n) {
         const game::layout::Player& p = world->players[n];
-        if (p.active == 0) continue;
+        if (p.active == 0) {
+            continue;
+        }
         S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team, p.start_x,
                  p.start_y, static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
     }
@@ -550,7 +596,9 @@ void Survey(const game::CGameData* world) {
     std::uint32_t terrains[256] = {};
     for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
         const game::layout::Settler& settler = world->settlers[n];
-        if (settler.owner >= kPlayerSlots) continue;
+        if (settler.owner >= kPlayerSlots) {
+            continue;
+        }
         ++types[game::Value(settler.art)];
         ++jobs[static_cast<std::uint32_t>(settler.job) % 512];
     }
@@ -601,12 +649,16 @@ bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
     auto at = [&](std::int32_t k) -> const game::HitArea& { return areas[half + 2 * k]; };
     for (std::int32_t k = 0; k < count; ++k) {
         const game::HitArea& target = at(k);
-        if (!Selectable(target.kind) || (target.kind == kHitBuilding) != building || target.value1 != number) continue;
+        if (!Selectable(target.kind) || (target.kind == kHitBuilding) != building || target.value1 != number) {
+            continue;
+        }
         // Nearest points first: the hit area's own point, then rings around it.
         for (int ring = 0; ring <= 32; ++ring) {
             for (int dy = -ring; dy <= ring; ++dy) {
                 for (int dx = -ring; dx <= ring; ++dx) {
-                    if (std::abs(dx) != ring && std::abs(dy) != ring) continue;
+                    if (std::abs(dx) != ring && std::abs(dy) != ring) {
+                        continue;
+                    }
                     const int px = target.x + dx;
                     const int py = target.y + dy;
                     if (px < game::g_sidebarWidth + 10 || px >= game::g_displayWidth - 10 || py < 5 ||
@@ -615,7 +667,9 @@ bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
                     }
                     bool clean = true;
                     for (std::int32_t j = 0; j < count && clean; ++j) {
-                        if (j != k && Selectable(at(j).kind) && InClickBox(at(j), px, py)) clean = false;
+                        if (j != k && Selectable(at(j).kind) && InClickBox(at(j), px, py)) {
+                            clean = false;
+                        }
                     }
                     if (clean) {
                         *x = px;
@@ -693,18 +747,24 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             Bad(line, "open-save-list needs a single-player game with menu 7's first page open");
             return;
         }
-        if (!ParsePoint("panel:20,25", &x, &y)) return;
+        if (!ParsePoint("panel:20,25", &x, &y)) {
+            return;
+        }
         InjectMouse(kMouseMoveMessage, 0, x, y);
         InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
         InjectMouse(kLeftUpMessage, 0, x, y);
         return;
     }
     if (a == "buildings") {
-        if (world != nullptr) LogBuildings(world);
+        if (world != nullptr) {
+            LogBuildings(world);
+        }
         return;
     }
     if (a == "view-building" || a == "view-site") {
-        if (world != nullptr) ViewBuilding(world, line, a == "view-site");
+        if (world != nullptr) {
+            ViewBuilding(world, line, a == "view-site");
+        }
         return;
     }
     if (world != nullptr && a == "play-as") {
@@ -752,7 +812,9 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "view-settler") {
-        if (world != nullptr) ViewSettler(world, line);
+        if (world != nullptr) {
+            ViewSettler(world, line);
+        }
         return;
     }
     if (a == "click-building" || a == "click-settler") {
@@ -772,9 +834,13 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "move") {
-        if (point(0)) InjectMouse(kMouseMoveMessage, 0, x, y);
+        if (point(0)) {
+            InjectMouse(kMouseMoveMessage, 0, x, y);
+        }
     } else if (a == "click" || a == "dclick") {
-        if (!point(0)) return;
+        if (!point(0)) {
+            return;
+        }
         InjectMouse(kMouseMoveMessage, 0, x, y);
         InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
         InjectMouse(kLeftUpMessage, 0, x, y);
@@ -783,7 +849,9 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             InjectMouse(kLeftUpMessage, 0, x, y);
         }
     } else if (a == "ldown" || a == "lup" || a == "rdown" || a == "rup") {
-        if (!point(0)) return;
+        if (!point(0)) {
+            return;
+        }
         InjectMouse(kMouseMoveMessage, 0, x, y);
         const unsigned message = a == "ldown"   ? kLeftDownMessage
                                  : a == "lup"   ? kLeftUpMessage
@@ -792,15 +860,21 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         const std::uint32_t keys = a == "ldown" ? kLeftHeld : a == "rdown" ? kRightHeld : 0;
         InjectMouse(message, keys, x, y);
     } else if (a == "rclick") {
-        if (!point(0)) return;
+        if (!point(0)) {
+            return;
+        }
         InjectMouse(kMouseMoveMessage, 0, x, y);
         InjectMouse(kRightDownMessage, kRightHeld, x, y);
         InjectMouse(kRightUpMessage, 0, x, y);
     } else if (a == "drag") {
-        if (!point(0)) return;
+        if (!point(0)) {
+            return;
+        }
         const int x1 = x;
         const int y1 = y;
-        if (!point(1)) return;
+        if (!point(1)) {
+            return;
+        }
         InjectMouse(kMouseMoveMessage, 0, x1, y1);
         InjectMouse(kLeftDownMessage, kLeftHeld, x1, y1);
         for (int i = 1; i <= 4; ++i) {

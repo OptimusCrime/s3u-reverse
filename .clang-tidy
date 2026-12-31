@@ -1,0 +1,43 @@
+# clang-tidy's checks for our C++ (python tools/tidy.py). Chosen: what finds mistakes, dead code and plain
+# leftovers of old C++. Left out, on purpose:
+#   easily-swappable-parameters, magic-numbers, identifier-length, function-size: matters of taste
+#   narrowing-conversions, signed-char-misuse, implicit-widening, integer-division, switch-missing-default-case:
+#     the widths and signs are the original's (docs/coding_style.md, section 1)
+#   avoid-c-arrays, include-cleaner, trailing-return-type: they would rewrite everything for little
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-signed-char-misuse,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-integer-division,
+  -bugprone-switch-missing-default-case,
+  -bugprone-reserved-identifier,
+  -bugprone-exception-escape,
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  misc-definitions-in-headers,
+  misc-misplaced-const,
+  misc-redundant-expression,
+  misc-static-assert,
+  misc-unused-alias-decls,
+  misc-unused-using-decls,
+  modernize-deprecated-headers,
+  modernize-redundant-void-arg,
+  modernize-use-bool-literals,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-use-nullptr,
+  modernize-use-override,
+  readability-container-size-empty,
+  readability-delete-null-pointer,
+  readability-duplicate-include,
+  readability-misleading-indentation,
+  readability-redundant-*,
+  -readability-redundant-member-init,
+  readability-simplify-boolean-expr,
+  readability-static-accessed-through-instance
+HeaderFilterRegex: '[\\/]src[\\/](s3re|platform|portable|host)[\\/]'
+WarningsAsErrors: ''

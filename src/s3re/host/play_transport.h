@@ -27,12 +27,16 @@ public:
     Transport& operator=(const Transport&) = delete;
 
     void Start() {
-        if (!thread_.joinable()) thread_ = std::thread([this] { Run(); });
+        if (!thread_.joinable()) {
+            thread_ = std::thread([this] { Run(); });
+        }
     }
     // Ends the thread; before the object goes, without the mutex.
     void Stop() {
         stop_ = true;
-        if (thread_.joinable()) thread_.join();
+        if (thread_.joinable()) {
+            thread_.join();
+        }
     }
 
     // Searching goes on while play_.searching: a search now, by the thread or before the return.
@@ -66,7 +70,9 @@ protected:
 
 private:
     void Run() {
-        while (!stop_) Round();
+        while (!stop_) {
+            Round();
+        }
     }
     std::thread thread_;
 };

@@ -65,7 +65,9 @@ public:
         return bytes;
     }
     Bytes Block(std::uint32_t size) {
-        if (!Has(size, Refusal::WrongLength)) return {};
+        if (!Has(size, Refusal::WrongLength)) {
+            return {};
+        }
         const auto first = packet_.begin() + at_;
         at_ += size;
         return Bytes(first, first + size);
@@ -76,35 +78,47 @@ public:
             return {};
         }
         std::vector<std::uint32_t> numbers(count);
-        for (std::uint32_t& number : numbers) number = U32();
+        for (std::uint32_t& number : numbers) {
+            number = U32();
+        }
         return numbers;
     }
     // Up to and with its closing zero.
     std::u16string TextToZero() {
         const std::size_t start = at_;
         std::size_t end = start;
-        while (packet_.size() - end >= 2 && (packet_[end] != 0 || packet_[end + 1] != 0)) end += 2;
+        while (packet_.size() - end >= 2 && (packet_[end] != 0 || packet_[end + 1] != 0)) {
+            end += 2;
+        }
         if (packet_.size() - end < 2) {
             Refuse(Refusal::WrongText);
             return {};
         }
         std::u16string text((end - start) / 2, u'\0');
-        for (char16_t& letter : text) letter = static_cast<char16_t>(U16());
+        for (char16_t& letter : text) {
+            letter = static_cast<char16_t>(U16());
+        }
         U16();
         return text;
     }
     // CS 2.2.2 gives the length "in octets" and doesn't say whether the closing zero counts. It must:
     // otherwise the next field would begin with it.
     Text TextOfLength(std::uint32_t size) {
-        if (size == 0 || !Has(size, Refusal::WrongLength)) return std::nullopt;
+        if (size == 0 || !Has(size, Refusal::WrongLength)) {
+            return std::nullopt;
+        }
         const std::size_t start = at_;
         std::u16string text = TextToZero();
-        if (ok() && at_ - start != size) RefuseAt(Refusal::WrongText, start);
+        if (ok() && at_ - start != size) {
+            RefuseAt(Refusal::WrongText, start);
+        }
         return text;
     }
     // `fixed`: where the parts that offsets point to can begin, counted from the signature.
     void GoTo(std::uint32_t offset, std::uint32_t fixed) {
-        if (!ok()) return;
+        if (!ok()) {
+            return;
+        }
         if (offset < fixed || offset > packet_.size() - kHeaderSize) {
             Refuse(Refusal::WrongOffset);
             return;
@@ -112,14 +126,18 @@ public:
         at_ = kHeaderSize + offset;
     }
     Text TextAt(std::uint32_t offset, std::uint32_t fixed) {
-        if (offset == 0) return std::nullopt;
+        if (offset == 0) {
+            return std::nullopt;
+        }
         GoTo(offset, fixed);
         return TextToZero();
     }
 
 private:
     bool Has(std::size_t size, Refusal otherwise) {
-        if (!ok()) return false;
+        if (!ok()) {
+            return false;
+        }
         if (size > left()) {
             Refuse(otherwise);
             return false;
@@ -127,13 +145,19 @@ private:
         return true;
     }
     std::uint32_t Number(int size) {
-        if (!Has(static_cast<std::size_t>(size), Refusal::TooShort)) return 0;
+        if (!Has(static_cast<std::size_t>(size), Refusal::TooShort)) {
+            return 0;
+        }
         std::uint32_t value = 0;
-        for (int k = 0; k < size; ++k) value |= static_cast<std::uint32_t>(packet_[at_++]) << (8 * k);
+        for (int k = 0; k < size; ++k) {
+            value |= static_cast<std::uint32_t>(packet_[at_++]) << (8 * k);
+        }
         return value;
     }
     void RefuseAt(Refusal refusal, std::size_t place) {
-        if (!ok()) return;
+        if (!ok()) {
+            return;
+        }
         refusal_ = refusal;
         place_ = place;
         at_ = packet_.size();
@@ -158,12 +182,18 @@ public:
     }
     void Raw(std::span<const std::uint8_t> bytes) { bytes_.insert(bytes_.end(), bytes.begin(), bytes.end()); }
     void Numbers(const std::vector<std::uint32_t>& numbers) {
-        for (const std::uint32_t number : numbers) U32(number);
+        for (const std::uint32_t number : numbers) {
+            U32(number);
+        }
     }
     void PutText(const Text& text) {
-        if (!text) return;
+        if (!text) {
+            return;
+        }
         for (const char16_t letter : *text) {
-            if (letter == u'\0') break;
+            if (letter == u'\0') {
+                break;
+            }
             U16(letter);
         }
         U16(0);
@@ -175,12 +205,16 @@ public:
     }
     void SetOffset(std::size_t place) { Set(place, static_cast<std::uint32_t>(bytes_.size() - kHeaderSize)); }
     void PutTextFor(std::size_t place, const Text& text) {
-        if (!text) return;
+        if (!text) {
+            return;
+        }
         SetOffset(place);
         PutText(text);
     }
     void Set(std::size_t place, std::uint32_t value) {
-        for (int k = 0; k < 4; ++k) bytes_[place + k] = static_cast<std::uint8_t>(value >> (8 * k));
+        for (int k = 0; k < 4; ++k) {
+            bytes_[place + k] = static_cast<std::uint8_t>(value >> (8 * k));
+        }
     }
     Bytes& bytes() { return bytes_; }
 
@@ -189,7 +223,9 @@ private:
 };
 
 std::uint32_t SizeOf(const Text& text) {
-    if (!text) return 0;
+    if (!text) {
+        return 0;
+    }
     return static_cast<std::uint32_t>((std::min(text->find(u'\0'), text->size()) + 1) * 2);
 }
 template <class Element>
@@ -220,7 +256,9 @@ void Write(Writer& out, const SocketAddress& address) {
 
 Session ReadSession(Reader& in) {
     Session session;
-    if (in.U32() != kSessionSize) in.Refuse(Refusal::WrongRecordSize);
+    if (in.U32() != kSessionSize) {
+        in.Refuse(Refusal::WrongRecordSize);
+    }
     session.flags = in.U32();
     session.instance = in.Array<16>();
     session.application = in.Array<16>();
@@ -230,7 +268,9 @@ Session ReadSession(Reader& in) {
     session.undefined_password = in.U32();
     session.id_key = in.U32();
     session.reserved = in.U32();
-    for (std::uint32_t& value : session.user) value = in.U32();
+    for (std::uint32_t& value : session.user) {
+        value = in.U32();
+    }
     return session;
 }
 void Write(Writer& out, const Session& session) {
@@ -244,7 +284,9 @@ void Write(Writer& out, const Session& session) {
     out.U32(session.undefined_password);
     out.U32(session.id_key);
     out.U32(session.reserved);
-    for (const std::uint32_t value : session.user) out.U32(value);
+    for (const std::uint32_t value : session.user) {
+        out.U32(value);
+    }
 }
 
 PackedPlayer ReadPackedPlayer(Reader& in) {
@@ -264,7 +306,9 @@ PackedPlayer ReadPackedPlayer(Reader& in) {
     // (In 64 bits: four lengths near 2^32 must not add up to a small number.) A group's members are
     // not in the sum, by the words of CS 2.2.2.
     const std::uint64_t whole = std::uint64_t{kPackedPlayerSize} + short_name + long_name + provider_data + data;
-    if (fixed_size != kPackedPlayerSize || size != whole) in.Refuse(Refusal::WrongRecordSize);
+    if (fixed_size != kPackedPlayerSize || size != whole) {
+        in.Refuse(Refusal::WrongRecordSize);
+    }
     player.short_name = in.TextOfLength(short_name);
     player.long_name = in.TextOfLength(long_name);
     player.provider_data = in.Block(provider_data);
@@ -326,20 +370,30 @@ std::uint32_t MaskOf(const SuperPackedPlayer& player, std::uint32_t wanted) {
 
 SuperPackedPlayer ReadSuperPackedPlayer(Reader& in) {
     SuperPackedPlayer player;
-    if (in.U32() != kSuperPackedPlayerSize) in.Refuse(Refusal::WrongRecordSize);
+    if (in.U32() != kSuperPackedPlayerSize) {
+        in.Refuse(Refusal::WrongRecordSize);
+    }
     player.flags = in.U32();
     player.id = in.U32();
     const std::uint32_t mask = in.U32();
     player.version_or_system_player = in.U32();
-    if ((mask & kHasShortName) != 0) player.short_name = in.TextToZero();
-    if ((mask & kHasLongName) != 0) player.long_name = in.TextToZero();
+    if ((mask & kHasShortName) != 0) {
+        player.short_name = in.TextToZero();
+    }
+    if ((mask & kHasLongName) != 0) {
+        player.long_name = in.TextToZero();
+    }
     // (In the mask the provider's data come first, in the record the player's.)
     player.data = in.Block(ReadCount(in, mask, kDataWidth));
     player.provider_data = in.Block(ReadCount(in, mask, kProviderDataWidth));
     player.members = in.Numbers(ReadCount(in, mask, kMembersWidth));
-    if ((mask & kHasParent) != 0) player.parent = in.U32();
+    if ((mask & kHasParent) != 0) {
+        player.parent = in.U32();
+    }
     player.shortcuts = in.Numbers(ReadCount(in, mask, kShortcutsWidth));
-    if (mask != MaskOf(player, 0)) player.unusual_mask = mask;
+    if (mask != MaskOf(player, 0)) {
+        player.unusual_mask = mask;
+    }
     return player;
 }
 void Write(Writer& out, const SuperPackedPlayer& player) {
@@ -357,7 +411,9 @@ void Write(Writer& out, const SuperPackedPlayer& player) {
     out.Raw(player.provider_data);
     WriteCount(out, mask, kMembersWidth, CountOf(player.members));
     out.Numbers(player.members);
-    if (player.parent) out.U32(*player.parent);
+    if (player.parent) {
+        out.U32(*player.parent);
+    }
     WriteCount(out, mask, kShortcutsWidth, CountOf(player.shortcuts));
     out.Numbers(player.shortcuts);
 }
@@ -423,7 +479,9 @@ void Read(Reader& in, PlayerCreated& created) {
     in.GoTo(player, kPlayerOffset);
     created.player = ReadPackedPlayer(in);
     created.ignored_end.reset();
-    if (in.left() >= 6) created.ignored_end = in.Array<6>();
+    if (in.left() >= 6) {
+        created.ignored_end = in.Array<6>();
+    }
 }
 void Write(Writer& out, const PlayerCreated& created) {
     out.U32(created.ignored_to);
@@ -432,7 +490,9 @@ void Write(Writer& out, const PlayerCreated& created) {
     out.U32(kPlayerOffset);
     out.U32(created.ignored_password);
     Write(out, created.player);
-    if (created.ignored_end) out.Raw(*created.ignored_end);
+    if (created.ignored_end) {
+        out.Raw(*created.ignored_end);
+    }
 }
 void Read(Reader& in, PlayerVerified& verified) { Read(in, verified.created); }
 void Write(Writer& out, const PlayerVerified& verified) { Write(out, verified.created); }
@@ -538,7 +598,9 @@ std::vector<SuperPackedPlayer> ReadSuperPackedPlayers(Reader& in, std::uint32_t 
         return players;
     }
     players.reserve(count);
-    for (std::uint32_t k = 0; k < count && in.ok(); ++k) players.push_back(ReadSuperPackedPlayer(in));
+    for (std::uint32_t k = 0; k < count && in.ok(); ++k) {
+        players.push_back(ReadSuperPackedPlayer(in));
+    }
     return players;
 }
 void Read(Reader& in, SessionPlayers& all) {
@@ -573,7 +635,9 @@ void Write(Writer& out, const SessionPlayers& all) {
     out.PutTextFor(password, all.password);
     out.SetOffset(packed);
     for (const auto* const list : {&all.players, &all.groups, &all.shortcuts}) {
-        for (const SuperPackedPlayer& player : *list) Write(out, player);
+        for (const SuperPackedPlayer& player : *list) {
+            Write(out, player);
+        }
     }
 }
 
@@ -624,7 +688,9 @@ ProviderHeader ReadHeader(Reader& in, std::size_t packet_size) {
         header.token != ProviderHeader::kFromServer) {
         in.Refuse(Refusal::WrongToken);
     }
-    if ((word & kSizeMask) != packet_size) in.Refuse(Refusal::WrongSize);
+    if ((word & kSizeMask) != packet_size) {
+        in.Refuse(Refusal::WrongSize);
+    }
     header.sender = ReadAddress(in);
     return header;
 }
@@ -634,7 +700,9 @@ void Write(Writer& out, const ProviderHeader& header) {
 }
 Bytes Finished(Writer& out, const ProviderHeader& header) {
     const std::size_t size = out.bytes().size();
-    if (size > kMaxPacketSize) return {};
+    if (size > kMaxPacketSize) {
+        return {};
+    }
     out.Set(0, static_cast<std::uint32_t>(size) | static_cast<std::uint32_t>(header.token) << 20);
     return std::move(out.bytes());
 }
@@ -670,7 +738,9 @@ Reading<GameData> ReadData(std::span<const std::uint8_t> packet, bool stream) {
     Reading<GameData> reading;
     Reader in(packet);
     GameData data;
-    if (stream) data.header = ReadHeader(in, packet.size());
+    if (stream) {
+        data.header = ReadHeader(in, packet.size());
+    }
     data.from = in.U32();
     data.to = in.U32();
     data.data = in.Block(static_cast<std::uint32_t>(in.left()));
@@ -688,7 +758,9 @@ Bytes ProviderDataOf(const PlayerAddresses& addresses) {
 }
 
 std::optional<PlayerAddresses> AddressesOf(std::span<const std::uint8_t> provider_data) {
-    if (provider_data.size() != 32) return std::nullopt;
+    if (provider_data.size() != 32) {
+        return std::nullopt;
+    }
     Reader in(provider_data);
     PlayerAddresses addresses;
     addresses.stream = ReadAddress(in);
@@ -713,7 +785,9 @@ const char* Describe(Refusal refusal) {
 }
 
 PacketLength LengthOfPacket(std::span<const std::uint8_t> stream) {
-    if (stream.size() < 4) return {};
+    if (stream.size() < 4) {
+        return {};
+    }
     Reader in(stream);
     const std::uint32_t word = in.U32();
     const std::uint32_t token = word >> 20;
@@ -722,12 +796,16 @@ PacketLength LengthOfPacket(std::span<const std::uint8_t> stream) {
         token != ProviderHeader::kFromServer) {
         return {0, Refusal::WrongToken};
     }
-    if (size < kHeaderSize) return {0, Refusal::WrongSize};
+    if (size < kHeaderSize) {
+        return {0, Refusal::WrongSize};
+    }
     return {size, Refusal::None};
 }
 
 bool IsMessage(std::span<const std::uint8_t> packet) {
-    if (packet.size() < kHeaderSize) return false;
+    if (packet.size() < kHeaderSize) {
+        return false;
+    }
     Reader in(packet.subspan(kHeaderSize));
     return in.U32() == kSignature;  // (0 when the packet ends before)
 }
@@ -737,13 +815,19 @@ Reading<Message> ReadMessage(std::span<const std::uint8_t> packet) {
     Reader in(packet);
     Message message;
     message.header = ReadHeader(in, packet.size());
-    if (in.U32() != kSignature) in.Refuse(Refusal::NotDirectPlay);
+    if (in.U32() != kSignature) {
+        in.Refuse(Refusal::NotDirectPlay);
+    }
     // The command before the dialect: CS 2.2.6 draws them the other way round, its examples in 4.1 and
     // 4.2 list them so.
     reading.command = in.U16();
     message.dialect = in.U16();
-    if (in.ok() && !MakeBody(reading.command, message.body)) in.Refuse(Refusal::UnknownCommand);
-    if (in.ok()) std::visit([&in](auto& body) { Read(in, body); }, message.body);
+    if (in.ok() && !MakeBody(reading.command, message.body)) {
+        in.Refuse(Refusal::UnknownCommand);
+    }
+    if (in.ok()) {
+        std::visit([&in](auto& body) { Read(in, body); }, message.body);
+    }
     Finish(in, reading, std::move(message), packet, &WriteMessage);
     return reading;
 }
@@ -779,7 +863,9 @@ Bytes WriteDatagramData(const GameData& data) {
     out.U32(data.from);
     out.U32(data.to);
     out.Raw(data.data);
-    if (out.bytes().size() > kMaxPacketSize) return {};
+    if (out.bytes().size() > kMaxPacketSize) {
+        return {};
+    }
     return std::move(out.bytes());
 }
 

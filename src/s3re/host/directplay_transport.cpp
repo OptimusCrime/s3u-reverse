@@ -62,7 +62,9 @@ constexpr milliseconds kIdleLink{30000};         // a connection to a computer t
 constexpr milliseconds kCloseTime{1000};         // for the last messages to go out
 
 std::string FromWide(const dp::Text& text) {
-    if (!text || text->empty()) return {};
+    if (!text || text->empty()) {
+        return {};
+    }
     std::string bytes(text->size(), '\0');
     const int count = WideToBytes(kWindows1252, false, text->data(), static_cast<int>(text->size()), bytes.data(),
                                   static_cast<int>(bytes.size()), nullptr);
@@ -71,7 +73,9 @@ std::string FromWide(const dp::Text& text) {
 }
 std::u16string ToWide(const std::string& text) {
     std::u16string wide(text.size(), u'\0');
-    if (text.empty()) return wide;
+    if (text.empty()) {
+        return wide;
+    }
     const int count = BytesToWide(kWindows1252, false, text.data(), static_cast<int>(text.size()), wide.data(),
                                   static_cast<int>(wide.size()));
     wide.resize(static_cast<std::size_t>(std::max(count, 0)));
@@ -102,7 +106,9 @@ Address Resolve(const dp::SocketAddress& wire, std::uint32_t sender) {
     Address address;
     std::memcpy(&address.ip, wire.ip.data(), sizeof(address.ip));
     address.port = wire.port;
-    if (address.ip == 0 || address.IsThisComputer()) address.ip = sender;
+    if (address.ip == 0 || address.IsThisComputer()) {
+        address.ip = sender;
+    }
     return address;
 }
 // A socket at a port nobody has. (A port taken for all addresses can still be taken for 127.0.0.1, and then
@@ -110,10 +116,14 @@ Address Resolve(const dp::SocketAddress& wire, std::uint32_t sender) {
 Socket AtFreePort(Socket (*make)(), std::uint32_t ip, std::uint16_t port) {
     if (ip != platform::kAnyComputer) {
         const Socket probe = make();
-        if (!probe.valid() || !probe.Bind({platform::kAnyComputer, port})) return {};
+        if (!probe.valid() || !probe.Bind({platform::kAnyComputer, port})) {
+            return {};
+        }
     }
     Socket socket = make();
-    if (!socket.valid() || !socket.Bind({ip, port})) return {};
+    if (!socket.valid() || !socket.Bind({ip, port})) {
+        return {};
+    }
     return socket;
 }
 
@@ -167,7 +177,9 @@ public:
             const std::lock_guard lock(play_.mutex);
             links_wanted_.notify_all();
         }
-        if (connector_.joinable()) connector_.join();
+        if (connector_.joinable()) {
+            connector_.join();
+        }
     }
 
     void SearchSoon() override { last_search_ = {}; }
@@ -205,19 +217,29 @@ private:
     void SendBadly(const Address& to, const dp::Bytes& packet) {
         const int chance = lose_percent_ > 0 ? static_cast<int>(bad_luck_() % 100) / lose_percent_ : 3;
         ++sent_;
-        if (chance < 3) ++spoilt_;
-        if (chance == 0) return;
-        if (chance == 1) SendDatagram(to, packet);
+        if (chance < 3) {
+            ++spoilt_;
+        }
+        if (chance == 0) {
+            return;
+        }
+        if (chance == 1) {
+            SendDatagram(to, packet);
+        }
         if (chance == 2) {
             late_.emplace_back(to, packet);  // sent behind the next one
             return;
         }
         SendDatagram(to, packet);
-        for (const auto& [address, late] : std::exchange(late_, {})) SendDatagram(address, late);
+        for (const auto& [address, late] : std::exchange(late_, {})) {
+            SendDatagram(address, late);
+        }
     }
     void SendToAll(const dp::Body& body) {
         for (const auto& [id, member] : members_) {
-            if (member.complete) SendMessage(member.stream, body);
+            if (member.complete) {
+                SendMessage(member.stream, body);
+            }
         }
     }
     void Flush(Link* link);
@@ -317,20 +339,30 @@ bool DirectPlayTransport::OpenPorts() {
     const auto bind = [this](Socket (*make)(), std::uint16_t first) {
         for (std::uint16_t k = 0; k < kPortCount; ++k) {
             Socket socket = AtFreePort(make, AnyAddress(), static_cast<std::uint16_t>(first + k));
-            if (socket.valid()) return socket;
+            if (socket.valid()) {
+                return socket;
+            }
         }
         return Socket();
     };
     if (!listener_.valid()) {
         listener_ = bind(&Socket::Tcp, kFirstStreamPort);
-        if (listener_.valid() && !listener_.Listen()) listener_.Close();
+        if (listener_.valid() && !listener_.Listen()) {
+            listener_.Close();
+        }
     }
     if (!datagram_.valid()) {
         datagram_ = bind(&Socket::Udp, kFirstDatagramPort);
-        if (datagram_.valid()) datagram_.AllowBroadcast();
+        if (datagram_.valid()) {
+            datagram_.AllowBroadcast();
+        }
     }
-    if (!connector_.joinable()) connector_ = std::thread([this] { Connect(); });
-    if (listener_.valid() && datagram_.valid()) return true;
+    if (!connector_.joinable()) {
+        connector_ = std::thread([this] { Connect(); });
+    }
+    if (listener_.valid() && datagram_.valid()) {
+        return true;
+    }
     S3RE_LOG("network: no free port from %u or %u on", kFirstStreamPort, kFirstDatagramPort);
     return false;
 }
@@ -340,10 +372,14 @@ bool DirectPlayTransport::OpenPorts() {
 void DirectPlayTransport::ListenForSearches() {
     const bool first = last_listen_ == Clock::time_point{};
     last_listen_ = Clock::now();
-    if (!search_datagram_.valid()) search_datagram_ = AtFreePort(&Socket::Udp, AnyAddress(), kSearchPort);
+    if (!search_datagram_.valid()) {
+        search_datagram_ = AtFreePort(&Socket::Udp, AnyAddress(), kSearchPort);
+    }
     if (!search_listener_.valid()) {
         search_listener_ = AtFreePort(&Socket::Tcp, AnyAddress(), kSearchPort);
-        if (search_listener_.valid() && !search_listener_.Listen()) search_listener_.Close();
+        if (search_listener_.valid() && !search_listener_.Listen()) {
+            search_listener_.Close();
+        }
     }
     if (first && !search_datagram_.valid()) {
         S3RE_LOG("network: port %u is taken: the session can't be found until it is free", kSearchPort);
@@ -352,7 +388,9 @@ void DirectPlayTransport::ListenForSearches() {
 
 void DirectPlayTransport::SendSearch() {
     last_search_ = Clock::now();
-    if (!OpenPorts()) return;
+    if (!OpenPorts()) {
+        return;
+    }
     if (search_targets_.empty()) {
         std::vector<std::uint32_t> computers;
         if (loopback_only_) {
@@ -363,26 +401,40 @@ void DirectPlayTransport::SendSearch() {
         } else {
             computers = platform::AddressesOf(play_.search_host);
         }
-        for (const std::uint32_t computer : computers) search_targets_.push_back({computer, kSearchPort});
+        for (const std::uint32_t computer : computers) {
+            search_targets_.push_back({computer, kSearchPort});
+        }
     }
     dp::FindSessions search;
     search.application = IdOf(play_.search_application);
     search.flags = play_.search_flags;
     search.password = ToWide(play_.search_password);
     const dp::Bytes packet = Packet(std::move(search));
-    for (const Address& target : search_targets_) SendDatagram(target, packet);
+    for (const Address& target : search_targets_) {
+        SendDatagram(target, packet);
+    }
 }
 
 void DirectPlayTransport::Handle(const dp::FindSessions& m, const Address& sender) {
-    if (!IsHost()) return;
+    if (!IsHost()) {
+        return;
+    }
     const Guid application = GuidOf(m.application);
-    if (!(application == Guid{}) && !(application == play_.session.desc.application)) return;
+    if (!(application == Guid{}) && !(application == play_.session.desc.application)) {
+        return;
+    }
     const std::uint32_t flags = play_.session.desc.flags;
     const bool matches = FromWide(m.password) == play_.session.password;
-    if (!matches && (flags & kSessionPrivate) != 0) return;
-    if (!matches && (flags & kSessionPasswordRequired) != 0 && (m.flags & dp::kFindPasswordRequired) == 0) return;
+    if (!matches && (flags & kSessionPrivate) != 0) {
+        return;
+    }
+    if (!matches && (flags & kSessionPasswordRequired) != 0 && (m.flags & dp::kFindPasswordRequired) == 0) {
+        return;
+    }
     play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
-    if ((m.flags & dp::kFindAll) == 0 && !play_.session.Joinable()) return;
+    if ((m.flags & dp::kFindAll) == 0 && !play_.session.Joinable()) {
+        return;
+    }
     dp::SessionFound answer;
     answer.session = SessionRecord();
     answer.name = ToWide(play_.session.name);
@@ -406,31 +458,41 @@ Session SessionFrom(const dp::Session& record, const dp::Text& name) {
 }
 
 void DirectPlayTransport::Handle(const dp::SessionFound& m, const Address& sender) {
-    if (!play_.searching) return;
+    if (!play_.searching) {
+        return;
+    }
     Found found;
     found.session = SessionFrom(m.session, m.name);
-    if (!(play_.search_application == Guid{}) && !(found.session.desc.application == play_.search_application)) return;
+    if (!(play_.search_application == Guid{}) && !(found.session.desc.application == play_.search_application)) {
+        return;
+    }
     found_keys_[m.session.instance] = m.session.id_key;
     found.password_matches = true;  // (the host only answers those who may see it)
     found.host = sender;
     if (const Found* const known = play_.FindFound(found.session.desc.instance)) {
         found.players = known->players;
         // The answers over several networks: the address first heard of stays.
-        if (known->host.ip != sender.ip && Clock::now() - known->seen < 2 * kSearchInterval) found.host = known->host;
+        if (known->host.ip != sender.ip && Clock::now() - known->seen < 2 * kSearchInterval) {
+            found.host = known->host;
+        }
     }
     play_.AddFound(std::move(found));
 }
 
 void DirectPlayTransport::AskForPlayers(std::unique_lock<std::mutex>* lock, const Guid& instance) {
     const Found* const found = play_.FindFound(instance);
-    if (found == nullptr || joining_ || play_.open) return;
+    if (found == nullptr || joining_ || play_.open) {
+        return;
+    }
     players_answered_ = false;
     SendMessage(found->host, dp::ListPlayers{});
     play_.changed.wait_for(*lock, kAnswerTime, [this] { return players_answered_; });
 }
 
 void DirectPlayTransport::Handle(const dp::ListPlayers&, const Address& sender) {
-    if (IsHost()) SendMessage(sender, AllPlayers());
+    if (IsHost()) {
+        SendMessage(sender, AllPlayers());
+    }
 }
 
 // --- Records ---------------------------------------------------------------
@@ -470,7 +532,9 @@ dp::SessionPlayers DirectPlayTransport::AllPlayers() const {
     all.name = ToWide(play_.session.name);
     const auto addressesOf = [this](std::uint32_t computer) {
         const auto member = members_.find(computer);
-        if (member == members_.end()) return OwnAddresses();
+        if (member == members_.end()) {
+            return OwnAddresses();
+        }
         return dp::ProviderDataOf({Wire(member->second.stream), Wire(member->second.datagram)});
     };
     const auto addSystem = [&](std::uint32_t id, std::uint32_t flags, std::uint32_t version) {
@@ -481,7 +545,9 @@ dp::SessionPlayers DirectPlayTransport::AllPlayers() const {
         player.provider_data = addressesOf(id);
         all.players.push_back(std::move(player));
     };
-    for (const auto& [id, member] : members_) addSystem(id, 0, member.version);
+    for (const auto& [id, member] : members_) {
+        addSystem(id, 0, member.version);
+    }
     addSystem(own_id_, dp::kPlayerHost | dp::kPlayerLocal, dp::kDialectDirectX9);
     for (const auto& [id, player] : play_.players) {
         const auto owner = owners_.find(id);
@@ -505,22 +571,36 @@ dp::SessionPlayers DirectPlayTransport::AllPlayers() const {
 std::uint32_t DirectPlayTransport::NewId() {
     std::set<std::uint16_t> taken;
     const auto take = [&](std::uint32_t id) { taken.insert(static_cast<std::uint16_t>(id ^ id_key_)); };
-    if (own_id_ != 0) take(own_id_);
-    for (const auto& [id, member] : members_) take(id);
-    for (const auto& [id, player] : play_.players) take(id);
+    if (own_id_ != 0) {
+        take(own_id_);
+    }
+    for (const auto& [id, member] : members_) {
+        take(id);
+    }
+    for (const auto& [id, player] : play_.players) {
+        take(id);
+    }
     std::erase_if(given_, [](const auto& given) { return Clock::now() - given.second > kNewComputerTime; });
-    for (const auto& [id, when] : given_) take(id);
+    for (const auto& [id, when] : given_) {
+        take(id);
+    }
     std::uint16_t place = 0;
-    while (taken.count(place) != 0) ++place;
+    while (taken.count(place) != 0) {
+        ++place;
+    }
     const std::uint32_t uses = ++places_[place];
     const std::uint32_t id = (uses << 16 | place) ^ id_key_;
-    if (id == 0) return NewId();  // (0 means "all")
+    if (id == 0) {
+        return NewId();  // (0 means "all")
+    }
     given_[id] = Clock::now();
     return id;
 }
 
 void DirectPlayTransport::Handle(const dp::RequestId& m, const Address& sender) {
-    if (!IsHost()) return;
+    if (!IsHost()) {
+        return;
+    }
     dp::IdAnswer answer;
     play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
     const bool system = (m.flags & dp::kPlayerSystem) != 0;
@@ -536,7 +616,9 @@ void DirectPlayTransport::Handle(const dp::RequestId& m, const Address& sender) 
 
 void DirectPlayTransport::Handle(const dp::IdAnswer& m, const Address& sender) {
     const Member* const host = HostMember();
-    if (joining_ ? sender.ip == join_host_.ip : host != nullptr && Same(host->stream, sender)) id_answer_ = m;
+    if (joining_ ? sender.ip == join_host_.ip : host != nullptr && Same(host->stream, sender)) {
+        id_answer_ = m;
+    }
 }
 
 std::int32_t DirectPlayTransport::NewPlayerId(std::unique_lock<std::mutex>* lock, std::uint32_t* id) {
@@ -546,14 +628,18 @@ std::int32_t DirectPlayTransport::NewPlayerId(std::unique_lock<std::mutex>* lock
         return kOk;
     }
     const Member* const host = HostMember();
-    if (host == nullptr) return kCantCreatePlayer;
+    if (host == nullptr) {
+        return kCantCreatePlayer;
+    }
     id_answer_.reset();
     SendMessage(host->stream, dp::RequestId{dp::kPlayerLocal});
     if (!play_.changed.wait_for(*lock, kAnswerTime, [this] { return id_answer_.has_value() || !play_.open; }) ||
         !play_.open) {
         return kCantCreatePlayer;
     }
-    if (static_cast<std::int32_t>(id_answer_->result) < 0) return kCantCreatePlayer;
+    if (static_cast<std::int32_t>(id_answer_->result) < 0) {
+        return kCantCreatePlayer;
+    }
     *id = id_answer_->id;
     owners_[*id] = own_id_;
     return kOk;
@@ -562,10 +648,14 @@ std::int32_t DirectPlayTransport::NewPlayerId(std::unique_lock<std::mutex>* lock
 // --- Opening, joining, leaving ---------------------------------------------
 
 std::int32_t DirectPlayTransport::Host(std::unique_lock<std::mutex>* /*lock*/, const Session& wanted) {
-    if (!OpenPorts()) return kNoConnection;
+    if (!OpenPorts()) {
+        return kNoConnection;
+    }
     Guid key{};
     play_.session = wanted;
-    if (NewUniqueNumber(&play_.session.desc.instance) < 0 || NewUniqueNumber(&key) < 0) return kNoConnection;
+    if (NewUniqueNumber(&play_.session.desc.instance) < 0 || NewUniqueNumber(&key) < 0) {
+        return kNoConnection;
+    }
     Reader random(reinterpret_cast<const std::uint8_t*>(&key), sizeof(key));
     id_key_ = random.U32() & 0xffffff;  // (Windows takes its clock: small numbers)
     own_id_ = 0;
@@ -582,8 +672,12 @@ std::int32_t DirectPlayTransport::Host(std::unique_lock<std::mutex>* /*lock*/, c
 }
 
 std::int32_t DirectPlayTransport::Join(std::unique_lock<std::mutex>* lock, const Session& wanted, const Found& found) {
-    if ((found.session.desc.flags & (kSessionJoinDisabled | kSessionNewPlayersDisabled)) != 0) return kNoNewPlayers;
-    if (!OpenPorts()) return kNoConnection;
+    if ((found.session.desc.flags & (kSessionJoinDisabled | kSessionNewPlayersDisabled)) != 0) {
+        return kNoNewPlayers;
+    }
+    if (!OpenPorts()) {
+        return kNoConnection;
+    }
     Start();
     joining_ = true;
     join_host_ = found.host;
@@ -619,14 +713,22 @@ std::int32_t DirectPlayTransport::Join(std::unique_lock<std::mutex>* lock, const
 
 // A new computer sends its system player: the others are told first, then it gets the list of all.
 void DirectPlayTransport::Handle(const dp::JoinRequest& m, const Address& sender) {
-    if (!IsHost() || given_.count(m.id) == 0 || m.player.id != m.id || members_.count(m.id) != 0) return;
+    if (!IsHost() || given_.count(m.id) == 0 || m.player.id != m.id || members_.count(m.id) != 0) {
+        return;
+    }
     given_.erase(m.id);
     std::int32_t result = kOk;
     play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
-    if (FromWide(m.password) != play_.session.password) result = kInvalidPassword;
-    if (result == kOk && !play_.session.Joinable()) result = kNoNewPlayers;
+    if (FromWide(m.password) != play_.session.password) {
+        result = kInvalidPassword;
+    }
+    if (result == kOk && !play_.session.Joinable()) {
+        result = kNoNewPlayers;
+    }
     const std::optional<dp::PlayerAddresses> addresses = dp::AddressesOf(m.player.provider_data);
-    if (!addresses) result = kNoConnection;
+    if (!addresses) {
+        result = kNoConnection;
+    }
     if (result != kOk) {
         SendMessage(sender, dp::JoinRefused{static_cast<std::uint32_t>(result)});
         return;
@@ -645,7 +747,9 @@ void DirectPlayTransport::Handle(const dp::JoinRequest& m, const Address& sender
     Newcomer newcomer;
     newcomer.id = m.id;
     for (const auto& [id, other] : members_) {
-        if (!other.complete) continue;
+        if (!other.complete) {
+            continue;
+        }
         newcomer.waiting_for.insert(id);
         SendMessage(other.stream, joined);
     }
@@ -656,18 +760,26 @@ void DirectPlayTransport::Handle(const dp::JoinRequest& m, const Address& sender
 
 void DirectPlayTransport::Handle(const dp::ComputerJoinedSeen& m, const Address& sender) {
     const Member* const from = MemberAt(sender);
-    if (from == nullptr) return;
+    if (from == nullptr) {
+        return;
+    }
     for (Newcomer& newcomer : newcomers_) {
-        if (newcomer.id == m.id) newcomer.waiting_for.erase(from->id);
+        if (newcomer.id == m.id) {
+            newcomer.waiting_for.erase(from->id);
+        }
     }
     FinishNewcomers();
 }
 
 void DirectPlayTransport::FinishNewcomers() {
     std::erase_if(newcomers_, [this](const Newcomer& newcomer) {
-        if (!newcomer.waiting_for.empty() && Clock::now() - newcomer.since < kNewComputerTime) return false;
+        if (!newcomer.waiting_for.empty() && Clock::now() - newcomer.since < kNewComputerTime) {
+            return false;
+        }
         const auto member = members_.find(newcomer.id);
-        if (member == members_.end()) return true;
+        if (member == members_.end()) {
+            return true;
+        }
         member->second.complete = true;
         SendMessage(member->second.stream, AllPlayers());
         return true;
@@ -678,7 +790,9 @@ void DirectPlayTransport::FinishNewcomers() {
 void DirectPlayTransport::Handle(const dp::ComputerJoined& m, const Address& sender) {
     const Member* const host = HostMember();
     const std::optional<dp::PlayerAddresses> addresses = dp::AddressesOf(m.player.provider_data);
-    if (host == nullptr || !Same(host->stream, sender) || !addresses || m.id == own_id_) return;
+    if (host == nullptr || !Same(host->stream, sender) || !addresses || m.id == own_id_) {
+        return;
+    }
     Member member;
     member.id = m.id;
     member.version = m.player.version;
@@ -700,32 +814,44 @@ void DirectPlayTransport::Handle(const dp::SessionPlayers& m, const Address& sen
     };
     if (!joining_) {
         Found* const found = play_.FindFound(GuidOf(m.session.instance));
-        if (found == nullptr || play_.open) return;
+        if (found == nullptr || play_.open) {
+            return;
+        }
         found->players.clear();
         for (const dp::SuperPackedPlayer& record : m.players) {
-            if ((record.flags & dp::kPlayerSystem) == 0) found->players.push_back(toPlayer(record));
+            if ((record.flags & dp::kPlayerSystem) == 0) {
+                found->players.push_back(toPlayer(record));
+            }
         }
         players_answered_ = true;
         return;
     }
-    if (join_result_ || own_id_ == 0 || sender.ip != join_host_.ip) return;
+    if (join_result_ || own_id_ == 0 || sender.ip != join_host_.ip) {
+        return;
+    }
     SetSession(m.session, m.name, m.password);
     for (const dp::SuperPackedPlayer& record : m.players) {
-        if (record.id == own_id_) continue;
+        if (record.id == own_id_) {
+            continue;
+        }
         if ((record.flags & dp::kPlayerSystem) == 0) {
             play_.AddPlayer(toPlayer(record), false);
             owners_[record.id] = record.version_or_system_player;
             continue;
         }
         const std::optional<dp::PlayerAddresses> addresses = dp::AddressesOf(record.provider_data);
-        if (!addresses) continue;
+        if (!addresses) {
+            continue;
+        }
         Member member;
         member.id = record.id;
         member.version = record.version_or_system_player;
         member.stream = Resolve(addresses->stream, sender.ip);
         member.datagram = Resolve(addresses->datagram, sender.ip);
         members_[record.id] = member;
-        if ((record.flags & dp::kPlayerHost) != 0) host_id_ = record.id;
+        if ((record.flags & dp::kPlayerHost) != 0) {
+            host_id_ = record.id;
+        }
     }
     if (HostMember() == nullptr) {
         join_result_ = kNoConnection;
@@ -743,7 +869,9 @@ void DirectPlayTransport::Handle(const dp::JoinRefused& m, const Address& sender
 }
 
 void DirectPlayTransport::Reset() {
-    if (spoilt_ > 0) S3RE_LOG("network: %d of %d messages without guarantee lost, doubled or delayed", spoilt_, sent_);
+    if (spoilt_ > 0) {
+        S3RE_LOG("network: %d of %d messages without guarantee lost, doubled or delayed", spoilt_, sent_);
+    }
     sent_ = spoilt_ = 0;
     play_.Reset();
     search_datagram_.Close();
@@ -766,7 +894,9 @@ void DirectPlayTransport::Leave(std::unique_lock<std::mutex>* lock) {
         return std::all_of(links_.begin(), links_.end(), [](const auto& link) { return link.second.packets.empty(); });
     });
     for (auto& [key, link] : links_) {
-        if (link.socket.valid()) link.socket.EndSending();
+        if (link.socket.valid()) {
+            link.socket.EndSending();
+        }
     }
     links_.clear();
 }
@@ -800,7 +930,9 @@ void DirectPlayTransport::PlayerDataSet(const Player& player, bool guaranteed) {
     changed.data = player.data;
     const dp::Bytes packet = Packet(std::move(changed));
     for (const auto& [id, member] : members_) {
-        if (!member.complete) continue;
+        if (!member.complete) {
+            continue;
+        }
         if (guaranteed || packet.size() > kLargestDatagram) {
             SendPacket(member.stream, packet);
         } else {
@@ -813,7 +945,9 @@ void DirectPlayTransport::SessionChanged() {
     dp::SessionChanged changed;
     changed.session = SessionRecord();
     changed.name = ToWide(play_.session.name);
-    if (play_.session.password_given) changed.password = ToWide(play_.session.password);
+    if (play_.session.password_given) {
+        changed.password = ToWide(play_.session.password);
+    }
     SendToAll(changed);
 }
 
@@ -839,11 +973,15 @@ void DirectPlayTransport::Send(std::uint32_t from, std::uint32_t to, bool guaran
         }
     };
     if (to != kAllPlayers) {
-        if (const Member* const member = MemberOf(to)) send(*member);
+        if (const Member* const member = MemberOf(to)) {
+            send(*member);
+        }
         return;
     }
     for (const auto& [id, member] : members_) {
-        if (member.complete) send(member);
+        if (member.complete) {
+            send(member);
+        }
     }
 }
 
@@ -851,14 +989,18 @@ void DirectPlayTransport::Send(std::uint32_t from, std::uint32_t to, bool guaran
 
 Member* DirectPlayTransport::MemberAt(const Address& stream) {
     for (auto& [id, member] : members_) {
-        if (Same(member.stream, stream)) return &member;
+        if (Same(member.stream, stream)) {
+            return &member;
+        }
     }
     return nullptr;
 }
 
 Member* DirectPlayTransport::MemberOf(std::uint32_t player) {
     const auto owner = owners_.find(player);
-    if (owner == owners_.end()) return nullptr;
+    if (owner == owners_.end()) {
+        return nullptr;
+    }
     const auto member = members_.find(owner->second);
     return member != members_.end() ? &member->second : nullptr;
 }
@@ -866,9 +1008,13 @@ Member* DirectPlayTransport::MemberOf(std::uint32_t player) {
 // (A computer speaks for its own players only, the host also takes others' away.)
 void DirectPlayTransport::Handle(const dp::PlayerCreated& m, const Address& sender) {
     const Member* const from = MemberAt(sender);
-    if (from == nullptr || m.player.system_player != from->id || (m.player.flags & dp::kPlayerSystem) != 0) return;
+    if (from == nullptr || m.player.system_player != from->id || (m.player.flags & dp::kPlayerSystem) != 0) {
+        return;
+    }
     given_.erase(m.id);
-    if (play_.players.count(m.id) != 0) return;
+    if (play_.players.count(m.id) != 0) {
+        return;
+    }
     Player player;
     player.id = m.id;
     player.short_name = FromWide(m.player.short_name);
@@ -880,17 +1026,25 @@ void DirectPlayTransport::Handle(const dp::PlayerCreated& m, const Address& send
 
 void DirectPlayTransport::Handle(const dp::PlayerDeleted& m, const Address& sender) {
     const Member* const from = MemberAt(sender);
-    if (from == nullptr) return;
+    if (from == nullptr) {
+        return;
+    }
     const bool byHost = from->id == host_id_;
     if (m.id == from->id) {
         RemoveMember(m.id);
     } else if (members_.count(m.id) != 0) {
-        if (byHost) RemoveMember(m.id);
+        if (byHost) {
+            RemoveMember(m.id);
+        }
     } else if (LocalPlayer* const local = play_.FindLocal(m.id)) {
-        if (byHost) play_.LoseLocalPlayer(local);
+        if (byHost) {
+            play_.LoseLocalPlayer(local);
+        }
     } else {
         const Member* const owner = MemberOf(m.id);
-        if (owner == nullptr || (owner != from && !byHost)) return;
+        if (owner == nullptr || (owner != from && !byHost)) {
+            return;
+        }
         play_.RemovePlayer(m.id);
         owners_.erase(m.id);
     }
@@ -898,19 +1052,25 @@ void DirectPlayTransport::Handle(const dp::PlayerDeleted& m, const Address& send
 
 void DirectPlayTransport::Handle(const dp::PlayerDataChanged& m, const Address& sender) {
     const Member* const owner = MemberOf(m.id);
-    if (owner != nullptr && owner->stream.ip == sender.ip) play_.SetPlayerData(m.id, m.data);
+    if (owner != nullptr && owner->stream.ip == sender.ip) {
+        play_.SetPlayerData(m.id, m.data);
+    }
 }
 
 void DirectPlayTransport::Handle(const dp::SessionChanged& m, const Address& sender) {
     const Member* const host = HostMember();
-    if (host == nullptr || !Same(host->stream, sender)) return;
+    if (host == nullptr || !Same(host->stream, sender)) {
+        return;
+    }
     SetSession(m.session, m.name, m.password);
     play_.ChangeSession(play_.session);
 }
 
 void DirectPlayTransport::HandleData(const dp::GameData& data, const Address& from) {
     const Member* const member = MemberOf(data.from);
-    if (member == nullptr || member->stream.ip != from.ip) return;
+    if (member == nullptr || member->stream.ip != from.ip) {
+        return;
+    }
     Message message;
     message.from = data.from;
     message.data = data.data;
@@ -924,18 +1084,26 @@ void DirectPlayTransport::HandleData(const dp::GameData& data, const Address& fr
 // --- Computers that leave --------------------------------------------------
 
 void DirectPlayTransport::RemoveMember(std::uint32_t id) {
-    if (members_.erase(id) == 0) return;
+    if (members_.erase(id) == 0) {
+        return;
+    }
     S3RE_LOG("network: a computer left the session (%08x)", id);
     std::vector<std::uint32_t> gone;
     for (const auto& [player, owner] : owners_) {
-        if (owner == id) gone.push_back(player);
+        if (owner == id) {
+            gone.push_back(player);
+        }
     }
     for (const std::uint32_t player : gone) {
         play_.RemovePlayer(player);
         owners_.erase(player);
     }
-    for (Newcomer& newcomer : newcomers_) newcomer.waiting_for.erase(id);
-    if (id == host_id_) HostIsGone();
+    for (Newcomer& newcomer : newcomers_) {
+        newcomer.waiting_for.erase(id);
+    }
+    if (id == host_id_) {
+        HostIsGone();
+    }
 }
 
 // The lowest id takes over (CS 3.1.7.1). Every computer reckons it by itself; the new host says so too.
@@ -948,7 +1116,9 @@ void DirectPlayTransport::HostIsGone() {
         return;
     }
     host_id_ = members_.empty() ? own_id_ : std::min(own_id_, members_.begin()->first);
-    if (host_id_ != own_id_) return;
+    if (host_id_ != own_id_) {
+        return;
+    }
     S3RE_LOG("network: this computer is the host now");
     // The id table goes on where the old host's was, as far as we know it.
     const auto note = [this](std::uint32_t id) {
@@ -957,8 +1127,12 @@ void DirectPlayTransport::HostIsGone() {
         uses = std::max(uses, static_cast<std::uint16_t>(entry >> 16));
     };
     note(own_id_);
-    for (const auto& [id, member] : members_) note(id);
-    for (const auto& [id, player] : play_.players) note(id);
+    for (const auto& [id, member] : members_) {
+        note(id);
+    }
+    for (const auto& [id, player] : play_.players) {
+        note(id);
+    }
     last_listen_ = {};
     ListenForSearches();
     dp::NewHost announced;
@@ -972,9 +1146,13 @@ void DirectPlayTransport::HostIsGone() {
 
 void DirectPlayTransport::Handle(const dp::NewHost& m, const Address& sender) {
     const Member* const from = MemberAt(sender);
-    if (from == nullptr || from->id != m.host || m.host == host_id_) return;
+    if (from == nullptr || from->id != m.host || m.host == host_id_) {
+        return;
+    }
     const std::uint32_t old = std::exchange(host_id_, m.host);
-    if (old != own_id_) RemoveMember(old);
+    if (old != own_id_) {
+        RemoveMember(old);
+    }
 }
 
 void DirectPlayTransport::Handle(const dp::Ping& m, const Address& sender) {
@@ -989,7 +1167,9 @@ void DirectPlayTransport::Handle(const dp::PingAnswer&, const Address&) {}  // (
 
 void DirectPlayTransport::Handle(const dp::YouAreDead&, const Address& sender) {
     const Member* const host = HostMember();
-    if (host == nullptr || !Same(host->stream, sender)) return;
+    if (host == nullptr || !Same(host->stream, sender)) {
+        return;
+    }
     S3RE_LOG("network: the host doesn't know this computer any more");
     Message message;
     message.type = kSystemSessionLost;
@@ -1006,9 +1186,13 @@ void DirectPlayTransport::WatchMembers() {
     FinishNewcomers();
     std::vector<std::uint32_t> gone;
     for (auto& [id, member] : members_) {
-        if (!IsHost() && id != host_id_ && !member.suspect) continue;
+        if (!IsHost() && id != host_id_ && !member.suspect) {
+            continue;
+        }
         const milliseconds interval = member.suspect ? kFastPingInterval : kPingInterval;
-        if (now - member.last_heard < interval || now - member.last_ping < interval) continue;
+        if (now - member.last_heard < interval || now - member.last_ping < interval) {
+            continue;
+        }
         if (member.pings >= kMostPings) {
             gone.push_back(id);
             continue;
@@ -1023,7 +1207,9 @@ void DirectPlayTransport::WatchMembers() {
         S3RE_LOG("network: no answer from computer %08x", id);
         if (IsHost()) {
             for (const auto& [player, owner] : owners_) {
-                if (owner != id) continue;
+                if (owner != id) {
+                    continue;
+                }
                 dp::PlayerDeleted deleted;
                 deleted.id = player;
                 SendToAll(deleted);
@@ -1046,7 +1232,9 @@ dp::Bytes DirectPlayTransport::Packet(dp::Body body) const {
 }
 
 void DirectPlayTransport::SendPacket(const Address& to, dp::Bytes packet) {
-    if (packet.empty() || to.port == 0) return;
+    if (packet.empty() || to.port == 0) {
+        return;
+    }
     const LinkKey key = KeyOf(to);
     Link& link = links_[key];
     link.packets.push_back(std::move(packet));
@@ -1063,7 +1251,9 @@ void DirectPlayTransport::Flush(Link* link) {
     while (link->socket.valid() && !link->packets.empty()) {
         const dp::Bytes& packet = link->packets.front();
         const int sent = link->socket.Send(packet.data() + link->sent, packet.size() - link->sent);
-        if (sent == 0) return;
+        if (sent == 0) {
+            return;
+        }
         if (sent < 0) {
             link->socket.Close();
             link->sent = 0;
@@ -1071,7 +1261,9 @@ void DirectPlayTransport::Flush(Link* link) {
             return;
         }
         link->sent += static_cast<std::size_t>(sent);
-        if (link->sent < packet.size()) continue;
+        if (link->sent < packet.size()) {
+            continue;
+        }
         link->sent = 0;
         link->failures = 0;
         link->packets.pop_front();
@@ -1084,10 +1276,16 @@ void DirectPlayTransport::Connect() {
         // (Computers of the session before others, such as one that only searches.)
         const std::pair<const LinkKey, Link>* next = nullptr;
         for (const auto& link : links_) {
-            if (link.second.socket.valid() || link.second.packets.empty()) continue;
+            if (link.second.socket.valid() || link.second.packets.empty()) {
+                continue;
+            }
             const bool isMember = MemberAt({link.first.first, link.first.second}) != nullptr;
-            if (next == nullptr || isMember) next = &link;
-            if (isMember) break;
+            if (next == nullptr || isMember) {
+                next = &link;
+            }
+            if (isMember) {
+                break;
+            }
         }
         if (next == nullptr) {
             links_wanted_.wait(lock);
@@ -1098,7 +1296,9 @@ void DirectPlayTransport::Connect() {
         Socket socket = platform::ConnectTo({key.first, key.second}, static_cast<int>(kConnectTime.count()));
         lock.lock();
         const auto link = links_.find(key);
-        if (link == links_.end()) continue;
+        if (link == links_.end()) {
+            continue;
+        }
         if (socket.valid()) {
             link->second.socket = std::move(socket);
             link->second.sent = 0;
@@ -1126,7 +1326,9 @@ void DirectPlayTransport::HandlePacket(std::span<const std::uint8_t> packet, boo
                                        Visitor* visitor) {
     if (!dp::IsMessage(packet)) {
         const dp::Reading<dp::GameData> reading = stream ? dp::ReadStreamData(packet) : dp::ReadDatagramData(packet);
-        if (!reading.record) return;
+        if (!reading.record) {
+            return;
+        }
         if (Member* const member = MemberOf(reading.record->from); member != nullptr && member->stream.ip == ip) {
             member->last_heard = Clock::now();
             member->pings = 0;
@@ -1157,7 +1359,9 @@ void DirectPlayTransport::ReadDatagrams() {
             static thread_local std::array<std::uint8_t, 65536> buffer;
             Address from;
             const int got = socket->ReceiveFrom(&from, buffer.data(), buffer.size());
-            if (got < 0) break;
+            if (got < 0) {
+                break;
+            }
             HandlePacket({buffer.data(), static_cast<std::size_t>(got)}, false, from.ip, nullptr);
         }
     }
@@ -1168,7 +1372,9 @@ void DirectPlayTransport::ReadVisitors() {
         while (listener->valid() && visitors_.size() < kMostConnections) {
             Address from;
             Socket socket = listener->Accept(&from);
-            if (!socket.valid()) break;
+            if (!socket.valid()) {
+                break;
+            }
             Visitor visitor;
             visitor.socket = std::move(socket);
             visitor.from = from;
@@ -1183,7 +1389,9 @@ void DirectPlayTransport::ReadVisitors() {
                 visitor.received.insert(visitor.received.end(), buffer.data(), buffer.data() + got);
                 continue;
             }
-            if (got < 0) visitor.ended = true;
+            if (got < 0) {
+                visitor.ended = true;
+            }
             break;
         }
         std::size_t done = 0;
@@ -1196,14 +1404,20 @@ void DirectPlayTransport::ReadVisitors() {
                 done = visitor.received.size();
                 break;
             }
-            if (length.size == 0 || left.size() < length.size) break;
+            if (length.size == 0 || left.size() < length.size) {
+                break;
+            }
             HandlePacket(left.first(length.size), true, visitor.from.ip, &visitor);
             done += length.size;
         }
         visitor.received.erase(visitor.received.begin(), visitor.received.begin() + static_cast<std::ptrdiff_t>(done));
-        if (!visitor.ended) continue;
+        if (!visitor.ended) {
+            continue;
+        }
         const auto member = members_.find(visitor.member);
-        if (member != members_.end()) member->second.suspect = true;
+        if (member != members_.end()) {
+            member->second.suspect = true;
+        }
     }
     std::erase_if(visitors_, [](const Visitor& visitor) { return visitor.ended; });
 }
@@ -1214,11 +1428,17 @@ void DirectPlayTransport::Round() {
     {
         const std::lock_guard lock(play_.mutex);
         for (const Socket* const socket : {&listener_, &datagram_, &search_datagram_, &search_listener_}) {
-            if (socket->valid()) readable.push_back(socket->get());
+            if (socket->valid()) {
+                readable.push_back(socket->get());
+            }
         }
-        for (const Visitor& visitor : visitors_) readable.push_back(visitor.socket.get());
+        for (const Visitor& visitor : visitors_) {
+            readable.push_back(visitor.socket.get());
+        }
         for (const auto& [key, link] : links_) {
-            if (link.socket.valid() && !link.packets.empty()) writable.push_back(link.socket.get());
+            if (link.socket.valid() && !link.packets.empty()) {
+                writable.push_back(link.socket.get());
+            }
         }
     }
     constexpr int kWaitMilliseconds = 10;  // new sockets are noticed after this
@@ -1228,7 +1448,9 @@ void DirectPlayTransport::Round() {
 
     const std::lock_guard lock(play_.mutex);
     const auto now = Clock::now();
-    if (play_.searching && now - last_search_ >= kSearchInterval) SendSearch();
+    if (play_.searching && now - last_search_ >= kSearchInterval) {
+        SendSearch();
+    }
     ReadVisitors();
     ReadDatagrams();
     for (auto& [key, link] : links_) {
@@ -1244,7 +1466,9 @@ void DirectPlayTransport::Round() {
         const Address to{link.first.first, link.first.second};
         return link.second.packets.empty() && now - link.second.last_used > kIdleLink && MemberAt(to) == nullptr;
     });
-    if (play_.open) WatchMembers();
+    if (play_.open) {
+        WatchMembers();
+    }
     play_.changed.notify_all();
 }
 
