@@ -9,6 +9,8 @@
 evidence/traces    the simulation's traces (tools/trace_cache.py; of today's trace format)
 evidence/screens   pictures of the game (tools/check_screens.py)
 evidence/menus     logs, traces and pictures of the menu scripts (tools/check_menus.py)
+evidence/saves     what the original saved during a run, its traces and logs (tools/check_portable_saves.py)
+evidence/system    what Windows' own functions answered (tools/check_portable_system.py, check_platform.py)
 evidence/programs  what starts S3.EXE for a comparison (network and lobby games need it running)
 evidence/list.json SHA-256 and size of every file
 
@@ -66,6 +68,23 @@ def candidates():
         screens = os.path.join(checkout, "build", "screen_cache")
         for path in glob.glob(os.path.join(screens, "*", "*")):
             yield path, "screens/" + os.path.relpath(path, screens).replace(os.sep, "/")
+    runs = [path for checkout in build_dirs.checkouts()
+            for path in glob.glob(os.path.join(checkout, "build", "*", "bin", "*", "save-during-run", "*-loadback-original.tsv"))]
+    newest = {}
+    for run in sorted(runs, key=os.path.getmtime):
+        newest[os.path.basename(run).replace("-loadback-original.tsv", "")] = run
+    for game, run in newest.items():
+        for path in glob.glob(os.path.join(os.path.dirname(run), glob.escape(game) + "-*original*")):
+            for file in glob.glob(os.path.join(path, "**"), recursive=True) if os.path.isdir(path) else [path]:
+                if os.path.isfile(file):
+                    yield file, "saves/" + os.path.relpath(file, os.path.dirname(run)).replace(os.sep, "/")
+    answers = {}
+    for folder, pattern in (("portable-checks", "*.txt"), ("platform-check", "windows*")):
+        for path in sorted((p for checkout in build_dirs.checkouts() for p in glob.glob(os.path.join(checkout, "build", folder, pattern))),
+                           key=os.path.getmtime):
+            answers[folder + "/" + os.path.basename(path)] = path
+    for name, path in answers.items():
+        yield path, "system/" + name
     logs = [path for checkout in build_dirs.checkouts()
             for path in glob.glob(os.path.join(checkout, "build", "*", "bin", "*", "menu-check", "*-original.log"))]
     def worth(log):  # (one whole run per script: the newest with pictures)
