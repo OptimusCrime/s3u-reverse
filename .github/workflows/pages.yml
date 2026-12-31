@@ -13,10 +13,11 @@ permissions:
   pages: write
   id-token: write
 
-# Of several pushes in a row only the newest has to be published.
+# One at a time; of the pushes waiting only the newest is published. A run under way is never stopped: the
+# first one measures the whole history (over eight minutes), and only a finished run keeps that for the next.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:

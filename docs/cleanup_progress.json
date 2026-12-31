@@ -76,9 +76,9 @@
     {
       "name": "Old branches and worktrees",
       "what": "Finished side copies of the project.",
-      "when": "now",
-      "status": "in progress",
-      "result": "2026-12-27: 271 merged branches (66 on GitHub, 205 here) and 9 worktrees deleted; the worktrees with kept results of the original are left"
+      "when": "done",
+      "status": "done",
+      "result": "2026-12-31: all branches merged or tagged (archive/...), the last 13 old worktrees deleted; what they alone held of the original is in the evidence"
     },
     {
       "name": "Scripts that did their one job",
@@ -99,7 +99,7 @@
       "what": "Keep the original's results, so that the whole-game checks need nothing of the original's code.",
       "when": "done",
       "status": "done",
-      "result": "2026-12-28: traces of 46 games, 12 menu scripts and 38 sets of pictures (1,585) of the original in one place (tools/evidence.py); our program gives the same in all of them"
+      "result": "2026-12-28: traces of 46 games, 12 menu scripts and 38 sets of pictures (1,585) of the original in one place (tools/evidence.py); our program gives the same in all of them; 2026-12-31: a checked copy on a second disk"
     },
     {
       "name": "One formatting",
