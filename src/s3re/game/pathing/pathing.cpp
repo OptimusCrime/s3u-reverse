@@ -833,8 +833,12 @@ std::uint32_t Pathing_ChooseStepByCost(CGameData* world, PathState* state) {
         const bool mirrored = !(a3 > Mul(s.along_b, 2));
         std::int32_t f1, f2, c3, c4, c5, c6, c7, c8;
         if (!mirrored) {
-            if (s.turn == 0) biasA = Negate(s.art_cost);
-            if (s.turn == 5) biasB = Negate(s.art_cost);
+            if (s.turn == 0) {
+                biasA = Negate(s.art_cost);
+            }
+            if (s.turn == 5) {
+                biasB = Negate(s.art_cost);
+            }
             f1 = freeCost(1, 0);
             f2 = freeCost(0, 1);
             c3 = cost(1, 1);
@@ -844,8 +848,12 @@ std::uint32_t Pathing_ChooseStepByCost(CGameData* world, PathState* state) {
             c7 = cost(3, 0);
             c8 = cost(1, 2);
         } else {
-            if (s.turn == 0) biasB = Negate(s.art_cost);
-            if (s.turn == 5) biasA = Negate(s.art_cost);
+            if (s.turn == 0) {
+                biasB = Negate(s.art_cost);
+            }
+            if (s.turn == 5) {
+                biasA = Negate(s.art_cost);
+            }
             f1 = freeCost(0, 1);
             f2 = freeCost(1, 0);
             c3 = cost(1, 1);
@@ -881,9 +889,15 @@ std::uint32_t Pathing_ChooseStepByCost(CGameData* world, PathState* state) {
     } else {
         // Close to axis B: the directions of B - A (the one before the
         // sextant), axis A and axis B.
-        if (s.turn == 0) biasC = Negate(s.art_cost);
-        if (s.turn == 5) biasA = Negate(s.art_cost);
-        if (s.turn == 4) biasB = Negate(s.art_cost);
+        if (s.turn == 0) {
+            biasC = Negate(s.art_cost);
+        }
+        if (s.turn == 5) {
+            biasA = Negate(s.art_cost);
+        }
+        if (s.turn == 4) {
+            biasB = Negate(s.art_cost);
+        }
         const std::int32_t g1 = freeCost(0, 1);
         const std::int32_t g2 = freeCost(-1, 1);
         const std::int32_t g3 = freeCost(1, 0);

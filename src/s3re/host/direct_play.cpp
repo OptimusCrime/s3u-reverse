@@ -128,9 +128,13 @@ public:
     // The first pass (no buffer) only counts.
     void Reserve(std::size_t bytes) { used_ += bytes; }
     const void* Add(const void* data, std::size_t size) {
-        if (size == 0) return nullptr;
+        if (size == 0) {
+            return nullptr;
+        }
         std::uint8_t* const at = buffer_ != nullptr ? buffer_ + used_ : nullptr;
-        if (at != nullptr) std::memcpy(at, data, size);
+        if (at != nullptr) {
+            std::memcpy(at, data, size);
+        }
         used_ += size;
         return at;
     }
@@ -149,7 +153,9 @@ std::uint32_t PackSession(const Session& session, SessionDescription* out, Packe
     SessionDescription desc = session.desc;
     desc.name = session.name.empty() ? nullptr : packer->AddText(session.name);
     desc.password = session.password_given ? packer->AddText(session.password) : nullptr;
-    if (out != nullptr) *out = desc;
+    if (out != nullptr) {
+        *out = desc;
+    }
     return packer->used();
 }
 
@@ -170,7 +176,9 @@ std::uint32_t PackMessage(const Message& message, void* buffer) {
     const Player& player = message.player;
     const auto dataSize = static_cast<std::uint32_t>(player.data.size());
     const auto put = [buffer](const auto& made) {
-        if (buffer != nullptr) std::memcpy(buffer, &made, sizeof(made));
+        if (buffer != nullptr) {
+            std::memcpy(buffer, &made, sizeof(made));
+        }
     };
     switch (message.type) {
     case kSystemCreatePlayer: {
@@ -282,7 +290,9 @@ public:
     std::uint32_t AddRef() override { return ++references_; }
     std::uint32_t Release() override {
         const std::uint32_t left = --references_;
-        if (left == 0) delete this;
+        if (left == 0) {
+            delete this;
+        }
         return left;
     }
 
@@ -370,14 +380,22 @@ std::int32_t OwnDirectPlay::EnumConnections(const Guid* /*application*/, std::ui
 }
 
 std::int32_t OwnDirectPlay::InitializeConnection(const void* connection, std::uint32_t /*flags*/) {
-    if (connection == nullptr) return kInvalidParams;
-    if (!network_.started) return kUnavailable;
+    if (connection == nullptr) {
+        return kInvalidParams;
+    }
+    if (!network_.started) {
+        return kUnavailable;
+    }
     const std::lock_guard lock(play_.mutex);
-    if (connected_) return kAlreadyInitialized;
+    if (connected_) {
+        return kAlreadyInitialized;
+    }
     const auto* at = static_cast<const std::uint8_t*>(connection);
     AddressChunk chunk;
     std::memcpy(&chunk, at, sizeof(chunk));
-    if (!(chunk.type == kTotalSizeChunk) || chunk.size != sizeof(std::uint32_t)) return kInvalidParams;
+    if (!(chunk.type == kTotalSizeChunk) || chunk.size != sizeof(std::uint32_t)) {
+        return kInvalidParams;
+    }
     std::uint32_t total = 0;
     std::memcpy(&total, at + sizeof(chunk), sizeof(total));
     const std::uint8_t* const end = at + total;
@@ -386,7 +404,9 @@ std::int32_t OwnDirectPlay::InitializeConnection(const void* connection, std::ui
     while (static_cast<std::size_t>(end - at) >= sizeof(chunk)) {
         std::memcpy(&chunk, at, sizeof(chunk));
         at += sizeof(chunk);
-        if (chunk.size > static_cast<std::size_t>(end - at)) return kInvalidParams;
+        if (chunk.size > static_cast<std::size_t>(end - at)) {
+            return kInvalidParams;
+        }
         if (chunk.type == GuidOf(game::g_dpaidServiceProvider.get()) && chunk.size == sizeof(Guid)) {
             const Guid provider = GuidOf(game::g_dpspGuidTcpip.get());
             tcp = std::memcmp(at, &provider, sizeof(provider)) == 0;
@@ -396,14 +416,18 @@ std::int32_t OwnDirectPlay::InitializeConnection(const void* connection, std::ui
         }
         at += chunk.size;
     }
-    if (!tcp) return kUnavailable;
+    if (!tcp) {
+        return kUnavailable;
+    }
     connected_ = true;
     return kOk;
 }
 
 std::int32_t OwnDirectPlay::GetCaps(void* caps, std::uint32_t /*flags*/) {
     const std::lock_guard lock(play_.mutex);
-    if (!connected_) return kUninitialized;
+    if (!connected_) {
+        return kUninitialized;
+    }
     constexpr std::uint32_t kIsHost = 0x2;
     constexpr std::uint32_t kGuaranteedOptimized = 0x8;
     constexpr std::uint32_t kKeepAlive = 0x20;
@@ -433,13 +457,19 @@ void OwnDirectPlay::SearchAndWait(std::unique_lock<std::mutex>* lock, const Guid
 
 std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, std::uint32_t /*timeout*/,
                                          std::uintptr_t callback, void* context, std::uint32_t flags) {
-    if (description == nullptr) return kInvalidParams;
+    if (description == nullptr) {
+        return kInvalidParams;
+    }
     std::vector<Session> listed;
     {
         std::unique_lock lock(play_.mutex);
-        if (!connected_) return kUninitialized;
+        if (!connected_) {
+            return kUninitialized;
+        }
         if ((flags & kListStopAsync) != 0) {
-            if (!play_.searching) return kGeneric;
+            if (!play_.searching) {
+                return kGeneric;
+            }
             play_.searching = false;
             play_.found.clear();
             return kOk;
@@ -466,7 +496,9 @@ std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, 
         for (const Found& found : play_.found) {
             const bool hidden = !found.password_matches && (found.session.desc.flags & kSessionPasswordRequired) != 0 &&
                                 (play_.search_flags & kListPasswordRequired) == 0;
-            if (hidden || ((play_.search_flags & kListAll) == 0 && !found.session.Joinable())) continue;
+            if (hidden || ((play_.search_flags & kListAll) == 0 && !found.session.Joinable())) {
+                continue;
+            }
             listed.push_back(found.session);
         }
         listed_ = std::move(listed);
@@ -480,7 +512,9 @@ std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, 
     const auto call = reinterpret_cast<ListSessions>(callback);
     std::uint32_t timeout = 0;
     for (const Session& session : listed_) {
-        if (call(&session.desc, &timeout, 0, context) == 0) return kOk;
+        if (call(&session.desc, &timeout, 0, context) == 0) {
+            return kOk;
+        }
     }
     call(nullptr, &timeout, kListTimedOut, context);
     return kOk;
@@ -489,13 +523,23 @@ std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, 
 // --- Opening and closing ---------------------------------------------------
 
 std::int32_t OwnDirectPlay::Open(SessionDescription* description, std::uint32_t flags) {
-    if (description == nullptr) return kInvalidParams;
+    if (description == nullptr) {
+        return kInvalidParams;
+    }
     std::unique_lock lock(play_.mutex);
-    if (!connected_) return kUninitialized;
-    if (play_.open) return kAlreadyInitialized;
+    if (!connected_) {
+        return kUninitialized;
+    }
+    if (play_.open) {
+        return kAlreadyInitialized;
+    }
     const Session wanted = Session::From(*description);
-    if ((flags & kOpenJoin) != 0) return Join(&lock, wanted);
-    if ((flags & kOpenCreate) == 0) return kInvalidParams;
+    if ((flags & kOpenJoin) != 0) {
+        return Join(&lock, wanted);
+    }
+    if ((flags & kOpenCreate) == 0) {
+        return kInvalidParams;
+    }
     return transport_->Host(&lock, wanted);
 }
 
@@ -507,21 +551,31 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
         SearchAndWait(lock, &wanted.desc.instance);
     }
     const Found* const known = play_.FindFound(wanted.desc.instance);
-    if (known == nullptr) return kNoSessions;
+    if (known == nullptr) {
+        return kNoSessions;
+    }
     const Found found = *known;
     const std::int32_t result = transport_->Join(lock, wanted, found);
-    if (result != kNoNewPlayers) play_.searching = false;  // (else it goes on)
-    if (result != kOk) S3RE_LOG("network: joining failed (0x%08x)", static_cast<unsigned>(result));
+    if (result != kNoNewPlayers) {
+        play_.searching = false;  // (else it goes on)
+    }
+    if (result != kOk) {
+        S3RE_LOG("network: joining failed (0x%08x)", static_cast<unsigned>(result));
+    }
     return result;
 }
 
 std::int32_t OwnDirectPlay::Close() {
     std::unique_lock lock(play_.mutex);
     play_.searching = false;
-    if (!play_.open) return kNoSessions;
+    if (!play_.open) {
+        return kNoSessions;
+    }
     while (!play_.locals.empty()) {
         const std::uint32_t id = play_.locals.front().id;
-        if (play_.players.erase(id) != 0) transport_->PlayerDestroyed(id);
+        if (play_.players.erase(id) != 0) {
+            transport_->PlayerDestroyed(id);
+        }
         play_.locals.pop_front();
     }
     transport_->Leave(&lock);
@@ -532,9 +586,13 @@ std::int32_t OwnDirectPlay::Close() {
 // --- The session's description ---------------------------------------------
 
 std::int32_t OwnDirectPlay::GetSessionDesc(SessionDescription* description, std::uint32_t* size) {
-    if (size == nullptr) return kInvalidParams;
+    if (size == nullptr) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
-    if (!play_.open) return kNoSessions;
+    if (!play_.open) {
+        return kNoSessions;
+    }
     play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
     Packer count(nullptr);
     count.Reserve(sizeof(SessionDescription));
@@ -551,11 +609,19 @@ std::int32_t OwnDirectPlay::GetSessionDesc(SessionDescription* description, std:
 }
 
 std::int32_t OwnDirectPlay::SetSessionDesc(const SessionDescription* description, std::uint32_t /*flags*/) {
-    if (description == nullptr) return kInvalidParams;
+    if (description == nullptr) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
-    if (!play_.open) return kNoSessions;
-    if (!transport_->IsHost()) return kAccessDenied;
-    if (description->max_players != 0 && description->max_players < play_.players.size()) return kInvalidParams;
+    if (!play_.open) {
+        return kNoSessions;
+    }
+    if (!transport_->IsHost()) {
+        return kAccessDenied;
+    }
+    if (description->max_players != 0 && description->max_players < play_.players.size()) {
+        return kInvalidParams;
+    }
     Session changed = Session::From(*description);
     changed.desc.instance = play_.session.desc.instance;
     changed.desc.application = play_.session.desc.application;
@@ -572,16 +638,30 @@ std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t cal
     std::vector<Player> players;
     {
         std::unique_lock lock(play_.mutex);
-        if (!connected_) return kUninitialized;
+        if (!connected_) {
+            return kUninitialized;
+        }
         if ((flags & kPlayersOfSession) != 0) {
-            if (instance == nullptr) return kInvalidParams;
-            if (play_.FindFound(*instance) == nullptr) SearchAndWait(&lock, instance);
-            if (play_.FindFound(*instance) == nullptr) return kNoSessions;
+            if (instance == nullptr) {
+                return kInvalidParams;
+            }
+            if (play_.FindFound(*instance) == nullptr) {
+                SearchAndWait(&lock, instance);
+            }
+            if (play_.FindFound(*instance) == nullptr) {
+                return kNoSessions;
+            }
             transport_->AskForPlayers(&lock, *instance);
-            if (const Found* const found = play_.FindFound(*instance)) players = found->players;
+            if (const Found* const found = play_.FindFound(*instance)) {
+                players = found->players;
+            }
         } else {
-            if (!play_.open) return kNoSessions;
-            for (const auto& [id, player] : play_.players) players.push_back(player);
+            if (!play_.open) {
+                return kNoSessions;
+            }
+            for (const auto& [id, player] : play_.players) {
+                players.push_back(player);
+            }
         }
     }
     for (const Player& player : players) {
@@ -596,17 +676,25 @@ std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t cal
 
 std::int32_t OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event, const void* data,
                                          std::uint32_t size, std::uint32_t flags) {
-    if (id == nullptr) return kInvalidParams;
+    if (id == nullptr) {
+        return kInvalidParams;
+    }
     std::unique_lock lock(play_.mutex);
-    if (!play_.open) return kInvalidParams;
+    if (!play_.open) {
+        return kInvalidParams;
+    }
     if ((play_.session.desc.flags & kSessionNewPlayersDisabled) != 0 ||
         (play_.session.desc.max_players != 0 && play_.players.size() >= play_.session.desc.max_players)) {
         return kCantCreatePlayer;
     }
     Player player;
     const std::int32_t result = transport_->NewPlayerId(&lock, &player.id);
-    if (result != kOk) return result;
-    if (!play_.open) return kNoConnection;  // (it ended while we waited)
+    if (result != kOk) {
+        return result;
+    }
+    if (!play_.open) {
+        return kNoConnection;  // (it ended while we waited)
+    }
     player.flags = flags;
     if (name != nullptr) {
         player.short_name = name->shortName != nullptr ? name->shortName : "";
@@ -628,26 +716,38 @@ std::int32_t OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName
 
 std::int32_t OwnDirectPlay::DestroyPlayer(std::uint32_t id) {
     const std::lock_guard lock(play_.mutex);
-    if (!play_.open || play_.players.count(id) == 0) return kInvalidPlayer;
-    if (play_.FindLocal(id) == nullptr && !transport_->IsHost()) return kAccessDenied;
+    if (!play_.open || play_.players.count(id) == 0) {
+        return kInvalidPlayer;
+    }
+    if (play_.FindLocal(id) == nullptr && !transport_->IsHost()) {
+        return kAccessDenied;
+    }
     transport_->PlayerDestroyed(id);
     play_.RemovePlayer(id);
     return kOk;
 }
 
 std::int32_t OwnDirectPlay::GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags) {
-    if (size == nullptr) return kInvalidParams;
+    if (size == nullptr) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
     const auto known = play_.players.find(player);
-    if (known == play_.players.end()) return kInvalidPlayer;
+    if (known == play_.players.end()) {
+        return kInvalidPlayer;
+    }
     const LocalPlayer* const local = play_.FindLocal(player);
     static const std::vector<std::uint8_t> kNothing;
     const std::vector<std::uint8_t>& bytes = (flags & kLocalData) == 0 ? known->second.data
                                              : local != nullptr        ? local->local_data
                                                                        : kNothing;
     const std::uint32_t room = std::exchange(*size, static_cast<std::uint32_t>(bytes.size()));
-    if (data == nullptr || room < bytes.size()) return kBufferTooSmall;
-    if (!bytes.empty()) std::memcpy(data, bytes.data(), bytes.size());
+    if (data == nullptr || room < bytes.size()) {
+        return kBufferTooSmall;
+    }
+    if (!bytes.empty()) {
+        std::memcpy(data, bytes.data(), bytes.size());
+    }
     return kOk;
 }
 
@@ -656,8 +756,12 @@ std::int32_t OwnDirectPlay::SetPlayerData(std::uint32_t player, const void* data
     const std::lock_guard lock(play_.mutex);
     const auto known = play_.players.find(player);
     LocalPlayer* const local = play_.FindLocal(player);
-    if (known == play_.players.end()) return kInvalidPlayer;
-    if (local == nullptr) return kAccessDenied;
+    if (known == play_.players.end()) {
+        return kInvalidPlayer;
+    }
+    if (local == nullptr) {
+        return kAccessDenied;
+    }
     const auto* const first = static_cast<const std::uint8_t*>(data);
     std::vector<std::uint8_t> bytes(first, first + size);
     if ((flags & kLocalData) != 0) {
@@ -672,36 +776,52 @@ std::int32_t OwnDirectPlay::SetPlayerData(std::uint32_t player, const void* data
 // --- Messages --------------------------------------------------------------
 
 std::int32_t OwnDirectPlay::GetMessageCount(std::uint32_t player, std::uint32_t* count) {
-    if (count == nullptr) return kInvalidParams;
+    if (count == nullptr) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
     *count = 0;
-    if (player != 0 && play_.FindLocal(player) == nullptr && play_.players.count(player) == 0) return kInvalidPlayer;
+    if (player != 0 && play_.FindLocal(player) == nullptr && play_.players.count(player) == 0) {
+        return kInvalidPlayer;
+    }
     for (const LocalPlayer& local : play_.locals) {
-        if (player == 0 || local.id == player) *count += static_cast<std::uint32_t>(local.queue.size());
+        if (player == 0 || local.id == player) {
+            *count += static_cast<std::uint32_t>(local.queue.size());
+        }
     }
     return kOk;
 }
 
 std::int32_t OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
                                     std::uint32_t* size) {
-    if (from == nullptr || to == nullptr || size == nullptr) return kInvalidParams;
+    if (from == nullptr || to == nullptr || size == nullptr) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
     if ((flags & kReceiveToPlayer) != 0 && play_.FindLocal(*to) == nullptr && play_.players.count(*to) == 0) {
         return kInvalidPlayer;
     }
     for (LocalPlayer& local : play_.locals) {
-        if ((flags & kReceiveToPlayer) != 0 && local.id != *to) continue;
+        if ((flags & kReceiveToPlayer) != 0 && local.id != *to) {
+            continue;
+        }
         const auto message = std::find_if(local.queue.begin(), local.queue.end(), [&](const Message& waiting) {
             return (flags & kReceiveFromPlayer) == 0 || waiting.from == *from;
         });
-        if (message == local.queue.end()) continue;
+        if (message == local.queue.end()) {
+            continue;
+        }
         *from = message->from;
         *to = local.id;
         const std::uint32_t needed = PackMessage(*message, nullptr);
         const std::uint32_t room = std::exchange(*size, needed);
-        if (data == nullptr || room < needed) return kBufferTooSmall;
+        if (data == nullptr || room < needed) {
+            return kBufferTooSmall;
+        }
         PackMessage(*message, data);
-        if ((flags & kReceivePeek) == 0) local.queue.erase(message);
+        if ((flags & kReceivePeek) == 0) {
+            local.queue.erase(message);
+        }
         return kOk;
     }
     return kNoMessages;
@@ -709,12 +829,22 @@ std::int32_t OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t* to, std:
 
 std::int32_t OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags, const void* data,
                                  std::uint32_t size) {
-    if (data == nullptr || size == 0) return kInvalidParams;
+    if (data == nullptr || size == 0) {
+        return kInvalidParams;
+    }
     const std::lock_guard lock(play_.mutex);
-    if (play_.players.count(from) == 0) return kInvalidPlayer;
-    if (play_.FindLocal(from) == nullptr) return kAccessDenied;
-    if (to != kAllPlayers && play_.players.count(to) == 0) return kInvalidParams;
-    if (to == from) return kOk;  // (Windows' DirectPlay does not deliver it either.)
+    if (play_.players.count(from) == 0) {
+        return kInvalidPlayer;
+    }
+    if (play_.FindLocal(from) == nullptr) {
+        return kAccessDenied;
+    }
+    if (to != kAllPlayers && play_.players.count(to) == 0) {
+        return kInvalidParams;
+    }
+    if (to == from) {
+        return kOk;  // (Windows' DirectPlay does not deliver it either.)
+    }
     const auto* const first = static_cast<const std::uint8_t*>(data);
     Message message;
     message.from = from;
@@ -745,7 +875,9 @@ public:
     std::uint32_t AddRef() override { return ++references_; }
     std::uint32_t Release() override {
         const std::uint32_t left = --references_;
-        if (left == 0) delete this;
+        if (left == 0) {
+            delete this;
+        }
         return left;
     }
     std::int32_t Connect(std::uint32_t, IUnknownVirtuals**, void*) override { return kNotLobbied; }
@@ -755,7 +887,9 @@ public:
                                        std::uint32_t* size) override {
         const std::vector<std::uint8_t> made = MakeAddress(static_cast<const AddressElement*>(elements), count);
         const std::uint32_t room = std::exchange(*size, static_cast<std::uint32_t>(made.size()));
-        if (address == nullptr || room < made.size()) return kBufferTooSmall;
+        if (address == nullptr || room < made.size()) {
+            return kBufferTooSmall;
+        }
         std::memcpy(address, made.data(), made.size());
         return kOk;
     }

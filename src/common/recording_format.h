@@ -247,9 +247,15 @@ inline bool ParseDecimal(const std::string& text, std::uint32_t& value) {
 }
 
 inline int HexDigit(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
     return -1;
 }
 
@@ -274,10 +280,16 @@ inline std::vector<std::string> SplitWords(const std::string& text) {
     std::vector<std::string> words;
     std::size_t i = 0;
     while (i < text.size()) {
-        while (i < text.size() && (text[i] == ' ' || text[i] == '\t')) ++i;
+        while (i < text.size() && (text[i] == ' ' || text[i] == '\t')) {
+            ++i;
+        }
         std::size_t start = i;
-        while (i < text.size() && text[i] != ' ' && text[i] != '\t') ++i;
-        if (i > start) words.push_back(text.substr(start, i - start));
+        while (i < text.size() && text[i] != ' ' && text[i] != '\t') {
+            ++i;
+        }
+        if (i > start) {
+            words.push_back(text.substr(start, i - start));
+        }
     }
     return words;
 }
@@ -285,8 +297,12 @@ inline std::vector<std::string> SplitWords(const std::string& text) {
 inline std::string Trim(const std::string& text) {
     std::size_t begin = 0;
     std::size_t end = text.size();
-    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
-    while (end > begin && (text[end - 1] == ' ' || text[end - 1] == '\t')) --end;
+    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) {
+        ++begin;
+    }
+    while (end > begin && (text[end - 1] == ' ' || text[end - 1] == '\t')) {
+        --end;
+    }
     return text.substr(begin, end - begin);
 }
 
@@ -350,7 +366,9 @@ inline bool ParseText(const std::string& data, Recording& out, std::string* erro
             return fail("header line after the first command");
         }
         std::size_t keyEnd = 0;
-        while (keyEnd < line.size() && line[keyEnd] != ' ' && line[keyEnd] != '\t') ++keyEnd;
+        while (keyEnd < line.size() && line[keyEnd] != ' ' && line[keyEnd] != '\t') {
+            ++keyEnd;
+        }
         const std::string key = line.substr(0, keyEnd);
         const std::string value = Trim(line.substr(keyEnd));
         if (key == "seed" || key == "settings") {
@@ -425,12 +443,16 @@ inline bool ParseRecording(const std::string& data, Recording& out, std::string*
     std::size_t offset = 0;
     if (!detail::ReadBinaryHeader(data, offset, out.header)) {
         out = Recording{};
-        if (error != nullptr) *error = "not a command recording";
+        if (error != nullptr) {
+            *error = "not a command recording";
+        }
         return false;
     }
     if (!detail::ReadBinaryCommands(data, offset, out.commands)) {
         out = Recording{};
-        if (error != nullptr) *error = "truncated or invalid command record";
+        if (error != nullptr) {
+            *error = "truncated or invalid command record";
+        }
         return false;
     }
     return true;

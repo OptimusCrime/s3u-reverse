@@ -14,3 +14,8 @@ AllowShortCaseLabelsOnASingleLine: true
 SpacesInContainerLiterals: false
 InsertNewlineAtEOF: true
 BreakStringLiterals: false
+# Every body in braces, on lines of its own (the user, 2026-12-31).
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never

@@ -55,7 +55,9 @@ std::string UserPath(const std::string& path) { return kUserCopy + path; }
 bool Find(HKEY key, MachineKey* found) {
     const std::lock_guard<std::mutex> guard(g_lock);
     const auto it = g_keys.find(key);
-    if (it == g_keys.end()) return false;
+    if (it == g_keys.end()) {
+        return false;
+    }
     *found = it->second;
     return true;
 }
@@ -77,7 +79,9 @@ bool MachinePath(HKEY parent, const char* subKey, std::string* path) {
         return true;
     }
     MachineKey key;
-    if (!Find(parent, &key)) return false;
+    if (!Find(parent, &key)) {
+        return false;
+    }
     *path = name.empty() ? key.path : key.path + "\\" + name;
     return true;
 }
@@ -101,7 +105,9 @@ void Remember(HKEY key, MachineKey entry) {
 std::int32_t OpenKey(HKEY parent, const char* subKey, std::uint32_t options, std::uint32_t sam, HKEY* result) {
     std::string path;
     const LONG status = RegOpenKeyExA(parent, subKey, options, sam | KEY_WOW64_32KEY, result);
-    if (!MachinePath(parent, subKey, &path)) return status;
+    if (!MachinePath(parent, subKey, &path)) {
+        return status;
+    }
     if (status == ERROR_SUCCESS) {
         Remember(*result, {path, true, false});
         return status;
@@ -128,7 +134,9 @@ std::int32_t CreateKey(HKEY parent, const char* subKey, std::uint32_t reserved, 
     if (!MachinePath(parent, subKey, &path)) {
         const LONG status = RegCreateKeyExA(parent, subKey, reserved, const_cast<char*>(keyClass), options,
                                             sam | KEY_WOW64_32KEY, attributes, result, &made);
-        if (disposition != nullptr && status == ERROR_SUCCESS) *disposition = made;
+        if (disposition != nullptr && status == ERROR_SUCCESS) {
+            *disposition = made;
+        }
         return status;
     }
     // An existing key is opened (the machine's, or the user's copy).
@@ -142,10 +150,14 @@ std::int32_t CreateKey(HKEY parent, const char* subKey, std::uint32_t reserved, 
         } else if (status == ERROR_ACCESS_DENIED) {
             status = RegCreateKeyExA(HKEY_CURRENT_USER, UserPath(path).c_str(), 0, nullptr, 0, KEY_READ | KEY_WRITE,
                                      nullptr, result, &made);
-            if (status == ERROR_SUCCESS) Remember(*result, {path, false, false});
+            if (status == ERROR_SUCCESS) {
+                Remember(*result, {path, false, false});
+            }
         }
     }
-    if (disposition != nullptr && status == ERROR_SUCCESS) *disposition = made;
+    if (disposition != nullptr && status == ERROR_SUCCESS) {
+        *disposition = made;
+    }
     return status;
 }
 
@@ -159,7 +171,9 @@ std::int32_t CloseKey(HKEY key) {
 
 std::int32_t DeleteKey(HKEY key, const char* subKey) {
     std::string path;
-    if (!MachinePath(key, subKey, &path)) return RegDeleteKeyExA(key, subKey, KEY_WOW64_32KEY, 0);
+    if (!MachinePath(key, subKey, &path)) {
+        return RegDeleteKeyExA(key, subKey, KEY_WOW64_32KEY, 0);
+    }
     if (HKEY const copy = OpenUserCopy(path, KEY_READ)) {
         RegCloseKey(copy);
         return RegDeleteKeyExA(HKEY_CURRENT_USER, UserPath(path).c_str(), 0, 0);
@@ -171,11 +185,15 @@ std::int32_t SetValue(HKEY key, const char* name, std::uint32_t reserved, std::u
                       std::uint32_t size) {
     MachineKey entry;
     const auto* const bytes = static_cast<const BYTE*>(data);
-    if (!Find(key, &entry) || !entry.writesToUser) return RegSetValueExA(key, name, reserved, type, bytes, size);
+    if (!Find(key, &entry) || !entry.writesToUser) {
+        return RegSetValueExA(key, name, reserved, type, bytes, size);
+    }
     HKEY copy = nullptr;
     LONG status = RegCreateKeyExA(HKEY_CURRENT_USER, UserPath(entry.path).c_str(), 0, nullptr, 0, KEY_SET_VALUE,
                                   nullptr, &copy, nullptr);
-    if (status != ERROR_SUCCESS) return status;
+    if (status != ERROR_SUCCESS) {
+        return status;
+    }
     status = RegSetValueExA(copy, name, reserved, type, bytes, size);
     RegCloseKey(copy);
     return status;
@@ -190,8 +208,12 @@ std::int32_t QueryValue(HKEY key, const char* name, std::uint32_t* /*reserved*/,
             const LONG status = RegQueryValueExA(copy, name, nullptr, reinterpret_cast<DWORD*>(type),
                                                  static_cast<BYTE*>(data), reinterpret_cast<DWORD*>(size));
             RegCloseKey(copy);
-            if (status != ERROR_FILE_NOT_FOUND) return status;
-            if (size != nullptr) *size = room;
+            if (status != ERROR_FILE_NOT_FOUND) {
+                return status;
+            }
+            if (size != nullptr) {
+                *size = room;
+            }
         }
     }
     return RegQueryValueExA(key, name, nullptr, reinterpret_cast<DWORD*>(type), static_cast<BYTE*>(data),
@@ -209,11 +231,15 @@ std::vector<std::string> Names(HKEY key, const MachineKey& entry, bool values) {
             const LONG status = values
                                     ? RegEnumValueA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr)
                                     : RegEnumKeyExA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr);
-            if (status != ERROR_SUCCESS) return;
+            if (status != ERROR_SUCCESS) {
+                return;
+            }
             const bool known = std::any_of(names.begin(), names.end(), [&](const std::string& other) {
                 return _stricmp(other.c_str(), name.c_str()) == 0;
             });
-            if (!known) names.emplace_back(name.c_str());
+            if (!known) {
+                names.emplace_back(name.c_str());
+            }
         }
     };
     add(key);
@@ -225,7 +251,9 @@ std::vector<std::string> Names(HKEY key, const MachineKey& entry, bool values) {
 }
 
 std::int32_t CopyName(const std::string& from, char* name, std::uint32_t* length) {
-    if (*length <= from.size()) return ERROR_MORE_DATA;
+    if (*length <= from.size()) {
+        return ERROR_MORE_DATA;
+    }
     std::copy_n(from.c_str(), from.size() + 1, name);
     *length = static_cast<std::uint32_t>(from.size());
     return ERROR_SUCCESS;
@@ -250,7 +278,9 @@ std::int32_t EnumValue(HKEY key, std::uint32_t index, char* name, std::uint32_t*
                              reinterpret_cast<DWORD*>(type), static_cast<BYTE*>(data), reinterpret_cast<DWORD*>(size));
     }
     const std::vector<std::string> names = Names(key, entry, true);
-    if (index >= names.size()) return ERROR_NO_MORE_ITEMS;
+    if (index >= names.size()) {
+        return ERROR_NO_MORE_ITEMS;
+    }
     const std::int32_t status = CopyName(names[index], name, length);
     return status != ERROR_SUCCESS ? status : QueryValue(key, names[index].c_str(), nullptr, type, data, size);
 }
@@ -267,13 +297,17 @@ std::int32_t QueryInfo(HKEY key, char* keyClass, std::uint32_t* classLength, std
     LONG status =
         RegQueryInfoKeyA(key, keyClass, reinterpret_cast<DWORD*>(classLength), nullptr, &sizes[0], &sizes[1], &sizes[2],
                          &sizes[3], &sizes[4], &sizes[5], &sizes[6], static_cast<FILETIME*>(lastWrite));
-    if (status != ERROR_SUCCESS) return status;
+    if (status != ERROR_SUCCESS) {
+        return status;
+    }
     MachineKey entry;
     if (Find(key, &entry) && entry.inMachine) {
         if (HKEY const copy = OpenUserCopy(entry.path, KEY_READ)) {
             DWORD user[7] = {};
             if (ask(copy, user) == ERROR_SUCCESS) {
-                for (int k = 0; k < 7; ++k) sizes[k] = (std::max)(sizes[k], user[k]);
+                for (int k = 0; k < 7; ++k) {
+                    sizes[k] = (std::max)(sizes[k], user[k]);
+                }
                 sizes[0] = static_cast<DWORD>(Names(key, entry, false).size());
                 sizes[3] = static_cast<DWORD>(Names(key, entry, true).size());
             }
@@ -283,7 +317,9 @@ std::int32_t QueryInfo(HKEY key, char* keyClass, std::uint32_t* classLength, std
     std::uint32_t* const results[7] = {
         subKeys, maxSubKeyLength, maxClassLength, values, maxValueNameLength, maxValueLength, securityDescriptorSize};
     for (int k = 0; k < 7; ++k) {
-        if (results[k] != nullptr) *results[k] = sizes[k];
+        if (results[k] != nullptr) {
+            *results[k] = sizes[k];
+        }
     }
     return ERROR_SUCCESS;
 }

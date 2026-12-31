@@ -161,7 +161,9 @@ std::string RegistryCopyPath(RegistryKeyHandle key, const char* subKey) {
 std::int32_t CopyRegOpenKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t options, std::uint32_t sam,
                               RegistryKeyHandle* result) {
     const std::string copy = RegistryCopyPath(key, subKey);
-    if (copy.empty()) return g_realRegOpenKeyEx(key, subKey, options, sam, result);
+    if (copy.empty()) {
+        return g_realRegOpenKeyEx(key, subKey, options, sam, result);
+    }
     const std::int32_t status =
         g_realRegOpenKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), options, sam, result);
     S3RE_LOG("fault: RegOpenKeyExA %s -> the copy (%d)", subKey, status);
@@ -265,7 +267,9 @@ std::int32_t FaultCoCreateGuid(void* guid) {
 std::string OneLine(const char* text) {
     std::string out = text != nullptr ? text : "(null)";
     for (char& c : out) {
-        if (c == '\r' || c == '\n') c = '|';
+        if (c == '\r' || c == '\n') {
+            c = '|';
+        }
     }
     return out;
 }
@@ -308,19 +312,27 @@ void InstallFaultInjection() {
             g_mciOpen = true;
         } else if (item == "dsound-create") {
             g_dsound = true;
-            if (!argument.empty()) g_dsoundFrom = std::atol(argument.c_str());
+            if (!argument.empty()) {
+                g_dsoundFrom = std::atol(argument.c_str());
+            }
         } else if (item == "mm-timer") {
             g_mmTimer = true;
-            if (!argument.empty()) g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            if (!argument.empty()) {
+                g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            }
         } else if (item == "seh-timer") {
             g_mmTimer = true;
             g_sehTimer = true;
-            if (!argument.empty()) g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            if (!argument.empty()) {
+                g_mmTimerDelay = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            }
         } else if (item == "co-create-guid") {
             g_coCreateGuid = true;
         } else if (item == "heap-alloc") {
             g_heapAlloc = true;
-            if (!argument.empty()) g_heapAllocBytes = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            if (!argument.empty()) {
+                g_heapAllocBytes = static_cast<std::uint32_t>(std::atol(argument.c_str()));
+            }
         } else if (item == "registry-copy") {
             g_registryCopy = true;
         } else if (item == "box-no") {
@@ -336,7 +348,9 @@ void InstallFaultInjection() {
         } else if (!item.empty()) {
             S3RE_LOG("fault: unknown kind '%s' ignored", item.c_str());
         }
-        if (comma == std::string::npos) break;
+        if (comma == std::string::npos) {
+            break;
+        }
         start = comma + 1;
     }
     g_realMessageBox = SwapImport<game::MessageBoxAImport>(game::g_importMessageBoxA, &FaultMessageBox);

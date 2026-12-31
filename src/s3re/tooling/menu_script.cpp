@@ -570,25 +570,55 @@ void InterceptShellExecute() {
 // --- the steps --------------------------------------------------------------
 
 const std::vector<Step>* ScriptNamed(const std::string& name) {
-    if (name == "menus") return &kMenusScript;
-    if (name == "campaign") return &kCampaignScript;
-    if (name == "tutorial") return &kTutorialScript;
-    if (name == "mission") return &kMissionScript;
-    if (name == "load-save") return &kLoadSaveScript;
-    if (name == "game-end") return &kGameEndScript;
-    if (name == "single-player") return &kSinglePlayerScript;
-    if (name == "campaign-end") return &kCampaignEndScript;
-    if (name == "tutorial-end") return &kTutorialEndScript;
-    if (name == "single-player-end") return &kSinglePlayerEndScript;
-    if (name == "input-single-player") return &kInputSinglePlayerScript;
-    if (name == "cancels") return &kCancelsScript;
-    if (name == "leftovers") return &kLeftoversScript;
+    if (name == "menus") {
+        return &kMenusScript;
+    }
+    if (name == "campaign") {
+        return &kCampaignScript;
+    }
+    if (name == "tutorial") {
+        return &kTutorialScript;
+    }
+    if (name == "mission") {
+        return &kMissionScript;
+    }
+    if (name == "load-save") {
+        return &kLoadSaveScript;
+    }
+    if (name == "game-end") {
+        return &kGameEndScript;
+    }
+    if (name == "single-player") {
+        return &kSinglePlayerScript;
+    }
+    if (name == "campaign-end") {
+        return &kCampaignEndScript;
+    }
+    if (name == "tutorial-end") {
+        return &kTutorialEndScript;
+    }
+    if (name == "single-player-end") {
+        return &kSinglePlayerEndScript;
+    }
+    if (name == "input-single-player") {
+        return &kInputSinglePlayerScript;
+    }
+    if (name == "cancels") {
+        return &kCancelsScript;
+    }
+    if (name == "leftovers") {
+        return &kLeftoversScript;
+    }
     return nullptr;
 }
 
 bool StateMatches(int wanted, std::uint32_t state) {
-    if (wanted == kAnyState) return true;
-    if (wanted == kGameEndedStates) return state == kStateGameEnded || state == kStateGameEndedCampaign;
+    if (wanted == kAnyState) {
+        return true;
+    }
+    if (wanted == kGameEndedStates) {
+        return state == kStateGameEnded || state == kStateGameEndedCampaign;
+    }
     return state == static_cast<std::uint32_t>(wanted);
 }
 
@@ -710,7 +740,9 @@ void PressKeys(const char* text) {
             word += c;
             continue;
         }
-        if (word.empty()) continue;
+        if (word.empty()) {
+            continue;
+        }
         unsigned modifier = 0;
         std::string name = word;
         if (name.rfind("shift+", 0) == 0) {
@@ -729,16 +761,24 @@ void PressKeys(const char* text) {
                                        {"tab", kTabKey},     {"up", kUpKey},          {"down", kDownKey}};
         unsigned vk = 0;
         for (const Named& n : kNames) {
-            if (name == n.name) vk = n.vk;
+            if (name == n.name) {
+                vk = n.vk;
+            }
         }
-        if (vk == 0 && name.size() == 1) vk = static_cast<unsigned char>(name[0]);
+        if (vk == 0 && name.size() == 1) {
+            vk = static_cast<unsigned char>(name[0]);
+        }
         if (vk == 0) {
             S3RE_LOG("menu-script: unknown key '%s'", word.c_str());
         } else {
-            if (modifier != 0) InjectKey(modifier, true);
+            if (modifier != 0) {
+                InjectKey(modifier, true);
+            }
             InjectKey(vk, true);
             InjectKey(vk, false);
-            if (modifier != 0) InjectKey(modifier, false);
+            if (modifier != 0) {
+                InjectKey(modifier, false);
+            }
         }
         word.clear();
     }
