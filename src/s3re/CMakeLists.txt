@@ -13,9 +13,6 @@ set(S3RE_SOURCES
     host/play_session.h
     host/play_transport.h
     host/own_transport.cpp
-    host/directplay_transport.cpp
-    host/directplay_messages.cpp
-    host/directplay_messages.h
     host/components.cpp
     host/components.h
     host/display.cpp
@@ -895,11 +892,7 @@ if(NOT WIN32)
         ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ${portable_files})
     add_executable(portable_sockets_check ../platform/sockets_check.cpp)
     add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer.cpp)
-    # The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
-    add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
-    add_executable(portable_directplay_packets ../platform/directplay_packets.cpp host/directplay_messages.cpp)
-    foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check
-            portable_directplay_check portable_directplay_packets)
+    foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check)
         target_include_directories(${check} BEFORE PRIVATE ../portable)
         target_include_directories(${check} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
         target_compile_options(${check} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
@@ -942,12 +935,6 @@ add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer
 target_include_directories(portable_sound_check BEFORE PRIVATE ../portable)
 target_include_directories(portable_sound_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_definitions(portable_sound_check PRIVATE NOMINMAX)
-# The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
-add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
-target_include_directories(portable_directplay_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-# Recorded packets shown (tools/directplay_packets.py).
-add_executable(portable_directplay_packets ../platform/directplay_packets.cpp host/directplay_messages.cpp)
-target_include_directories(portable_directplay_packets PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # What Winsock's functions answer, for other systems (platform/sockets_check.cpp).
 add_executable(portable_sockets_check ../platform/sockets_check.cpp)
 target_include_directories(portable_sockets_check PRIVATE ..)

@@ -66,5 +66,3 @@ jobs:
       - run: cmake --build --preset ${{ matrix.preset }}
       - name: Unit tests
         run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure -j 4
-      - name: DirectPlay's messages
-        run: build/${{ matrix.preset }}/bin/portable_directplay_check

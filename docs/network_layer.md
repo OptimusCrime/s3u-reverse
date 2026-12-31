@@ -6,8 +6,8 @@ implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
 (`CGameNetSession`, the lockstep protocol, the lobby client) is unchanged.
 
 **By default it does not talk to Windows' DirectPlay**: all players of a game need this layer.
-With `S3RE_NETWORK_PROTOCOL=directplay` it speaks Windows' packets instead, for games with the original
-(`docs/original_network_plan.md`; in work). Below: the default.
+Until 2026-12-31 it could also speak the packets of Windows' DirectPlay, for games with the original
+(`docs/history/original_network_plan.md`).
 
 ## For checks
 
