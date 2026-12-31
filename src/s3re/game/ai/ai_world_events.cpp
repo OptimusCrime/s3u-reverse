@@ -75,6 +75,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -84,12 +85,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
-void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -207,7 +202,7 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
-        msvc6::Bitset_Xran_596570(orders.settlers_with_orders);
+        msvc6::ThrowBitsetPosition();
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
@@ -281,7 +276,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
 // 0x5910a1..0x5911a3: event 2.
 void BuildingGone(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
+        msvc6::ThrowBitsetPosition();
     }
     g_aiGarrisonedBuildings.get()[building >> 5] &= ~(1u << (building & 31));
     AiGroupOrders& orders = g_aiGroupOrders.get();

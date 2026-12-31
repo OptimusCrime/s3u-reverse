@@ -110,6 +110,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
+#include "msvc6/truncate.h"
 #include "registration.h"
 #include "msvc6/format.h"
 
@@ -162,15 +163,6 @@ std::uint16_t PopulationStage(std::uint16_t population) {
     return kStages - 1;
 }
 
-// The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
-// the low dword ("integer indefinite", i.e. 0, for NaN and out of range).
-std::uint32_t Ftol(double value) {
-    if (!(value > -9223372036854775808.0 && value < 9223372036854775808.0)) {
-        return 0;
-    }
-    return static_cast<std::uint32_t>(static_cast<std::int64_t>(value));
-}
-
 // How many buildings of a kind the agent wants for its population (stored
 // as agent.stage): wanted[stage] + (population - stage start) * slope, the
 // slopes in reverse order (g_aiWanted*Slopes). The x87 code runs at the
@@ -182,7 +174,8 @@ std::uint32_t WantedForPopulation(Agent& agent, const float* slopes, const std::
     agent.stage = stage;
     const std::int32_t above = agent.population - g_aiPopulationStages[stage];
     const double slope = slopes[kStages - 1 - stage];
-    return Ftol(static_cast<double>(above) * slope + static_cast<double>(wanted[stage]));
+    return static_cast<std::uint32_t>(
+        msvc6::Truncated(static_cast<double>(above) * slope + static_cast<double>(wanted[stage])));
 }
 
 // The priority for a ratio "have * 100 / wanted": the fewer, the higher.
@@ -342,15 +335,15 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
     const std::int32_t index = Value(agent.race) * 5 + stage;  // (not range-checked)
     const std::int32_t above = population - g_aiPopulationStages[stage];
     const auto wantedCutters = static_cast<std::uint16_t>(
-        Ftol(static_cast<double>(above) * cutterSlope + static_cast<double>(curves.cutters[index])));
+        msvc6::Truncated(static_cast<double>(above) * cutterSlope + static_cast<double>(curves.cutters[index])));
     std::uint32_t cutterPriority = 0;
     if (wantedCutters != 0) {
         const std::int32_t ratio = cutters * 100 / wantedCutters;
         agent.stock_ratio = ratio;
         cutterPriority = PriorityForRatio(ratio, {65000, 55000, 45000, 25000, 10000});
     }
-    const std::uint32_t wantedStock =
-        Ftol(static_cast<double>(above) * stockSlope + static_cast<double>(curves.stock[index]));
+    const std::uint32_t wantedStock = static_cast<std::uint32_t>(
+        msvc6::Truncated(static_cast<double>(above) * stockSlope + static_cast<double>(curves.stock[index])));
     std::uint32_t stockPriority = 0;
     const std::int32_t divisor =
         curves.stockDivisorIsWord ? static_cast<std::uint16_t>(wantedStock) : static_cast<std::int32_t>(wantedStock);
@@ -927,7 +920,7 @@ std::uint16_t WantedCarriers(Agent& agent) {
     std::memcpy(&agent.residence_slope, &g_aiResidenceSlopes.get()[kStages - 1 - stage], sizeof(float));
     const std::int32_t above = population - g_aiPopulationStages[stage];
     const double product = static_cast<double>(above) * static_cast<double>(agent.residence_slope);
-    return static_cast<std::uint16_t>(Ftol(product + static_cast<double>(g_aiWantedCarriers[stage])));
+    return static_cast<std::uint16_t>(msvc6::Truncated(product + static_cast<double>(g_aiWantedCarriers[stage])));
 }
 
 // The size by the population stage and a draw 0..99 (0x568a69..0x568b7f);

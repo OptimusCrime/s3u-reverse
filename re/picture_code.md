@@ -1,5 +1,8 @@
 # The "Picture" range 0x5a0000..0x5b50ad: credits, PaintLib, libpng, zlib, ProtectCD
 
+(Since 2026-12-31 our program reads the banner with stb_image, `game/ui/banner_picture.cpp`: our copies of PaintLib, libpng and zlib
+are gone. This describes the original.)
+
 Findings of the naming pass of session 50 (2026-11-24). The survey called
 this range "Picture" and the source-file scan put it under
 `Credits\cpp_exo_text__diverses.h`; it actually holds the credits text

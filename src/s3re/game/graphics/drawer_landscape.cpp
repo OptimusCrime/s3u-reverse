@@ -70,17 +70,13 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
+#include "msvc6/random.h"
 #include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -373,7 +369,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         d.QueueShadow(d.Row2(), Drawing::ImageChecked(d.ShadowAnimation(0x6000b), 0));
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
         if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
-            static_cast<std::int32_t>(msvc6::Crt_rand()) > kAmbientChance) {
+            static_cast<std::int32_t>(msvc6::Rand()) > kAmbientChance) {
             const std::uint32_t volume = d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
             const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);
             if (d.SoundEnabled()) {

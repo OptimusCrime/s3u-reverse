@@ -78,18 +78,6 @@ template <>
 struct Widened<game::KnownMapEntry> : WidenedFields<game::KnownMapEntry, &game::KnownMapEntry::name,
                                                     &game::KnownMapEntry::checksum, &game::KnownMapEntry::kind> {};
 template <>
-struct Widened<game::CrtLocaleCategory>
-    : WidenedFields<game::CrtLocaleCategory, &game::CrtLocaleCategory::name, &game::CrtLocaleCategory::locale,
-                    &game::CrtLocaleCategory::init> {};
-template <>
-struct Widened<game::CrtRuntimeErrorText>
-    : WidenedFields<game::CrtRuntimeErrorText, &game::CrtRuntimeErrorText::code, &game::CrtRuntimeErrorText::text> {};
-template <>
-struct Widened<msvc6::Msvc6File>
-    : WidenedFields<msvc6::Msvc6File, &msvc6::Msvc6File::ptr, &msvc6::Msvc6File::cnt, &msvc6::Msvc6File::base,
-                    &msvc6::Msvc6File::flag, &msvc6::Msvc6File::file, &msvc6::Msvc6File::charbuf,
-                    &msvc6::Msvc6File::bufsiz, &msvc6::Msvc6File::tmpfname> {};
-template <>
 struct Widened<game::framework::DirectInputObjectFormat>
     : WidenedFields<game::framework::DirectInputObjectFormat, &game::framework::DirectInputObjectFormat::id,
                     &game::framework::DirectInputObjectFormat::offset, &game::framework::DirectInputObjectFormat::type,

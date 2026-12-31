@@ -233,7 +233,7 @@ struct LandscapeTable {
     std::uint32_t line;
 };
 
-void* GameNew(std::uint32_t bytes) { return msvc6::Crt_OperatorNew(bytes); }
+void* GameNew(std::uint32_t bytes) { return msvc6::GameOperatorNew(bytes); }
 
 }  // namespace
 

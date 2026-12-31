@@ -12,14 +12,11 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/random.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
-
-namespace s3re::msvc6 {
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t probability,
@@ -237,7 +234,7 @@ void CreateGlobalObjects() {
     }
     CreateComputerPlayersObjects();
     g_creditsFontCache = nullptr;
-    g_skipListRandomBits = msvc6::Crt_rand();
+    g_skipListRandomBits = msvc6::Rand();
     watcom::SkipDictConstructor_616020(g_cdAudioWindows->get(), 3, 8);
 }
 

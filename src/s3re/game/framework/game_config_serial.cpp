@@ -18,6 +18,7 @@
 //   Lobby_sub_439540. Was App_sub_411d10.
 
 #include "game/tables.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -26,11 +27,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -108,8 +104,8 @@ std::uint32_t GameConfig::IsValidSerial(const msvc6::String* serial) {
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.
-    msvc6::Crt_atoi(firstPart);
-    msvc6::Crt_atoi(secondPart);
+    msvc6::NumberOf(firstPart);
+    msvc6::NumberOf(secondPart);
     return 1;
 }
 

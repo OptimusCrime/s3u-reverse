@@ -1,8 +1,7 @@
 #pragma once
 
 // What carries a DirectPlay session over the network, under the game's calls (direct_play.cpp): our
-// own connections (own_transport.cpp) or the packets of Windows' DirectPlay (directplay_transport.cpp), for
-// games with the original.
+// own connections (own_transport.cpp).
 //
 // A transport works on the PlaySession it is given. Its thread runs Round again and again. All
 // functions but Round are called with the session's mutex held; those with `lock` may let go of it
@@ -42,8 +41,6 @@ public:
     // Searching goes on while play_.searching: a search now, by the thread or before the return.
     virtual void SearchSoon() = 0;
     virtual void SearchNow(std::unique_lock<std::mutex>* lock) = 0;
-    // The players of a session that was found, into Found::players.
-    virtual void AskForPlayers(std::unique_lock<std::mutex>* /*lock*/, const Guid& /*instance*/) {}
 
     // Both open play_'s session, or return an error (DPERR_*).
     virtual std::int32_t Host(std::unique_lock<std::mutex>* lock, const Session& wanted) = 0;
@@ -78,6 +75,5 @@ private:
 };
 
 std::unique_ptr<Transport> NewOwnTransport(PlaySession* play, const NetworkOptions& options);
-std::unique_ptr<Transport> NewDirectPlayTransport(PlaySession* play, const NetworkOptions& options);
 
 }  // namespace s3re::host

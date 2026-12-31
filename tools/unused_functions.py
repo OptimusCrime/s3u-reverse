@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-import x64_survey
+import compiler
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build", "portable-unused")
@@ -25,7 +25,7 @@ BUILD = os.path.join(ROOT, "build", "portable-unused")
 
 def main() -> int:
     wanted = sys.argv[1] if len(sys.argv) > 1 else ""
-    tools = os.path.join(os.path.dirname(x64_survey.CLANG).replace("\\Llvm\\bin", "\\Llvm\\x64\\bin"))
+    tools = os.path.join(os.path.dirname(compiler.CLANG).replace("\\Llvm\\bin", "\\Llvm\\x64\\bin"))
     with open(os.path.join(BUILD, "bin", "s3re.map"), encoding="utf-8", errors="replace") as f:
         used = set(re.findall(r"^ [0-9a-f]{4}:[0-9a-f]{8} +(\S+)", f.read(), re.M))
     objects = glob.glob(os.path.join(BUILD, "src", "s3re", "CMakeFiles", "s3re.dir", "**", "*.obj"), recursive=True)

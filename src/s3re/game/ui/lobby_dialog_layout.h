@@ -124,7 +124,7 @@ struct CLobbyDialog : ui::CDialog {
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
     std::uint32_t slot_ids[3];                // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];               // 0x5e7c never written by the constructor (nor by the original's): what
-                                              //        the heap block held, 0 in a fresh heap (host_crt_heap.cpp)
+                                              //        the heap block held, 0 in a fresh heap (msvc6/game_heap.h)
     // 0x5e80 probably the pending private chat invitations
     containers::Vector<lobby::StatusMessage> messages;
     std::uint32_t option_mask;                 // 0x5e9c of the game list

@@ -50,6 +50,7 @@
 #include "game/net/lobby_errors_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -62,13 +63,8 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);     // ../msvc6/crt_convert.cpp
-std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // ../msvc6/crt_format.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -76,7 +72,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::int32_t kDecimal = 10;             // _itoa's radix
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
@@ -109,12 +104,11 @@ namespace {
 // text + ", file " + file + ", line " + line into four temporaries (t[3] is
 // the whole message), with the same calls as the original.
 void BuildMessage(String t[4], const String* text, const String* file, std::int32_t line) {
-    char digits[16];
     msvc6::String_ConcatChars(&t[0], text, texts::kCommaFile.c_str());
     msvc6::String_ConcatString(&t[1], &t[0], file);
     msvc6::String_ConcatChars(&t[2], &t[1], texts::kCommaLine.c_str());
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&t[3], &t[2], number);
+    const std::string number = std::to_string(line);
+    msvc6::String_ConcatChars(&t[3], &t[2], number.c_str());
 }
 
 // Both throwers: a new Exception with the place in its message.
@@ -155,7 +149,7 @@ void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);
-    msvc6::Crt_vsprintf(buffer, format, arguments);
+    msvc6::FormatText(buffer, format, arguments);
     va_end(arguments);
     DebugLog(buffer);
     ThrowWithLocation<lobby::CDataError>(text, file, line);

@@ -62,6 +62,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "msvc6/random.h"
 #include "registration.h"
 #include "watcom/same_container.h"
 #include "watcom/skip_list.h"
@@ -74,11 +75,6 @@
 #include <iterator>
 #include <memory>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacement called here (msvc6/crt_random.cpp).
-std::uint32_t Crt_rand();
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
@@ -225,7 +221,7 @@ std::uint32_t SkipNonTempBase::BaseRandomLevel() {
             // through 2^32 steps).
             const std::uint64_t steps = left == 0 ? (std::uint64_t{1} << 32) : static_cast<std::uint32_t>(left);
             level += static_cast<std::uint32_t>(steps);
-            bits = msvc6::Crt_rand();
+            bits = msvc6::Rand();
             left = kRandomBitPairs;
             continue;
         }
@@ -236,7 +232,7 @@ std::uint32_t SkipNonTempBase::BaseRandomLevel() {
         bits >>= 2;
         left -= 1;
         if (left == 0) {
-            bits = msvc6::Crt_rand();
+            bits = msvc6::Rand();
             left = kRandomBitPairs;
         }
         if (step != 0) {

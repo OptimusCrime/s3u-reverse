@@ -77,6 +77,8 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
+#include "msvc6/format.h"
+#include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -84,12 +86,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
-std::uint32_t Crt_rand();                                         // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -114,7 +110,7 @@ constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, 
 
 // A number as text, on the stack.
 struct NumberText {
-    explicit NumberText(std::int32_t number) { msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number); }
+    explicit NumberText(std::int32_t number) { msvc6::Sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
 };
 
@@ -147,7 +143,7 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
     page.AddChild(&dialog->size_caption);
 
     fileformats::RandomMapChunk& settings = dialog->random_chunk;
-    settings.seed = static_cast<std::int32_t>(msvc6::Crt_rand());
+    settings.seed = static_cast<std::int32_t>(msvc6::Rand());
     settings.map_size = static_cast<std::uint32_t>(kMinMapSize);
     settings.field0c = 0;
     settings.symmetry = 0;

@@ -1,9 +1,6 @@
 #pragma once
 
-// Files and mapped files as the system's file functions (g_importCreateFileA
-// and its relatives, game/globals.h) take them: the values of the flags and
-// the record of a found file. framework/windows_layouts.cpp compares all of
-// them with Windows' own.
+// Files and mapped files: the functions, their flags (Windows' values) and the record of a found file.
 
 #include "system/clock.h"
 

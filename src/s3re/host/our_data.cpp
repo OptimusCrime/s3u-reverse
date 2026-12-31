@@ -6,7 +6,6 @@
 
 #include "host/components.h"
 #include "system/environment_variables.h"
-#include "host/registry_view.h"
 #include "host/our_data.h"
 
 #include "game/global_access.h"
@@ -103,19 +102,10 @@ bool CopiedAsItIs(std::uintptr_t address) {
     return place != nullptr && !place->widened;
 }
 
-namespace {
-
-std::vector<host::OriginalRange> g_tableStrings;
-
-}  // namespace
-
-std::vector<host::OriginalRange> TableStrings() { return g_tableStrings; }
-
 std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
     static std::deque<std::string> strings;  // (a deque: they stay where they are)
     const std::string& ours = strings.emplace_back(text);
     const Place place{address, reinterpret_cast<std::uintptr_t>(ours.c_str()), ours.size() + 1, false};
-    g_tableStrings.push_back({address, place.bytes});
     Places& places = OurPlaces();
     places.by_address.insert(std::upper_bound(places.by_address.begin(), places.by_address.end(), address,
                                               [](std::uintptr_t a, const Place& other) { return a < other.address; }),
@@ -187,10 +177,6 @@ std::uintptr_t ImageBase() {
 }
 
 bool CopyOurData() {
-#ifndef S3RE_PORTABLE  // (it answers the system's functions itself: src/portable/system)
-    FillGameImports();
-    host::InstallRegistryView();
-#endif
     host::InstallOwnObjects();
     // The variables get their initial values.
     std::size_t count = 0;
@@ -240,64 +226,6 @@ bool WidenOurData() {
         widen(constants[k], constants[k].storage + game::kConstantMargin);
     }
     return ok;
-}
-
-namespace {
-
-// What CopyOurData fills, as it fills it (the constants with their margins).
-std::vector<OriginalRange> FilledRanges() {
-    std::vector<OriginalRange> ranges;
-    std::size_t count = 0;
-    const game::GameVariableRow* const variables = game::GameVariables(&count);
-    for (std::size_t k = 0; k < count; ++k) {
-        ranges.push_back({variables[k].address, variables[k].original});
-    }
-    const game::GameTextRow* const texts = game::GameTexts(&count);
-    for (std::size_t k = 0; k < count; ++k) {
-        if (texts[k].fill != nullptr) {
-            ranges.push_back({texts[k].address, texts[k].bytes});
-        }
-    }
-    const game::GameConstantRow* const constants = game::GameConstants(&count);
-    for (std::size_t k = 0; k < count; ++k) {
-        ranges.push_back(FillOf(constants[k]).from);
-    }
-    return ranges;
-}
-
-}  // namespace
-
-std::vector<OriginalRange> UsedRanges() {
-    std::vector<OriginalRange> ranges = FilledRanges();
-    const std::vector<OriginalRange> strings = game::TableStrings();
-    ranges.insert(ranges.end(), strings.begin(), strings.end());
-    std::sort(ranges.begin(), ranges.end(),
-              [](const OriginalRange& a, const OriginalRange& b) { return a.address < b.address; });
-    std::vector<OriginalRange> merged;
-    for (const OriginalRange& range : ranges) {
-        if (!merged.empty() && range.address <= merged.back().address + merged.back().bytes) {
-            OriginalRange& last = merged.back();
-            last.bytes = (std::max)(last.bytes, range.address + range.bytes - last.address);
-        } else {
-            merged.push_back(range);
-        }
-    }
-    return merged;
-}
-
-std::uint32_t ContentsStamp() {
-    // FNV-1a over the ranges (the strings follow from the tables).
-    std::uint32_t hash = 0x811c9dc5u;
-    const auto add = [&hash](std::size_t value) {
-        for (int shift = 0; shift < 32; shift += 8) {
-            hash = (hash ^ static_cast<std::uint8_t>(value >> shift)) * 0x01000193u;
-        }
-    };
-    for (const OriginalRange& range : FilledRanges()) {
-        add(range.address);
-        add(range.bytes);
-    }
-    return hash;
 }
 
 void CheckVariables() {

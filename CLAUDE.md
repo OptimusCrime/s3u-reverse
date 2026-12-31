@@ -32,14 +32,13 @@ it.
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/history/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/history/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
-| `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
+| `docs/network_layer.md` | our own network layer behind DirectPlay's interface (`host/direct_play.cpp`) |
 | `docs/game_folder.md` | every file of the original's folder: what it is, who reads it, whether we need it (2026-12-28) |
-| `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/cleanup_plan.md` | the clean-up, under way (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
 | `docs/enhancements_plan.md` | the very last phase (user, 2026-12-28): widescreen, zoom, ideas of the History Edition and Settlers United; nothing of it is built yet |
-| `docs/history/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
+| `docs/history/64bit_plan.md` | the 64-bit build: stages, rules, checks |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
 ## Session routine
@@ -180,9 +179,8 @@ C++ code.
 - **Language:** C++. Our classes mirror the original's where practical.
 - **Toolchain:** Visual Studio 2026 Community (v18) at
   `C:\Program Files\Microsoft Visual Studio\18\Community`, with its clang, CMake and Ninja (not on PATH).
-- **Build:** `python tools/build_clang.py --portable` -> `build/portable/bin/s3re.exe`, the program itself (4 minutes, then seconds).
-  `cmake --preset x64`, `cmake --build --preset x64-release` -> `build/x64/bin/Release/s3re.exe`, with Windows' own functions
-  (still the default of several checks). Linux: `tools/wsl_build.sh`; macOS: preset `macos`.
+- **Build:** `python tools/build_clang.py` -> `build/portable/bin/s3re.exe`, the one program there is (4 minutes, then seconds;
+  the second one, with Windows' own functions, went on 2026-12-31). Linux: `tools/wsl_build.sh`; macOS: preset `macos`.
 - **Code layout:**
   - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
     (`registration.h`), `S3RE_METHOD` the same for a member function; calls name the function itself.
@@ -219,21 +217,20 @@ C++ code.
     never `../`; no catch-all files. Which original source file a
     function sat in is data (`re/source_files.csv`), not a folder.
     MSVC 6.0 library code that game data depends on (e.g. `std::string`
-    layout) goes under `src/s3re/msvc6/`, Watcom container code under
-    `src/s3re/watcom/`, the statically linked libpng 1.0.2 / zlib 1.1.3 /
-    PaintLib (the PNG decoder, re/picture_code.md) under `src/s3re/thirdparty/`.
+    layout) goes under `src/s3re/msvc6/`, our own containers over `std::` with
+    the original's visible behaviour under `src/s3re/containers/` (new ones go there), what is
+    left of the Watcom containers (lists, dictionaries) under `src/s3re/watcom/`. The C runtime, libpng, zlib and PaintLib are gone: the standard library and stb_image instead.
   - `src/s3re/host/` and `src/host/`: S3.EXE's image as data, our variables and tables filled from it, films, sound, network.
   - `src/s3re/system/`: every function, type and number the game takes from the system, under names of
     our own (`Milliseconds`, `NewSignal`, `PixelRect`; `docs/windows_free_plan.md`). Game code includes no
     Windows header and names no Windows type (`tools/windows_names.py --check`); a new system function goes in here.
-  - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
-    Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
+  - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), on every system, Windows
+    too (`docs/portable_plan.md`); a Windows header there is an error.
     Microsoft-only C functions go through `msvc6/system_c.h`, its compiler's words through `system/compiler.h`; wide
     texts are `char16_t`, never `wchar_t`; every build has 64 bits, `_WIN64` is
     never asked for; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
-    C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
-    (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).
+    C++ interface: SDL 3 and FreeType; `tools/check_platform.py` compares it with what Windows' own functions did.
   - `src/tests/`: unit tests (GoogleTest, `s3re_tests`), without the game's files, run after every push. New code that can be
     tested alone gets one; expected values come from the original or are worked out apart from our code.
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,

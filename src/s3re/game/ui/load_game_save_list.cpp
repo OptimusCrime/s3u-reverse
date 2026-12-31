@@ -47,6 +47,8 @@
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "msvc6/dates.h"
+#include "system/c_library.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -54,7 +56,6 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "registration.h"
-#include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "msvc6/format.h"
@@ -63,14 +64,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-
-// The functions called here.
-namespace s3re::msvc6 {
-struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-// 0x62082c
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -82,7 +75,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
-constexpr std::intptr_t kNoHandle = -1;
 constexpr std::uint32_t kHeaderChunk = 0;
 constexpr std::int32_t kMinimumVersion = 150;
 
@@ -170,9 +162,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
-    const msvc6::Msvc6Tm* const when = msvc6::HostCrt_Localtime(&Header(self, row).save_time);
-    msvc6::Crt_strftime(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
-    SetCell(self, row, 0, buffer);
+    SetCell(self, row, 0, msvc6::DateAndTime(Header(self, row).save_time).c_str());
     if (Header(self, row).mission_minus_one == kNoMission) {
         const char* name = Header(self, row).map_name;
         SetCell(self, row, 1, name);
@@ -200,19 +190,19 @@ void CLoadGameDialog::FillSaveGameList() {
     String joinedFolder;
     String joinedPattern;
     fileformats::CMapFile mapFile(0u);
-    msvc6::Msvc6FindData findData;
+    FoundFile found;
     char buffer[kTextBytes];
     JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
     JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
     names.Clear();
     chunks.Clear();
     const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
-    const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
-    if (handle != kNoHandle) {
+    void* const search = FindFirst(patternText, &found);
+    if (search != NoFile()) {
         do {
-            ReadSave(this, &mapFile, &folder, findData.name);
-        } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
-        msvc6::HostCrt_FindClose(handle);
+            ReadSave(this, &mapFile, &folder, found.name);
+        } while (FindNextFileLike(search, &found));
+        FindEnd(search);
     }
     auto* list = &this->list;
     list->Clear();

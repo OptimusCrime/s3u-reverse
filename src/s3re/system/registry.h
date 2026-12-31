@@ -1,7 +1,6 @@
 #pragma once
 
-// The registry's roots and rights as g_importRegOpenKeyExA and its relatives
-// take them.
+// The registry: its roots, its rights and the functions on its keys.
 
 #include "system/handles.h"
 

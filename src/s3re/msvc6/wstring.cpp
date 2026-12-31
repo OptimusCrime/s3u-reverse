@@ -111,6 +111,7 @@
 //   throws std::_Xlen above it.
 
 #include "msvc6/game_heap.h"
+#include "msvc6/range_errors.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "game/framework/framework_layout.h"
@@ -122,6 +123,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -132,11 +134,6 @@ char16_t* UI_MoveWords(char16_t* to, const char16_t* from,
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-
-// Our replacements called here.
-void Std_Xlen();                               // msvc6/std_xthrow.cpp
-void Std_Xran();                               // msvc6/std_xthrow.cpp
-std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 
 namespace {
 
@@ -425,7 +422,8 @@ S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
 WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
-    return Join(result, text, static_cast<std::uint32_t>(Crt_wcslen(text)), CStr(right), right->len);
+    return Join(result, text, static_cast<std::uint32_t>(std::char_traits<char16_t>::length(text)), CStr(right),
+                right->len);
 }
 
 S3RE_METHOD(0x00541410, WString::SubstrConstruct);
@@ -496,7 +494,9 @@ WString* WString::AssignSubstr(const WString* x, std::uint32_t pos, std::uint32_
 namespace {
 
 // wcslen through the CRT's 0x61fe1b, as the original calls it.
-std::uint32_t GameWcslen(const char16_t* text) { return static_cast<std::uint32_t>(Crt_wcslen(text)); }
+std::uint32_t GameWcslen(const char16_t* text) {
+    return static_cast<std::uint32_t>(std::char_traits<char16_t>::length(text));
+}
 
 }  // namespace
 

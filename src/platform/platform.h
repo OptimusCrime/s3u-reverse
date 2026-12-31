@@ -133,15 +133,7 @@ std::string TimePattern();
 // The sign before the decimals: "." or "," (the statistics show it).
 std::string DecimalSign();
 
-// The time here. Winter time is `secondsWest` behind UTC; `daylightBias` is added to that
-// in summer (-3600). names: winter's and summer's, empty when unknown.
-struct Zone {
-    long secondsWest;
-    long daylightBias;
-    bool hasDaylight;
-    std::string names[2];
-};
-Zone LocalZone();
+// The time here.
 bool LocalTime(std::int64_t seconds, std::tm* fields);
 
 // Opens a file with the program the user has for it (the manual: a web page).

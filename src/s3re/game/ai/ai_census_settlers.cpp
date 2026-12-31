@@ -114,7 +114,7 @@ void AppendCatapult(AiCatapultVector& vector, std::uint32_t settler) {
     }
     const auto capacity = static_cast<std::int32_t>(size() + grow);
     auto* const block = static_cast<std::uint32_t*>(
-        msvc6::Crt_OperatorNew(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * sizeof(std::uint32_t)));
+        msvc6::GameOperatorNew(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * sizeof(std::uint32_t)));
     std::uint32_t* out = block;
     for (const std::uint32_t* in = begin; in != end; ++in, ++out) {  // UninitializedCopyPtrs 0x55bff0
         if (out != nullptr) {

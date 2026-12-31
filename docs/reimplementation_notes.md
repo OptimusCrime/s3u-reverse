@@ -1,7 +1,6 @@
 # Reimplementation notes
 
-Decided special cases for writing replacements. Moved out of `CLAUDE.md`
-on 2026-11-24.
+Decided special cases that the code refers to. (Until 2026-12-31 also the rules for hooks and the in-process tests, which are gone.)
 
 - **Allocator bytes of MSVC 6.0 strings**: byte +0 of the original's `std::string` is an empty object nothing
   reads; the compiler filled it with whatever a register or stack slot held. Until 2026-12-29 ours stored the
@@ -81,16 +80,6 @@ on 2026-11-24.
     `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
     Used by crt_rtti (dynamic_cast, typeid) and catch_match.
   - `msvc6::AddressNumber(address)` (`msvc6/address_number.h`): the pixel loops ask whether an address is aligned.
-  - Win32 handles that the C runtime hands on as numbers
-    (`msvc6/crt_api_idioms.h`, 2026-12-23): `msvc6::CrtHandleNumber(handle)`
-    and `msvc6::HandleOfCrtNumber(number)`, for _findfirst / _findnext /
-    _findclose, _spawnv's process and _beginthreadex's thread
-    (host_crt_files, host_crt_threads).
-  - The place of an old iostream's virtual base (`msvc6/host_crt_iostream.h`):
-    `old_ios::IosPlace(stream)`, `old_ios::StreamAt(place)` and
-    `old_ios::IosOfWhole(stream)`. MSVC passes a stream's destructors the
-    address of the `ios` virtual base instead of the object's, and finds
-    the base of a complete object at its fixed place.
   - `msvc6::ContextPointer(registerValue)` (`msvc6/exception_record.h`,
     2026-12-23): the memory a register of a CONTEXT (Eip, Esp: numbers)
     points at, for the crash report's code bytes and stack dump
@@ -129,18 +118,14 @@ on 2026-11-24.
     (`directx_draw.cpp`) is the same for the surface classes, whose deleting
     destructors get their virtual CSurface base. (The ui's ElementPlace /
     ObjectFromElement are the same idiom for CScreenElement.)
-  - Ten small ones (2026-12-25), each a single conversion:
-    `msvc6::MultibyteText` (`msvc6/crt_api_idioms.h`: the C runtime's
-    multibyte functions take `unsigned char*`);
+  - Small ones (2026-12-25), each a single conversion:
     `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
     packet or DirectPlay system message is a buffer whose first number says
     which struct it is); `ui::MemberCode` / `ui::MemberFunction`
     (`game/ui/functors.h`: a dialog's functor keeps its member function as
     a code address, the original's 12-byte layout); `ui::VtordispOf`
     (`game/ui/screen_element_layout.h`: the displacement in front of a
-    virtual base, injected build only); `UnboundedEnd`
-    (`msvc6/host_crt_streambuf.cpp`: `(char*)-1`, the old iostream
-    library's end of a buffer of unknown size); `PageAddress`
+    virtual base, injected build only); `PageAddress`
     (`thirdparty/exception_report.cpp`: the exception report walks the
     address space by page number); `DestructorOf`
     (`framework/virtuals.h`), `ReturnThis` (0x5b6c20, which the linker
@@ -150,7 +135,7 @@ on 2026-11-24.
     counted here too. `MessageParameterOf` also gives a control's
     address where a handler gets its sender as a number (the race
     buttons, `game_launch_race_button.cpp`).
-  - Four for the last casts (2026-12-25):
+  - Three for the last casts (2026-12-25):
     - `watcom::SameContainer<As>(container)` (`watcom/same_container.h`):
       a Watcom container as the plain struct of its fields or as the
       library's class. The original's linker folded the functions of equal
@@ -163,9 +148,6 @@ on 2026-11-24.
       (`game/framework/win32_api_idioms.h`): a small number an API takes
       in place of a pointer: DirectInput's DIPROP_BUFFERSIZE ("GUID" 1),
       a window class's background as a system colour + 1.
-    - `msvc6::SystemTranslator(translator)` (`msvc6/crt_api_idioms.h`):
-      the game's SE translator as `_set_se_translator` takes it (the same
-      type, with Windows' name for the record): crt_misc, host_crt_eh.
     - `rtti::TypeInfoOf(descriptor)` (`msvc6/rtti.h`, 64-bit only): a
       class record as `std::type_info`; there the records are the
       compiler's own: catch_match.
@@ -194,103 +176,6 @@ on 2026-11-24.
   note says what the original would do with it and why it is
   harmless or unreachable. A difference that can change the simulation
   (world state, commands) is not covered by this rule: reproduce it.
-- **In-process tests in a Release build (2026-12-25):** the optimizer calls
-  the original and ours from different stack depths (it pops several calls'
-  arguments at once, inlines a test's helper twice), so anything that
-  comes from an address of a local differs. `test::RunBothOnSameStack`
-  (`test/same_stack.h`) runs both at one stack pointer, over different
-  stack contents. Three other traps found then: a stub that records more
-  arguments than the call has (`kit::Stubs::DebugLog()` reads as many as
-  the format names), comparing EAX of a function without a result, and a
-  record argument that overlaps an element of the vector partly. A fourth:
-  a helper called between `ZeroStackBelow` and the function leaves its
-  frame in the zeroed stack; `test::CallOnZeroedStack` works the arguments
-  out first.
-- **`call` inside an `__asm` block (2026-12-25).** The compiler sees which
-  registers the block's instructions name, not what the called function
-  changes: in a Release build it kept constants in xmm1..xmm3 across
-  `call pow` in png_gamma.cpp, and our pow (C++ code) changed them, so the
-  gamma tables were wrong (32-bit builds only; the game asks for no
-  gamma). Shipped code calls from assembly only in `__declspec(naked)`
-  functions, which are called like any other function. The emulator can't
-  see this: there the original's x87 pow runs, which leaves xmm alone.
-- **Test heap for code that allocates** (2026-12-04): use the scene kit
-  (`test/scene.h`): it patches operator new / delete (0x61efb9 /
-  0x61e4ef) with a bump allocator over a per-run arena, so both runs
-  get identical blocks (also for Watcom vectors built in locals).
-- **Padding of map effect records** (2026-11-25). The `MapEffect::Make_*`
-  functions build a record in an uninitialized 0x4c-byte stack temporary
-  and copy all of it, so the five bytes the constructor never writes
-  (`pad2a`, `pad3b`, `pad3e`) are stack leftovers, in the original and in
-  ours alike. They differ between the original and ours, and also between
-  our Debug and Release builds (other frame sizes and inlining leave other
-  bytes on the stack): a test can pass in Debug by luck and fail in
-  Release. Any in-process test whose cases can add map effects (directly
-  or through a callee such as `SpawnArrow`) compares the world with
-  `WorldPair::CheckpointIgnoringEffectPadding` (or calls
-  `ClearEffectPadding` first); emulator specs list the bytes in
-  `ignore_bytes` (`EFFECT_PADDING`). Found by the UpdateSoldier test
-  (tower arrows), which failed only in Release.
-- **Detours and tiny functions:** a 4-byte body such as `mov eax,[ecx+0Ch];
-  ret` can be hooked when nop/int 3 padding follows it (Detours uses the
-  padding; 0x601270). A bare `ret` with padding is hookable too (DebugLog
-  0x428720, StaticInit_at_589830), and so is a lone 5-byte `jmp rel32`
-  (Detours copies it, relocated, into the trampoline: the 1,368 `jmp init`
-  entries of the initializer table, stubs-s1, msvc6/static_stub_jumps.cpp),
-  so "too short to hook" in a trivial note only means "not hooked yet".
-- **Import thunks `jmp dword ptr [slot]` (FF 25):** DetourAttach follows
-  such a jump when the slot is in an import table and would hook the DLL's
-  function (ole32's CoUninitialize for 0x5b8fb0) instead of S3.EXE's code.
-  hooks.cpp patches every hook whose first instruction is `FF 25` itself
-  (stubs-s1, "indirect-jump hooks"): the original pointer becomes a copy of
-  the 6-byte instruction in executable memory, and a `jmp replacement` goes
-  over the first five bytes; UninstallAll restores them.
-- **This-adjusting thunks (compiler stubs round s2, 2026-12-09):** the 675
-  vtordisp / adjustor / bare-jump thunks (`sub ecx,[ecx-4]; [add|sub
-  ecx,IMM;] jmp T`, `add|sub ecx,IMM; jmp T`, `jmp T`; rows
-  `Class::vfNN_subXX_thunk`, `VtordispThunk_`, `AdjustorThunk_`,
-  `JmpThunk_`) are hooked after all: each body is at least 5 bytes, and
-  Detours copies a relative `jmp` into the trampoline with its target
-  fixed (it only follows a leading `jmp short` / `jmp [import]`, not
-  `E9`). Each replacement is a naked function generated by
-  `tools/thunks.py gen` (msvc6/thunks_vtordisp.cpp, thunks_adjustor.cpp;
-  macros in msvc6/thunks.h) with the same instructions, ending in `jmp
-  dword ptr [pointer to T]`, so a hook on T applies and ECX/EDX, flags,
-  the stack and the return address reach T as from the original. The
-  in-process test patches T to a recorder for the duration of each
-  thunk's cases (the target's own 5 bytes are restored); the emulator
-  specs probe T as a callee.
-- **Typed catches through the game's own C++ runtime (u1, 2026-12-09):**
-  where a replacement must catch the game's MSVC 6.0 exceptions exactly
-  as the original (type matching, rethrows, the SE translator, catch
-  (...) of Windows exceptions, unwinding order, thrown-object lifetimes),
-  it can keep the original's mechanism instead of imitating it with SEH
-  filters: a naked function with the original's EBP frame and EH
-  registration, our own funcinfo (msvc6 layout, magic 0x19930520; game
-  type descriptors, our catch blocks, which run with EBP = the frame and
-  return the continuation address) and a frame handler `mov eax,
-  funcinfo; jmp __CxxFrameHandler 0x61ec26`. s3re.dll has a SafeSEH
-  table, and Windows ignores handlers it doesn't list, so the handler is
-  listed with MASM's `.SAFESEH` (an `.asm` file assembled with
-  `/safeseh`). Example: Win32::CThread::Execute
-  (framework/win32_thread_execute.cpp).
-- **Tiny functions that leave registers (fix wip/l3, 2026-12-09):** a
-  body that sets only AL or AX (`xor al, al; ret`, `xor ax, ax; ret 4`),
-  an empty `ret N`, a `mov`-only constant or a forwarding `jmp` leaves the
-  rest of EAX, ECX, EDX and the flags as they were, and original callers
-  do pass those bits on (CGroupControl::Tick returns slot 5's EAX, whose
-  upper bytes are a vbtable address; the Watcom copy-part functions return
-  0 through the empty error hook NoOp 0x59f200). A C++ body behind the
-  counting thunk of `S3RE_HOOK` changes them (round s3 did: 9 caller tests
-  failed). So such a function is written as a naked copy of the
-  original's instructions and registered with `S3RE_HOOK_NAKED`;
-  forwarders use the thunk macros of `msvc6/thunks.h`, import thunks a
-  naked `jmp dword ptr ds:[slot]`. Their tests (test/raw_call.h
-  `CompareTinyFunction`, random EAX/ECX/EDX/flags) and emulator specs
-  (`out_registers=("ecx", "edx", "eflags")`, no `eax_mask`) compare all of
-  EAX, ECX, EDX and the arithmetic flags. Examples:
-  ui/ui_constant_slots.cpp, ai/ai_constant_slots.cpp,
-  framework/forwarding_thunks.cpp.
 
 ## Floating point: x87 code as `double` (decided 2026-11-24)
 
@@ -304,7 +189,7 @@ widths, and (c) float-to-int conversion truncates like the CRT's `_ftol`
 math library), and plain DirectDraw doesn't change it (only Direct3D
 device creation does).
 
-Rules for a replacement:
+Rules:
 - Compute in `double` (`/fp:precise`, no FMA contraction), in the
   original's order of operations; where the original stores a `float`
   (`fstp dword`), round through a `float` variable at the same point.
@@ -313,17 +198,8 @@ Rules for a replacement:
 - CRT transcendental functions (sin, atan, pow, ...) would need the
   original CRT's results; none are known in the simulation so far: stop
   and ask if one shows up.
-- The emulator spec includes inputs near rounding edges (values whose
-  product or quotient lands on .5 or on an integer boundary).
 - Say in the function's comment that it is x87 code done in `double`.
 
-Confirmed at runtime (b1-part5, 2026-12-06): `CLogicThread::Step` logs
-the logic thread's control word (`fnstcw`) at its first step and whenever
-it changes ("x87 control word of the logic thread" in s3re.log, also in
-`--original` mode). A 300-tick random-map game (`--fast --seed 1234
---random-map 384`) showed 0x027f (53 bits, round to nearest, all
-exceptions masked) from tick 0 on, unchanged, both with our hooks and
-with `--original`. If a whole-game check ever diverges in x87 code, look
-at that log line first; such a function gets inline x87 assembly.
+Confirmed at runtime with the original (2026-12-06): the logic thread's control word is 0x027f (53 bits, round to nearest) from tick 0 on.
 
 Done this way so far: AI WantedForPopulation, Army::GroupFightingShareAbove.

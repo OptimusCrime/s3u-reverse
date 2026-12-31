@@ -6,8 +6,8 @@ implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
 (`CGameNetSession`, the lockstep protocol, the lobby client) is unchanged.
 
 **By default it does not talk to Windows' DirectPlay**: all players of a game need this layer.
-With `S3RE_NETWORK_PROTOCOL=directplay` it speaks Windows' packets instead, for games with the original
-(`docs/original_network_plan.md`; in work). Below: the default.
+Until 2026-12-31 it could also speak the packets of Windows' DirectPlay, for games with the original
+(`docs/history/original_network_plan.md`).
 
 ## For checks
 
@@ -113,7 +113,7 @@ DirectPlay lobby program (`DPERR_NOTLOBBIED` always).
 
 ## Checks
 
-- `python tools/check_multiplayer.py --standalone --build x64/Release` (two 64-bit games;
+- `python tools/check_multiplayer.py --standalone` (two games;
   `--lobby` through our lobby server, `--players 3`); `--against-original` compares with two originals
   over Windows' DirectPlay.
 - The relay: `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).

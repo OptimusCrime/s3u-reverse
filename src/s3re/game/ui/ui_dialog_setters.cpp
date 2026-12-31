@@ -99,6 +99,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
@@ -109,11 +110,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/crt_heap.cpp
-void* Crt_OperatorNew(std::uint32_t size);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -356,7 +352,7 @@ std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
 
 // Purpose: Allocates a link of a list of bools.
 watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value) {
-    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::Crt_OperatorNew(kLinkBytes);
+    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
     if (block != nullptr) {
         auto* const link = static_cast<watcom::ValueLink<std::uint8_t>*>(block);
         link->next = nullptr;

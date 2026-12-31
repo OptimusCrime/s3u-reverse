@@ -8,12 +8,12 @@
 
 namespace s3re::host {
 
-// Where S3.EXE's image is: a block at any address, which host_main.cpp passes in S3RE_HOST_BLOCK.
+// Where S3.EXE's image is: a block at any address, which portable/program.cpp makes.
 std::uintptr_t ImageBase();
 
 // Fills our variables, constants and the texts that are not
-// in our source (game/global_access.h) from the image block, and the
-// Windows functions (FillGameImports). Returns whether it did.
+// in our source (game/global_access.h) from the image block.
+// Returns whether it did.
 bool CopyOurData();
 
 // After CopyOurData and once our functions are known: fills
@@ -25,20 +25,6 @@ struct OriginalRange {
     std::uintptr_t address;  // in S3.EXE
     std::size_t bytes;
 };
-
-// The parts of S3.EXE's data that our variables, constants
-// and strings are filled from, by address and without overlaps: what the
-// data file holds (host/image_data.h). Complete once RelocateOurData has
-// found the strings.
-std::vector<OriginalRange> UsedRanges();
-
-// Changes when a variable, a constant or a text of the game
-// is added, moved or resized: a data file with another stamp may lack
-// something.
-std::uint32_t ContentsStamp();
-
-// Host/game_imports.cpp, generated.
-void FillGameImports();
 
 // Logs every variable whose red zone (game/global_access.h)
 // was written to; called when the program ends.
@@ -62,5 +48,4 @@ const GameTextRow* GameTexts(std::size_t* count);
 // Gives a string of S3.EXE that only a table of ours points
 // to storage of its own, and returns that.
 std::uintptr_t AddTableString(std::uintptr_t address, const char* text);
-std::vector<host::OriginalRange> TableStrings();
 }  // namespace s3re::game

@@ -44,7 +44,6 @@
 #include "log.h"
 #include "system/drawing.h"
 #include "system/geometry.h"
-#include "tooling/windowed.h"
 
 namespace s3re::host {
 
@@ -754,9 +753,7 @@ bool NewOwnDisplay(const void* classId, void** object) {
     if (std::memcmp(classId, &kClsidDirectDraw, sizeof(Guid)) != 0) {
         return false;
     }
-    auto* const directDraw = new DirectDraw();
-    tooling::PatchDirectDraw(directDraw);  // --windowed
-    *object = directDraw;
+    *object = new DirectDraw();
     return true;
 }
 

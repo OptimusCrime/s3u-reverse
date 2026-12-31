@@ -441,15 +441,7 @@ int CompareTexts(std::uint32_t, std::uint32_t flags, const char16_t* a, int coun
 int LanguageText(std::uint32_t, LanguageItem item, char* text, int size) { return GiveText(item, text, size); }
 int LanguageText(std::uint32_t, LanguageItem item, char16_t* wide, int size) { return GiveText(item, wide, size); }
 
-bool DescribeCodePage(std::uint32_t, CodePage* page) {
-    *page = {1, {}};
-    return true;
-}
-
-bool IsCodePageKnown(std::uint32_t number) { return number == kCodePage || number == kOemCodePage; }
-bool IsLanguageInstalled(std::uint32_t) { return true; }
 std::uint32_t UserLanguage() { return 0x809; }  // English (United Kingdom)
 std::uint32_t WindowsCodePage() { return kCodePage; }
-std::uint32_t DosCodePage() { return kOemCodePage; }
 
 }  // namespace s3re

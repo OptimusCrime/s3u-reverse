@@ -10,8 +10,6 @@
 //   block holds, a quirk kept) the value data[i] + i is added to the sum
 //   and xor-ed into the other. Result: (sum << 32) + xor, computed with
 //   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
-//   For S3.EXE's code section the stored result is used, as its code is not
-//   in our program (pristine_code.h).
 // Win32::ChecksumModuleCode (0x0061b6e0): fastcall (HMODULE in ECX) ->
 //   EDX:EAX. A module <= 0 (signed) throws ThrowHResult("error check",
 //   "Win32\Detach.cpp", line 475, E_INVALIDARG, location ""). Otherwise
@@ -25,7 +23,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "pristine_code.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/address_number.h"
@@ -78,16 +75,11 @@ std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::
 
 S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
-// The stored checksum of S3.EXE's code section, or the sum of any other block. The size argument
+// The sum of a block of code. The size argument
 // counts bytes; ChecksumBlock reads one dword more than it holds.
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                                 std::uint32_t seedSum) {
-    std::uint64_t stored = 0;
-    if (pristine::StoredChecksum(data, size, seedXor, seedSum, &stored)) {
-        return stored;
-    }
-    const auto* pristine = static_cast<const std::uint32_t*>(pristine::CodeView(data, (size & ~3u) + 4));
-    return Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
+    return Win32_ChecksumBlock(data, size, seedXor, seedSum);
 }
 
 // Purpose: adds one block of code to the executable's checksum (a sum and

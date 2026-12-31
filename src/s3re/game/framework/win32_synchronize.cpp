@@ -50,10 +50,10 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/crt_api_idioms.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
+#include "system/c_library.h"
 #include "system/handles.h"
 #include "system/program.h"
 #include "system/threads.h"
@@ -61,13 +61,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::uintptr_t HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, std::uint32_t (*start)(void* argument),
-                                     void* argument, std::uint32_t flags,
-                                     std::uint32_t* threadId);  // ../msvc6/host_crt_threads.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -313,9 +306,8 @@ S3RE_FUNCTION(0x005b6470, DirectX_CGameThread_OnExit);
 std::uint32_t framework::CThread::Start(framework::CThread* parameter) {
     auto* thread = this;
     thread->unk24 = parameter;
-    // (_beginthreadex returns the thread's handle as a number)
-    void* const handle = msvc6::HandleOfCrtNumber(msvc6::HostCrt_BeginThreadEx(
-        nullptr, kThreadStackSize, &Win32_CThread_ThreadProcedure, this, kCreateSuspended, &thread->threadId));
+    void* const handle = StartThread(nullptr, kThreadStackSize, &Win32_CThread_ThreadProcedure, this, kCreateSuspended,
+                                     &thread->threadId);
     if (handle == nullptr) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }

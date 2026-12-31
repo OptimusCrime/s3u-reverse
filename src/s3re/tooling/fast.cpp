@@ -63,6 +63,7 @@ void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, int throwOnTimeout) {
 }
 
 bool g_logged = false;  // only touched by the logic thread
+bool g_ended = false;   // the same
 
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
@@ -83,8 +84,10 @@ void* FastLogicWait(CWin32WaitableBag* self) {
 
 }  // namespace
 
+void EndFastLogicTicks() { g_ended = true; }
+
 void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throwOnTimeout) {
-    if (g_fastLogicTicks) {
+    if (g_fastLogicTicks && !g_ended) {
         return FastLogicWait(waitSet);
     }
     return Wait(waitSet, timeoutMs, throwOnTimeout);

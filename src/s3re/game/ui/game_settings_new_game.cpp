@@ -72,6 +72,7 @@
 
 #include "containers/vector.h"
 #include "game/call.h"
+#include "msvc6/random.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -85,11 +86,6 @@
 
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-std::uint32_t Crt_rand();
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -110,7 +106,7 @@ constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkStartPositions = 2;
 constexpr std::uint32_t kChunkSetups = 3;
 
-std::int32_t CrtRand() { return msvc6::Crt_rand(); }
+std::int32_t CrtRand() { return msvc6::Rand(); }
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
