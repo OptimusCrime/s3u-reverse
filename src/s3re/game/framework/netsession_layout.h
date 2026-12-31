@@ -25,6 +25,9 @@ namespace s3re::game::framework {
 struct SessionPlayerIndex {
     std::uint32_t id = 0;       // +0x00 the DirectPlay id (the sort key)
     CPlayer* player = nullptr;  // +0x04 owned: deleted with its entry
+
+    bool operator==(const SessionPlayerIndex& other) const { return id == other.id; }
+    bool operator<(const SessionPlayerIndex& other) const { return id < other.id; }
 };
 
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0). The

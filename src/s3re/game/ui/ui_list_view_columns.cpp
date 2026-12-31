@@ -49,9 +49,6 @@ namespace s3re::game {
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_list_vectors.cpp
 std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index, ListColumn* value);
-// ui/ui_list_parts.cpp
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
-                                      std::uint32_t type, std::uint32_t width, std::uint32_t image);
 
 namespace {
 
@@ -71,10 +68,8 @@ void AssignText(String* s, const char* text) { *s = text; }
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
-    ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption, type, width, a);
-    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length, column);
-    temporary.Destroy();
+    ListColumn column(index, caption, type, width, a);
+    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length, &column);
     return index;
 }
 

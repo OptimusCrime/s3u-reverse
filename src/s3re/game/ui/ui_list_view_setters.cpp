@@ -80,6 +80,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
 namespace s3re::game {
 
@@ -122,9 +123,9 @@ void RemoveAt(watcom::WCValOrderedVector<Entry>& vector, std::int32_t index) {
     std::int32_t k = index < 0 ? 0 : index > last ? last : index;
     for (; k < static_cast<std::int32_t>(vector.length - 1); ++k) {
         Entry* const at = entry(static_cast<std::uint32_t>(k));
-        at->Assign(at + 1);
+        *at = std::move(*(at + 1));
     }
-    entry(vector.length - 1)->Destroy();
+    entry(vector.length - 1)->~Entry();
     --vector.length;
     --vector.filled;
 }

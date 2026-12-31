@@ -67,10 +67,10 @@ struct SocketAddress : CAddress, CWinsockLoader {
     SocketAddress* Assign(const SocketAddress* x);
     SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
-    std::uint32_t Equal(const SocketAddress* other);
+    bool operator==(const SocketAddress& other) const;
     void* GetSockAddr();
     msvc6::String* GetText(msvc6::String* result, std::uint32_t withPort);
-    std::uint32_t Less(const SocketAddress* other);
+    bool operator<(const SocketAddress& other) const;
     void Resolve();
 
     // <generated methods: python tools/class_methods.py gen>

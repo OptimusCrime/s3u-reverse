@@ -212,41 +212,6 @@ std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
 // Purpose: The height of a list view's header row (0 when hidden).
 std::uint32_t ui::CListView::GetHeaderHeight() const { return headers_shown != 0 ? header_height : 0; }
 
-// Purpose: Copy constructors and assignments of the list view's columns and
-// lines (they take over the source's header text / row group).
-ListColumn* CColumn_CopyConstruct(ListColumn* self, ListColumn* other) {
-    *self = *other;
-    other->header = nullptr;
-    return self;
-}
-ListColumn* CColumn_Assign(ListColumn* self, ListColumn* other) {
-    if (self != other) {
-        *self = *other;
-        other->header = nullptr;
-    }
-    return self;
-}
-ListLine* ListLine::CopyConstruct(ListLine* other) {
-    index = other->index;
-    height = other->height;
-    y = other->y;
-    hidden = other->hidden;  // (the padding after it is not copied)
-    cells = other->cells;
-    other->cells = nullptr;
-    return this;
-}
-ListLine* ListLine::Assign(ListLine* other) {
-    if (this != other) {
-        CopyConstruct(other);
-    }
-    return this;
-}
-
-// Purpose: Whether two list view columns are the same column (by index).
-std::uint32_t ListColumn::Equal(const ListColumn* other) const {
-    return (index & 0xFFFFFF00u) | (index == other->index ? 1u : 0u);
-}
-
 // Purpose: Places a list view column (and its header text) at x.
 void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height) {
     this->x = x;
@@ -341,9 +306,6 @@ std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const 
     return surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
-// Purpose: The Watcom column vector's element comparison (CColumn ==).
-std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) { return a->Equal(b) & 0xff; }
-
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
 // field's text when inserting or deleting).
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
@@ -367,11 +329,6 @@ S3RE_METHOD(0x00419b30, ui::CEditControl::OnLButtonDown);
 S3RE_METHOD(0x0041e9e0, CVScrollBar::OnMoved);
 S3RE_METHOD(0x00422490, CDropdown::SetFlag1F);
 S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
-S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
-S3RE_FUNCTION(0x00427600, CColumn_Assign);
-S3RE_METHOD(0x004277a0, ListLine::CopyConstruct);
-S3RE_METHOD(0x00427800, ListLine::Assign);
-S3RE_METHOD(0x00427830, ListColumn::Equal);
 S3RE_METHOD(0x00427650, ListColumn::SetPosition);
 S3RE_METHOD(0x0041d7a0, ui::CStaticImage::CStaticImage);
 S3RE_METHOD(0x0041d960, ui::CStaticFrame::CStaticFrame);
@@ -382,6 +339,5 @@ S3RE_METHOD(0x004224c0, CDropdown::OnResized);
 S3RE_METHOD(0x00422d90, CUpDown::OnResized);
 S3RE_METHOD(0x004267c0, ui::CListView::Draw);
 S3RE_METHOD(0x004273f0, ui::CListView::FillBackground);
-S3RE_FUNCTION(0x00427fc0, CColumnVector_BaseEquivalent);
 
 }  // namespace s3re::game

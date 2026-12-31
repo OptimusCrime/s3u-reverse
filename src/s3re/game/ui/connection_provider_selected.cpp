@@ -13,7 +13,7 @@
 // - otherwise under the shared data's lock (GetLock 0x4672d0, CLock
 //   0x60da00): unless the chosen connection shortcut (list +0x18,
 //   IndexCheck 0x4684c0 (index), 0x40 bytes each) is the current one
-//   (SameConnection 0x5ba970 on +0x7c):
+//   (operator== 0x5ba970 on +0x7c):
 //   - the element [index] of the list (the inlined
 //     WCValOrderedVector::operator[]: an index outside 0..length-1 clamped
 //     with the error hook 0x59f200; an empty list: the hook twice, grown to
@@ -86,7 +86,7 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
     framework::CConnectionShortcut chosen = shared.shortcuts.Nearest(index);
-    if (shared.shortcut.SameConnection(chosen)) {
+    if (shared.shortcut == chosen) {
         return;
     }
     ShowAddressControls(self, IsTcpIp(chosen));

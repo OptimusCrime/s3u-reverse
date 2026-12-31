@@ -49,7 +49,6 @@
 // The functions called here.
 namespace s3re::game {
 // 0x5dc810
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;
@@ -106,7 +105,6 @@ S3RE_METHOD(0x004482d0, CLobbyDialog::ProcessStatusMessages);
 // connection is lost.
 std::uint32_t CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
-    LobbyClient_CStatusMessage_ConstructEmpty(&message);
     std::uint8_t result = 1;
     while (TakeMessage(this, &message)) {
         const Dword kind = message.GetKind();

@@ -92,7 +92,7 @@ void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, framew
     lobby::Group* const group = FindGroup(session, ParentIdOf(message), h.firstLine + 28);
     lobby::Player* player = nullptr;
     for (lobby::Player& member : group->players) {
-        if ((member.address.Equal(sender) & 0xff) != 0) {
+        if (member.address == *sender) {
             player = &member;
             break;
         }

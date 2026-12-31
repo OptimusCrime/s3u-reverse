@@ -83,7 +83,6 @@ namespace s3re::game {
 // Our replacements called here.
 void SetStringMember10_4181f0(ui::CControl* self, const msvc6::String* x);  // framework/string_members.cpp
 // framework/framework_helpers.cpp
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 
 namespace {
 
@@ -128,8 +127,6 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 }
 
 }  // namespace
-
-BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this); }
 
 // Purpose: Builds the online lobby's main screen: its seven pages (status,
 // side menu, rooms, chat, games with their filters, private chats) with

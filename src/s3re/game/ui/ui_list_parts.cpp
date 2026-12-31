@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
 namespace s3re::game {
 
@@ -36,36 +37,64 @@ constexpr std::int32_t kHeaderSize = 10;  // the header's initial rect {0, 0, 10
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
-                                      std::uint32_t type, std::uint32_t width, std::uint32_t image) {
-    self->index = index;
-    self->type = type;
-    self->width = static_cast<std::int32_t>(width);
-    self->image = image;
-    self->tooltip_text = 0;
-    self->x = 0;
-    self->click_listener = nullptr;
-    self->header = nullptr;
+ListColumn::ListColumn(std::uint32_t index, const msvc6::String* text, std::uint32_t type, std::uint32_t width,
+                       std::uint32_t image)
+    : index(index), type(type), width(static_cast<std::int32_t>(width)), image(image) {
     const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
-    self->header = new ui::CStaticText(&rect, text, kHeaderFont);
-    self->header->SetFlag1F(1);
-    return self;
+    header = new ui::CStaticText(&rect, text, kHeaderFont);
+    header->SetFlag1F(1);
 }
 
 // Purpose: Constructs a list view line and the group holding its cells.
-ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32_t height, std::uint32_t hidden) {
-    self->index = index;
-    self->height = static_cast<std::int32_t>(height);
-    self->y = 0;
-    self->hidden = static_cast<std::uint8_t>(hidden);
-    self->cells = nullptr;
+ListLine::ListLine(std::uint32_t index, std::uint32_t height, std::uint32_t isHidden)
+    : index(index), height(static_cast<std::int32_t>(height)), hidden(static_cast<std::uint8_t>(isHidden)) {
     const PixelRect rect{0, 0, 0, 0};
-    self->cells = new ui::CScreenGroup(&rect);
-    self->cells->Element()->SetFlag1F(1);
-    return self;
+    cells = new ui::CScreenGroup(&rect);
+    cells->Element()->SetFlag1F(1);
 }
 
-S3RE_FUNCTION(0x004274c0, CListView_CColumn_CColumn);
-S3RE_FUNCTION(0x004276d0, CListView_CLine_CLine);
+ListColumn::ListColumn(ListColumn&& other) noexcept { *this = std::move(other); }
+ListColumn& ListColumn::operator=(ListColumn&& other) noexcept {
+    if (this != &other) {
+        index = other.index;
+        type = other.type;
+        width = other.width;
+        image = other.image;
+        tooltip_text = other.tooltip_text;
+        x = other.x;
+        click_listener = other.click_listener;
+        header = std::exchange(other.header, nullptr);
+    }
+    return *this;
+}
+ListColumn::~ListColumn() { delete header; }
+
+ListLine::ListLine(ListLine&& other) noexcept { *this = std::move(other); }
+ListLine& ListLine::operator=(ListLine&& other) noexcept {
+    if (this != &other) {
+        index = other.index;
+        height = other.height;
+        y = other.y;
+        hidden = other.hidden;
+        cells = std::exchange(other.cells, nullptr);
+    }
+    return *this;
+}
+ListLine::~ListLine() {
+    if (cells != nullptr) {
+        delete cells->Element();
+    }
+}
+
+S3RE_METHOD(0x004274a0, ListColumn::ListColumn);
+S3RE_METHOD(0x004274c0, ListColumn::ListColumn);
+S3RE_METHOD(0x004275a0, ListColumn::ListColumn);
+S3RE_METHOD(0x00427600, ListColumn::operator=);
+S3RE_METHOD(0x004275e0, ListColumn::~ListColumn);
+S3RE_METHOD(0x004276b0, ListLine::ListLine);
+S3RE_METHOD(0x004276d0, ListLine::ListLine);
+S3RE_METHOD(0x004277a0, ListLine::ListLine);
+S3RE_METHOD(0x00427800, ListLine::operator=);
+S3RE_METHOD(0x004277d0, ListLine::~ListLine);
 
 }  // namespace s3re::game

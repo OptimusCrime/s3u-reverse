@@ -43,22 +43,26 @@ namespace s3re::game::lobby {
 
 // Lobby::CGamePlayerStatus (the six dwords the game status message sends).
 struct GamePlayerStatus {
-    std::uint32_t player;   // +0x00 the slot in the game (0..19); the sort key
-    std::uint32_t lobbyId;  // +0x04 the lobby's id of the player (0: none)
-    std::uint32_t team;     // +0x08
-    std::uint32_t race;     // +0x0c
-    std::uint32_t unk10;    // +0x10 always 0 when the game fills it in
-    std::uint32_t flags;    // +0x14 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
+    std::uint32_t player = 0;   // +0x00 the slot in the game (0..19); the sort key
+    std::uint32_t lobbyId = 0;  // +0x04 the lobby's id of the player (0: none)
+    std::uint32_t team = 0;     // +0x08
+    std::uint32_t race = 0;     // +0x0c
+    std::uint32_t unk10 = 0;    // +0x10 always 0 when the game fills it in
+    std::uint32_t flags = 0;    // +0x14 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
+
+    bool operator==(const GamePlayerStatus& other) const = default;  // 0x5ec200
+    bool operator<(const GamePlayerStatus& other) const;             // 0x5ec250
 };
 static_assert(sizeof(GamePlayerStatus) == 0x18);
 
 // CStatusMessage (RTTI: the element of the session's WCQueue): what the
-// lobby connection reports. 0x5dc820 sets the fields, 0x5dc840 compares
-// them, 0x5e1190 copies them into a list node.
+// lobby connection reports. 0x5dc820 sets the fields, 0x5e1190 copies them into a list node.
 struct StatusMessage {
-    std::uint32_t kind;   // +0x00 1 a group request answered, 2 a group closed, 6 disconnected
-    std::uint32_t value;  // +0x04 kind 1: 0 = it failed; 6: the reason (ReportConnectionError 0x5c4fe0)
-    std::uint32_t id;     // +0x08 kinds 1 and 2: the group; 6: an error code
+    std::uint32_t kind = 0;   // +0x00 1 a group request answered, 2 a group closed, 6 disconnected
+    std::uint32_t value = 0;  // +0x04 kind 1: 0 = it failed; 6: the reason (ReportConnectionError 0x5c4fe0)
+    std::uint32_t id = 0;     // +0x08 kinds 1 and 2: the group; 6: an error code
+
+    bool operator==(const StatusMessage& other) const = default;  // 0x5dc840
 
     // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetKind() const;
@@ -104,6 +108,8 @@ struct Player {
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
     bool IsSame(const Player* other) const;
+    bool operator==(const Player& other) const { return id == other.id; }
+    bool operator<(const Player& other) const { return id < other.id; }
 
     Player* Assign(const Player* other) {
         *this = *other;
@@ -141,9 +147,11 @@ static_assert(sizeof(void*) != 4 || sizeof(GroupRecord) == 0x48);
 
 // CImageDescription: a picture the lobby server offers (its banner).
 struct ImageDescription {
-    std::uint32_t id;      // +0x00 0 = none
-    std::uint32_t second;  // +0x04 probably its version
-    msvc6::String name;    // +0x08 the file on the FTP server
+    std::uint32_t id = 0;      // +0x00 0 = none
+    std::uint32_t second = 0;  // +0x04 probably its version
+    msvc6::String name;        // +0x08 the file on the FTP server
+
+    bool operator==(const ImageDescription& other) const;  // 0x5ebfd0: its two ids
 };
 static_assert(sizeof(void*) != 4 || sizeof(ImageDescription) == 0x18);
 
@@ -222,7 +230,8 @@ struct Group {
     std::uint32_t GetPlayerCount();
     std::uint32_t* GetServerNumbers(std::uint32_t* result);
     msvc6::String* GetText(msvc6::String* result);
-    std::uint32_t Less(Group* other);
+    bool operator==(const Group& other) const { return id == other.id; }
+    bool operator<(const Group& other) const;
     void RemovePlayer(Player* player);
     void SetBlock84(const std::uint32_t* source);
     void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
@@ -264,7 +273,7 @@ struct ChatMessage {
     std::uint32_t GetMember4() const;
     std::uint32_t GetMember8() const;
 
-    std::uint32_t Equal(const ChatMessage* other);
+    bool operator==(const ChatMessage& other) const;
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }
@@ -300,7 +309,7 @@ struct PrivateChat {
         *this = *other;
         return this;
     }
-    std::uint32_t Equal(const PrivateChat* other);
+    bool operator==(const PrivateChat& other) const;  // with the same partner
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = PrivateChat(); }

@@ -28,7 +28,7 @@ namespace s3re::game {
 // The dialog's picture: built and destroyed inline by its constructor and
 // destructor.
 struct BannerImage : lobby::ImageDescription {
-    BannerImage();
+    BannerImage() = default;
     ~BannerImage() noexcept(false);
     BannerImage(const BannerImage&) = delete;
     BannerImage& operator=(const BannerImage&) = delete;

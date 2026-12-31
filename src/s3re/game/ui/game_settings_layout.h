@@ -82,6 +82,8 @@ struct DirkPlayer {
     std::uint32_t clan = 0;  // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
     msvc6::String textBC;    // +0xbc the text that log line ends with (probably the player's name)
 
+    bool operator==(const DirkPlayer& other) const { return value10 == other.value10; }
+
     // The getters the linker folded with other classes' (GetMemberDwordNN,
     // framework/folded_getters.cpp), and the name's, folded with
     // LobbyClient::CGroup::GetText.
@@ -144,6 +146,9 @@ struct CTeam {
     std::int32_t id;                            // +0x00 the sort key
     watcom::WCValSortedVector<int> player_ids;  // +0x08 the numbers of the team's player setups
     PlayerSetupVector players;                  // +0x24 the players waiting for a slot (AddWaitingPlayer)
+
+    bool operator==(const CTeam& other) const { return id == other.id; }
+    bool operator<(const CTeam& other) const { return id < other.id; }
 
     void AddPlayerId(std::int32_t player);
     void AddWaitingPlayer(const DirkPlayer* player);

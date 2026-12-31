@@ -35,11 +35,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    // game/net/lobby_client_records.cpp
-    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 // game/framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 }  // namespace s3re::game
 namespace s3re::watcom {
 SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
@@ -67,8 +63,7 @@ void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
     LobbySession* const session = this;
     session->connectionLost = 1;
     const std::uint32_t code = error->GetCode();
-    StatusMessage message;
-    LobbyClient_CStatusMessage_Construct(&message, kStatusConnectionError, kStatusDetailError, code);
+    const StatusMessage message{kStatusConnectionError, kStatusDetailError, code};
     lobby::StatusMessageQueue* const list = &session->statusList;
     watcom::SLink* const link = watcom::StatusList_NewLink(list, &message);
     if (link == nullptr) {
@@ -94,15 +89,12 @@ std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMe
     StatusMessage* const out = message;
     StatusMessage value;
     if (session->statusList.count == 0) {
-        LobbyClient_CStatusMessage_ConstructEmpty(&value);
         *out = value;
         return 0;
     }
     lobby::StatusMessageQueue* const list = &session->statusList;
     watcom::SLink* const link = list->Get(0);
-    if (link == nullptr) {
-        LobbyClient_CStatusMessage_ConstructEmpty(&value);
-    } else {
+    if (link != nullptr) {
         value = list->ValueOf(link);
         list->DestroyLink(link);
     }

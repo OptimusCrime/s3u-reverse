@@ -50,13 +50,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
 // The functions called here.
 namespace s3re::game {
-struct ListLine;
-// 0x4276d0
-s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height,
-                                            std::uint32_t hidden);
 std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
 
@@ -142,9 +139,7 @@ void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
         height = default_line_height;
     }
     const std::uint32_t newLine = this->lines.length;
-    ListLine temporary;  // built by CLine's constructor
-    ListLine* const added = &temporary;
-    CListView_CLine_CLine(added, newLine, height, flag);
+    ListLine added(newLine, height, flag);
 
     LineVector& lines = this->lines;
     auto index = static_cast<std::int32_t>(lines.length);
@@ -166,23 +161,22 @@ void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
         if (static_cast<std::uint32_t>(index) == count) {
             ListLine* const at = entry(static_cast<std::uint32_t>(index));
             if (at != nullptr) {
-                at->CopyConstruct(added);
+                ::new (at) ListLine(std::move(added));
             }
         } else {
             ListLine* const end = entry(count);
             if (end != nullptr) {
-                end->CopyConstruct(end - 1);
+                ::new (end) ListLine(std::move(*(end - 1)));
             }
             for (auto k = static_cast<std::int32_t>(lines.length - 2); k >= index; --k) {
                 ListLine* const at = entry(static_cast<std::uint32_t>(k));
-                (at + 1)->Assign(at);
+                *(at + 1) = std::move(*at);
             }
-            entry(static_cast<std::uint32_t>(index))->Assign(added);
+            *entry(static_cast<std::uint32_t>(index)) = std::move(added);
         }
         ++lines.length;
         ++lines.filled;
     }
-    added->Destroy();
     for (std::uint32_t column = 0; column < columns.length; ++column) {
         CreateCell(newLine, column);
     }

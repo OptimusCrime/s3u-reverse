@@ -40,7 +40,7 @@ struct CConnectionShortcut {
 
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
-    bool SameConnection(const CConnectionShortcut& other) const;
+    bool operator==(const CConnectionShortcut& other) const;  // the same address data
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -106,9 +106,9 @@ struct CRunningSession {
     SessionDescription desc = {};  // +0x00
     msvc6::String name;            // +0x50
 
-    bool Equals(const CRunningSession* other);
+    bool operator==(const CRunningSession& other) const;
+    bool operator<(const CRunningSession& other) const;
     const void* GetInstance();
-    bool Less(const CRunningSession* other);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

@@ -171,18 +171,11 @@ std::uint8_t* framework::CMemoryBlock::At(std::uint32_t index) {
     return data + index;
 }
 
-S3RE_METHOD(0x00600ea0, framework::CMemoryBlock::Equal);
+S3RE_METHOD(0x00600ea0, framework::CMemoryBlock::operator==);
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
-std::uint32_t framework::CMemoryBlock::Equal(const framework::CMemoryBlock* other) {
-    const std::uint32_t n = used;
-    if (n != other->used) {
-        return 0;
-    }
-    if (n == 0) {
-        return 1;
-    }
-    return std::memcmp(data, other->data, n) == 0 ? 1 : 0;
+bool framework::CMemoryBlock::operator==(const CMemoryBlock& other) const {
+    return used == other.used && (used == 0 || std::memcmp(data, other.data, used) == 0);
 }
 
 S3RE_METHOD(0x00600e40, framework::CMemoryBlock::Copy);
@@ -226,12 +219,10 @@ framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     this->SetHeader(header);
 }
 
-S3RE_METHOD(0x006027d0, framework::CLMGeneric::Equal);
+S3RE_METHOD(0x006027d0, framework::CLMGeneric::operator==);
 
 // Purpose: Compares two protocol messages byte by byte.
-std::uint32_t framework::CLMGeneric::Equal(const s3re::game::framework::CLMGeneric* other) {
-    return block.Equal(&other->block);
-}
+bool framework::CLMGeneric::operator==(const CLMGeneric& other) const { return block == other.block; }
 
 S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
 

@@ -47,6 +47,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
 namespace s3re::game {
 
@@ -79,7 +80,7 @@ bool CopyIntoNewBlock(const watcom::WCBareVectorBase<T>* self, std::uint32_t cou
     for (std::int32_t i = 0; i < keep; ++i) {
         T* const to = *block + i;
         if (to != nullptr) {
-            to->CopyConstruct(self->data + i);
+            ::new (to) T(std::move(self->data[i]));
         }
     }
     return true;
@@ -98,7 +99,7 @@ std::uint32_t BareResize(watcom::WCBareVectorBase<T>* self, std::uint32_t n) {
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        (self->data + i)->Destroy();
+        self->data[i].~T();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -152,7 +153,7 @@ std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            self->data[i].Destroy();
+            self->data[i].~ListColumn();
         }
         msvc6::GameOperatorDelete(self->data);
         self->data = block;
@@ -166,18 +167,18 @@ std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32
     if (at == self->length) {
         ListColumn* const slot = self->data + at;
         if (slot != nullptr) {
-            slot->CopyConstruct(value);
+            ::new (slot) ListColumn(std::move(*value));
         }
     } else {
         ListColumn* const end = self->data + self->length;
         if (end != nullptr) {
-            end->CopyConstruct(end - 1);
+            ::new (end) ListColumn(std::move(*(end - 1)));
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             ListColumn* const from = self->data + k;
-            (from + 1)->Assign(from);
+            *(from + 1) = std::move(*from);
         }
-        (self->data + at)->Assign(value);
+        self->data[at] = std::move(*value);
     }
     ++self->length;
     ++self->filled;

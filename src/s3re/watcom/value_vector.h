@@ -331,16 +331,8 @@ void WCBareVectorBase<T>::InitUpTo(std::int32_t last) {
     if (filled > last) {
         return;
     }
-    if constexpr (!VectorElement<T>::kTrivialConstructor) {
-        // Counted with wrap-around, as the original's loop.
-        auto index = static_cast<std::uint32_t>(filled);
-        for (std::uint32_t remaining = static_cast<std::uint32_t>(last) - index + 1; remaining != 0;
-             --remaining, ++index) {
-            T* const element = data + index;
-            if (element != nullptr) {
-                VectorElement<T>::Construct(element, last);
-            }
-        }
+    for (std::int32_t i = filled; i <= last; ++i) {
+        VectorElement<T>::Construct(data + i);
     }
     filled = last + 1;
 }

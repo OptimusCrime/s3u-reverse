@@ -150,13 +150,15 @@ static_assert(sizeof(void*) != 4 || sizeof(PlayerProtocol) == 0x2ac);
 
 // Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
 struct PlayerIndex {
-    explicit PlayerIndex(lobby::SocketAddress* key);      // 0x6065f0
-    PlayerIndex(const PlayerIndex& other);                // 0x606630 (clones the protocol)
-    PlayerIndex& operator=(const PlayerIndex&) = delete;  // Assign 0x606ae0
-    virtual ~PlayerIndex() noexcept(false);               // slot 0 (0x606610); 0x606950
+    explicit PlayerIndex(lobby::SocketAddress* key = nullptr);  // 0x6065f0
+    PlayerIndex(const PlayerIndex& other);                      // 0x606630 (clones the protocol)
+    PlayerIndex& operator=(const PlayerIndex&) = delete;        // Assign 0x606ae0
+    virtual ~PlayerIndex() noexcept(false);                     // slot 0 (0x606610); 0x606950
     // (the vptr)            // +0
     lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
     PlayerProtocol* protocol;   // +8 the player's CPlayerProtocol (owned)
+
+    bool operator==(const PlayerIndex& other) const { return key == other.key; }
 
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);

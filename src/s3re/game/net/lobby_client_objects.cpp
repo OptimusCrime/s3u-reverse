@@ -93,22 +93,12 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     }
 }
 
-S3RE_METHOD(0x005dc460, lobby::ChatMessage::Equal);
+S3RE_METHOD(0x005dc460, lobby::ChatMessage::operator==);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
-std::uint32_t lobby::ChatMessage::Equal(const s3re::game::lobby::ChatMessage* other) {
-    const auto* const a = this;
-    const auto* const b = other;
-    if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
-        return 0;
-    }
-    const char* const bText = b->text.ptr != nullptr ? b->text.ptr : g_stringNullBuffer.get();
-    const std::uint32_t n = a->text.len < b->text.len ? a->text.len : b->text.len;
-    if (n != 0 && std::memcmp(a->text.ptr, bText, n) != 0) {
-        return 0;
-    }
-    return a->text.len == b->text.len ? 1 : 0;
+bool lobby::ChatMessage::operator==(const ChatMessage& other) const {
+    return unk04 == other.unk04 && unk08 == other.unk08 && text == other.text;
 }
 
 S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);

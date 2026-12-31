@@ -105,8 +105,6 @@ namespace s3re::game {
 // Our replacements called here; the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self,
-                                               const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -312,15 +310,6 @@ std::uint32_t LobbyStatusMessageVector_InsertAt(VectorBase* self, std::uint32_t 
 
 // --- equivalence functions and the functor ----------------------------------
 
-// Purpose: Orders two lobby groups or players by their id (the sorted
-// vectors' less-than function).
-std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b) { return a->Less(b) & 0xff; }
-// Purpose: Compares two status messages (a vector's equivalence function).
-std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a,
-                                           const s3re::game::lobby::StatusMessage* b) {
-    return game::LobbyClient_CStatusMessage_Equal(a, b) & 0xff;
-}
-
 // The instances share this code; one stands for all.
 using LobbyFunctor = game::ui::CFunctor1<game::ui::CScreenElement*, game::CLobbyDialog>;
 
@@ -329,8 +318,6 @@ S3RE_FUNCTION(0x0044e340, LobbyStringVector_Resize_44e340);
 S3RE_FUNCTION(0x0044d600, LobbyGroupVector_FixIndex);
 S3RE_FUNCTION(0x00499840, GameChunkVector_FixIndex);
 S3RE_FUNCTION(0x0044e080, LobbyStatusMessageVector_InsertAt);
-S3RE_FUNCTION(0x0044c4c0, LobbyGroupLess);
-S3RE_FUNCTION(0x0044cc80, LobbyStatusMessageEquivalent);
 S3RE_METHOD(0x0044cd00, CFunctor1::Invoke);
 
 }  // namespace s3re::watcom

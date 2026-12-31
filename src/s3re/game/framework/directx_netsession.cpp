@@ -26,7 +26,7 @@
 //   ~CConnectionShortcut 0x5ba7b0: the vtable, operator delete of the
 //     connection data (also when null), the long name, then the short name
 //     destroyed (erase, then _Tidy(true), inlined). EAX = 0.
-//   SameConnection 0x5ba970 (const CConnectionShortcut* other) ret 4: AL =
+//   operator== 0x5ba970 (const CConnectionShortcut* other) ret 4: AL =
 //     both have no connection data, or both have the same size and bytes.
 //   operator= 0x5ba9c0 (other) ret 4: nothing for itself; otherwise the
 //     connection data freed (connection = 0), the GUID, size, both strings
@@ -128,7 +128,7 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) { msvc6::GameOperatorDelete(connection); }
 
 // Purpose: whether two connection records hold the same address data.
-bool framework::CConnectionShortcut::SameConnection(const CConnectionShortcut& other) const {
+bool framework::CConnectionShortcut::operator==(const CConnectionShortcut& other) const {
     if (connection == nullptr) {
         return other.connection == nullptr;
     }
@@ -165,7 +165,7 @@ S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::~CConnectionShortcut);
-S3RE_METHOD(0x005ba970, framework::CConnectionShortcut::SameConnection);
+S3RE_METHOD(0x005ba970, framework::CConnectionShortcut::operator==);
 S3RE_METHOD(0x005ba9c0, framework::CConnectionShortcut::operator=);
 S3RE_METHOD(0x005bac70, framework::CConnectionShortcut::GetShortName);
 S3RE_METHOD(0x005bac80, framework::CConnectionShortcut::GetServiceProvider);
@@ -200,30 +200,16 @@ const void* framework::CRunningSession::GetInstance() {
 
 // Purpose: whether two session records describe the same session (same
 // application and instance GUIDs; two empty records are equal).
-bool framework::CRunningSession::Equals(const CRunningSession* other) {
-    const CRunningSession* const session = this;
-    if (session->desc.size == 0) {
-        return other->desc.size == 0;
+bool framework::CRunningSession::operator==(const CRunningSession& other) const {
+    if (desc.size == 0 || other.desc.size == 0) {
+        return desc.size == other.desc.size;
     }
-    if (other->desc.size == 0) {
-        return false;
-    }
-    return std::memcmp(&session->desc.application, &other->desc.application, sizeof(Guid)) == 0 &&
-           std::memcmp(&session->desc.instance, &other->desc.instance, sizeof(Guid)) == 0;
+    return std::memcmp(&desc.application, &other.desc.application, sizeof(Guid)) == 0 &&
+           std::memcmp(&desc.instance, &other.desc.instance, sizeof(Guid)) == 0;
 }
 
 // Purpose: the order of the session list: by name.
-bool framework::CRunningSession::Less(const CRunningSession* other) {
-    const CRunningSession* const session = this;
-    const char* const otherText = msvc6::detail::CStr(&other->name);
-    const std::uint32_t common = session->name.len < other->name.len ? session->name.len : other->name.len;
-    // This side's pointer as it is (see the file comment).
-    const int compared = std::memcmp(session->name.ptr, otherText, common);
-    if (compared != 0) {
-        return compared < 0;
-    }
-    return session->name.len < other->name.len;
-}
+bool framework::CRunningSession::operator<(const CRunningSession& other) const { return name < other.name; }
 
 // Purpose: whether the session's connection came from the DirectPlay lobby
 // (probably; set by 0x5bb630).
@@ -237,8 +223,8 @@ S3RE_METHOD(0x005bb060, framework::CRunningSession::CRunningSession);
 S3RE_METHOD(0x005bb0b0, framework::CRunningSession::CRunningSession);
 S3RE_METHOD(0x005be000, framework::CRunningSession::operator=);
 S3RE_METHOD(0x005bb200, framework::CRunningSession::GetInstance);
-S3RE_METHOD(0x005bb340, framework::CRunningSession::Equals);
-S3RE_METHOD(0x005bb3a0, framework::CRunningSession::Less);
+S3RE_METHOD(0x005bb340, framework::CRunningSession::operator==);
+S3RE_METHOD(0x005bb3a0, framework::CRunningSession::operator<);
 S3RE_METHOD(0x005bb800, framework::CGameNetSession::IsLobbyConnected);
 
 }  // namespace s3re::game

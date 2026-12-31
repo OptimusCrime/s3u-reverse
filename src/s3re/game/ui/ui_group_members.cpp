@@ -95,10 +95,9 @@ namespace {
 using Message = ui::Message;
 
 constexpr std::int32_t kNoHoverImage = -1;
-constexpr std::uint32_t kNoIndex = 0xffffffffu;  // a record of no column or line
-constexpr std::int32_t kTextInset = 4;           // the list box's text rectangle inside its frame
-constexpr std::int32_t kScrollBarSpace = 16;     // right inset with the scroll bar shown
-constexpr std::int32_t kResizedMargin = 2;       // OnResized's vertical margin
+constexpr std::int32_t kTextInset = 4;        // the list box's text rectangle inside its frame
+constexpr std::int32_t kScrollBarSpace = 16;  // right inset with the scroll bar shown
+constexpr std::int32_t kResizedMargin = 2;    // OnResized's vertical margin
 
 // The children vector's find (slot 0xc) of `child`; nonzero when found.
 std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
@@ -112,10 +111,6 @@ S3RE_METHOD(0x00417090, ui::CScreenGroup::ShowChild);
 S3RE_METHOD(0x0041f550, ui::CListBox::UpdateLayout);
 S3RE_METHOD(0x0041f1e0, ui::CListBox::Clear);
 S3RE_METHOD(0x004204d0, ui::CListBox::OnResized);
-S3RE_METHOD(0x004274a0, ListColumn::ConstructDefault);
-S3RE_METHOD(0x004276b0, ListLine::ConstructDefault);
-S3RE_METHOD(0x004275e0, ListColumn::Destroy);
-S3RE_METHOD(0x004277d0, ListLine::Destroy);
 S3RE_METHOD(0x0041acf0, ui::CImageButton::OnMouseEnter);
 S3RE_METHOD(0x0041ad30, ui::CImageButton::OnMouseLeave);
 S3RE_METHOD(0x00427d20, ui::CDialog::SetParent);
@@ -184,45 +179,6 @@ std::uint32_t ui::CListBox::OnResized(const PixelRect* rect, const std::int32_t*
                                                   static_cast<std::uint32_t>(text_rect.top) - 1);
     visible = height / static_cast<std::int32_t>(line_height);
     return UpdateLayout();
-}
-
-// Purpose: Default constructor of a list view column record (no index).
-s3re::game::ListColumn* ListColumn::ConstructDefault() {
-    index = kNoIndex;
-    type = 0;
-    width = 0;
-    image = 0;
-    tooltip_text = 0;
-    x = 0;
-    click_listener = nullptr;
-    header = nullptr;
-    return this;
-}
-
-// Purpose: Default constructor of a list view line record (no index). It
-// leaves `hidden` alone.
-s3re::game::ListLine* ListLine::ConstructDefault() {
-    index = kNoIndex;
-    height = 0;
-    y = 0;
-    cells = nullptr;
-    return this;
-}
-
-// Purpose: Destructor of a list view column record: deletes its header
-// label.
-void ListColumn::Destroy() {
-    delete header;
-    header = nullptr;
-}
-
-// Purpose: Destructor of a list view line record: deletes the group that
-// holds its cells.
-void ListLine::Destroy() {
-    if (cells != nullptr) {
-        delete cells->Element();
-    }
-    cells = nullptr;
 }
 
 namespace {

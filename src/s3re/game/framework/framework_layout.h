@@ -649,10 +649,10 @@ struct CPlayer {
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
 
-    std::uint32_t Equals(const CPlayer* other);
+    bool operator==(const CPlayer& other) const;
+    bool operator<(const CPlayer& other) const;
     std::uint32_t GetDirectPlayVersion();
     const msvc6::String* GetName();
-    std::uint32_t Less(const CPlayer* other);
     void SetDirectPlay(CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
 
@@ -676,6 +676,8 @@ namespace s3re::game::lobby {
 struct ServerData {
     msvc6::String address;  // +0x00 "host:port" (LogonToServer connects to it)
     msvc6::String name;     // +0x10 the name the player chooses it by
+
+    bool operator==(const ServerData& other) const;  // 0x5e1cb0
 };
 static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
 
@@ -687,7 +689,7 @@ namespace s3re::game::framework {
 // the Watcom container it sits in): two strings, ordered by +0x10 first
 // (operator< 0x5c4830).
 struct CLobbyServer : lobby::ServerData {
-    std::uint32_t Less(const CLobbyServer* other);
+    bool operator<(const CLobbyServer& other) const;
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -715,7 +717,7 @@ struct CMemoryBlock {
     CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
     CMemoryBlock* Copy(const CMemoryBlock* other);
-    std::uint32_t Equal(const CMemoryBlock* other);
+    bool operator==(const CMemoryBlock& other) const;
     std::uint32_t Reserve(std::uint32_t n);
 
     std::uint8_t* CheckedAt(std::uint32_t index);
@@ -741,7 +743,7 @@ struct CLMGeneric {
     // (the vptr)                             // +0x00
     CMemoryBlock block;  // +0x04
 
-    std::uint32_t Equal(const CLMGeneric* other);
+    bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
     watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
@@ -783,6 +785,9 @@ struct CLMMessageBlock {
     std::uint32_t firstSent;    // +0x18 a time (ms): set with +0x1c by 0x6017b0
     std::uint32_t resendAt;     // +0x1c the time of the next resend
     std::int32_t resends;       // +0x20 resends so far (stops counting at 4)
+
+    // The same block, not one with the same bytes (0x609ce0).
+    bool operator==(const CLMMessageBlock& other) const { return block.data == other.block.data; }
 
     // Shared member (game/net/lobby_group_access.h).
     lobby::SocketAddress* GetAddress();

@@ -19,7 +19,7 @@ struct DirectDrawDevice {
     DirectDrawDevice() = default;
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts
 
-    std::uint32_t IsEqual(const DirectDrawDevice* other) const;
+    bool operator==(const DirectDrawDevice& other) const;  // the same GUID
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
