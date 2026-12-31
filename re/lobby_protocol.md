@@ -90,7 +90,7 @@ clients download and later execute files): answer `CLMCheckFileVersion`
 with result code 9, or with message 18 whose dword at abs 4 is 0. [I]
 (Our server's `-patch` does announce them, for the FTP check only, which
 runs the game with `--ftp-dir`: the download is redirected and its
-registration refused; docs/tools/runtime_checks.md "FTP runs".)
+registration refused; docs/history/runtime_checks_until_2026-12.md "FTP runs".)
 
 Seen in the FTP runs (2026-12-11, `tools/check_lobby.py --patch` /
 `--banner`, our server's FTP role; the original and ours identical) [V]:

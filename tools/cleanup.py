@@ -56,6 +56,8 @@ SCAFFOLDING = {
 
 
 def kind_of(path, game, group):
+    if path.startswith("tests/"):  # (the unit tests: they stay)
+        return "kept"
     if group == "tests":
         return "tests"
     if GENERATED.match(path):
@@ -82,7 +84,7 @@ def measure():
             game, group = windows_code.group_of(path, excluded)
             text = open(full, encoding="utf-8").read()
             total, kind = text.count("\n"), kind_of(path, game, group)
-            if kind:
+            if kind:  # ("kept" is not counted anywhere)
                 lines[kind] += total
                 continue
             if game is None:  # (src/platform, src/portable: new code)
@@ -103,11 +105,6 @@ def measure():
             row[0] += 1
             row[1] += bool(found)
             row[2] += sum(found.values())
-    specs = os.path.join(ROOT, "tools", "emutest")
-    for folder, _, names in os.walk(specs):
-        for name in names:
-            if name.endswith(".py"):
-                lines["emulator"] += open(os.path.join(folder, name), encoding="utf-8").read().count("\n")
     point = {"date": datetime.date.today().isoformat(), "gameLines": lines["game"],
              "scaffolding": {key: lines[key] for key in SCAFFOLDING},
              "habits": {key: habits[key] for key in HABITS},

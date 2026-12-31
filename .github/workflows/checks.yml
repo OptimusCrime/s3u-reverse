@@ -1,0 +1,70 @@
+# What can be checked without the game's files, after every push: the formatting, our own checks of the
+# sources, and that the program builds on Linux and macOS. Whether it behaves as the original
+# is checked on a computer with the game (docs/tools/runtime_checks.md).
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install clang-format==20.1.8
+      - run: python tools/format.py --check
+      - run: python tools/inventory.py check
+      - run: python tools/windows_names.py --check
+
+  lobby-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/lobby_server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: tools/lobby_server/go.mod
+          cache-dependency-path: tools/lobby_server/go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-24.04, preset: linux }
+          - { system: macos-15, preset: macos }
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev \
+            libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+            libdecor-0-dev libegl1-mesa-dev libgles2-mesa-dev
+      - name: Packages
+        if: runner.os == 'macOS'
+        run: brew list ninja >/dev/null 2>&1 || brew install ninja
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - name: Unit tests
+        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure -j 4
+      - name: DirectPlay's messages
+        run: build/${{ matrix.preset }}/bin/portable_directplay_check

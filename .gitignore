@@ -45,3 +45,6 @@ desktop.ini
 
 # Determinism traces next to the committed recordings (regenerable)
 recordings/*.tsv
+
+# Made by tools/progress.py, on GitHub after every push (.github/workflows/pages.yml)
+docs/progress-data.js
