@@ -79,12 +79,4 @@ private:
     String string_;
 };
 
-// The end of most of the exceptions' constructors: the description made by
-// the class's own Describe and thrown away (what is left of a log call).
-template <class Exception>
-void DropDescription(Exception* exception, String* (*describe)(Exception* self, String* result)) {
-    String description;  // built by Describe
-    describe(exception, &description);
-}
-
 }  // namespace s3re::game::framework

@@ -89,19 +89,17 @@ void HandleChat(LobbySession* session, const lobby::SocketAddress* sender, frame
 // we joined or in a private chat: after checking it is consistent with the
 // session's groups and private chats, it is added to the session's chat
 // (unless the sender is on the ignore list).
-void LobbyClient_CLobbySession_OnChatMessage(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                             framework::CLMGeneric* message) {
-    HandleChat(SessionOf(self), sender, message, kChatMessage);
+void lobby::LobbySession::OnMessage11(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleChat(SessionOf(this), sender, message, kChatMessage);
 }
 
 // Purpose: as OnChatMessage for the second chat message class (its group
 // messages carry one more field).
-void LobbyClient_CLobbySession_OnChatMessage2(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                              framework::CLMGeneric* message) {
-    HandleChat(SessionOf(self), sender, message, kChatMessage2);
+void lobby::LobbySession::OnMessage30(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleChat(SessionOf(this), sender, message, kChatMessage2);
 }
 
-S3RE_FUNCTION(0x005d0800, LobbyClient_CLobbySession_OnChatMessage);
-S3RE_FUNCTION(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2);
+S3RE_METHOD(0x005d0800, lobby::LobbySession::OnMessage11);
+S3RE_METHOD(0x005d1610, lobby::LobbySession::OnMessage30);
 
 }  // namespace s3re::game

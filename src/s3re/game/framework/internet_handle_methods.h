@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void* CInternetHandle_GetHandle(const s3re::game::framework::CInternetHandle* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void* CInternetHandle::GetHandle() const {
-    return s3re::game::CInternetHandle_GetHandle(this);
-}
 
 }  // namespace s3re::game::framework

@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::fileformats::CMapFile* GameSettings_MapFile(const s3re::game::GameSettings* self);
-std::uint8_t GameSettings_AreSlotInfosRequested(const s3re::game::GameSettings* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const {
-    return GameSettings_MapFile(this);
-}
-__forceinline std::uint8_t GameSettings::AreSlotInfosRequested() const {
-    return GameSettings_AreSlotInfosRequested(this);
-}
 
 }  // namespace s3re::game

@@ -334,7 +334,7 @@ std::uint32_t net::CAnnounceType::GetSentTime() const { return sent_time; }
 
 // The same function under its other callers' types:
 // Purpose: The configuration's detach flags.
-std::uint32_t GameConfig_DetachFlags(const GameConfig* self) { return self->dword2c; }
+std::uint32_t GameConfig::GetDetachFlags() const { return dword2c; }
 
 // ---------------------------------------------------------------------------
 // CEventFile

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::Win32Handle CWin32Handle_GetHandle(const s3re::game::framework::CWin32Handle* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::Win32Handle CWin32Handle::GetHandle() const {
-    return s3re::game::CWin32Handle_GetHandle(this);
-}
 
 }  // namespace s3re::game::framework

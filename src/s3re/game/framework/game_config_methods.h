@@ -10,26 +10,5 @@
 
 namespace s3re::game {
 
-std::uint32_t GameConfig_DetachFlags(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_ScreenLayout(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_Byte60(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_SoundFormat(const s3re::game::GameConfig* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline std::uint32_t GameConfig::GetDetachFlags() const {
-    return GameConfig_DetachFlags(this);
-}
-__forceinline std::uint32_t GameConfig::GetScreenLayout() const {
-    return GameConfig_ScreenLayout(this);
-}
-__forceinline std::uint32_t GameConfig::GetByte60() const {
-    return GameConfig_Byte60(this);
-}
-__forceinline std::uint32_t GameConfig::GetSoundFormat() const {
-    return GameConfig_SoundFormat(this);
-}
 
 }  // namespace s3re::game

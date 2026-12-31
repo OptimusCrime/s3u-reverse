@@ -81,28 +81,21 @@ using lobby::SocketAddress;
 
 }  // namespace
 
-String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
 S3RE_METHOD(0x005ed990, CSocketError::~CSocketError);
-S3RE_FUNCTION(0x005eda90, Lobby_CSocketError_Describe);
+S3RE_METHOD(0x005eda90, lobby::CSocketError::Describe);
 S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError::CSocketError(const String* text, std::int32_t code_) : CRunTimeError(text), code(code_) {
-    framework::DropDescription(this, &Lobby_CSocketError_Describe);
-}
+lobby::CSocketError::CSocketError(const String* text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String* Lobby_CSocketError_Describe(lobby::CSocketError* self, String* result) {
-    return self->CSocketError::Describe(result);
-}
-
 String* lobby::CSocketError::Describe(String* result) {
     String at = texts::kSpaceAt.c_str();
     String head = texts::kWinsockError.c_str();

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::RegistryKeyHandle CRegistryKey_GetHandle(const s3re::game::framework::CRegistryKey* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::RegistryKeyHandle CRegistryKey::GetHandle() const {
-    return s3re::game::CRegistryKey_GetHandle(this);
-}
 
 }  // namespace s3re::game::framework

@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-std::uint32_t CTextSurface_GetPitch(const s3re::game::CTextSurface* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline std::uint32_t CTextSurface::GetPitch() const {
-    return CTextSurface_GetPitch(this);
-}
 
 }  // namespace s3re::game

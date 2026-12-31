@@ -179,8 +179,9 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t SetCursor(std::int32_t cursor);
     void StopVideo();
 
+    framework::CSurface* GetBackSurface() const;
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CSurface* GetBackSurface() const;
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0x0c);

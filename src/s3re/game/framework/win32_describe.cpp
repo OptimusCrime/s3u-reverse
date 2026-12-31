@@ -90,10 +90,8 @@ String* DescribeAs(const CException* self, String* result, const char* text, boo
 
 }  // namespace
 
-String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, String* result);
-
 // The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
+S3RE_METHOD(0x006121f0, framework::CFileNotFound::Describe);
 S3RE_METHOD(0x00611db0, framework::CFileNotFound::CFileNotFound);
 
 String* framework::CException::Describe(String* result) {
@@ -134,10 +132,6 @@ String* framework::COutOfMemory::Describe(String* result) {
 
 // Purpose: the error report's text for a missing file: "File <name> not
 // found!".
-String* Win32_CFileNotFound_Describe(framework::CFileNotFound* self, String* result) {
-    return self->CFileNotFound::Describe(result);
-}
-
 String* framework::CFileNotFound::Describe(String* result) {
     String tail = texts::kNotFound.c_str();
     String head = texts::kFileTextHead.c_str();
@@ -157,7 +151,6 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
         String fromName = fileName;
         name = fromName;
     }
-    framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 
 framework::CFileNotFound::~CFileNotFound() noexcept(false) {}

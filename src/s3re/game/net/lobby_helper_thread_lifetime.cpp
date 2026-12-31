@@ -66,8 +66,6 @@ namespace s3re::game {
 
 using lobby::CHelperThread;
 
-void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self);
-
 namespace {
 
 constexpr std::uint32_t kWmQuit = 0x12;
@@ -150,25 +148,22 @@ CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbyS
 
 CHelperThread::~CHelperThread() noexcept(false) { StoreHelperThreadVtables(this); }
 
-S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);
+S3RE_METHOD(0x005c4520, CHelperThread::OnIdle);
 
 // Purpose: the worker thread's idle work: waits up to half a second on the
 // lobby socket and hands every received frame to the protocol handler; a
 // socket error is reported to the session and ends the thread.
-void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self) {
-    CHelperThread* const thread = framework::ObjectFromQueue(self);
+void CHelperThread::OnIdle() {
     char buffer[kFrameBytes];
     try {
-        WaitForSession(thread);
+        WaitForSession(this);
     } catch (lobby::CSocketError* error) {
-        ReportSocketErrorLocked(thread, error);
+        ReportSocketErrorLocked(this, error);
     }
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(thread->lock);
-    ReceiveFramesLocked(thread, &lock, buffer);
+    lock.Lock(this->lock);
+    ReceiveFramesLocked(this, &lock, buffer);
     lock.Unlock();
 }
-
-void CHelperThread::OnIdle() { LobbyClient_CHelperThread_OnIdle(framework::QueueOverridePlace(this)); }
 
 }  // namespace s3re::game

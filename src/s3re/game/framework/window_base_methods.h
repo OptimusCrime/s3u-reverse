@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::WindowHandle CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::WindowHandle CWindowBase::GetHandle() const {
-    return s3re::game::CWindowBase_GetHandle(this);
-}
 
 }  // namespace s3re::game::framework

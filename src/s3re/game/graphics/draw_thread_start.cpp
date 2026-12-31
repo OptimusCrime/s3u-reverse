@@ -43,8 +43,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);          // framework/directx_com_start.cpp
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
 namespace {
 
@@ -56,9 +54,9 @@ using gfx::CDrawThread;
 // The try block (0x42c3ba..0x42c3fa).
 void StartDrawing(CDrawThread* self) {
     if (self->no_drawer != 0) {
-        DirectX_CGameThread_OnStart(self);
+        self->framework::CGameThread::OnStart();
     } else {
-        DirectX_CGameDrawThread_OnStart(self);
+        self->framework::CGameDrawThread::OnStart();
     }
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();

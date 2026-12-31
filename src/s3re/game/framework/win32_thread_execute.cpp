@@ -159,21 +159,17 @@ std::uint32_t ThreadExecute_AfterCatch(CThread* self) {
 
 // --- the parts the runtime calls ----------------------------------------------
 
-std::uint32_t Win32_CThread_Execute(framework::CThread* self);
-
-std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this); }
-
-S3RE_FUNCTION(0x0060e2d0, Win32_CThread_Execute);
+S3RE_METHOD(0x0060e2d0, framework::CThread::Execute);
 
 // Purpose: Runs a framework thread: its start (OnStart), its main loop
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-std::uint32_t Win32_CThread_Execute(framework::CThread* self) {
+std::uint32_t framework::CThread::Execute() {
     ThreadExecuteFrame frame{};
-    frame.self = self;
+    frame.self = this;
     try {
-        return ThreadExecute_Body(self);
+        return ThreadExecute_Body(this);
     } catch (framework::CException* exception) {
         frame.caughtException = exception;
         ThreadExecute_CatchException(&frame);
@@ -182,13 +178,13 @@ std::uint32_t Win32_CThread_Execute(framework::CThread* self) {
         ThreadExecute_CatchStructured(&frame);
     } catch (msvc6::Exception& exception) {
         DebugLog(texts::kStlExceptionOccurred, exception.What());
-        ReportUnhandled(self, kKindUnknown, nullptr);
+        ReportUnhandled(this, kKindUnknown, nullptr);
     } catch (unsigned int) {
         ThreadExecute_CatchUnsignedInt(&frame);
     } catch (...) {
         ThreadExecute_CatchAll(&frame);
     }
-    return ThreadExecute_AfterCatch(self);
+    return ThreadExecute_AfterCatch(this);
 }
 
 }  // namespace s3re::game

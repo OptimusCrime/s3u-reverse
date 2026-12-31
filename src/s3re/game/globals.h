@@ -248,11 +248,15 @@ struct GameConfig {
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetDetachFlags() const;
+
     std::uint32_t GetScreenLayout() const;
+
     std::uint32_t GetByte60() const;
+
     std::uint32_t GetSoundFormat() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

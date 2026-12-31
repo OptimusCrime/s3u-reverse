@@ -145,7 +145,7 @@ std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
 std::uint32_t CDrawer::RestoreSurfaces() {
-    DirectX_CGameDrawer_RestoreSurfaces(this);
+    framework::CGameDrawer::RestoreSurfaces();
     const std::int32_t cursor = cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
@@ -160,7 +160,7 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     delete text_surface;
     text_surface = nullptr;
-    DirectX_CGameDrawer_ReleaseSurfaces(this, keepGraphics);
+    framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
     surface_5f6cc = nullptr;
     draw_surface = nullptr;
     back_surface = nullptr;

@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::ListColumn* CColumn_Assign(s3re::game::ListColumn* self, s3re::game::ListColumn* other);
-s3re::game::ListColumn* CColumn_CopyConstruct(s3re::game::ListColumn* self, s3re::game::ListColumn* other);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::ListColumn* ListColumn::Assign(s3re::game::ListColumn* other) {
-    return CColumn_Assign(this, other);
-}
-__forceinline s3re::game::ListColumn* ListColumn::CopyConstruct(s3re::game::ListColumn* other) {
-    return CColumn_CopyConstruct(this, other);
-}
 
 }  // namespace s3re::game

@@ -224,7 +224,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     DebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(CNetSession_IsTimeServer(thread->session))) {
+    if (!Flag(thread->session->IsTimeServer())) {
         return;
     }
     DebugLog(texts::kNetNewTimeServer);

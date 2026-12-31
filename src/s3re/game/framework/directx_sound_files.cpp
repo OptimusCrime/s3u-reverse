@@ -79,9 +79,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* DirectX_CDirectSoundException_Describe(
-    // framework/directx_sound_files.cpp
-    s3re::game::framework::CDirectSoundException* self, msvc6::String* result);
 
 namespace {
 
@@ -158,8 +155,6 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 }  // namespace
 
-String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, String* result);
-
 // ---------------------------------------------------------------------------
 // CSoundFile, CMemorySoundFile
 // ---------------------------------------------------------------------------
@@ -235,18 +230,12 @@ S3RE_METHOD(0x005c15d0, framework::CDirectSoundException::CDirectSoundException)
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
-    framework::DropDescription(this, &DirectX_CDirectSoundException_Describe);
-}
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {}
 
-S3RE_FUNCTION(0x005c1930, DirectX_CDirectSoundException_Describe);
+S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);
 
 // Purpose: the text of a DirectSound error for the error report:
 // "DirectSound Error <name of the code> ocurred at <call>".
-String* DirectX_CDirectSoundException_Describe(framework::CDirectSoundException* self, String* result) {
-    return self->CDirectSoundException::Describe(result);
-}
-
 String* framework::CDirectSoundException::Describe(String* result) {
     String at;
     at = texts::kOcurredAt.c_str();

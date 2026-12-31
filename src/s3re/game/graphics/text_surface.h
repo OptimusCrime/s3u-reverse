@@ -39,8 +39,9 @@ struct CTextSurface : framework::CObject {
     std::uint8_t* Lock();
     void Unlock();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetPitch() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, fonts) == 0x04);

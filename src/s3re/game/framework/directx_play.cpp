@@ -131,10 +131,6 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 
 }  // namespace
 
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
-std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
-                                            std::uint32_t flags);
-
 // ---------------------------------------------------------------------------
 // CDirectPlay
 // ---------------------------------------------------------------------------
@@ -356,7 +352,7 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
 
 framework::CPlayer::~CPlayer() noexcept(false) {
     if (id != 0) {
-        DirectX_CPlayer_Clear(this);
+        framework::CPlayer::Clear();
     }
 }
 
@@ -370,18 +366,13 @@ void framework::CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* direc
 // Purpose: the player's name (the string at +0xc).
 const msvc6::String* framework::CPlayer::GetName() { return &name0c; }
 
-S3RE_FUNCTION(0x005c0f30, DirectX_CPlayer_GetPlayerData);
+S3RE_METHOD(0x005c0f30, framework::CPlayer::GetPlayerData);
 
 std::uint32_t framework::CPlayer::GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) {
     return directPlay->DPGetPlayerData(id, data, size, flags);
 }
 
 // Purpose: reads the data DirectPlay keeps for this player.
-std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
-                                            std::uint32_t flags) {
-    return self->CPlayer::GetPlayerData(data, size, flags);
-}
-
 S3RE_METHOD(0x005c0f50, framework::CPlayer::SetPlayerData);
 
 // Purpose: stores data with this player in DirectPlay.

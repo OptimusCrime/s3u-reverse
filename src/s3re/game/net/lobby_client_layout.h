@@ -552,9 +552,6 @@ struct CHelperThread : framework::CMessagedThread {
 static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, session) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, lock) == 0x10);
 static_assert(sizeof(void*) != 4 || sizeof(CHelperThread) == 0x4c);
-static_assert(sizeof(void*) != 4 ||
-              // noqa-style: offsets
-              (framework::kThreadPlace<CHelperThread> == 0x18 && framework::kQueuePlace<CHelperThread> == 0x44));
 
 }  // namespace s3re::game::lobby
 

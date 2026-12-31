@@ -77,8 +77,6 @@ std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers);
 credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);
 
 S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
 
@@ -167,7 +165,7 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block) {
     block->reserved = 0;
 }
 
-S3RE_FUNCTION(0x005c0ef0, DirectX_CPlayer_Clear);
+S3RE_METHOD(0x005c0ef0, framework::CPlayer::Clear);
 
 std::uint32_t framework::CPlayer::Clear() {
     directPlay = nullptr;
@@ -180,14 +178,10 @@ std::uint32_t framework::CPlayer::Clear() {
 
 // Purpose: Resets a network player record: two ids to 0 and both names
 // (probably player and computer name) to the empty string.
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self) { return self->CPlayer::Clear(); }
-
-S3RE_FUNCTION(0x0060bf20, Win32_CWin32Handle_Close);
+S3RE_METHOD(0x0060bf20, framework::CWin32Handle::Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self) { return self->CWin32Handle::Close(); }
-
 std::uint32_t framework::CWin32Handle::Close() {
     // Whether there was a handle; for one closed here CloseHandle's result.
     std::uint32_t result = handle != nullptr ? 1 : 0;

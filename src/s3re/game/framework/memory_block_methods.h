@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint8_t* CMemoryBlock_GetData(const s3re::game::framework::CMemoryBlock* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline std::uint8_t* CMemoryBlock::GetData() const {
-    return s3re::game::CMemoryBlock_GetData(this);
-}
 
 }  // namespace s3re::game::framework

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CSurface* MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::menus {
 
-__forceinline s3re::game::framework::CSurface* CDrawer::GetBackSurface() const {
-    return s3re::game::MenuDrawer_BackSurface(this);
-}
 
 }  // namespace s3re::game::menus

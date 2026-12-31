@@ -142,9 +142,8 @@ lobby::PrivateChat* AnsweredChat(LobbySession* session, const lobby::SocketAddre
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                        framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage09(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     if (!FromChatPartner(session, sender) && session->server != nullptr && session->server != sender) {
         FailWithDataError(texts::kFoundOrNoServerOrServer, kFoundLine);
     }
@@ -183,6 +182,6 @@ void LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self, lobby::S
     DebugLog(texts::kLogUnknownResult, result);
 }
 
-S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
+S3RE_METHOD(0x005cd820, lobby::LobbySession::OnMessage09);
 
 }  // namespace s3re::game

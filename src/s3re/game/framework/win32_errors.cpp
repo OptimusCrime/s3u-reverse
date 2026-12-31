@@ -90,7 +90,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
 
 }  // namespace
 
-String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
@@ -98,14 +97,10 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
 // The constructors under their second names, with the most-derived flag
 framework::CProgrammingError::CProgrammingError(const String* text) : CException(text) {}
 
-S3RE_FUNCTION(0x00612e80, Win32_CAssertmentFailed_Describe);
+S3RE_METHOD(0x00612e80, framework::CAssertmentFailed::Describe);
 
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
-String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, String* result) {
-    return self->CAssertmentFailed::Describe(result);
-}
-
 String* framework::CAssertmentFailed::Describe(String* result) {
     String newline;
     AssignThroughTemporaries(&newline, texts::kNewline.c_str());
@@ -140,9 +135,7 @@ framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const c
     : CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       expression(expression_),
       file(file_),
-      line(line_) {
-    framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
-}
+      line(line_) {}
 
 S3RE_FUNCTION(0x006119b0, Win32_ThrowAssertmentFailed);
 

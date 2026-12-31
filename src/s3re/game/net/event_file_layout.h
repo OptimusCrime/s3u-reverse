@@ -31,8 +31,9 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     void SetHeaderValue(std::uint32_t value);
     void WriteEvent(const std::uint8_t* packet);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetLastStep() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CEventFile, stream) == 0x04);

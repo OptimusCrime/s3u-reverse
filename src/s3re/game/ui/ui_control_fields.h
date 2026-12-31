@@ -75,9 +75,11 @@ struct ListColumn {                          // CListView::CColumn
 
     void Destroy();
 
+    ListColumn* Assign(ListColumn* other);
+
+    ListColumn* CopyConstruct(ListColumn* other);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
-    s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
@@ -105,9 +107,6 @@ using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
 using LineVector = watcom::WCValOrderedVector<ListLine>;
 
 // ui/ui_button_scroll.cpp
-// ui/ui_control_members.cpp
-ListColumn* CColumn_CopyConstruct(ListColumn* self, ListColumn* other);
-ListColumn* CColumn_Assign(ListColumn* self, ListColumn* other);
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"

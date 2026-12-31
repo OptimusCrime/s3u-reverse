@@ -66,9 +66,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void CNetThreadBase_OnStart(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
-}  // namespace s3re::game
-namespace s3re::game {
 s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::game {
@@ -94,7 +91,7 @@ void FindPlayers(NetThread* thread) {
     thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
     const framework::CPlayer* reported;
-    if ((CNetSession_IsTimeServer(thread->session) & 0xff) != 0) {
+    if ((thread->session->IsTimeServer() & 0xff) != 0) {
         if (thread->debug_log != 0) {
             DebugLog(texts::kNetTimeServer);
         }
@@ -171,7 +168,7 @@ void net::NetThread::OnStart() {
     }
     OpenEventFile(this);
     silence_timeout = SilenceTimeout();
-    CNetThreadBase_OnStart(this);
+    net::NetThreadBase::OnStart();
     if (debug_log != 0) {
         DebugLog(texts::kNetPlayerCount, ids.length);
     }

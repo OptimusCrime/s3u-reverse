@@ -91,10 +91,6 @@
 
 // The functions called here.
 namespace s3re::game {
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
@@ -104,8 +100,6 @@ constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;  // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
-static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
-              "~CFTPThread's ECX: the object + 0xac");
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -133,7 +127,7 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
 menus::CNetThread::~CNetThread() noexcept(false) { delete timer; }
 
 void menus::CNetThread::OnStart() {
-    DirectX_CGameThread_OnStart(this);
+    framework::CGameThread::OnStart();
     Win32_CTimer_Create(timer, 0, 0, 0);
     Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
     {

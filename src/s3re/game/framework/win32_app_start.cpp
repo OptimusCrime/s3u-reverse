@@ -92,23 +92,15 @@ std::uint32_t CreateMessageQueue() {
 
 }  // namespace
 
-void Win32_CThread_OnStart(framework::CThread* self);
-void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self);
-std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self);
-void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self);
-std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* self, std::uint32_t kind,
-                                             std::uintptr_t exception);
-std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                 std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
 
-S3RE_FUNCTION(0x00610370, Win32_CThread_OnStart);
-S3RE_FUNCTION(0x0060f430, Win32_CMessagedThread_OnStart);
-S3RE_FUNCTION(0x0060f470, Win32_CMessagedThread_Main);
-S3RE_FUNCTION(0x0060f880, Win32_CWindowedApp_OnStart);
-S3RE_FUNCTION(0x0060f8b0, Win32_CWindowedApp_OnException);
-S3RE_FUNCTION(0x0060f940, Win32_CWindowedApp_OnThreadMessage);
+S3RE_METHOD(0x00610370, framework::CThread::OnStart);
+S3RE_METHOD(0x0060f430, framework::CMessagedThread::OnStart);
+S3RE_METHOD(0x0060f470, framework::CMessagedThread::Main);
+S3RE_METHOD(0x0060f880, framework::CWindowedApp::OnStart);
+S3RE_METHOD(0x0060f8b0, framework::CWindowedApp::OnException);
+S3RE_METHOD(0x0060f940, framework::CWindowedApp::OnThreadMessage);
 S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_FUNCTION(0x0060eff0, Win32_CApplication_ChecksumCode);
 S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
@@ -116,47 +108,35 @@ S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++
 // exception, so the thread's error handling sees them.
-void Win32_CThread_OnStart(framework::CThread* self) { self->CThread::OnStart(); }
-
 void framework::CThread::OnStart() { msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException); }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the
 // thread is told that it runs.
-void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self) {
-    framework::CMessagedThread* const thread = framework::ObjectFromThread(self);
-    Win32_CThread_OnStart(thread);
+void framework::CMessagedThread::OnStart() {
+    framework::CThread::OnStart();
     CreateMessageQueue();
-    framework::CEvent* const started = thread->startedEvent;
+    framework::CEvent* const started = startedEvent;
     if (started == nullptr) {
         return;
     }
     started->Set();
 }
 
-void framework::CMessagedThread::OnStart() { Win32_CMessagedThread_OnStart(ThreadOverridePlace(this)); }
-
 // Purpose: the body of a thread with a message queue: its message loop.
-std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self) {
-    return framework::ObjectFromThread(self)->Run();
-}
-
-std::uint32_t framework::CMessagedThread::Main() { return Win32_CMessagedThread_Main(ThreadOverridePlace(this)); }
+std::uint32_t framework::CMessagedThread::Main() { return Run(); }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
-void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self) {
+void framework::CWindowedApp::OnStart() {
     CreateMessageQueue();
-    Win32_CThread_OnStart(framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)));
+    framework::CThread::OnStart();
 }
-
-void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverridePlace(this)); }
 
 // Purpose: an exception that another thread caught and posted to the
 // application thread is thrown again here, so it reaches the application's
 // error report.
-std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, std::uint32_t kind,
-                                             std::uintptr_t exception) {
+std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
     DebugLog(texts::kWindowedAppOnException);
     switch (kind) {
     case 0:
@@ -167,24 +147,15 @@ std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, 
     }
 }
 
-std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
-    return Win32_CWindowedApp_OnException(this, kind, exception);
-}
-
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
-std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                 std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
     // x64-ok: a number, no address
-    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), lParam);
-}
-
-std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
-                                                       std::uintptr_t lParam) {
-    return Win32_CWindowedApp_OnThreadMessage(QueueOverridePlace(this), message, wParam, lParam);
+    return OnException(static_cast<std::uint32_t>(wParam), lParam);
 }
 
 // Purpose: two thread objects are the same thread (the same thread id).

@@ -123,12 +123,6 @@ s3re::game::framework::CApplication* DirectX_GetApplication();
 msvc6::String* DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectDrawException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
-msvc6::String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self,
-                                                            msvc6::String* result);
-msvc6::String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self,
-                                                           msvc6::String* result);
-msvc6::String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self,
-                                                           msvc6::String* result);
 
 namespace {
 
@@ -166,10 +160,6 @@ String* DescribeResultException(const Exception* self, String* result, const cha
 
 }  // namespace
 
-String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self,
-                                                     String* result);
-String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
-String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, String* result);
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr, const char* where);
 
@@ -182,9 +172,7 @@ S3RE_METHOD(0x005b9160, framework::CDirectInputException::CDirectInputException)
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
-    framework::DropDescription(this, &DirectX_CDirectInputException_GetDescription);
-}
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {}
 
 namespace {
 
@@ -207,50 +195,34 @@ String* DescribeResultException(const Exception* exception, String* result, cons
 
 }  // namespace
 
-S3RE_FUNCTION(0x005b95c0, DirectX_CDirectInputException_GetDescription);
+S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
 
 // Purpose: the text of a DirectInput error for the error report:
 // "DirectInput Error <name of the code> occured at <call>".
-String* DirectX_CDirectInputException_GetDescription(framework::CDirectInputException* self, String* result) {
-    return self->CDirectInputException::Describe(result);
-}
-
 String* framework::CDirectInputException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectInputError.c_str(),
                                    &DirectX_CDirectInputException_ErrorCodeToString);
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
-    framework::DropDescription(this, &DirectX_CDirectPlayException_GetDescription);
-}
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {}
 
-S3RE_FUNCTION(0x005c0110, DirectX_CDirectPlayException_GetDescription);
+S3RE_METHOD(0x005c0110, framework::CDirectPlayException::Describe);
 
 // Purpose: the text of a DirectPlay error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPlayException* self, String* result) {
-    return self->CDirectPlayException::Describe(result);
-}
-
 String* framework::CDirectPlayException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectPlayError.c_str(),
                                    &DirectX_CDirectPlayException_ErrorCodeToString);
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
-    framework::DropDescription(this, &DirectX_CDirectDrawException_GetDescription);
-}
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {}
 
-S3RE_FUNCTION(0x005be4e0, DirectX_CDirectDrawException_GetDescription);
+S3RE_METHOD(0x005be4e0, framework::CDirectDrawException::Describe);
 
 // Purpose: the text of a DirectDraw error for the error report:
 // "DirectDraw Error <name of the code> occured at <call>".
-String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self, String* result) {
-    return self->CDirectDrawException::Describe(result);
-}
-
 String* framework::CDirectDrawException::Describe(String* result) {
     return DescribeResultException(this, result, texts::kDirectDrawError.c_str(),
                                    &DirectX_CDirectDrawException_ErrorCodeToString);

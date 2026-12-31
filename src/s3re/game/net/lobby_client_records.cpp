@@ -154,7 +154,7 @@ std::uint32_t LobbyClient_CPlayer_IsSame(const lobby::Player* self, const lobby:
 // function for every class with the same code (the first name below).
 
 // Purpose: The address a message block goes to or came from.
-lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self) { return self->key; }
+s3re::game::lobby::SocketAddress* framework::CLMMessageBlock::GetAddress() { return key; }
 
 // Purpose: The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) { return self->block.data; }

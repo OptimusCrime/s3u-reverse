@@ -82,7 +82,6 @@ std::int32_t HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -183,7 +182,7 @@ void menus::CDrawThread::OnStart() {
     VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
     this->sound = new sound::CSoundData();
     VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
-    DirectX_CGameDrawThread_OnStart(this);
+    framework::CGameDrawThread::OnStart();
     gfx::CGraphicsData* const graphics = this->graphics;
     InitDialogs(static_cast<menus::CDrawer*>(this->drawer)->GetBackSurface(), graphics);
 

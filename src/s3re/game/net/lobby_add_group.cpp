@@ -127,18 +127,16 @@ void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, framewo
 // group or a new top-level group (which may ask the server for its
 // images); from another player, the request to open a private chat with
 // us inside a group we share.
-void LobbyClient_CLobbySession_OnAddGroupToGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                                 framework::CLMGeneric* message) {
-    HandleAddGroup(SessionOf(self), sender, message, kAddGroup);
+void lobby::LobbySession::OnMessage15(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleAddGroup(SessionOf(this), sender, message, kAddGroup);
 }
 
 // Purpose: as OnAddGroupToGroup for the second message class.
-void LobbyClient_CLobbySession_OnAddGroupToGroup2(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                                  framework::CLMGeneric* message) {
-    HandleAddGroup(SessionOf(self), sender, message, kAddGroup2);
+void lobby::LobbySession::OnMessage32(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleAddGroup(SessionOf(this), sender, message, kAddGroup2);
 }
 
-S3RE_FUNCTION(0x005d2790, LobbyClient_CLobbySession_OnAddGroupToGroup);
-S3RE_FUNCTION(0x005d3b50, LobbyClient_CLobbySession_OnAddGroupToGroup2);
+S3RE_METHOD(0x005d2790, lobby::LobbySession::OnMessage15);
+S3RE_METHOD(0x005d3b50, lobby::LobbySession::OnMessage32);
 
 }  // namespace s3re::game

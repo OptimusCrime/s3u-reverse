@@ -90,7 +90,6 @@ using framework::CGameApp;
 using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CWindowedApp;
-using framework::ThreadThis;
 
 namespace {
 

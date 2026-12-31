@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-std::uint32_t CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMainWindow* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const {
-    return CSiedlerMainWindow_IsRightButtonHeld(this);
-}
 
 }  // namespace s3re::game

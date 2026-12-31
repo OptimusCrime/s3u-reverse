@@ -121,9 +121,11 @@ struct DirkPlayer {
     void TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t IsLocal() const;
+
     std::uint32_t GetRequestStamp() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 
 private:
@@ -276,9 +278,11 @@ struct GameSettings {
     void AttachNetPlayerToSlot(framework::CPlayer* player);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::fileformats::CMapFile* GetMapFile() const;
+    fileformats::CMapFile* GetMapFile() const;
+
     std::uint8_t AreSlotInfosRequested() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 
@@ -313,23 +317,19 @@ namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp
-std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self);  // the folded 0x618250
 std::uint32_t GetMemberDword10(const DirkPlayer* self);
 std::uint32_t GetMemberDword14(const DirkPlayer* self);
 std::uint32_t GetMemberDword5C(const DirkPlayer* self);
 std::uint32_t GetMemberDword64(const DirkPlayer* self);
 std::uint8_t GetMemberByte68(const DirkPlayer* self);
 std::uint32_t GetMemberDword70(const DirkPlayer* self);
-msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, msvc6::String* result);  // the folded 0x5db260
 
-inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this); }
 inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this); }
 inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this); }
 inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
 inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
 inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
-inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const { return DirkPlayer_GetName(this, result); }
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; }
 
 }  // namespace s3re::game

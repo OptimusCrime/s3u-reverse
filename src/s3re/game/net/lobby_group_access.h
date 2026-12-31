@@ -15,7 +15,6 @@
 
 namespace s3re::game {
 // Getters whose code the linker shared with another class's (// net/lobby_client_records.cpp).
-s3re::game::lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const s3re::game::framework::CLMMessageBlock* self);
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
@@ -28,10 +27,6 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::Gr
 }  // namespace s3re::game
 
 // A message block's address (its +0x14; a shared getter).
-inline s3re::game::lobby::SocketAddress* s3re::game::framework::CLMMessageBlock::GetAddress() {
-    return s3re::game::Lobby_CLMMessageBlock_GetAddress(this);
-}
-
 namespace s3re::game::lobby {
 
 // The address of +0x4 (the same code as CConnectionShortcut's getter).

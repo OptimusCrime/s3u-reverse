@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CNetSession_IsTimeServer(s3re::game::net::NetSession* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::net {
 
-__forceinline std::uint32_t NetSession::IsTimeServer() {
-    return s3re::game::CNetSession_IsTimeServer(this);
-}
 
 }  // namespace s3re::game::net

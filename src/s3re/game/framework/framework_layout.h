@@ -80,8 +80,9 @@ struct CWindowBase : CObject {
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
 
-    // <generated methods: python tools/class_methods.py gen>
     s3re::WindowHandle GetHandle() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CWindowBase, window) == 0x04);
@@ -190,8 +191,9 @@ struct CRegistryKey {
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
 
-    // <generated methods: python tools/class_methods.py gen>
     s3re::RegistryKeyHandle GetHandle() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 
@@ -721,8 +723,9 @@ struct CMemoryBlock {
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t* GetData() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CMemoryBlock) == 0x10);

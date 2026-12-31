@@ -44,19 +44,15 @@ constexpr std::uint32_t kMarkGone = 1;           // DestroyPlayer's flag: SetTyp
 
 }  // namespace
 
-void CNetSession_BecomeHost(net::NetSession* self, const std::uint32_t* message);
-
-S3RE_FUNCTION(0x00470b40, CNetSession_BecomeHost);
-
-void net::NetSession::OnSessionLost(const std::uint32_t* message) { CNetSession_BecomeHost(this, message); }
+S3RE_METHOD(0x00470b40, net::NetSession::OnSessionLost);
 
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-void CNetSession_BecomeHost(net::NetSession* self, const std::uint32_t* /*message*/) {
+void net::NetSession::OnSessionLost(const std::uint32_t* /*message*/) {
     watcom::WCValSortedVector<int> ids;
-    if (self->closed != 0 && self->became_host == 0) {
-        self->remote_player = nullptr;
+    if (closed != 0 && became_host == 0) {
+        remote_player = nullptr;
         GameSettings_SetIsHost(&g_gameSettings.get(), kSetIsHostArgument);
         ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
@@ -68,7 +64,7 @@ void CNetSession_BecomeHost(net::NetSession* self, const std::uint32_t* /*messag
             g_gameSettings->DestroyPlayer(id, kMarkGone);
         }
     }
-    self->became_host = 1;
+    became_host = 1;
 }
 
 }  // namespace s3re::game

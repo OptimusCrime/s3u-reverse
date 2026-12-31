@@ -149,11 +149,8 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
 
 }  // namespace
 
-void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self,
-                                                 std::uint32_t kind, void* exception);
-
 S3RE_METHOD(0x0060e5e0, framework::CThread::HandleUnhandledException);
-S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
+S3RE_METHOD(0x0060f010, framework::CApplication::HandleUnhandledException);
 
 // Purpose: reports an exception that ended a framework thread: tells the
 // parent (or the application) thread by a message so that it can react;
@@ -185,17 +182,12 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 
 // Purpose: the application's last resort for an exception nobody caught:
 // shows its description in an error box and ends the process.
-void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/,
-                                                 std::uint32_t kind, void* exception) {
+void framework::CApplication::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
     DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);
     ShowErrorBox(TextOf(&message));
     ExitProcessNow();
-}
-
-void framework::CApplication::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    Win32_CApplication_HandleUnhandledException(ThreadOverridePlace(this), kind, exception);
 }
 
 }  // namespace s3re::game

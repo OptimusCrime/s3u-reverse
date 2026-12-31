@@ -122,11 +122,7 @@
 #include <cstring>
 
 namespace s3re::game {
-void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
-// framework/directx_drawer_lifetime.cpp
-void DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, std::uint32_t unused);
-std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self);
 // framework/win32_timer.cpp
 std::uint32_t Win32_CTimer_Stop(game::framework::CTimer* self);
 // logic/message_queue.cpp
@@ -235,7 +231,7 @@ void menus::CDrawThread::OnExit() {
         DeleteDialog(current_screen);
     }
     Dialog_Shutdown(Element());
-    DirectX_CGameDrawThread_OnExit(this);
+    framework::CGameDrawThread::OnExit();
     delete sound;
     gfx::CGraphicsData* const graphics = this->graphics;
     sound = nullptr;
@@ -597,14 +593,14 @@ std::uint32_t CDrawer::SetConfiguredDisplayMode() {
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageReleaseSurfaces, 0, 0);
     graphics->Close();
-    DirectX_CGameDrawer_ReleaseSurfaces(this, keepGraphics);
+    framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
     primary = nullptr;
     back = nullptr;
     mouse_surface = nullptr;
 }
 
 std::uint32_t CDrawer::RestoreSurfaces() {
-    DirectX_CGameDrawer_RestoreSurfaces(this);
+    framework::CGameDrawer::RestoreSurfaces();
     return SetCursor(cursor);
 }
 

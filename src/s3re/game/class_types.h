@@ -178,17 +178,6 @@ struct DirectSoundBuffer;
 struct SoundBufferDescription;
 struct DirectPlayLobby3;
 struct DirectPlayName;
-// The "this" of the destructors of an application class Object (the place
-// of its CThread part's CWin32Handle; ThreadPlace, thread_layout.h).
-template <typename Object>
-struct ThreadThis;
-// The "this" of an application or messaged-thread class Object's overrides
-// of CThread's and of CMessageQueue's virtual functions (thread_layout.h,
-// framework_layout.h).
-template <typename Object>
-struct ThreadOverrideThis;
-template <typename Object>
-struct QueueOverrideThis;
 struct CApplication;
 struct CWindowedApp;
 struct CDirectXApplication;

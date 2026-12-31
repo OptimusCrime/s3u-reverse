@@ -80,9 +80,6 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data,
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* Win32_CStructuredException_Describe(
-    // framework/win32_structured_exception.cpp
-    s3re::game::framework::CStructuredException* self, msvc6::String* result);
 
 namespace {
 
@@ -108,13 +105,12 @@ const char* CodeText(std::uint32_t code) {
 }  // namespace
 
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
-String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
 S3RE_METHOD(0x00614610, framework::CStructuredException::CStructuredException);
 S3RE_METHOD(0x006103c0, framework::CStructuredException::CStructuredException);
-S3RE_FUNCTION(0x00614870, Win32_CStructuredException_Describe);
+S3RE_METHOD(0x00614870, framework::CStructuredException::Describe);
 S3RE_METHOD(0x00610800, framework::CObject::CObject);
 
 // Purpose: the framework threads' translator of Windows structured
@@ -135,7 +131,6 @@ framework::CStructuredException::CStructuredException(std::uint32_t code_, const
       record(*pointers->record),
       context(*pointers->state) {
     thirdparty::Win32_RecordExceptionInfo(pointers, texts::kStructuredExceptionTitle.c_str());
-    framework::DropDescription(this, &Win32_CStructuredException_Describe);
 }
 
 framework::CStructuredException::CStructuredException(const CStructuredException& other)
@@ -144,10 +139,6 @@ framework::CStructuredException::CStructuredException(const CStructuredException
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the
 // kind of arithmetic error.
-String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result) {
-    return self->CStructuredException::Describe(result);
-}
-
 String* framework::CStructuredException::Describe(String* result) {
     char number[24];
     std::string text = texts::kStructuredExceptionHead.c_str();

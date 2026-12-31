@@ -12,8 +12,6 @@ namespace s3re::game {
 
 // ---- DirectX::CDirectDraw
 std::uint32_t DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, framework::DriverCallback* callback, void* context);
-std::uint32_t DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, const void* device);
-std::uint32_t DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self);
 std::uint32_t DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, std::uint32_t flags,
                                                      ddraw::SurfaceDesc* desc, framework::CGameDrawer* context,
                                                      s3re::game::framework::EnumModesFn callback);

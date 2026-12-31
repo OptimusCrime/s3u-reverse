@@ -89,12 +89,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);      // framework/framework_helpers.cpp
-std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
-                                        std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
-// framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 
 namespace framework {
 
@@ -145,7 +139,7 @@ void CreateMessageEvent(CLocalPlayer* local) {
 // event deleted through slot 0 of its CWin32Handle part (+4) with 1.
 void ClearAndDeleteEvent(CLocalPlayer* local) {
     if (local->id != 0) {
-        DirectX_CLocalPlayer_Clear(local);
+        local->framework::CLocalPlayer::Clear();
     }
     delete local->messageEvent;
 }
@@ -172,11 +166,6 @@ void DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self,
 
 // Purpose: creates the local player in the DirectPlay session; DirectPlay
 // then signals the message event when a message for it arrives.
-void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, const DirectPlayName* name,
-                                 const void* data, std::uint32_t size, std::uint32_t flags) {
-    self->CLocalPlayer::Create(name, data, size, flags);
-}
-
 void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
                                      std::uint32_t flags) {
     const std::int32_t hr = Play(this)->CreatePlayer(&id, name, EventHandle(this), data, size, flags);
@@ -186,23 +175,14 @@ void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* dat
 }
 
 // Purpose: removes the local player from the session and clears the record.
-std::uint32_t DirectX_CLocalPlayer_Clear(framework::CPlayer* self) {
-    return static_cast<CLocalPlayer*>(self)->CLocalPlayer::Clear();
-}
-
 std::uint32_t framework::CLocalPlayer::Clear() {
     DestroyIfExists(this);
-    DirectX_CPlayer_Clear(this);
-    return Win32_CWin32Handle_Close(this);
+    framework::CPlayer::Clear();
+    return framework::CWin32Handle::Close();
 }
 
 // Purpose: takes the next message for the local player out of DirectPlay's
 // queue; false when there is none.
-std::uint32_t DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void* data, std::uint32_t* size,
-                                           std::uint32_t* from) {
-    return static_cast<CLocalPlayer*>(self)->CLocalPlayer::Receive(data, size, from);
-}
-
 std::uint32_t framework::CLocalPlayer::Receive(void* data, std::uint32_t* size, std::uint32_t* from) {
     std::uint32_t to = id;
     const std::int32_t hr = Play(this)->Receive(from, &to, kReceiveToPlayer, data, size);
@@ -215,11 +195,6 @@ std::uint32_t framework::CLocalPlayer::Receive(void* data, std::uint32_t* size, 
 
 // Purpose: sends a message from the local player to one player or (null)
 // to all.
-std::uint32_t DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, const CPlayer* to, std::uint32_t flags,
-                                        const void* data, std::uint32_t size) {
-    return static_cast<CLocalPlayer*>(self)->CLocalPlayer::Send(to, flags, data, size);
-}
-
 std::uint32_t framework::CLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data,
                                             std::uint32_t size) {
     const std::uint32_t toId = to != nullptr ? to->id : 0;
@@ -233,10 +208,6 @@ std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlay
 }
 
 // Purpose: the number of messages waiting for the local player.
-std::uint32_t DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self) {
-    return static_cast<CLocalPlayer*>(self)->CLocalPlayer::GetMessageCount();
-}
-
 std::uint32_t framework::CLocalPlayer::GetMessageCount() {
     std::uint32_t count = 0;
     const std::int32_t hr = Play(this)->GetMessageCount(id, &count);
@@ -250,17 +221,17 @@ std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t
     if ((DirectX_CLocalPlayer_HasMessages(this) & 0xFF) != 0) {
         return 1;
     }
-    return Win32_CWin32Waitable_Wait(this, timeout, throwOnTimeout);
+    return framework::CWin32Waitable::Wait(timeout, throwOnTimeout);
 }
 
 S3RE_METHOD(0x005c1220, framework::CLocalPlayer::~CLocalPlayer);
 S3RE_FUNCTION(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags);
-S3RE_FUNCTION(0x005c12d0, DirectX_CLocalPlayer_Create);
-S3RE_FUNCTION(0x005c1350, DirectX_CLocalPlayer_Clear);
-S3RE_FUNCTION(0x005c1380, DirectX_CLocalPlayer_Receive);
-S3RE_FUNCTION(0x005c13f0, DirectX_CLocalPlayer_Send);
+S3RE_METHOD(0x005c12d0, framework::CLocalPlayer::Create);
+S3RE_METHOD(0x005c1350, framework::CLocalPlayer::Clear);
+S3RE_METHOD(0x005c1380, framework::CLocalPlayer::Receive);
+S3RE_METHOD(0x005c13f0, framework::CLocalPlayer::Send);
 S3RE_FUNCTION(0x005c1440, DirectX_CLocalPlayer_HasMessages);
-S3RE_FUNCTION(0x005c1450, DirectX_CLocalPlayer_GetMessageCount);
+S3RE_METHOD(0x005c1450, framework::CLocalPlayer::GetMessageCount);
 S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 
 // ---------------------------------------------------------------------------
@@ -286,12 +257,8 @@ std::uint32_t framework::CRemotePlayer::DestroyPlayer() {
 }
 
 // Purpose: removes a remote player from the session and clears the record.
-std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self) {
-    return static_cast<framework::CRemotePlayer*>(self)->CRemotePlayer::DestroyPlayer();
-}
-
 S3RE_METHOD(0x005c14d0, framework::CRemotePlayer::CRemotePlayer);
 S3RE_FUNCTION(0x005c1530, DirectX_CRemotePlayer_Set);
-S3RE_FUNCTION(0x005c1560, DirectX_CRemotePlayer_DestroyPlayer);
+S3RE_METHOD(0x005c1560, framework::CRemotePlayer::DestroyPlayer);
 
 }  // namespace s3re::game

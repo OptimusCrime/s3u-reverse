@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CEventFile_GetLastStep(const s3re::game::net::CEventFile* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::net {
 
-__forceinline std::uint32_t CEventFile::GetLastStep() const {
-    return s3re::game::CEventFile_GetLastStep(this);
-}
 
 }  // namespace s3re::game::net

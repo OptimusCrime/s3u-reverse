@@ -214,17 +214,17 @@ std::uint32_t ui::CListView::GetHeaderHeight() const { return headers_shown != 0
 
 // Purpose: Copy constructors and assignments of the list view's columns and
 // lines (they take over the source's header text / row group).
-ListColumn* CColumn_CopyConstruct(ListColumn* self, ListColumn* other) {
-    *self = *other;
+s3re::game::ListColumn* ListColumn::CopyConstruct(ListColumn* other) {
+    *this = *other;
     other->header = nullptr;
-    return self;
+    return this;
 }
-ListColumn* CColumn_Assign(ListColumn* self, ListColumn* other) {
-    if (self != other) {
-        *self = *other;
+s3re::game::ListColumn* ListColumn::Assign(ListColumn* other) {
+    if (this != other) {
+        *this = *other;
         other->header = nullptr;
     }
-    return self;
+    return this;
 }
 ListLine* ListLine::CopyConstruct(ListLine* other) {
     index = other->index;
@@ -367,8 +367,8 @@ S3RE_METHOD(0x00419b30, ui::CEditControl::OnLButtonDown);
 S3RE_METHOD(0x0041e9e0, CVScrollBar::OnMoved);
 S3RE_METHOD(0x00422490, CDropdown::SetFlag1F);
 S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
-S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
-S3RE_FUNCTION(0x00427600, CColumn_Assign);
+S3RE_METHOD(0x004275a0, ListColumn::CopyConstruct);
+S3RE_METHOD(0x00427600, ListColumn::Assign);
 S3RE_METHOD(0x004277a0, ListLine::CopyConstruct);
 S3RE_METHOD(0x00427800, ListLine::Assign);
 S3RE_METHOD(0x00427830, ListColumn::Equal);

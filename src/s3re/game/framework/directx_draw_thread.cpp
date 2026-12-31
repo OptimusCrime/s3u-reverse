@@ -63,10 +63,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);                  // framework/win32_errors.cpp
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
-void DirectX_CGameThread_OnExit(framework::CGameThread* self);   // framework/win32_synchronize.cpp
-void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active);
+                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -86,7 +83,7 @@ struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
 // 0x5b6641, in the catch block.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     delete thread->drawer;
-    DirectX_CGameThread_OnExit(thread);
+    thread->framework::CGameThread::OnExit();
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block and its catch (...).
@@ -105,16 +102,12 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
 
 }  // namespace
 
-void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active);
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);
-void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);
-
 S3RE_METHOD(0x005b6130, framework::CGameThread::Start);
-S3RE_FUNCTION(0x005b6520, DirectX_CGameThread_OnActivate);
+S3RE_METHOD(0x005b6520, framework::CGameThread::OnActivate);
 S3RE_METHOD(0x005b6530, framework::CGameDrawThread::CGameDrawThread);
 S3RE_METHOD(0x005b65c0, framework::CGameDrawThread::StartWithWindow);
-S3RE_FUNCTION(0x005b65d0, DirectX_CGameDrawThread_OnStart);
-S3RE_FUNCTION(0x005b6670, DirectX_CGameDrawThread_OnExit);
+S3RE_METHOD(0x005b65d0, framework::CGameDrawThread::OnStart);
+S3RE_METHOD(0x005b6670, framework::CGameDrawThread::OnExit);
 
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t framework::CGameThread::Start() {
@@ -130,10 +123,6 @@ std::uint32_t framework::CGameThread::Start() {
 
 // Purpose: records whether the application is active (the game threads
 // pause while it is not).
-void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active) {
-    self->CGameThread::OnActivate(active);
-}
-
 void framework::CGameThread::OnActivate(std::uint32_t active_) { active = static_cast<std::uint8_t>(active_); }
 
 // Purpose: constructor of the draw thread's framework part; registers it
@@ -152,16 +141,12 @@ std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
 
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self) { self->CGameDrawThread::OnStart(); }
-
 void framework::CGameDrawThread::OnStart() {
-    DirectX_CGameThread_OnStart(this);
+    framework::CGameThread::OnStart();
     CreateAndInitializeDrawer(this);
 }
 
 // Purpose: the draw thread's shutdown: shuts the drawer down and deletes it.
-void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self) { self->CGameDrawThread::OnExit(); }
-
 void framework::CGameDrawThread::OnExit() {
     if (drawer == nullptr) {
         return;
@@ -169,7 +154,7 @@ void framework::CGameDrawThread::OnExit() {
     drawer->Shutdown();
     delete drawer;
     drawer = nullptr;
-    DirectX_CGameThread_OnExit(this);
+    framework::CGameThread::OnExit();
 }
 
 void framework::CGameDrawThread::Step() {
@@ -184,7 +169,7 @@ void framework::CGameDrawThread::Step() {
 
 void framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
     full_redraw = 1;
-    DirectX_CGameThread_OnActivate(this, active_);
+    framework::CGameThread::OnActivate(active_);
 }
 
 }  // namespace s3re::game

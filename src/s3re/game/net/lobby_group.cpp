@@ -73,6 +73,6 @@ String* lobby::Group::GetText(String* result) { return ::new (result) String(des
 
 // Purpose: a copy of a game player's name (the same code as GetText, which
 // the linker folded: both strings are at +0x18; DirkPlayer::Name).
-String* DirkPlayer_GetName(const DirkPlayer* self, String* result) { return ::new (result) String(self->text18); }
+msvc6::String* DirkPlayer::Name(String* result) const { return ::new (result) String(text18); }
 
 }  // namespace s3re::game

@@ -245,14 +245,10 @@ std::uint32_t DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*/, framewor
     return 0;
 }
 
-S3RE_FUNCTION(0x005bec00, DirectX_CDirectDraw_Connect);
+S3RE_METHOD(0x005bec00, framework::CDirectDraw::Connect);
 
 // Purpose: Creates the DirectDraw object (through COM) and initializes it
 // for a device (null: the primary display driver).
-std::uint32_t DirectX_CDirectDraw_Connect(framework::CDirectDraw* self, const void* device) {
-    return self->CDirectDraw::Connect(device);
-}
-
 std::uint32_t framework::CDirectDraw::Connect(const void* device) {
     std::int32_t hr = NewComponent(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
                                    framework::UntypedOutArgument(&directDraw));
@@ -262,12 +258,10 @@ std::uint32_t framework::CDirectDraw::Connect(const void* device) {
     return 0;
 }
 
-S3RE_FUNCTION(0x005bec50, DirectX_CDirectDraw_Disconnect);
+S3RE_METHOD(0x005bec50, framework::CDirectDraw::Disconnect);
 
 // Purpose: Releases the surfaces and palettes (through the virtual slots)
 // and then the DirectDraw object, if this wrapper owns it.
-std::uint32_t DirectX_CDirectDraw_Disconnect(framework::CDirectDraw* self) { return self->CDirectDraw::Disconnect(); }
-
 std::uint32_t framework::CDirectDraw::Disconnect() {
     ReleaseSurfaces(0);
     std::uint32_t eax = ReleasePalettes(0);

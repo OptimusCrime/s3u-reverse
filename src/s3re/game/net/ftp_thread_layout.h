@@ -53,8 +53,9 @@ struct CFTPThread : framework::CMessagedThread {
 
     std::uint8_t IsDone();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetError() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, session) == 0x18);
@@ -65,9 +66,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, progress) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, done) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, status) == 0x94);
 static_assert(sizeof(void*) != 4 || sizeof(CFTPThread) == 0xd8);
-static_assert(sizeof(void*) != 4 ||
-              // noqa-style: offsets
-              (framework::kThreadPlace<CFTPThread> == 0xa8 && framework::kQueuePlace<CFTPThread> == 0xd0));
 
 }  // namespace s3re::game::menus
 

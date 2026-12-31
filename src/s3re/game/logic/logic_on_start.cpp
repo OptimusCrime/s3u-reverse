@@ -98,7 +98,6 @@
 
 // The functions called here.
 namespace s3re::game {
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 // 0x60d040
 void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset,
                           char* name);
@@ -202,7 +201,7 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::
 
 // 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
-    DirectX_CGameThread_OnStart(self);
+    self->framework::CGameThread::OnStart();
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }

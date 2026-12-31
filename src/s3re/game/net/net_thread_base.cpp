@@ -40,10 +40,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
@@ -70,16 +66,14 @@ void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session
 
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
-void CNetThreadBase_OnStart(NetThreadBase* self) { self->NetThreadBase::OnStart(); }
-
 void net::NetThreadBase::OnStart() {
-    DirectX_CGameThread_OnStart(this);
+    framework::CGameThread::OnStart();
     SetPriority(kNetThreadPriority);
     framework::AppMessagedThread()->Post(kMessageThreadStarted, game_counter, 0);
     DebugLog(texts::kNetThreadInitDone);
 }
 
 S3RE_FUNCTION(0x0046a070, CNetThreadBase_SetConnections);
-S3RE_FUNCTION(0x0046a090, CNetThreadBase_OnStart);
+S3RE_METHOD(0x0046a090, net::NetThreadBase::OnStart);
 
 }  // namespace s3re::game

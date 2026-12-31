@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-std::uint8_t DirkPlayer_IsLocal(const s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_GetRequestStamp(const s3re::game::DirkPlayer* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline std::uint8_t DirkPlayer::IsLocal() const {
-    return DirkPlayer_IsLocal(this);
-}
-__forceinline std::uint32_t DirkPlayer::GetRequestStamp() const {
-    return DirkPlayer_GetRequestStamp(this);
-}
 
 }  // namespace s3re::game

@@ -145,7 +145,6 @@ std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* 
 std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
                                std::uint32_t method);
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
 
 S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
 
@@ -229,8 +228,8 @@ std::uint32_t framework::CFileMapping::Close() {
     if (file == nullptr) {
         return 0;
     }
-    Win32_CWin32Handle_Close(this);  // the base class's
-    delete file;                     // (EAX: what it returns)
+    framework::CWin32Handle::Close();  // the base class's
+    delete file;                       // (EAX: what it returns)
     file = nullptr;
     return 0;
 }

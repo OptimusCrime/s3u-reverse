@@ -104,10 +104,7 @@ namespace s3re::game {
 // framework/directx_com_start.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
 // framework/directx_com_start.cpp
-void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self);
-std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self,
-                                             std::uint32_t active);  // framework/directx_com_start.cpp
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind);                // framework/win32_app_members.cpp
+std::uint32_t DirectX_GetTimeout(std::uint32_t kind);  // framework/win32_app_members.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 
@@ -135,73 +132,60 @@ watcom::IsvSList* ThreadList(framework::CGameApp* app) { return &app->threads; }
 
 }  // namespace
 
-void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self);
-void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);
-std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self);
-std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self);
-std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, std::uint32_t active);
 std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread);
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self);
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);
-std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self);
 
-S3RE_FUNCTION(0x005b5510, DirectX_CGameApp_OnStart);
-S3RE_FUNCTION(0x005b5530, DirectX_CGameApp_OnExit);
-S3RE_FUNCTION(0x005b5550, DirectX_CGameApp_Initialize);
-S3RE_FUNCTION(0x005b5610, DirectX_CGameApp_Shutdown);
-S3RE_FUNCTION(0x005b5620, DirectX_CGameApp_SetActive);
+S3RE_METHOD(0x005b5510, framework::CGameApp::OnStart);
+S3RE_METHOD(0x005b5530, framework::CGameApp::OnExit);
+S3RE_METHOD(0x005b5550, framework::CGameApp::Initialize);
+S3RE_METHOD(0x005b5610, framework::CGameApp::Shutdown);
+S3RE_METHOD(0x005b5620, framework::CGameApp::SetActive);
 S3RE_FUNCTION(0x005b56e0, DirectX_CGameApp_AddThread);
-S3RE_FUNCTION(0x005b5a30, DirectX_CGameAppDraw_OnStart);
-S3RE_FUNCTION(0x005b5cb0, DirectX_CGameAppDraw_Shutdown);
-S3RE_FUNCTION(0x005b5730, DirectX_CGameApp_StopThreads);
-S3RE_FUNCTION(0x005b5a40, DirectX_CGameAppDraw_Initialize);
+S3RE_METHOD(0x005b5a30, framework::CGameAppDraw::OnStart);
+S3RE_METHOD(0x005b5cb0, framework::CGameAppDraw::Shutdown);
+S3RE_METHOD(0x005b5730, framework::CGameApp::StopThreads);
+S3RE_METHOD(0x005b5a40, framework::CGameAppDraw::Initialize);
 
 // Purpose: end of the application's (main) thread: COM is released. (The
 // original's one instruction, jmp [CoUninitialize], is also the import's
 // thunk.)
-void DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirectXApplication>* /*self*/) {
-    StopComponents();
-}
+void framework::CDirectXApplication::OnExit() { StopComponents(); }
 
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
-void DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self) {
-    framework::CGameApp* const app = framework::ObjectFromThread(self);
-    DirectX_CApplication_OnStart(framework::ThreadOverridePlace<framework::CDirectXApplication>(app));
-    app->Initialize();
+void framework::CGameApp::OnStart() {
+    framework::CDirectXApplication::OnStart();
+    Initialize();
 }
 
 // Purpose: end of the game application's thread: the application's
 // Shutdown, then COM is released.
-void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self) {
-    framework::CGameApp* const app = framework::ObjectFromThread(self);
-    app->Shutdown();
-    DirectX_CApplication_OnExit(framework::ThreadOverridePlace<framework::CDirectXApplication>(app));
+void framework::CGameApp::OnExit() {
+    Shutdown();
+    framework::CDirectXApplication::OnExit();
 }
 
 // Purpose: tells every game thread whether the application is active (at
 // start-up).
-std::uint32_t DirectX_CGameApp_Initialize(framework::CGameApp* self) {
-    ThreadIter iterator(ThreadList(self));
+std::uint32_t framework::CGameApp::Initialize() {
+    ThreadIter iterator(ThreadList(this));
     while (iterator.Advance(1) != nullptr) {
         framework::CGameThread* const thread = iterator.Current();
-        SetThreadActive(thread, IsActive(self));
+        SetThreadActive(thread, IsActive(this));
     }
     return 0;  // (the null link that ended the walk)
 }
 
 // Purpose: shuts the game application down: stops its threads.
-std::uint32_t DirectX_CGameApp_Shutdown(framework::CGameApp* self) { return self->StopThreads(); }
+std::uint32_t framework::CGameApp::Shutdown() { return StopThreads(); }
 
 // Purpose: the game was (de)activated (WM_ACTIVATEAPP): every game thread
 // and the application's own flag learn it.
-std::uint32_t DirectX_CGameApp_SetActive(framework::CGameApp* self, std::uint32_t active) {
-    ThreadIter iterator(ThreadList(self));
+std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
+    ThreadIter iterator(ThreadList(this));
     while (iterator.Advance(1) != nullptr) {
         SetThreadActive(iterator.Current(), active);
     }
-    return DirectX_CApplication_SetActive(self, active);
+    return framework::CDirectXApplication::SetActive(active);
 }
 
 // Purpose: adds a started game thread (logic, drawing, network) to the
@@ -221,22 +205,20 @@ std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::
 
 // Purpose: start-up of the drawing application's thread: no main window of
 // its own yet (Initialize decides); then CGameApp's start-up.
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self) {
-    CGameAppDraw* const app = framework::ObjectFromThread(self);
-    app->ownsWindow = 0;  // (Initialize sets it)
-    DirectX_CGameApp_OnStart(framework::ThreadOverridePlace<framework::CGameApp>(app));
+void framework::CGameAppDraw::OnStart() {
+    ownsWindow = 0;  // (Initialize sets it)
+    framework::CGameApp::OnStart();
 }
 
 // Purpose: shuts the drawing application down: stops the threads, then
 // destroys and deletes the main window if it is the application's own.
-std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self) {
-    const std::uint32_t eax = DirectX_CGameApp_Shutdown(self);
-    CGameAppDraw* const app = self;
-    if (app->ownsWindow != 0 && app->mainWindow != nullptr) {
-        app->mainWindow->Destroy();
-        delete app->mainWindow;
-        app->mainWindow = nullptr;
-        app->ownsWindow = 1;
+std::uint32_t framework::CGameAppDraw::Shutdown() {
+    const std::uint32_t eax = framework::CGameApp::Shutdown();
+    if (ownsWindow != 0 && mainWindow != nullptr) {
+        mainWindow->Destroy();
+        delete mainWindow;
+        mainWindow = nullptr;
+        ownsWindow = 1;
     }
     return eax;  // not used by the caller
 }
@@ -244,14 +226,13 @@ std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw*
 // Purpose: stops every game thread (asks each to quit, waits for each, a
 // wait that times out is logged and ignored) and deletes them; used when
 // the game window closes and at shutdown.
-std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
-    framework::CGameApp* const app = self;
-    watcom::WCPtrConstSListIter<framework::CGameThread> iterator(ThreadList(app));
+std::uint32_t framework::CGameApp::StopThreads() {
+    watcom::WCPtrConstSListIter<framework::CGameThread> iterator(ThreadList(this));
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)
     }
     g_stoppingThreads = 1;
-    if (app->threads.count != 0) {
+    if (threads.count != 0) {
         while (iterator.Advance(1) != nullptr) {
             iterator.Current()->RequestQuit();
         }
@@ -264,12 +245,12 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
                 delete timeout;
             }
         }
-        while (app->threads.last != nullptr) {
-            auto* const link = app->threads.Get(0);
+        while (threads.last != nullptr) {
+            auto* const link = threads.Get(0);
             framework::CGameThread* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
             if (link != nullptr) {
                 thread = static_cast<framework::CGameThread*>(link->element);
-                app->threads.DestroyLink(link);
+                threads.DestroyLink(link);
             }
             if ((thread->state & kThreadRunning) != 0) {
                 DebugLog(texts::kLeavingDanglingThread);
@@ -277,7 +258,7 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
                 delete thread;
             }
         }
-        app->threads.ClearAndDestroy();
+        threads.ClearAndDestroy();
     }
     g_stoppingThreads = 0;
     return 0;  // (EAX not used by the callers)
@@ -286,45 +267,27 @@ std::uint32_t DirectX_CGameApp_StopThreads(framework::CGameApp* self) {
 // Purpose: start-up of the drawing application: gets (and if it is its
 // own, creates) the main window, shows it, starts the draw thread on it,
 // and adds the thread to the application's threads.
-std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self) {
-    CGameAppDraw* const app = self;
-    if (app->mainWindow == nullptr) {
-        app->mainWindow = self->CreateMainWindow(&app->ownsWindow);
-        if (app->mainWindow == nullptr) {
+std::uint32_t framework::CGameAppDraw::Initialize() {
+    if (mainWindow == nullptr) {
+        mainWindow = CreateMainWindow(&ownsWindow);
+        if (mainWindow == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpMainWindow.c_str(), texts::kGamebaseFile.c_str(), kLineMainWindow);
         }
     }
-    framework::CGameDrawThread* const drawThread = self->GetDrawThread();
+    framework::CGameDrawThread* const drawThread = GetDrawThread();
     if (drawThread == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpDrawThread.c_str(), texts::kGamebaseFile.c_str(), kLineDrawThread);
     }
-    if (app->ownsWindow != 0) {
+    if (ownsWindow != 0) {
         msvc6::String title = texts::kGameWindowTitle.c_str();
-        app->mainWindow->Create(&title);
+        mainWindow->Create(&title);
     }
-    app->mainWindow->Show();
-    drawThread->StartWithWindow(app->mainWindow->GetHandle());
-    DirectX_CGameApp_AddThread(self, drawThread);
-    return DirectX_CGameApp_Initialize(self);
+    mainWindow->Show();
+    drawThread->StartWithWindow(mainWindow->GetHandle());
+    DirectX_CGameApp_AddThread(this, drawThread);
+    return framework::CGameApp::Initialize();
 }
 
 // The classes' virtual functions: the functions above, as the vtables of a
 // program without S3.EXE's call them.
-namespace framework {
-
-void CDirectXApplication::OnExit() { DirectX_CApplication_OnExit(ThreadOverridePlace(this)); }
-
-void CGameApp::OnStart() { DirectX_CGameApp_OnStart(ThreadOverridePlace(this)); }
-void CGameApp::OnExit() { DirectX_CGameApp_OnExit(ThreadOverridePlace(this)); }
-std::uint32_t CGameApp::SetActive(std::uint32_t nowActive) { return DirectX_CGameApp_SetActive(this, nowActive); }
-std::uint32_t CGameApp::StopThreads() { return DirectX_CGameApp_StopThreads(this); }
-std::uint32_t CGameApp::Initialize() { return DirectX_CGameApp_Initialize(this); }
-std::uint32_t CGameApp::Shutdown() { return DirectX_CGameApp_Shutdown(this); }
-
-void CGameAppDraw::OnStart() { DirectX_CGameAppDraw_OnStart(ThreadOverridePlace(this)); }
-std::uint32_t CGameAppDraw::Initialize() { return DirectX_CGameAppDraw_Initialize(this); }
-std::uint32_t CGameAppDraw::Shutdown() { return DirectX_CGameAppDraw_Shutdown(this); }
-
-}  // namespace framework
-
 }  // namespace s3re::game

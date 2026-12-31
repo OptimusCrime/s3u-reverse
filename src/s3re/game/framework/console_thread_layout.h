@@ -132,8 +132,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, value_bc) == 0xbc);
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, commandLine) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mutex_c0) == 0xc0);
 static_assert(sizeof(void*) != 4 || sizeof(CConsoleThread) == 0x10c);
-static_assert(sizeof(void*) != 4 || framework::kThreadPlace<CConsoleThread> == 0xd8);
-static_assert(sizeof(void*) != 4 || framework::kQueuePlace<CConsoleThread> == 0x104);
 
 }  // namespace s3re::game
 
