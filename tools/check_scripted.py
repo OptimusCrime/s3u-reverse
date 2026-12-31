@@ -137,7 +137,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=300, help="--exit-after-seconds (0: none)")
     parser.add_argument("--fullscreen", action="store_true", help="no --windowed")
     parser.add_argument("--only", choices=["original", "ours"])
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
@@ -185,9 +185,7 @@ def main():
                 ok = False
         if not r["calls"]:
             print(f"  {mode}: no call counts in the log")
-            # (The 64-bit program registers no hooks, so it has none to count.)
-            if mode == "ours" and "x64" not in args.build:
-                ok = False
+            # (Our program registers no hooks, so it has none to count.)
         for line in log_lines(r["log"], args.compare)[:40]:
             print(f"    {mode}| {line}")
     if len(runs) == 2:

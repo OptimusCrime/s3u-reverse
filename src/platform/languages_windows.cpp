@@ -1,4 +1,4 @@
-// Texts and languages from the system (system/languages.h), with the functions
+// What Windows itself answers for system/languages.h (tools/check_portable_system.py compares ours), with the functions
 // the original's C runtime calls.
 
 #include "system/languages.h"

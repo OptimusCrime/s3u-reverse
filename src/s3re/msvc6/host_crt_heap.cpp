@@ -29,7 +29,6 @@
 
 #include "game/globals.h"
 #include "host/host_mode.h"
-#include "host/guard_heap.h"
 #include "msvc6/host_crt.h"
 
 #include <cstdint>
@@ -59,9 +58,6 @@ void* HeapAllocate(std::uint32_t size) {
     if (size > kLargestBlock) {
         return nullptr;
     }
-    if (void* const block = host::GuardedBlock(size)) {
-        return block;
-    }
     return std::calloc(1, size == 0 ? 1 : size);
 }
 
@@ -86,11 +82,7 @@ void* HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
 }
 
 // free's work for a real block.
-void HostCrt_FreeBlock(void* block) {
-    if (!host::ReleaseGuardedBlock(block)) {
-        std::free(block);
-    }
-}
+void HostCrt_FreeBlock(void* block) { std::free(block); }
 
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that

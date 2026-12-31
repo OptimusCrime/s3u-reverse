@@ -71,12 +71,6 @@
 #include <type_traits>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::thirdparty {
-int Win32_RecordExceptionInfo(const ExceptionPointers* data,
-                              const char* message);  // ../thirdparty/exception_report.cpp
-}  // namespace s3re::thirdparty
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -126,7 +120,7 @@ void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* p
 
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
-// also writes the crash report (errorlog.txt).
+// the original also wrote a crash report here (errorlog.txt), ours writes none.
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
 framework::CStructuredException::CStructuredException(std::uint32_t code_, const ExceptionPointers* pointers)
@@ -134,7 +128,6 @@ framework::CStructuredException::CStructuredException(std::uint32_t code_, const
       code(code_),
       record(*pointers->record),
       context(*pointers->state) {
-    thirdparty::Win32_RecordExceptionInfo(pointers, texts::kStructuredExceptionTitle.c_str());
     framework::DropDescription(this, &Win32_CStructuredException_Describe);
 }
 

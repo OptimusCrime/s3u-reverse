@@ -18,9 +18,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import x64_survey  # noqa: E402
+import compiler  # noqa: E402
 
-NM = os.path.join(os.path.dirname(x64_survey.CLANG), "llvm-nm.exe")
+NM = os.path.join(os.path.dirname(compiler.CLANG), "llvm-nm.exe")
 OBJECTS = os.path.join(ROOT, "build", "portable", "src", "s3re", "CMakeFiles", "s3re.dir")
 LIBRARIES = ("kernel32", "user32", "gdi32", "advapi32", "shell32", "ole32", "winmm", "ws2_32", "rpcrt4", "dsound",
              "ddraw", "dinput", "dxguid", "uuid", "version", "comctl32", "ntdll", "iphlpapi")
@@ -36,7 +36,7 @@ def symbols(files: list[str]) -> list[tuple[str, str, str]]:
 
 
 def windows_names() -> set[str]:
-    folders = [f for f in x64_survey.environment().get("LIB", "").split(";") if f]
+    folders = [f for f in compiler.environment().get("LIB", "").split(";") if f]
     names, found = set(), 0
     for library in LIBRARIES:
         for folder in folders:

@@ -13607,6 +13607,12 @@
 0x0061ab50 AtexitReg_61ab50
 0x0061b960 StaticGuardEntry_61b960
 0x0061b980 AtexitReg_61b980
+0x0061b990 Win32::RecordExceptionInfo
+0x0061be90 Win32::priv::hprintf
+0x0061bee0 Win32::priv::RecordModuleList
+0x0061bf80 Win32::priv::ShowModuleInfo
+0x0061c110 Win32::priv::PrintTime
+0x0061c1b0 Win32::priv::RecordSystemInformation
 0x0061c4c0 StaticGuardEntry_61c4c0
 0x0061c4e0 AtexitReg_61c4e0
 0x0061c763 ostream::vf00_sub8

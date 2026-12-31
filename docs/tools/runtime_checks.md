@@ -4,7 +4,7 @@ What proves that our program still behaves as the original. A function can't be 
 original did (`evidence/`). Every script says more in its own head (`python tools/X.py --help`); how each option came about and what it
 found: `docs/history/runtime_checks_until_2026-12.md`.
 
-`P` below is `build/portable/bin/s3re.exe` (`python tools/build_clang.py --portable`).
+`P` below is `build/portable/bin/s3re.exe` (`python tools/build_clang.py`).
 
 ## Which check when
 

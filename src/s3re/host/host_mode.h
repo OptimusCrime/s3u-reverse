@@ -48,8 +48,4 @@ struct CrtRegistrar {
 
 // The C runtime's startup (WinMainCRTStartup 0x621bc6) for the host:
 // initializers, WinMain, exit. Called by s3re_host.exe; does not return.
-#ifndef S3RE_PORTABLE
-extern "C" __declspec(dllexport) int HostRun();
-#else  // (linked in)
 extern "C" int HostRun();
-#endif

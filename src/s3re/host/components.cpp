@@ -23,15 +23,6 @@ bool IsWanted(const char* option) {
     return sizeof(void*) != 4 || (LauncherOption(option, value, sizeof(value)) == 1 && value[0] == '1');
 }
 
-#ifndef S3RE_PORTABLE
-game::CoCreateInstanceImport g_windowsCoCreateInstance = nullptr;
-
-std::int32_t CreateInstance(const void* classId, void* outer, std::uint32_t context, const void* interfaceId,
-                            void** object) {
-    return NewOwnObject(classId, object) ? 0 : g_windowsCoCreateInstance(classId, outer, context, interfaceId, object);
-}
-#endif
-
 }  // namespace
 
 bool NewOwnObject(const void* classId, void** object) {
@@ -48,12 +39,6 @@ void InstallOwnObjects() {
     if (g_ownNetwork) {
         S3RE_LOG("host: our own DirectPlay");
     }
-#ifndef S3RE_PORTABLE
-    if (g_ownDisplay || g_ownNetwork) {
-        g_windowsCoCreateInstance = game::g_importCoCreateInstance.get();
-        game::g_importCoCreateInstance = &CreateInstance;
-    }
-#endif
 }
 
 }  // namespace s3re::host

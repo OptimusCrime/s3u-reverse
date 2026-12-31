@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compares in-game pictures of our program with the original's, pixel by pixel.
 
-    python tools/check_screens.py [--build x64/Release] [--host] [--map MAP | --save "slot 1.sav"] [--seed N]
+    python tools/check_screens.py [--build portable/] [--host] [--map MAP | --save "slot 1.sav"] [--seed N]
         [--ticks N] [--script tools/input_scripts/screens.txt] [--runs N] [--original-twice]
 
 One game per side, windowed, with the same map, seed and input script; the script's
@@ -284,7 +284,7 @@ def side_by_side(label, count_box, ours, originals, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     parser.add_argument("--host", action="store_true", default=True)
     parser.add_argument("--portable", metavar="PROGRAM", nargs="?",
                         const=os.path.join(ROOT, "build", "portable", "bin", "s3re.exe"),

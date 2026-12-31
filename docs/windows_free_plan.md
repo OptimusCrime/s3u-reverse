@@ -59,7 +59,7 @@ needs beyond that. No interface classes, no function tables.
 defines the functions of `src/s3re/system/<subject>.h` with the C++ library and `src/platform/platform.h`, in place of
 `src/s3re/system/<subject>.cpp` and the import table. When every subject has moved, `src/portable/windows.h`, the
 other stand-ins for Windows' headers and `windows_*.cpp` are gone, and nothing in that program has a Windows name.
-The Windows program (`x64-release`) stays as it is, to compare with.
+(The Windows program, `x64-release`, stayed to compare with until 2026-12-31.)
 
 ## What stays by nature
 

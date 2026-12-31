@@ -190,7 +190,7 @@ def main():
     parser.add_argument("--host", action="store_true", default=True,
                         help="replay with our code in s3re_host.exe (s3re_launcher --host: none of "
                              "S3.EXE's code runs; docs/history/standalone_plan.md)")
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
 

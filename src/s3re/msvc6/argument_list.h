@@ -11,7 +11,6 @@
 
 namespace s3re::msvc6 {
 
-#ifdef S3RE_PORTABLE
 struct ArgumentList {
     std::va_list list;
 };
@@ -22,12 +21,6 @@ inline ArgumentList ListOf(std::va_list arguments) {
     return copy;
 }
 inline std::va_list& Inside(ArgumentList& arguments) { return arguments.list; }
-#else
-using ArgumentList = char*;
-
-inline ArgumentList ListOf(std::va_list arguments) { return arguments; }
-inline std::va_list& Inside(ArgumentList& arguments) { return arguments; }
-#endif
 
 // The next argument. Smaller integers were passed as int.
 template <typename T>

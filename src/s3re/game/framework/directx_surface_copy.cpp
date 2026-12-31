@@ -91,9 +91,7 @@
 #include "system/compiler.h"
 #include "system/threads.h"
 
-#ifndef S3RE_PORTABLE
-#include <mmintrin.h>
-#elif defined(__x86_64__) || defined(__i386__)
+#if defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>
 #endif
 
@@ -346,19 +344,12 @@ struct Cpuid {
 // The cpuid instruction's feature numbers; false (nothing written) when the CPU has no such
 // instruction: the original catches the fault. Every x86 today has it, others don't.
 bool ReadCpuid(Cpuid* out) {
-#if defined(S3RE_PORTABLE) && (defined(__x86_64__) || defined(__i386__))
+#if defined(__x86_64__) || defined(__i386__)
     std::uint32_t ebx = 0;
     return __get_cpuid(kCpuidFeatures, &out->eax, &ebx, &out->ecx, &out->edx) != 0;
-#elif defined(S3RE_PORTABLE)
+#else
     (void)out;
     return false;
-#else
-    int registers[4];
-    __cpuid(registers, kCpuidFeatures);
-    out->eax = static_cast<std::uint32_t>(registers[0]);
-    out->ecx = static_cast<std::uint32_t>(registers[2]);
-    out->edx = static_cast<std::uint32_t>(registers[3]);
-    return true;
 #endif
 }
 

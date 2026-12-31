@@ -11,44 +11,6 @@
 #include <cstdint>
 #include <cstring>
 
-#if defined(_MSC_VER) && !defined(S3RE_PORTABLE)
-
-extern "C" {
-void* _ReturnAddress(void);
-void __movsb(unsigned char*, unsigned char const*, size_t);
-void __movsd(unsigned long*, unsigned long const*, size_t);
-__declspec(noreturn) void __fastfail(unsigned int);
-}
-#pragma intrinsic(_ReturnAddress, __movsb, __movsd, __fastfail)
-
-// Where the running function goes back to (a macro, because a function of ours would ask about itself).
-#define S3RE_RETURN_ADDRESS() _ReturnAddress()
-
-// This place is never reached; this is always true.
-#define S3RE_UNREACHABLE() __assume(0)
-#define S3RE_ASSUME(condition) __assume(condition)
-
-#define S3RE_NOINLINE __declspec(noinline)
-// Ends the program where it stands, with nothing more run (7: "fatal program exit").
-#define S3RE_STOP_AT_ONCE() __fastfail(7)
-// Before the name of a class that only exists as the part of another: its constructor stores no vtable.
-#define S3RE_NO_VTABLE __declspec(novtable)
-
-namespace s3re {
-
-// The processor's own copying (rep movsd, rep movsb): upwards, piece after piece, so where the two
-// overlap the bytes just written are read again.
-inline void CopyDwordsUpwards(void* to, const void* from, std::size_t dwords) {
-    __movsd(static_cast<unsigned long*>(to), static_cast<const unsigned long*>(from), dwords);
-}
-inline void CopyBytesUpwards(void* to, const void* from, std::size_t bytes) {
-    __movsb(static_cast<unsigned char*>(to), static_cast<const unsigned char*>(from), bytes);
-}
-
-}  // namespace s3re
-
-#else
-
 #define S3RE_RETURN_ADDRESS() __builtin_return_address(0)
 #define S3RE_UNREACHABLE() __builtin_unreachable()
 #define S3RE_ASSUME(condition) ((condition) ? static_cast<void>(0) : __builtin_unreachable())
@@ -81,5 +43,3 @@ inline void CopyBytesUpwards(void* to, const void* from, std::size_t bytes) {
 }
 
 }  // namespace s3re
-
-#endif

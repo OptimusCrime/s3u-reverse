@@ -113,7 +113,7 @@ DirectPlay lobby program (`DPERR_NOTLOBBIED` always).
 
 ## Checks
 
-- `python tools/check_multiplayer.py --standalone --build x64/Release` (two 64-bit games;
+- `python tools/check_multiplayer.py --standalone` (two games;
   `--lobby` through our lobby server, `--players 3`); `--against-original` compares with two originals
   over Windows' DirectPlay.
 - The relay: `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).

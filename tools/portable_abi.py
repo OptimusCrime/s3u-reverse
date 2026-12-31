@@ -43,12 +43,12 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import x64_survey  # noqa: E402
+import compiler  # noqa: E402
 from build_clang import CMAKE  # noqa: E402
 
 BUILD = os.path.join(ROOT, "build", "portable")
 OBJECTS = os.path.join(ROOT, "build", "abi-obj")
-LLVM = os.path.dirname(x64_survey.CLANG)
+LLVM = os.path.dirname(compiler.CLANG)
 FLAGS = ["--target=x86_64-pc-windows-gnu", "-std=c++20", "-O1", "-c", "-ferror-limit=0", "-w",
          "-fms-extensions", "-fms-compatibility", "-fms-compatibility-version=19.50", "-fdelayed-template-parsing",
          "-fno-sized-deallocation", "-nostdinc++", "-mlong-double-64",
@@ -113,7 +113,7 @@ def main():
     parser.add_argument("--long", action="store_true", help="with a `long` of 8 bytes")
     parser.add_argument("--extensions", action="store_true", help="Microsoft's additions to the language in our files")
     args = parser.parse_args()
-    env = x64_survey.environment()
+    env = compiler.environment()
     database = json.loads(subprocess.run([os.path.join(CMAKE, "Ninja", "ninja.exe"), "-C", BUILD, "-t", "compdb"],
                                          capture_output=True, text=True, env=env).stdout)
     entries = [c for c in database if re.search(r"[\\/]s3re\.dir[\\/]", c["output"]) and c["file"].endswith(".cpp")

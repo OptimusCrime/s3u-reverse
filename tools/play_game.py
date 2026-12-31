@@ -3,7 +3,7 @@
 
 Usage: python tools/play_game.py [--size 768] [--symmetry 0] [--computers 2]
                                  [--goods high] [--race RACE] [--seed N]
-                                 [--name NAME] [--ours] [--build x64/Release]
+                                 [--name NAME] [--ours] [--build portable/]
        python tools/play_game.py --map M704-2-Longrun [--race RACE]
                                  [--goods high] [--computers N] [--seed N]
 
@@ -104,7 +104,7 @@ def main():
                         help="play with our program instead of S3.EXE")
     parser.add_argument("--exit-after-ticks", type=int,
                         help="end the game at this tick (for testing this script)")
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     args = parser.parse_args()
 
     ours, original = build_dirs.launchers(args.build)

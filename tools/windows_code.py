@@ -23,8 +23,7 @@ Counted, in the game code:
 
 Game code: src/s3re/{game,host,msvc6,system,thirdparty,watcom} and the parts of src/host that the
 portable program has. Not game code, counted apart ("Windows by nature"): tests, the launcher, the
-hooks of the build that runs inside S3.EXE, tooling, and what src/s3re/CMakeLists.txt leaves out of
-the portable program (S3RE_PORTABLE). src/platform is the system layer (the "parts" of the json,
+hooks of the build that runs inside S3.EXE, tooling, and src/portable. src/platform is the system layer (the "parts" of the json,
 edited by hand), src/portable the stand-in for Windows' functions until they are gone.
 """
 
@@ -58,7 +57,7 @@ WINDOWS_HEADERS = set("""
 OTHER_HEADERS = {"stb_vorbis.c", "cpuid.h", "emmintrin.h", "mmintrin.h", "xmmintrin.h"}  # on every system
 
 # What a build for another system defines. Names not here are undefined.
-DEFINED = {"S3RE_PORTABLE": 1, "UINTPTR_MAX": 2**64 - 1, "__cplusplus": 202002,
+DEFINED = {"UINTPTR_MAX": 2**64 - 1, "__cplusplus": 202002,
            "__clang__": 1, "__x86_64__": 1}
 
 # Every Windows function of the game's table at the start (2026-12-25), by topic. The total stays when
@@ -166,20 +165,7 @@ def active_lines(text):
             yield start, line, header.groups() if header else None
 
 
-def left_out():
-    """What src/s3re/CMakeLists.txt leaves out of the portable program (paths under src/s3re)."""
-    text = open(CMAKE, encoding="utf-8").read()
-    block = text[text.index("if(S3RE_PORTABLE)"):text.index("add_library(s3re_platform")]
-    patterns = re.findall(r'EXCLUDE REGEX\s+"([^"]+)"', block)
-    if not patterns:
-        raise SystemExit("tools/windows_code.py: no EXCLUDE REGEX for S3RE_PORTABLE in src/s3re/CMakeLists.txt")
-    # (and what portable/system/<subject>.cpp answers instead)
-    answered = glob.glob(os.path.join(ROOT, "src", "portable", "system", "*.cpp"))
-    patterns += [f"^system/{re.escape(os.path.basename(path))}$" for path in answered]
-    return [re.compile(p.replace("\\\\", "\\")) for p in patterns]
-
-
-def group_of(path, excluded):
+def group_of(path):
     """(is game code, the folder it is listed under) of a path under src."""
     inside = path.removeprefix("s3re/")
     stem = os.path.splitext(inside)[0]
@@ -189,8 +175,6 @@ def group_of(path, excluded):
         return False, "tooling"
     if re.search(r"(^|_)tests?(_|$)", os.path.basename(stem)) or path.startswith("s3re/test/"):
         return False, "tests"
-    if path.startswith("s3re/") and any(p.search(stem + ".cpp") for p in excluded):
-        return False, "left out of the portable program"
     if path in GAME_HOST_FILES:
         return True, "host"
     if path.startswith(GAME_FOLDERS):
@@ -208,7 +192,6 @@ def is_windows(header):
 
 
 def measure():
-    excluded = left_out()
     files, unknown = {}, set()
     for folder, _, names in os.walk(SOURCE):
         for name in names:
@@ -216,7 +199,7 @@ def measure():
                 continue
             full = os.path.join(folder, name)
             path = os.path.relpath(full, SOURCE).replace("\\", "/")
-            game, group = group_of(path, excluded)
+            game, group = group_of(path)
             headers, ours, uses, direct, declared = [], [], [], [], set()
             for number, line, header in active_lines(open(full, encoding="utf-8").read()):
                 if header:

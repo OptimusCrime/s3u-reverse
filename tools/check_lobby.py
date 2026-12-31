@@ -482,7 +482,7 @@ def main():
     parser.add_argument("--host-game", action="store_true",
                         help="after the chat, click New Game in the channel and host a game "
                              "(the game setup and waiting room as with --lan-host)")
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     parser.add_argument("--host", action="store_true", default=True,
                         help="our run with none of S3.EXE's code (s3re_launcher --host); implies --no-record")
     parser.add_argument("--only", choices=["original", "ours"], help="run one side only (no comparison)")

@@ -129,14 +129,6 @@ char* Crt_strcpy(char* to, const char* from) {
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
 SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator) {
-#if !defined(S3RE_PORTABLE)
-    // The 64-bit CThread::Execute is a real try / catch, handled by today's C++
-    // runtime, which has its own setting. (C4535: only that function,
-    // compiled with /EHa, translates; in 32 bits host_crt_eh.cpp hands
-    // the translator over.)
-#pragma warning(suppress : 4535)
-    _set_se_translator(SystemTranslator<_se_translator_function>(translator));  // (the same record, by our name)
-#endif
     const SeTranslatorFn previous = CrtGetPtd()->translator;
     CrtGetPtd()->translator = translator;
     return previous;

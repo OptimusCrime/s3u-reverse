@@ -12,15 +12,14 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 - **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), DirectPlay
   (`host/direct_play.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
   the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3).
-- **clang builds the whole program** (still for Windows): `python tools/build_clang.py`, two
-  minutes, `build/x64-clang/bin/s3re.exe`. (`x64_survey.py --clang` only compiles.)
+- **clang builds the whole program**: `python tools/build_clang.py`.
 - **Exceptions are standard C++** (`try`, `catch`, destructors; the macros that chose between C++ and `__try` went with the
   32-bit build).
 
 - **`src/portable/`: no Windows headers.** Its `windows.h` and companions only hold an `#error`; the
   Microsoft C library's own headers (`io.h`, `process.h`, `share.h`) have stand-ins there.
   `python tools/portable_imports.py` reads from the compiled objects that no function of Windows is called.
-- **The portable program** (`python tools/build_clang.py --portable`, `build/portable/bin/s3re.exe`):
+- **The portable program** (`python tools/build_clang.py`, `build/portable/bin/s3re.exe`):
   the game compiled and linked without any Windows header or library function; what is left of
   Windows in it is what Microsoft's C and C++ library use. `src/portable/system/` answers the
   functions of `src/s3re/system` under their own names (`docs/windows_free_plan.md`, level 3): files, events, threads and timers with the C++ library, texts in code page 1252,
@@ -71,11 +70,11 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
 3. **Window, input, sound, texts, network** (2026-12-25: runs on Windows, compared below).
    The system itself is behind one small interface, `src/platform/platform.h` (a window with a
    picture in it, its events, the pointer, one sound output, the shapes of a font's letters, a message
-   box) and `src/platform/sockets.h`. Two implementations, both built (`build_clang.py --portable`):
-   - `s3re.exe`: for every system, with SDL 3 (`platform_sdl.cpp`), FreeType (`fonts_freetype.cpp`,
+   box) and `src/platform/sockets.h`. One implementation:
+   - for every system, with SDL 3 (`platform_sdl.cpp`), FreeType (`fonts_freetype.cpp`,
      `sharp_letters.cpp`) and the C++ library (`locale_standard.cpp`);
-   - `s3re_windows.exe`: Windows' own functions (`platform_windows.cpp`, `fonts_windows.cpp`), kept to
-     compare the two: "SDL and FreeType against Windows" below.
+   - a second one with Windows' own functions was there to compare the two until 2026-12-31 (what it did
+     is kept in `evidence/system`): "SDL and FreeType against Windows" below.
 
    Above it, in `src/portable/`:
    - `system/windowing.cpp`, `messages.cpp`, `pointer.cpp`: window classes, a message queue per thread, events to messages,
@@ -139,7 +138,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    a struct in the portable program (compiled for Linux and macOS, both processors, as a trial).
 
    **Code that only works by luck (2026-12-25).** Undefined behaviour and memory errors do no harm with
-   one compiler and break with the next one or on ARM. `python tools/build_clang.py --portable
+   one compiler and break with the next one or on ARM. `python tools/build_clang.py
    --check undefined|address|alignment` builds the portable program with clang's checks, `tools/simulate.py
    --program build/portable-undefined/bin/s3re.exe` (also with `--window`) runs it and prints what they
    find; the picture checks run it with `check_screens.py --portable`. Result for all cached traces up to their ends (the recorded game: 138,402 ticks), the whole

@@ -5,20 +5,10 @@ reimplements the following third-party software. The original game
 (The Settlers III, Blue Byte, 1998) is not included; it is loaded from the
 user's own installation at runtime.
 
-## Microsoft Detours
-
-Not included in this repository: `cmake/Detours.cmake` downloads it at
-configure time and it is linked into the launcher and `s3re.dll`.
-
-- <https://github.com/microsoft/Detours>
-- Copyright (c) Microsoft Corporation.
-- MIT License.
-
 ## stb_vorbis
 
 Not included in this repository: `cmake/StbVorbis.cmake` downloads it at
-configure time and it is linked into the standalone host
-(`s3re_host.exe`), which plays the GOG release's CD music
+configure time and it is linked into the program (`s3re`), which plays the GOG release's CD music
 (`MUSIC/TrackNN.ogg`) with it.
 
 - <https://github.com/nothings/stb>

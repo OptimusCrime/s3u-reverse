@@ -57,10 +57,8 @@ pixel.
 The first configuration downloads the libraries.
 
 **Windows:** Visual Studio 2026 with the "Desktop development with C++"
-workload and its clang, and Python 3: `python tools/build_clang.py --portable`
-makes `build/portable/bin/s3re.exe`. (`cmake --preset x64` and
-`cmake --build --preset x64-release` make the program with Windows' own
-functions instead of SDL's, for comparison.)
+workload and its clang, and Python 3: `python tools/build_clang.py`
+makes `build/portable/bin/s3re.exe`.
 
 **Linux and macOS:** clang, CMake and Ninja: `cmake --preset linux` (or `macos`),
 then `cmake --build --preset linux`. `python3 tools/mac_app.py` packs an application
