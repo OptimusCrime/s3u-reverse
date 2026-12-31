@@ -501,10 +501,6 @@ S3RE_CONSTANT(g_panelGoodsPosition, 0x658d3f, const std::int8_t[]);
 S3RE_CONSTANT(g_buildingTypeIcon, 0x659330, const std::uint32_t[]);
 // (end of logic-r9)
 
-// libs-r12: the printf engine's __lookuptable (msvc6/crt_output.cpp): for
-// ' '..'x' the character class in the low nibble; the entry at
-// class * 8 + state has the next state in the high nibble.
-S3RE_CONSTANT(g_outputLookupTable, 0x65df18, const std::uint8_t[89]);
 // r18-part5: CTCPConnectionShortcut's address elements (dplay.h GUIDs).
 S3RE_CONSTANT(g_dpaidServiceProvider, 0x65b5f8, const std::uint32_t[4]);  // DPAID_ServiceProvider
 S3RE_CONSTANT(g_dpaidINet, 0x65b658, const std::uint32_t[4]);             // DPAID_INet
@@ -549,40 +545,4 @@ S3RE_CONSTANT(g_knownMaps, 0x69aba8, const KnownMapEntry[kKnownMapCount]);
 // GameSettings::RandomMapSymmetry (CGameLaunchDialog::OnIdle 0x48e180).
 S3RE_CONSTANT(g_randomMapSymmetryTexts, 0x657a58, const std::uint32_t[4]);
 
-// wip/host-crt: constant tables of the MSVC 6 C runtime (msvc6/host_crt_*.cpp).
-// _dosmaperr 0x6254ba: Win32 error -> errno, 45 entries.
-struct CrtOsErrorEntry {
-    std::uint32_t osError;
-    std::int32_t errnoValue;
-};
-static_assert(sizeof(CrtOsErrorEntry) == 8);
-S3RE_CONSTANT(g_crtOsErrors, 0x7a5e08, const CrtOsErrorEntry[45]);
-// _NMSG_WRITE 0x62a103: the runtime error texts ("R6025\r\n- pure virtual
-// function call\r\n", ...), 18 entries.
-struct CrtRuntimeErrorText {
-    std::int32_t code;
-    const char* text;
-};
-static_assert(sizeof(void*) != 4 || sizeof(CrtRuntimeErrorText) == 8);
-S3RE_CONSTANT(g_crtRuntimeErrorTexts, 0x7a6b70, const CrtRuntimeErrorText[18]);
-// _setmbcp 0x625ed2: the code pages with built-in multi-byte ranges (932,
-// 936, 949, 950, 1361): __mbulinfo, then four zero-terminated lists of
-// [first, last] ranges whose bytes get g_crtMbRangeFlags[list].
-struct CrtMbCodePage {
-    std::uint32_t codePage;
-    std::uint32_t ulInfo[3];
-    std::uint8_t ranges[4][8];
-};
-static_assert(sizeof(CrtMbCodePage) == 0x30);
-S3RE_CONSTANT(g_crtMbCodePages, 0x7a6248, const CrtMbCodePage[5]);
-S3RE_CONSTANT(g_crtMbRangeFlags, 0x7a6240, const std::uint8_t[4]);
-// _ctype: the C locale's character classes (entry 0 for EOF); _pctype and
-// _pwctype point at entry 1 in the C locale.
-S3RE_CONSTANT(g_crtCtypeC, 0x7a5f88, const std::uint16_t[257]);
-// _XcptActTab: the exception-to-signal table every thread's data points at
-// (_initptd 0x622927 stores its address at +0x50).
-S3RE_CONSTANT(g_crtExceptionActions, 0x7a6ae8, const std::uint8_t[0x78]);
-// asctime 0x61f455: "SunMonTueWedThuFriSat" and "JanFeb...Dec".
-S3RE_CONSTANT(g_crtDayAbbreviations, 0x65dfb0, const char[21]);
-S3RE_CONSTANT(g_crtMonthAbbreviations, 0x65dfc8, const char[36]);
 }  // namespace s3re::game

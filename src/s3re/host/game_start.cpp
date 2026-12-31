@@ -8,7 +8,6 @@
 #include "game/framework/global_objects.h"
 #include "game/globals.h"
 #include "log.h"
-#include "msvc6/host_crt.h"
 #include "system/c_library.h"
 #include "system/program.h"
 #include "tooling/simulate.h"
@@ -60,15 +59,6 @@ void HostExit(int code) {
 
 namespace {
 
-// __exit 0x61f0a8: the end without destroying anything.
-[[noreturn]] void HostQuickExit(int code) {
-    S3RE_LOG("host: _exit(%d)", code);
-    s3re::EndProgram(code);
-}
-
-S3RE_HOST_CRT(0x0061f097, exit, s3re::host::HostExit);
-S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
-
 // _wincmdln 0x629c3a: the command line after the program name.
 char* CommandLineAfterProgram() {
     char* p = s3re::ProgramCommandLine();
@@ -93,20 +83,7 @@ char* CommandLineAfterProgram() {
 
 }  // namespace
 
-namespace s3re::msvc6::host_crt {
-
-void QuickExit(std::int32_t code) { HostQuickExit(code); }
-
-}  // namespace s3re::msvc6::host_crt
-
-namespace s3re::msvc6 {
-void HostFpInit();            // msvc6/host_crt_float.cpp (_FPinit)
-void HostCrt_InitMbcTable();  // msvc6/host_crt_locale.cpp (__initmbctable)
-}  // namespace s3re::msvc6
-
 extern "C" int HostRun() {
-    s3re::msvc6::HostFpInit();
-    s3re::msvc6::HostCrt_InitMbcTable();
     s3re::game::CreateGlobalObjects();
 
     const int show = s3re::FirstWindowShow();

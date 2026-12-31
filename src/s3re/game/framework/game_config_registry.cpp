@@ -118,6 +118,7 @@
 // key's destructor closes it, which the tests see).
 
 #include "game/framework/game_config_registry.h"
+#include "msvc6/random.h"
 #include "system/registry.h"
 
 #include "game/globals.h"
@@ -130,11 +131,6 @@
 
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 using namespace config_registry;
@@ -201,7 +197,7 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
 void GameConfig::ReadSerial() {
     framework::CRegistryKey key;
     String raw;
-    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
     TryReadText(&key, &raw);
     key.Close();  // 0x40fcbd
     bool found = false;
@@ -233,7 +229,7 @@ void GameConfig::WriteSerial() {
     for (std::uint32_t i = 0; i < kSerialCopies; ++i) {
         text += serial;
     }
-    const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
     std::uint32_t keystream = seed;
     for (std::uint32_t i = 0; i < text.len; ++i) {
         char* const at = text.At(i);
@@ -316,7 +312,7 @@ void GameConfig::ReadCampaigns() {
     CampaignValue campaigns = EmptyCampaignValue();
     CampaignValue plus = EmptyCampaignValue();
     bool found = false;
-    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
     campaign_ids.Clear();
 
     TryReadCampaignValues(&key, &campaigns, &plus, &found);
@@ -364,7 +360,7 @@ void EncodeMissionBits(const watcom::WCValSortedVector<int>& ids, CampaignValue*
         const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));
         const bool done = ids.Contains(mission + base);
         do {
-            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(msvc6::Rand()));
             slot = static_cast<std::uint8_t>(done ? slot | bit : slot & ~bit);
         } while (slot == 0);
     }

@@ -68,11 +68,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/crt_convert.cpp
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
@@ -155,11 +151,10 @@ String GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
         }
         return line;
     }
-    char number[36];
     line += texts::kOpenParenthesis.c_str();
-    line += msvc6::Crt_itoa(session.desc.version / 100, number, 10u);
+    line += std::to_string(session.desc.version / 100).c_str();
     line += texts::kFullStop.c_str();
-    line += msvc6::Crt_itoa(session.desc.version % 100, number, 10u);
+    line += std::to_string(session.desc.version % 100).c_str();
     line += texts::kCloseParenthesis.c_str();
     return line;
 }

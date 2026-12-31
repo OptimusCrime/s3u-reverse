@@ -43,6 +43,7 @@
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
+#include "msvc6/truncate.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -65,15 +66,6 @@ constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
-
-// The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
-// the low dword (0 for NaN and out of range).
-std::int32_t Ftol(double value) {
-    if (!(value > -9223372036854775808.0 && value < 9223372036854775808.0)) {
-        return 0;
-    }
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int64_t>(value)));
-}
 
 std::int32_t Plus(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
@@ -121,10 +113,10 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
     const std::int32_t top = track.top;
     const std::int32_t height = static_cast<std::int32_t>(Minus(track.bottom, top));
     const double thumbHeight = static_cast<double>(visible) / static_cast<double>(range) * height + 0.5;
-    const std::int32_t thumbSize = Ftol(thumbHeight);
+    const std::int32_t thumbSize = msvc6::Truncated(thumbHeight);
     const double thumbTop =
         static_cast<double>(position) / static_cast<double>(range) * height + static_cast<double>(top) + 0.5;
-    const std::int32_t thumbStart = Ftol(thumbTop);
+    const std::int32_t thumbStart = msvc6::Truncated(thumbTop);
     const PixelRect thumb{track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)};
     PixelRect clipped;
     Intersect(&clipped, track, thumb);

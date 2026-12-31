@@ -29,12 +29,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -48,8 +44,6 @@ S3RE_METHOD(0x005ecee0, lobby::SocketAddress::GetText);
 namespace {
 
 using lobby::SocketAddress;
-
-constexpr std::uint32_t kRadix = 10;
 
 void MakeEmpty(String* s) { s->Tidy(0); }
 
@@ -84,10 +78,9 @@ void AppendPort(SocketAddress* a, String* text) {
         colon = copy;
     }
 
-    char digits[20];
-    const char* const port = msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
+    const std::string port = std::to_string(Lobby_Winsock_ntohs(a->port) & 0xFFFFu);
     String joined;
-    msvc6::String_ConcatChars(&joined, &colon, port);
+    msvc6::String_ConcatChars(&joined, &colon, port.c_str());
     text->AppendSubstr(&joined, 0, msvc6::detail::Npos());
 }
 

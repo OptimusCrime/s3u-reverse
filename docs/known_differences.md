@@ -172,10 +172,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
 - **Kept as the original has them (no difference, for reference):**
   ReadSettings 0x40d700 reads "CDAudio" twice and has an impossible
   ScrollSpeed check; RenameOldMultiplayerMaps 0x406420's "other error"
-  branch is unreachable (rename returns 0 or -1); WideToNarrowString's
-  quirks (each wcstombs piece replaces the text; a remaining text that
-  starts with a zero character loops for ever; an unconvertible character
-  leaves the buffer unterminated); OnPrivateChatButton 0x444f50 opens a
+  branch is unreachable (rename returns 0 or -1); OnPrivateChatButton 0x444f50 opens a
   chat only when the last slot is not -1; the inlined Watcom appends and
   index checks of ApplyTeamSetup / UpdateControls go through the
   equivalent insertAt 0x428d10 / PtrVector_Index (the empty error hook
@@ -183,6 +180,13 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   constant texts are left out (CMainMenu, CFTPThread::Main,
   CCampaignDialog).
 
+- **The C runtime of 2000** (2026-12-31): its functions are the standard library's now, or small ones of ours (`msvc6/format.h`,
+  `random.h`, `dates.h`, `characters.h`, `truncate.h`), compared with the old ones before those went. What differs, none of it
+  in a game's own texts: a date before 1970 is an empty text (the original crashed on it); a letter after a % that the
+  game's formats do not use (e, g, n, p, S...) writes nothing (`%n` wrote to memory); a text with a zero character inside
+  is converted up to it for an edit field (the original looped for ever); no double-byte code pages (never reached: the
+  portable program always has 1252); hundredths above a billion may round differently in the last digit (2 of 20 million; all up
+  to 10 million are the same); the character 0xFFFF can be typed into an edit field (no keyboard sends it).
 
 - **Windows' exceptions through our real classes** (found 2026-12-22): MSVC 6's frames destroy bases and members on every exception
   that passes, access violations included; ours only on C++ exceptions. It matters only after a fault that is caught

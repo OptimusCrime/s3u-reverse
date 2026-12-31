@@ -206,7 +206,7 @@ GameConfig* Config() { return &g_config.get(); }
 // A one-byte GameConfig getter (only AL is its result).
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
 std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
-void* New(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
+void* New(std::uint32_t size) { return msvc6::GameOperatorNew(size); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
     Win32_ThrowOutOfMemory(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
 }

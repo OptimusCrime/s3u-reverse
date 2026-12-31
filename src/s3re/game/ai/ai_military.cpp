@@ -89,6 +89,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -98,11 +99,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -300,7 +296,7 @@ std::uint32_t& GarrisonWord(std::uint32_t building) { return g_aiGarrisonedBuild
 
 void CheckGarrisonIndex(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
+        msvc6::ThrowBitsetPosition();
     }
 }
 

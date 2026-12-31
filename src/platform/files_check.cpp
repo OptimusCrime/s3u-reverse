@@ -1,7 +1,7 @@
 // portable_files_check [seed [cases [shown case [FILE]]]]: the portable program's files (portable/system_c.cpp)
 // against Microsoft's C library (msvc6/system_c.cpp, here in the namespace
 // `microsoft`): the same random calls on two files, comparing every result, everything
-// read, and the files' bytes at the end. Also local times and the zone.
+// read, and the files' bytes at the end. Also local times.
 // Exit code 0 when all is the same. The results also go into FILE: on another system, where ours is
 // compared with itself, it must be the same as on Windows (tools/check_portable_system.py).
 //
@@ -147,7 +147,6 @@ void ByNumber(int number) {
         }
         return;
     }
-    Same("text mode", ours::IsText(a), theirs::IsText(b), number);
     for (int step = Upto(12); step >= 0; --step) {
         const int action = Upto(3);
         if (action <= 1) {
@@ -179,71 +178,6 @@ void ByNumber(int number) {
     CompareFiles(number);
 }
 
-void Streams(int number) {
-    static const char* const kModes[] = {"r", "rb", "rt", "w", "wb", "a", "ab", "r+b", "w+b"};
-    const char* const mode = kModes[Upto(static_cast<int>(std::size(kModes)) - 1)];
-    Prepare(std::strchr(mode, '+') == nullptr);
-    int errorA = 0, errorB = 0;
-    ours::Stream* const a = ours::OpenStream(kOurs, mode, &errorA);
-    theirs::Stream* const b = theirs::OpenStream(kTheirs, mode, &errorB);
-    Same("fopen", a != nullptr, b != nullptr, number);
-    Same("fopen's error", errorA, errorB, number);
-    if (a == nullptr || b == nullptr) {
-        return;
-    }
-    const bool reads = mode[0] == 'r', text = std::strchr(mode, 'b') == nullptr;
-    for (int step = Upto(12); step >= 0; --step) {
-        const int action = Upto(4);
-        if (action == 0 && !text) {  // (from the end of a text only by 0, as the C standard says)
-            const int origin = Upto(2);
-            const std::int32_t offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
-            const int result = ours::SeekStream(a, offset, origin, &errorA);
-            Same("fseek", result, theirs::SeekStream(b, offset, origin, &errorB), number);
-            if (result != 0) {
-                break;  // (after a failed one Microsoft's stands where its buffer's reading ended)
-            }
-            const std::int32_t place = theirs::PlaceOf(b, &errorB);
-            theirs::SeekStream(b, 0, SEEK_END, &errorB);
-            const std::int32_t end = theirs::PlaceOf(b, &errorB);
-            theirs::SeekStream(b, place, SEEK_SET, &errorB);
-            if (place > end) {
-                Same("fseek back", ours::SeekStream(a, 0, SEEK_END, &errorA),
-                     theirs::SeekStream(b, 0, SEEK_END, &errorB), number);
-            }
-        } else if (action == 0) {
-            const int origin = Upto(1) != 0 ? SEEK_SET : SEEK_END;
-            Same("fseek", ours::SeekStream(a, 0, origin, &errorA), theirs::SeekStream(b, 0, origin, &errorB), number);
-        } else if (reads && action <= 2) {
-            std::vector<char> x(200, 'x'), y(200, 'x');
-            const auto size = static_cast<std::size_t>(1 + Upto(3)), count = static_cast<std::size_t>(Upto(40));
-            const std::size_t readA = ours::ReadItems(x.data(), size, count, a);
-            const std::size_t readB = theirs::ReadItems(y.data(), size, count, b);
-            Same("fread", static_cast<long long>(readA), static_cast<long long>(readB), number);
-            Same("what fread read", Digest(x.data(), readB * size), Digest(y.data(), readB * size), number);
-        } else if (reads) {
-            const int c = ours::ReadCharacter(a);
-            Same("fgetc", c, theirs::ReadCharacter(b), number);
-            if (c != EOF && Upto(2) == 0) {
-                Same("ungetc", ours::PutBack(c, a), theirs::PutBack(c, b), number);
-            }
-        } else if (action <= 3) {
-            const std::string bytes = Text(Upto(30), false);
-            Same("fwrite", static_cast<long long>(ours::WriteItems(bytes.data(), 1, bytes.size(), a)),
-                 static_cast<long long>(theirs::WriteItems(bytes.data(), 1, bytes.size(), b)), number);
-        } else {
-            const int c = Upto(255);
-            Same("fputc", ours::WriteCharacter(c, a), theirs::WriteCharacter(c, b), number);
-        }
-        Same("feof", ours::AtEnd(a), theirs::AtEnd(b), number);
-        Same("ferror", ours::Failed(a), theirs::Failed(b), number);
-        if (!text) {
-            Same("ftell", ours::PlaceOf(a, &errorA), theirs::PlaceOf(b, &errorB), number);
-        }
-    }
-    Same("fclose", ours::CloseStream(a), theirs::CloseStream(b), number);
-    CompareFiles(number);
-}
-
 void Times(int number) {
     // From 1997 on: Windows applies today's rules for the summer time to every year, other systems
     // those of that year (Europe's are the same since 1996).
@@ -257,7 +191,6 @@ void Times(int number) {
           &std::tm::tm_wday, &std::tm::tm_yday, &std::tm::tm_isdst}) {
         Same("local time's field", a.*field, b.*field, number);
     }
-    Same("seconds of a date", ours::SecondsOf(a), theirs::SecondsOf(a), number);
     const std::string x = Text(Upto(4), false), y = Text(Upto(4), false);
     const auto sign = [](int value) { return (value > 0) - (value < 0); };
     Same("comparing names", sign(ours::CompareIgnoringCase(x.c_str(), y.c_str())),
@@ -273,15 +206,9 @@ int main(int argc, char** argv) {
     if (argc > 4) {
         g_results.open(argv[4], std::ios::binary);
     }
-    const auto& zoneA = ours::LocalZone();
-    const auto& zoneB = theirs::LocalZone();
-    Same("time zone", zoneA.secondsWest, zoneB.secondsWest, -1);
-    Same("summer time", zoneA.daylightBias, zoneB.daylightBias, -1);
     for (int number = 0; number < cases; ++number) {
         g_calls.clear();
         ByNumber(number);
-        g_calls.clear();
-        Streams(number);
         Times(number);
     }
     std::remove(kOurs);

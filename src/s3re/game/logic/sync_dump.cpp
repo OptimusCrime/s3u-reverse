@@ -20,6 +20,7 @@
 // divide by zero, unreachable since such a kind has no file name); fclose.
 
 #include "game/call.h"
+#include "game/framework/game_file.h"
 #include "game/layout.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -29,14 +30,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// msvc6/host_crt_stdio.cpp
-struct Msvc6File;
-Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
-std::int32_t HostCrt_Fclose(Msvc6File* file);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -82,7 +75,7 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
 }
 
 // 0x4ff944..0x4ffa0b: every tile of the map_size square, outer index first.
-void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
+void DumpTiles(const CGameData* world, std::string* file, char* text) {
     for (std::uint32_t a = 0; a < world->map_size; ++a) {
         for (std::uint32_t b = 0; b < world->map_size; ++b) {
             const layout::Tile& t = world->tiles[a][b];
@@ -93,24 +86,24 @@ void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
                    static_cast<std::uint32_t>(t.walk_region), static_cast<std::uint32_t>(t.resources),
                    static_cast<std::uint32_t>(t.traffic), static_cast<std::uint32_t>(t.area),
                    static_cast<std::uint32_t>(t.wide_region));
-            msvc6::HostCrt_Fprintf(file, text);
+            *file += text;
         }
     }
 }
 
 // 0x4ff89f..0x4ff93d: the bytes of a table, a line per record.
-void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
+void DumpBytes(std::string* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
                std::uint32_t recordSize) {
     const auto count = static_cast<std::uint32_t>(end - start);
     Format(text, texts::kDumpFirstByte.c_str(), 0u, static_cast<std::uint32_t>(start[0]));
-    msvc6::HostCrt_Fprintf(file, text);
+    *file += text;
     for (std::uint32_t i = 1; i < count; ++i) {
         if (i % recordSize == 0) {
             Format(text, texts::kDumpRecordStart.c_str(), i);
-            msvc6::HostCrt_Fprintf(file, text);
+            *file += text;
         }
         Format(text, texts::kDumpByte.c_str(), static_cast<std::uint32_t>(start[i]));
-        msvc6::HostCrt_Fprintf(file, text);
+        *file += text;
     }
 }
 
@@ -129,17 +122,17 @@ void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* e
     std::uint32_t recordSize = 0;
     const std::uint32_t table = kind & 0xffff;
     PrepareHeader(this, table, path, text, &recordSize);
-    msvc6::Msvc6File* file = msvc6::HostCrt_Fopen(path, texts::kWriteMode.c_str());
-    if (file == nullptr) {
+    framework::GameFile file;
+    if (!file.Open(path, framework::GameFile::Mode::kWrite, true)) {
         return;
     }
-    msvc6::HostCrt_Fprintf(file, text);
+    std::string lines = text;
     if (table != kWorldDump) {
-        DumpBytes(file, text, start, end, recordSize);
+        DumpBytes(&lines, text, start, end, recordSize);
     } else {
-        DumpTiles(this, file, text);
+        DumpTiles(this, &lines, text);
     }
-    msvc6::HostCrt_Fclose(file);
+    file.Write(lines.data(), static_cast<std::uint32_t>(lines.size()));
 }
 
 }  // namespace s3re::game

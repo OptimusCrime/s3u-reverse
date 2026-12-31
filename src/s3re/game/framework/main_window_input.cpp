@@ -85,6 +85,7 @@
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "msvc6/characters.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -103,13 +104,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-// The functions called here.
-namespace s3re::msvc6 {
-std::int32_t HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text,
-                            std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -288,35 +282,17 @@ void CSiedlerMainWindow::OnKey(SystemWindow*, std::uint32_t vk, std::uint32_t do
     HandleKey(this, vk, down);
 }
 
-// Purpose: A typed character (WM_CHAR): posts it, joining the two bytes of
-// a double-byte character first.
+// Purpose: A typed character (WM_CHAR): posts it.
 void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) {
     if (active == 0) {
         return;
     }
     InputMessage message{};
     message.type = input::kChar;
-    char16_t wide = 0;
-    if (lead_byte_waits == 0) {
-        const char byte = static_cast<char>(ch);
-        if (g_mbCurMax.get() != 1 && msvc6::HostCrt_Mblen(&byte, 1) != 1) {
-            lead_byte_waits = 1;
-            typed_bytes[0] = byte;
-            return;
-        }
-        typed_bytes[0] = byte;
-        typed_bytes[1] = 0;
-        msvc6::HostCrt_Mbtowc(&wide, typed_bytes, 1);
-        message.key = static_cast<std::uint8_t>(ch);
-        std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
-        PushAtMessagePos(this, message);
-        return;
-    }
-    typed_bytes[1] = static_cast<char>(ch);
-    msvc6::HostCrt_Mbtowc(&wide, typed_bytes, 2);
-    std::memcpy(message.unk05 + 1, &wide, 2);
+    message.key = static_cast<std::uint8_t>(ch);
+    const char16_t wide = msvc6::WideCharacter(static_cast<char>(ch));
+    std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
     PushAtMessagePos(this, message);
-    lead_byte_waits = 0;
 }
 
 // Purpose: A system key (with Alt, or F10) went down or up: as OnKey, then

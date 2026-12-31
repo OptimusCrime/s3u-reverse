@@ -116,6 +116,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -126,12 +127,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
-void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -228,7 +223,7 @@ std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().g
 std::uint32_t& OrderWord(std::uint32_t settler) {
     std::uint32_t* bits = g_aiGroupOrders.get().settlers_with_orders;
     if (settler >= kOrderBits) {
-        msvc6::Bitset_Xran_596570(bits);  // std::bitset::_Xran (throws)
+        msvc6::ThrowBitsetPosition();  // std::bitset::_Xran (throws)
     }
     return bits[settler >> 5];
 }
@@ -320,7 +315,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
 // like std::bitset<4000> (>= 4000: _Xran 0x58b520, which throws).
 std::uint32_t GarrisonWord(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
+        msvc6::ThrowBitsetPosition();
     }
     return g_aiGarrisonedBuildings.get()[building >> 5];
 }

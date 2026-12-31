@@ -968,7 +968,6 @@ S3RE_TEXT(kLogicInitFile, 0x730564,
 S3RE_TEXT(kLpTimer, 0x69b984, "lpTimer");
 // CLogicThread::ReadSaveSlotInfo (0x50b670).
 S3RE_TEXT(kCheckingSaveFile, 0x6a66e8, "LOGIC: Checking save file ");  // built, never logged
-S3RE_TEXT(kDateFormat, 0x69ec40, "%c");                                // strftime of the save time
 S3RE_TEXT(kMissionLabelFormat, 0x69ec38, "%i. %s");                    // mission number, campaign
 // CLogicThread::OnStart (0x53c9e0).
 S3RE_TEXT(kLpGameData, 0x730a24, "lpGameData");      // out-of-memory check
@@ -1246,7 +1245,6 @@ S3RE_TEXT(kReadMode, 0x7331d4, "r");
 S3RE_TEXT(kNoFont, 0x733448, "kein font?!");
 S3RE_TEXT(kFontTakenTwice, 0x733454, "font nicht nochmal belegbar!");
 S3RE_TEXT(kTokenize, 0x7334d8, "tokenize");
-S3RE_TEXT(kDecimalFormat, 0x73325c, "%d");
 S3RE_TEXT(kTextStueckName, 0x73343c, "~TextStueck");      // its catch report
 S3RE_TEXT(kWindowsRefuses, 0x7334c8, "windows streikt");  // a GDI call failed
 S3RE_TEXT(kStringTooLong, 0x733260, "Sring zu lang");     // sic
@@ -1304,9 +1302,6 @@ S3RE_TEXT(kThreadUnknownException, 0x7a4408, "CThread::HandleUnhandledException:
 S3RE_TEXT(kErrorTitle, 0x7a43dc, "Error!");  // MessageBoxA's caption
 S3RE_TEXT(kNoMemoryForExceptionHandling, 0x7a43b0, "Not enough memory for exception handling");
 S3RE_TEXT(kUnknownExceptionShouldnt, 0x7a437c, "Got an unknown exception. This shouldn't happen!");
-// The C runtime's exception::what 0x621660 for an exception without a text
-// (host: msvc6/host_crt_eh.cpp).
-S3RE_TEXT(kCrtUnknownException, 0x65de24, "Unknown exception");
 S3RE_TEXT(kStlExceptionOccurred, 0x7a435c, "BASE: STL Exception occurred %s");  // CThread::Execute
 S3RE_TEXT(kApplicationTerminating, 0x7a44e8,
           "CApplication::HandleUnhandledException: Terminating the process. No destructors called");
@@ -1925,7 +1920,6 @@ S3RE_TEXT(kGameNameSuffixS, 0x69f25c, "' game");  // after a name ending in 's'
 S3RE_TEXT(kGameNameSuffix, 0x69f254, "'s game");
 // s5: WinMain 0x45a120 (framework/winmain.cpp)
 S3RE_TEXT(kYear2038Refusal, 0x69a8f4, "The Settlers III cannot be started after the year 2038 for technical reasons.");
-S3RE_TEXT(kLocaleAnsiCodePage, 0x69a8ec, ".ACP");  // (setlocale(LC_ALL, ...))
 // s5: CNetThread::OnNetAnnounce 0x46cbd0 (net/net_thread_announce.cpp)
 S3RE_TEXT(kNetOnNetAnnounce, 0x69cce4, "NET: OnNetAnnounce %i %i %i %i");
 S3RE_TEXT(kNetAnnounceRefused, 0x69cc4c, "NET: Announce due to TTP not accepted");
@@ -1942,14 +1936,5 @@ S3RE_TEXT(kUser32DllUpper, 0x735b3c, "USER32.DLL");
 S3RE_TEXT(kShell32DllUpper, 0x735b30, "SHELL32.DLL");
 S3RE_TEXT(kGdi32DllUpper, 0x735b24, "GDI32.DLL");
 S3RE_TEXT(kProtectCdTempPrefix, 0x735b20, "swp");  // GetTempFileNameA's prefix
-// host-ios: the old iostream's number formats and leaders (MSVCIRT).
-// wip/host-crt: the C runtime's texts (msvc6/host_crt_*.cpp).
-S3RE_TEXT(kCrtRuntimeLibrary, 0x65e938, "Microsoft Visual C++ Runtime Library");
-S3RE_TEXT(kCrtRuntimeError, 0x65e964, "Runtime Error!\n\nProgram: ");
-S3RE_TEXT(kCrtBlankLine, 0x65e960, "\n\n");
-S3RE_TEXT(kCrtEllipsis, 0x65e980, "...");
-S3RE_TEXT(kCrtUnknownProgram, 0x65e984, "<program name unknown>");
-S3RE_TEXT(kCrtAmPm, 0x65de10, "am/pm");  // _store_winword 0x620e0f
-S3RE_TEXT(kCrtAP, 0x65de0c, "a/p");
 
 }  // namespace s3re::game::texts

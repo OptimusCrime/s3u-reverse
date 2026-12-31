@@ -65,6 +65,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "game/world.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
@@ -73,11 +74,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -419,7 +415,7 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
     AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
     if (type >= kBuildingTypeCount) {
-        msvc6::Bitset_Xran(bits);
+        msvc6::ThrowBitsetPosition();
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
 }

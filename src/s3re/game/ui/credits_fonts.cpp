@@ -32,6 +32,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
+#include "msvc6/truncate.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/compiler.h"
@@ -77,10 +78,6 @@ constexpr std::int32_t kObjFont = 6;      // GetCurrentObject
     Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(), line);
     throw CreditsError{};
 }
-
-// The CRT's _ftol 0x61fe98: truncation through a 64-bit integer, the low
-// 32 bits kept (CLAUDE.md "Floating point").
-std::int32_t Ftol(double value) { return static_cast<std::int32_t>(static_cast<std::int64_t>(value)); }
 
 struct Size {
     std::int32_t cx, cy;
@@ -193,13 +190,13 @@ void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect) {
     void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;
     for (TextPiece* piece = self->layout->head->next; piece != nullptr; piece = piece->next) {
-        piece->y += Ftol(self->offset);
+        piece->y += msvc6::Truncated(self->offset);
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
             Credits_TextStueck_Draw(piece, dc, &current);
         }
-        piece->y -= Ftol(self->offset);
+        piece->y -= msvc6::Truncated(self->offset);
     }
     if (previous != nullptr) {
         UseForDrawing(dc, previous);

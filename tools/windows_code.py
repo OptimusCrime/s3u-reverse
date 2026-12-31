@@ -18,8 +18,7 @@ Counted, in the game code:
              "through ours": those that include none, but a header of ours that does
   functions  of Windows that the game calls through its table (S3RE_IMPORT in game/globals.h,
              g_import...), and at how many places
-  direct     places that call Windows by a function's own name, past that table (mostly our C runtime
-             in msvc6/host_crt_*.cpp); found by the names in DIRECT and TOPICS
+  direct     places that call Windows by a function's own name, past that table; found by the names in DIRECT and TOPICS
 
 Game code: src/s3re/{game,host,msvc6,system,thirdparty,watcom} and the parts of src/host that the
 portable program has. Not game code, counted apart ("Windows by nature"): tests, the launcher, the

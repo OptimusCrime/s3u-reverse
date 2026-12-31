@@ -97,7 +97,7 @@ FINDINGS = collections.Counter()
 
 
 # What every allocation goes through: says nothing about who lost the memory.
-ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::(HostCrt_\w*|String_\w+)|Game(Operator)?New)\b")
+ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::String_\w+|Game(Operator)?New)\b")
 
 
 def frames(lines, count, skip=None):

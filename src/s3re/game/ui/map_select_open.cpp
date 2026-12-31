@@ -43,6 +43,8 @@
 
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
+#include "msvc6/dates.h"
+#include "msvc6/random.h"
 #include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
@@ -58,23 +60,10 @@
 #include <cstdint>
 #include <cstring>
 
-// The functions called here.
-namespace s3re::msvc6 {
-struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-// 0x62082c
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
-}  // namespace s3re::msvc6
-
 namespace s3re::game::ui {
 // ui/map_checksum_check.cpp
 std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t kind);
 }  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-std::uint32_t Crt_rand();
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -105,7 +94,6 @@ constexpr std::uint32_t kResultNeedsAmazons = 2;
 constexpr std::uint32_t kReadOnly = 1;
 constexpr std::uint32_t kRaceAmazons = 3;
 constexpr std::uint8_t kPlayerKindNone = 4;
-constexpr std::uint32_t kDateBytes = 0x800;
 
 template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
@@ -125,7 +113,7 @@ void OpenRandom(CMapSelectDialog* self) {
     self->random_chunk.map_size = 0x180;
     self->random_chunk.field0c = 0;
     self->random_chunk.symmetry = 0;
-    self->random_chunk.seed = msvc6::Crt_rand();
+    self->random_chunk.seed = msvc6::Rand();
     // 0x48391e: the opened name "" (through a temporary).
     self->opened_name = String();
 }
@@ -152,9 +140,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         result = kResultNeedsAmazons;
     } else {
         CStaticText_SetText(&self->saved_text1, header->map_name);
-        char date[kDateBytes];
-        msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
-        CStaticText_SetText(&self->saved_text2, date);
+        CStaticText_SetText(&self->saved_text2, msvc6::DateAndTime(header->save_time).c_str());
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {

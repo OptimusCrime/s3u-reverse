@@ -28,11 +28,7 @@
 #include "system/drawing.h"
 
 #include <cstdint>
-
-namespace s3re::msvc6 {
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-}  // namespace s3re::msvc6
+#include <cstring>
 
 namespace s3re::game {
 
@@ -74,7 +70,7 @@ void DropFirstLine(String* text) {
         count = newline.len;
     }
     if (count != 0) {
-        msvc6::Crt_memmove(newline.ptr, newline.ptr + count, newline.len - count);
+        std::memmove(newline.ptr, newline.ptr + count, newline.len - count);
         const std::uint32_t length = newline.len - count;
         if (newline.Grow(length, 0)) {
             newline.Eos(length);

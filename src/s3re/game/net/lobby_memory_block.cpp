@@ -71,7 +71,7 @@ using framework::CMemoryBlock;
 
 CMemoryBlock* Block(framework::CMemoryBlock* self) { return self; }
 
-void* GameNew(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
+void* GameNew(std::uint32_t size) { return msvc6::GameOperatorNew(size); }
 
 void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 

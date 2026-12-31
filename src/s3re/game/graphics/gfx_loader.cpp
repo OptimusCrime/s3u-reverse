@@ -74,6 +74,7 @@
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
+#include "msvc6/format.h"
 #include "system/files.h"
 #include "system/memory.h"
 #include "system/program.h"
@@ -100,7 +101,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
 std::uint32_t String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -252,10 +252,7 @@ const char* GroupNameText(std::size_t group) {
 }
 
 // x = itoa(value, 16) as a temporary string (string(const char*, npos)).
-void HexString(String* out, std::uint32_t value, char* buffer) {
-    msvc6::Crt_ltoa(value, buffer, 16);
-    out->FromChars(buffer, 0xffffffff);
-}
+void HexString(String* out, std::uint32_t value) { out->FromChars(msvc6::HexText(value).c_str(), 0xffffffff); }
 
 // file = "siedler3_" + group + "." + format + ".dat", built like the original.
 void GroupFileName(String* file, const String* group, const String* format) {
@@ -423,13 +420,13 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath, std::u
     std::memcpy(&gfx->pixelFormat, format, sizeof(gfx->pixelFormat));
     char digits[3][36];
     String hex;
-    HexString(&hex, gfx->pixelFormat.red_mask, digits[0]);
+    HexString(&hex, gfx->pixelFormat.red_mask);
     formatName = hex;
     hex.Destroy();
-    HexString(&hex, gfx->pixelFormat.green_mask, digits[1]);
+    HexString(&hex, gfx->pixelFormat.green_mask);
     formatName.AppendSubstr(&hex, 0, Npos());
     hex.Destroy();
-    HexString(&hex, gfx->pixelFormat.blue_mask, digits[2]);
+    HexString(&hex, gfx->pixelFormat.blue_mask);
     formatName.AppendSubstr(&hex, 0, Npos());
 
     // The file to search for: first a "??" pattern, then group 0's file

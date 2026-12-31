@@ -52,20 +52,7 @@ int WideToBytes(std::uint32_t codePage, bool composed, const char16_t* wide, int
 
 bool LastTextWasTooLong() { return GetLastError() == ERROR_INSUFFICIENT_BUFFER; }
 
-bool DescribeCodePage(std::uint32_t number, CodePage* page) {
-    CPINFO info{};
-    if (!GetCPInfo(number, &info)) {
-        return false;
-    }
-    page->largestCharacter = info.MaxCharSize;
-    static_assert(sizeof(page->leadBytes) == sizeof(info.LeadByte));
-    std::memcpy(page->leadBytes, info.LeadByte, sizeof(info.LeadByte));
-    return true;
-}
-
-bool IsCodePageKnown(std::uint32_t number) { return IsValidCodePage(number) != FALSE; }
 std::uint32_t WindowsCodePage() { return GetACP(); }
-std::uint32_t DosCodePage() { return GetOEMCP(); }
 
 bool CharacterKinds(const char16_t* wide, int count, std::uint16_t* kinds) {
     return GetStringTypeW(CT_CTYPE1, Wide(wide), count, kinds) != FALSE;
@@ -82,7 +69,6 @@ int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a,
 }
 
 std::uint32_t UserLanguage() { return GetUserDefaultLCID(); }
-bool IsLanguageInstalled(std::uint32_t language) { return IsValidLocale(language, LCID_INSTALLED) != FALSE; }
 
 int LanguageText(std::uint32_t language, LanguageItem item, char16_t* wide, int size) {
     return GetLocaleInfoW(language, static_cast<LCTYPE>(item), Wide(wide), size);

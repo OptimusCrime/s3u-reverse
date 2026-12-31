@@ -80,16 +80,6 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
     Used by crt_rtti (dynamic_cast, typeid) and catch_match.
   - `msvc6::AddressNumber(address)` (`msvc6/address_number.h`): the pixel loops ask whether an address is aligned.
-  - Win32 handles that the C runtime hands on as numbers
-    (`msvc6/crt_api_idioms.h`, 2026-12-23): `msvc6::CrtHandleNumber(handle)`
-    and `msvc6::HandleOfCrtNumber(number)`, for _findfirst / _findnext /
-    _findclose, _spawnv's process and _beginthreadex's thread
-    (host_crt_files, host_crt_threads).
-  - The place of an old iostream's virtual base (`msvc6/host_crt_iostream.h`):
-    `old_ios::IosPlace(stream)`, `old_ios::StreamAt(place)` and
-    `old_ios::IosOfWhole(stream)`. MSVC passes a stream's destructors the
-    address of the `ios` virtual base instead of the object's, and finds
-    the base of a complete object at its fixed place.
   - `msvc6::ContextPointer(registerValue)` (`msvc6/exception_record.h`,
     2026-12-23): the memory a register of a CONTEXT (Eip, Esp: numbers)
     points at, for the crash report's code bytes and stack dump
@@ -128,18 +118,14 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     (`directx_draw.cpp`) is the same for the surface classes, whose deleting
     destructors get their virtual CSurface base. (The ui's ElementPlace /
     ObjectFromElement are the same idiom for CScreenElement.)
-  - Ten small ones (2026-12-25), each a single conversion:
-    `msvc6::MultibyteText` (`msvc6/crt_api_idioms.h`: the C runtime's
-    multibyte functions take `unsigned char*`);
+  - Small ones (2026-12-25), each a single conversion:
     `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
     packet or DirectPlay system message is a buffer whose first number says
     which struct it is); `ui::MemberCode` / `ui::MemberFunction`
     (`game/ui/functors.h`: a dialog's functor keeps its member function as
     a code address, the original's 12-byte layout); `ui::VtordispOf`
     (`game/ui/screen_element_layout.h`: the displacement in front of a
-    virtual base, injected build only); `UnboundedEnd`
-    (`msvc6/host_crt_streambuf.cpp`: `(char*)-1`, the old iostream
-    library's end of a buffer of unknown size); `PageAddress`
+    virtual base, injected build only); `PageAddress`
     (`thirdparty/exception_report.cpp`: the exception report walks the
     address space by page number); `DestructorOf`
     (`framework/virtuals.h`), `ReturnThis` (0x5b6c20, which the linker
@@ -149,7 +135,7 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     counted here too. `MessageParameterOf` also gives a control's
     address where a handler gets its sender as a number (the race
     buttons, `game_launch_race_button.cpp`).
-  - Four for the last casts (2026-12-25):
+  - Three for the last casts (2026-12-25):
     - `watcom::SameContainer<As>(container)` (`watcom/same_container.h`):
       a Watcom container as the plain struct of its fields or as the
       library's class. The original's linker folded the functions of equal
@@ -162,9 +148,6 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
       (`game/framework/win32_api_idioms.h`): a small number an API takes
       in place of a pointer: DirectInput's DIPROP_BUFFERSIZE ("GUID" 1),
       a window class's background as a system colour + 1.
-    - `msvc6::SystemTranslator(translator)` (`msvc6/crt_api_idioms.h`):
-      the game's SE translator as `_set_se_translator` takes it (the same
-      type, with Windows' name for the record): crt_misc, host_crt_eh.
     - `rtti::TypeInfoOf(descriptor)` (`msvc6/rtti.h`, 64-bit only): a
       class record as `std::type_info`; there the records are the
       compiler's own: catch_match.

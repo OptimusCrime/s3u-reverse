@@ -49,6 +49,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -58,11 +59,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-void Std_Xlen();  // msvc6/std_xthrow.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

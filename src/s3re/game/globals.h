@@ -17,7 +17,6 @@
 #include "game/framework/guid.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
-#include "msvc6/crt_file.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
 #include "watcom/skip_list.h"
@@ -357,11 +356,6 @@ S3RE_GLOBAL(g_syncRandomHistory, 0x7dfb58, std::uint16_t[32]);
 S3RE_GLOBAL(g_global7deb50, 0x7deb50, std::int32_t);
 // Game tick of the last committed multiplayer save (ExecuteCommands 0xf8).
 S3RE_GLOBAL(g_lastSaveTick, 0x7dfd50, std::uint32_t);
-// The statically linked CRT's small-block heap state (__sbh_* globals of
-// malloc/free, code 0x6284d2..0x628b6f); tests skip it when they compare
-// S3.EXE's globals around code that allocates.
-// The CRT time()'s cache (0x61f6a7): +0 the last result, +8 the SYSTEMTIME
-// of GetLocalTime it came from; depends on the clock, so tests skip it.
 // The application object (set by Win32::CApplication's constructor; the
 // game's is a CConsoleThread, a DirectX::CGameAppDraw; returned by 0x53ba50).
 S3RE_GLOBAL(g_app, 0x7e9168, framework::CApplication*);
@@ -982,14 +976,6 @@ S3RE_IMPORT(g_importLeaveCriticalSection, 0x655128, CriticalSectionImport);  // 
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
 S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
 
-// wip/images-r4 batch: the C runtime's stderr (&_iob[2])
-using CrtFile = msvc6::Msvc6File;  // msvc6/crt_file.h
-S3RE_GLOBAL(g_crtStderr, 0x7a5a90, CrtFile);
-
-// stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
-// grown by _onexit 0x61e794; exit() runs it backwards). The in-process
-// tests of the static-initializer stubs take back the entries they add.
-
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // The scroll mode from the game config (GameConfig::ScrollMode, OnStart
 // 0x53ca52): 0 = scroll by dragging with the right button, 1 = at the
@@ -1165,21 +1151,12 @@ S3RE_IMPORT(g_importGetClientRect, 0x6552cc, GetClientRectImport);  // USER32.dl
 S3RE_IMPORT(g_importMoveWindow, 0x6552c8, MoveWindowImport);        // USER32.dll
 // CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
 using LoadCursorAImport = void* (*)(void* instance, const char* name);
-S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);  // USER32.dll
-// The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
-S3RE_GLOBAL(g_mbCurMax, 0x7a5808, std::int32_t);
-// The CRT's _pctype: the character-class table (C locale: 0x7a5f8a, so that
-// index -1, EOF, works), read by isdigit / isspace / atol (libs-r11).
-S3RE_GLOBAL(g_pctype, 0x7a5f80, const std::uint16_t*);
+S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);    // USER32.dll
 using GetCursorPosImport = std::int32_t (*)(void* point);         // POINT*
 using ClipCursorImport = std::int32_t (*)(const void* rect);      // const RECT* or null
 S3RE_IMPORT(g_importGetCursorPos, 0x6552c4, GetCursorPosImport);  // USER32.dll
 S3RE_IMPORT(g_importClipCursor, 0x6552c0, ClipCursorImport);      // USER32.dll
 // (end of console-r10)
-// wip/dialog-r10: the CRT's MB_CUR_MAX (__mb_cur_max; 1 in the single-byte
-// locale; CEditControl::OnChar accepts non-ASCII characters only when it
-// isn't 1).
-// (end of dialog-r10)
 
 // framework-r11: the Win32 window classes (framework/win32_windows.cpp).
 using RegisterClassAImport = std::uint16_t (*)(const void* windowClass);      // const WNDCLASSA*
@@ -1314,38 +1291,10 @@ S3RE_GLOBAL(g_protectCdCookie, 0x735b1c, std::int32_t);
 S3RE_GLOBAL(g_protectCdImage, 0x735b58, std::uint8_t[0x68000]);
 S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
-// MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
-// writes the report there when nobody is told).
 // (end of framework-r12)
-// libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
-// to _nh_malloc: non-zero calls the new handler when the heap is full).
-S3RE_GLOBAL(g_crtNewMode, 0x7e95cc, std::int32_t);
-// r20-part1: MSVCIRT's filebuf::openprot (a static const int, the default
-// protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
 // r20-part1: the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
 S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
-// libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
-// point conversion pointers (set at start-up to _cfltcvt 0x62498c,
-// _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
-using CrtFloatConvertFn = char* (*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                                    std::int32_t capitalExponent);
-using CrtTextFixFn = void (*)(char* buffer);
-S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);
-S3RE_GLOBAL(g_crtCropZeros, 0x7a5d28, CrtTextFixFn);
-S3RE_GLOBAL(g_crtForceDecimalPoint, 0x7a5d30, CrtTextFixFn);
-S3RE_GLOBAL(g_crtNullString, 0x7a5e00, const char*);          // "(null)" 0x65df84
-S3RE_GLOBAL(g_crtWideNullString, 0x7a5e04, const char16_t*);  // L"(null)" 0x65df74
-// libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
-// point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
-// 0x62469c) and the locale's decimal point character.
-using CrtFloatAssignFn = void* (*)(std::int32_t isDouble, void* target, char* number);
-S3RE_GLOBAL(g_crtFloatAssign, 0x7a5d2c, CrtFloatAssignFn);
-S3RE_GLOBAL(g_crtDecimalPoint, 0x7a580c, char);  // '.' in the C locale
-// libs-r13: _mbsnbicoll's locale (msvc6/crt_float.cpp): the multi-byte code
-// page and its locale id.
-S3RE_GLOBAL(g_crtMbCodePage, 0x7e9744, std::uint32_t);
-S3RE_GLOBAL(g_crtMbLocaleId, 0x7e9964, std::uint32_t);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString, std::uint32_t returnLength,
@@ -1407,97 +1356,6 @@ S3RE_IMPORT(g_importCopyFileA, 0x6550ec, CopyFileAImport);
 S3RE_IMPORT(g_importSetFileAttributesA, 0x655094, SetFileAttributesAImport);
 S3RE_IMPORT(g_importGetCurrentProcess, 0x655090, GetCurrentProcessImport);
 S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
-// host-ios: the old iostream library's statics (MSVCIRT; msvc6/host_crt_iostream.cpp).
-struct CrtCriticalSection {
-    std::uint8_t opaque[sizeof(void*) == 4 ? 0x18 : 40];  // a CRITICAL_SECTION
-};
-S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);  // &_iob[1]
-
-// host-crt (msvc6/host_crt_float.cpp, host_crt_eh.cpp): the C runtime data
-// the host versions of its floating point and exception code read or set.
-// _cfltcvt_tab[4] (_positive 0x624684) and [5] (_cldcvt, also _cfltcvt);
-// _adjust_fdiv (1 when the Pentium FDIV bug needs the slow divide).
-using CrtPositiveFn = std::int32_t (*)(const double* value);
-S3RE_GLOBAL(g_crtPositive, 0x7a5d34, CrtPositiveFn);
-S3RE_GLOBAL(g_crtLongDoubleConvert, 0x7a5d38, CrtFloatConvertFn);
-S3RE_GLOBAL(g_crtAdjustFdiv, 0x7e9348, std::int32_t);
-// __lc_codepage: the C locale's ANSI code page (__crtCompareStringA).
-S3RE_GLOBAL(g_crtCodePage, 0x7e9574, std::uint32_t);
-// The 12-byte long doubles of __multtenpow12 0x62e952: 10^1..10^7,
-// 10^8..10^56, 10^64..10^448, 10^512..10^3584, 10^4096 (_pow10pos) and the
-// same negative powers (_pow10neg).
-struct CrtLongDouble12 {
-    std::uint8_t bytes[12];
-};
-S3RE_CONSTANT(g_crtPowersOfTen, 0x7a6ff8, const CrtLongDouble12[29]);
-S3RE_CONSTANT(g_crtNegativePowersOfTen, 0x7a7158, const CrtLongDouble12[29]);
-// _ld12cvt 0x62b441's format descriptors (FpFormatDescriptor) for double
-// (_ld12tod) and float (_ld12tof).
-struct CrtFloatFormat {
-    std::int32_t maxExponent;
-    std::int32_t minExponent;
-    std::int32_t precision;
-    std::int32_t exponentWidth;
-    std::int32_t formatWidth;
-    std::int32_t bias;
-};
-S3RE_CONSTANT(g_crtDoubleFormat, 0x7a6c90, const CrtFloatFormat);
-S3RE_CONSTANT(g_crtFloatFormat, 0x7a6ca8, const CrtFloatFormat);
-// _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
-// (magic 0x19930520, the target, the frame, the code).
-
-// wip/host-crt: static data of the MSVC 6 C runtime that the host versions
-// of its functions (msvc6/host_crt_*.cpp) read and write the way the
-// original does: the new handler, the locale state setlocale 0x620001
-// sets (read by verified code: _pctype, __mb_cur_max, __decimal_point,
-// and by the host's own mbtowc, _isctype, _Strftime ...), the multi-byte
-// tables _setmbcp 0x625ed2 fills, and the error-report settings.
-using CrtNewHandler = std::int32_t (*)(std::uint32_t size);
-S3RE_GLOBAL(g_crtNewHandler, 0x7e95d0, CrtNewHandler);  // _pnhHeap (never set by the game)
-// __lc_handle: per category (LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY,
-// LC_NUMERIC, LC_TIME) the locale's language id, 0 in the C locale.
-S3RE_GLOBAL(g_crtLcHandle, 0x7e955c, std::uint32_t[6]);
-S3RE_GLOBAL(g_crtLcCollateCodePage, 0x7e9578, std::uint32_t);  // __lc_collate_cp
-struct CrtLocaleId {                                           // LC_ID
-    std::uint16_t language;
-    std::uint16_t country;
-    std::uint16_t codePage;
-};
-static_assert(sizeof(CrtLocaleId) == 6);
-S3RE_GLOBAL(g_crtLcId, 0x7e957c, CrtLocaleId[6]);              // __lc_id
-S3RE_GLOBAL(g_crtPwctype, 0x7a5f84, const std::uint16_t*);     // _pwctype
-S3RE_GLOBAL(g_crtDecimalPointLength, 0x7a5810, std::int32_t);  // __decimal_point_length
-S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);              // __lc_time_curr (initially the C names 0x7a5980)
-S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, const char* [43]);         // __lc_time_c: the C locale's names
-S3RE_GLOBAL(g_crtMbCtype, 0x7e9860, std::uint8_t[257]);        // _mbctype (entry 0 for EOF)
-S3RE_GLOBAL(g_crtMbCaseMap, 0x7e9760, std::uint8_t[256]);      // _mbcasemap
-S3RE_GLOBAL(g_crtIsMbCodePage, 0x7e975c, std::int32_t);        // __ismbcodepage
-S3RE_GLOBAL(g_crtMbUlInfo, 0x7e9750, std::uint32_t[3]);        // __mbulinfo
-S3RE_GLOBAL(g_crtAppType, 0x7e93dc, std::int32_t);             // __app_type (0: unknown)
-S3RE_GLOBAL(g_crtErrorMode, 0x7a5a34, std::int32_t);           // __error_mode (2: message box)
-// __lc_category: per category its name ("LC_ALL", "LC_COLLATE", ...), the
-// current locale name and its init function (0x61d9b2, __init_ctype
-// 0x627065, __init_monetary 0x626e2a, __init_numeric 0x626c1e,
-// __init_time 0x6266af). The host keeps its own names; only the
-// category names are read.
-struct CrtLocaleCategory {
-    const char* name;
-    char* locale;
-    void* init;
-};
-static_assert(sizeof(void*) != 4 || sizeof(CrtLocaleCategory) == 12);
-S3RE_GLOBAL(g_crtLcCategories, 0x7a5930, CrtLocaleCategory[6]);
-using CrtExitFn = void (*)(std::int32_t code);
-S3RE_GLOBAL(g_crtExitRoutine, 0x7a5a30, CrtExitFn);  // _aexit_rtn: _exit 0x61f0a8
-// &_iob[1] (stdout); the host
-// writes both to today's stdout / stderr.
-// The time zone __tzset 0x625744 sets (read by %Z / %z of _Strftime; the
-// host fills them from today's _tzset): _tzname (pointers to two 64-byte
-// static buffers), _timezone (seconds west of UTC), _daylight, _dstbias.
-S3RE_GLOBAL(g_crtTzName, 0x7a6218, char* [2]);
-S3RE_GLOBAL(g_crtTimezone, 0x7a618c, std::int32_t);
-S3RE_GLOBAL(g_crtDaylight, 0x7a6190, std::int32_t);
-S3RE_GLOBAL(g_crtDstBias, 0x7a6194, std::int32_t);
 }  // namespace s3re::game
 
 #include "game/framework/game_config_methods.h"

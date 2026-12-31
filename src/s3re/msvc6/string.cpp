@@ -11,6 +11,7 @@
 // empty string at 0x6553a0, whose "count byte" (0x65539f) assign() reads and
 // can even increment.
 
+#include "msvc6/range_errors.h"
 #include "msvc6/string.h"
 
 #include "game/call.h"
@@ -25,23 +26,17 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here.
-void* Crt_OperatorNew(std::uint32_t size);                     // msvc6/crt_heap.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
-void Std_Xlen();                                               // msvc6/std_xthrow.cpp
-void Std_Xran();                                               // msvc6/std_xthrow.cpp
-
 namespace {
 
 constexpr std::uint32_t kMaxSize = 0xFFFFFFFDu;
 constexpr std::uint32_t kMinSize = 31;
 constexpr std::uint8_t kFrozen = 0xFF;
 
-void* GameNew(std::int32_t size) { return Crt_OperatorNew(static_cast<std::uint32_t>(size)); }
+void* GameNew(std::int32_t size) { return GameOperatorNew(static_cast<std::uint32_t>(size)); }
 
 void GameDelete(char* block) { msvc6::GameOperatorDelete(block); }
 
-void GameMemmove(char* to, char* from, std::uint32_t count) { Crt_memmove(to, from, count); }
+void GameMemmove(char* to, char* from, std::uint32_t count) { std::memmove(to, from, count); }
 
 // Throw the game's length_error / out_of_range (they don't return in the
 // game; the code after them is what the original does as well).

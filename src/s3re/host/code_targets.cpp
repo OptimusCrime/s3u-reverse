@@ -49,11 +49,6 @@ extern const std::uintptr_t s3re_code_0x005fb340;
 extern const std::uintptr_t s3re_code_0x005fb3a0;
 extern const std::uintptr_t s3re_code_0x005fb410;
 extern const std::uintptr_t s3re_code_0x005fb470;
-extern const std::uintptr_t s3re_code_0x0061ef6a;
-extern const std::uintptr_t s3re_code_0x0061f0a8;
-extern const std::uintptr_t s3re_code_0x006244ac;
-extern const std::uintptr_t s3re_code_0x006262aa;
-extern const std::uintptr_t s3re_code_0x00627065;
 }  // extern "C"
 
 namespace s3re::host {
@@ -101,11 +96,6 @@ const CodeAddress kCodeTargets[] = {
     {0x005fb3a0, &s3re_code_0x005fb3a0},  // raw-ok
     {0x005fb410, &s3re_code_0x005fb410},  // raw-ok
     {0x005fb470, &s3re_code_0x005fb470},  // raw-ok
-    {0x0061ef6a, &s3re_code_0x0061ef6a},  // raw-ok
-    {0x0061f0a8, &s3re_code_0x0061f0a8},  // raw-ok
-    {0x006244ac, &s3re_code_0x006244ac},  // raw-ok
-    {0x006262aa, &s3re_code_0x006262aa},  // raw-ok
-    {0x00627065, &s3re_code_0x00627065},  // raw-ok
 };
 
 }  // namespace

@@ -1,12 +1,9 @@
-// What our C runtime takes from the system beyond the game's own functions
-// (system/c_library.h). Its functions on files, threads, times and the program are next to
+// Part of system/c_library.h. Its functions on files, threads, times and the program are next to
 // the game's: files.cpp, threads.cpp, clock.cpp, program.cpp.
 
 #include "system/c_library.h"
 
 #include "system/windowing.h"
-
-#include <cstdio>
 
 namespace s3re {
 
@@ -27,15 +24,10 @@ std::vector<std::uint8_t> ReadWholeFile(const std::string& path) {
     return bytes;
 }
 
-// (A fault ends the program by itself.)
-std::uint32_t RunThreadBody(ThreadBody body, void* argument, void (*)(std::uint32_t code)) { return body(argument); }
-
 int FirstWindowShow() {
     constexpr int kAsStarted = 10;  // SW_SHOWDEFAULT
     return kAsStarted;
 }
-
-void WriteToErrorOutput(const char* text) { std::fputs(text, stderr); }
 
 // (The platform's box is in front of the game's window by itself.)
 int ShowErrorBox(const char* text, const char* caption, std::uint32_t style) {

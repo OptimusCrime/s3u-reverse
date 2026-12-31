@@ -1,7 +1,6 @@
 #pragma once
 
-// Texts and languages as our C runtime (msvc6/host_crt_*.cpp) asks the system
-// about them: code pages, kinds of characters, the user's way of writing. A
+// Texts and languages as the system knows them: code pages, kinds of characters, the user's way of writing. A
 // language is Windows' number for it, a wide character has 16 bits.
 
 #include <cstdint>
@@ -17,14 +16,7 @@ int WideToBytes(std::uint32_t codePage, bool composed, const char16_t* wide, int
                 bool* replaced);
 bool LastTextWasTooLong();  // why one of the functions here returned 0
 
-struct CodePage {
-    std::uint32_t largestCharacter;  // bytes
-    std::uint8_t leadBytes[12];      // of two-byte characters: pairs first, last, until a zero
-};
-bool DescribeCodePage(std::uint32_t number, CodePage* page);
-bool IsCodePageKnown(std::uint32_t number);
 std::uint32_t WindowsCodePage();
-std::uint32_t DosCodePage();
 
 // The C1_* bits of each character: 1 upper case, 2 lower case, ...
 bool CharacterKinds(const char16_t* wide, int count, std::uint16_t* kinds);
@@ -41,7 +33,6 @@ int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a,
                  int lengthB);
 
 std::uint32_t UserLanguage();
-bool IsLanguageInstalled(std::uint32_t language);
 
 // What a language has a text for (Windows' LCTYPE numbers).
 enum class LanguageItem : std::uint32_t {
