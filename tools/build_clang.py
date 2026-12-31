@@ -30,6 +30,7 @@ import subprocess
 import sys
 import time
 
+import build_dirs
 import x64_survey
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,6 +73,11 @@ def main() -> int:
         runtime = " ".join(CHECKS[args.check][1])
         options += (f' "-DCMAKE_CXX_FLAGS={CHECKS[args.check][0]} -gline-tables-only -gcodeview /EHsc" "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG {runtime}"'
                     f' "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"')
+    # Libraries the main checkout has downloaded already are not downloaded again (a worktree's first build).
+    for library in ("sdl", "freetype", "stb"):
+        have = os.path.join(build_dirs.main_checkout(), "build", "portable", "_deps", f"{library}-src")
+        if os.path.isdir(have) and not os.path.isdir(os.path.join(build, "_deps", f"{library}-src")):
+            options += f' "-DFETCHCONTENT_SOURCE_DIR_{library.upper()}={have.replace(os.sep, "/")}"'
     clang = x64_survey.CLANG.replace("\\", "/").replace("/Llvm/bin/", "/Llvm/x64/bin/")
     ninja = os.path.join(CMAKE, "Ninja", "ninja.exe")
     cmake = os.path.join(CMAKE, "CMake", "bin", "cmake.exe")
