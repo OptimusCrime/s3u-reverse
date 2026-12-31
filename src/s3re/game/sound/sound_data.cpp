@@ -114,7 +114,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/strings.h"
@@ -130,19 +129,20 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
+std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string* path,
                                      std::uint32_t otherwise);      // graphics/gfx_files.cpp
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);  // framework/win32_throwers.cpp
+                        const std::string* location);  // framework/win32_throwers.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
                        void* security, std::uint32_t disposition, std::uint32_t flags,
                        void* templateFile);  // framework/win32_mapping.cpp
@@ -151,7 +151,6 @@ std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self,
 
 namespace {
 
-using msvc6::String;
 using sound::CSoundData;
 using sound::SndFileHeader;
 
@@ -211,7 +210,7 @@ const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom
 
 // VERIFY failed in SoundData.cpp: ThrowWin32Error with an empty message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    String message;
+    std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error, &message);
 }
@@ -308,8 +307,8 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
 // ---------------------------------------------------------------------------
 
 // file = "siedler3_" + name + ".dat", built like the original.
-String SndFileName(const char* group) {
-    return String(texts::kSiedler3Prefix.c_str()) + group + texts::kDatExtension.c_str();
+std::string SndFileName(const char* group) {
+    return std::string(texts::kSiedler3Prefix.c_str()) + group + texts::kDatExtension.c_str();
 }
 
 }  // namespace
@@ -477,7 +476,7 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
         const std::int32_t result =
             static_cast<std::int32_t>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
-            String message;
+            std::string message;
             Win32_ThrowHResult(texts::kErrorCheck, texts::kSoundDataFile, kLineDetach,
                                static_cast<std::uint32_t>(result), &message);
         }
@@ -488,9 +487,9 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<String>& folders,
-                                                      const String& file) {
-    String found;
+std::string sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<std::string>& folders,
+                                                           const std::string& file) {
+    std::string found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
@@ -530,7 +529,7 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::uint32_t detachMode,
+void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, std::uint32_t detachMode,
                              std::uint32_t format) {
     CSoundData* const sound = this;
     const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
@@ -539,11 +538,11 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::u
     OpenDirectSound(sound, window);
 
     // The file to search for and the folders to look in.
-    const String firstFile = SndFileName(groups[0]);
-    watcom::WCValOrderedVector<String> folders;
-    folders.Append(String(texts::kFullStop.c_str()));
+    const std::string firstFile = SndFileName(groups[0]);
+    watcom::WCValOrderedVector<std::string> folders;
+    folders.Append(std::string(texts::kFullStop.c_str()));
     folders.Append(*basePath + texts::kSndFolder.c_str());
-    folders.Append(String(texts::kDotSndFolder.c_str()));
+    folders.Append(std::string(texts::kDotSndFolder.c_str()));
     folders.Append(*basePath);
     folders.Append(*basePath + texts::kParentFolder.c_str());
     sound->folder = FindDirectoryContainingFile(folders, firstFile);
@@ -561,7 +560,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::u
     // Map both files.
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         framework::CFile* const fileObject = new framework::CFile();
-        const String path = sound->folder + SndFileName(groups[index]);
+        const std::string path = sound->folder + SndFileName(groups[index]);
         Win32_CFile_Open(fileObject, path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);

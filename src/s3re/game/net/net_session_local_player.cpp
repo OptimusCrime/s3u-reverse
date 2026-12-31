@@ -27,11 +27,11 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -58,8 +58,8 @@ S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan,
-                                                            msvc6::String* text) {
+framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const std::string* name, std::uint32_t clan,
+                                                            std::string* text) {
     lobby::CLMPlayerdata playerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;

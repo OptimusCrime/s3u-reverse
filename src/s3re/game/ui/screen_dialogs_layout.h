@@ -7,10 +7,10 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/ui/ui_control_fields.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::gfx {
 struct CGraphicsData;
@@ -176,9 +176,9 @@ static_assert(sizeof(void*) != 4 || sizeof(CCampaignDialog) == 0xb0c);
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
-    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const msvc6::String* text,
-                    const msvc6::String* title);  // 0x479de0
-    virtual ~CBriefingDialog() noexcept(false);   // 0x49b1c0
+    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string* text,
+                    const std::string* title);   // 0x479de0
+    virtual ~CBriefingDialog() noexcept(false);  // 0x49b1c0
     // slot 10: 0x47a0c0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -248,11 +248,11 @@ static_assert(sizeof(void*) != 4 || sizeof(CCreditsDialog) == 0x1c8);
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
-    CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* callersText,
+    CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
                 std::uint32_t flags);        // 0x4927e0
     virtual ~CMessageBox() noexcept(false);  // 0x492c50
 
-    msvc6::String* text;                         // 0x00c0 the caller's string for the input field's text
+    std::string* text;                           // 0x00c0 the caller's string for the input field's text
     s3re::game::ui::CStaticText* text_control;   // 0x00c4
     s3re::game::ui::CTextButton* ok_button;      // 0x00c8
     s3re::game::ui::CTextButton* cancel_button;  // 0x00cc

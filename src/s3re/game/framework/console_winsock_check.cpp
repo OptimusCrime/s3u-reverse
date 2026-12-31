@@ -31,7 +31,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>

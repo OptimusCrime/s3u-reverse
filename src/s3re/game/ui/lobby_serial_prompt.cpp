@@ -49,17 +49,15 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
@@ -73,17 +71,17 @@ constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
 GameConfig* Config() { return &g_config.get(); }
 
 // The text `id` (none: empty).
-String TextOf(const CLogonDialog* owner, std::uint32_t id) {
+std::string TextOf(const CLogonDialog* owner, std::uint32_t id) {
     return OrEmpty(owner->graphics->TextAddress(id, kAllVariants));
 }
 
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, `serial` set to "").
-void PromptForSerial(CLogonDialog* owner, String* serial) {
+void PromptForSerial(CLogonDialog* owner, std::string* serial) {
     GameConfig* const config = Config();
     menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
-        const String prompt = TextOf(owner, kPromptText);
+        const std::string prompt = TextOf(owner, kPromptText);
         const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
         if (!ok) {
             break;
@@ -92,11 +90,11 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
             config->SetSerial(serial);
             return;
         }
-        const String message = TextOf(owner, kInvalidText);
+        const std::string message = TextOf(owner, kInvalidText);
         drawThread->ShowMessageBox(&message, kShowFlag);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
-    const String cleared;
+    const std::string cleared;
     config->SetSerial(&cleared);
     serial->clear();
 }
@@ -106,8 +104,8 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
 // Purpose: Returns the CD-key serial for logging on to the lobby: the
 // stored one, or one the player is asked for (an invalid entry is refused
 // and asked again; cancelling closes the dialog and leaves it empty).
-String Lobby_AskSerial(CLogonDialog* self) {
-    String serial = Config()->SerialNumber();
+std::string Lobby_AskSerial(CLogonDialog* self) {
+    std::string serial = Config()->SerialNumber();
     if (serial.empty()) {
         PromptForSerial(self, &serial);
     }
@@ -127,7 +125,7 @@ void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
     self->Element()->PostCommand(kCloseCommand, 0u);
-    const String none;
+    const std::string none;
     Config()->SetLobbyLogin(0u, &none, &none, 0u);
 }
 

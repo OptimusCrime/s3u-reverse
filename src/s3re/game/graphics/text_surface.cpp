@@ -69,8 +69,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "system/drawing.h"
 #include "system/program.h"
 #include "watcom/value_skip_list.h"
@@ -80,6 +78,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 
 namespace s3re::game {
 // Types of the declarations below.
@@ -99,14 +98,12 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 // below
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const msvc6::String* text);
+                                std::uint32_t flags, const std::string* text);
 
 namespace {
-
-using msvc6::String;
 
 // Source lines of the VERIFY checks (Dirk\Text.cpp).
 constexpr std::uint32_t kLineCreateDc = 0xa7;
@@ -186,7 +183,7 @@ static_assert(sizeof(LogFont) == 60);
 // VERIFY failed: Win32::ThrowWin32Error with an empty message (see the
 // header) and the current GetLastError(). Never returns.
 void ThrowVerify(const char* expression, std::uint32_t line) {
-    String message;
+    std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kTextFile, line, error, &message);
 }
@@ -287,8 +284,8 @@ S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
 
 // Purpose: DrawText for a wide (16-bit) string, e.g. a chat message.
 TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                    std::uint32_t flags, const msvc6::WString* text) {
-    const String narrow = WideToNarrowString(*text);
+                                    std::uint32_t flags, const std::u16string* text) {
+    const std::string narrow = WideToNarrowString(*text);
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
@@ -331,7 +328,7 @@ S3RE_METHOD(0x004a7df0, CTextSurface::AddFont);
 
 // Purpose: creates one of the surface's fonts (face, height, bold, italic)
 // and files it under its id; the drawer sets up its panel fonts with it.
-void CTextSurface::AddFont(std::int32_t font, const String* face, std::int32_t height, std::uint32_t bold,
+void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int32_t height, std::uint32_t bold,
                            std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
@@ -381,7 +378,7 @@ S3RE_FUNCTION(0x004a8090, CTextSurface_DrawText);
 // of the 1-bit surface (white on black) and tells the caller how high the
 // text came out.
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const String* text) {
+                                std::uint32_t flags, const std::string* text) {
     CTextSurface* const surface = self;
     TextRect area = *rect;
     surface->busy = 1;
@@ -432,7 +429,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     msvc6::Crt_vsprintf(buffer, format, args);
     va_end(args);
 
-    const String text = buffer;
+    const std::string text = buffer;
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &text);
     *result = *area;

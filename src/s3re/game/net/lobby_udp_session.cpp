@@ -67,7 +67,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "watcom/value_vector.h"
 #include "watcom/ptr_vector.h"
@@ -107,7 +106,6 @@ namespace s3re::game {
 namespace {
 
 using lobby::CUDPSession;
-using msvc6::String;
 
 constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::int32_t kSocketError = -1;

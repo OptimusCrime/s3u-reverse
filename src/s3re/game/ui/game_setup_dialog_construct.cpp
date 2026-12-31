@@ -63,13 +63,13 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game {
 
@@ -93,7 +93,7 @@ constexpr std::uint32_t kUpDownMax = 20;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
-void AppendGameSuffix(msvc6::String* name) {
+void AppendGameSuffix(std::string* name) {
     const bool endsInS = !name->empty() && name->back() == 's';
     *name += endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str();
 }
@@ -274,7 +274,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       game_name(*g_config.get().String14()),
       updating(0),
       team_setups(3, 8) {
-    watcom::WCValOrderedVector<msvc6::String> items;
+    watcom::WCValOrderedVector<std::string> items;
 
     // 0x485137: the variant, the game name's suffix, the map file.
     if (static_cast<std::uint8_t>(singlePlayer) != 0 || shared->online == 0) {

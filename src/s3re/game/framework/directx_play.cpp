@@ -89,7 +89,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
@@ -97,6 +96,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game {
 
@@ -107,7 +107,6 @@ namespace {
 
 using framework::CDirectPlay;
 using framework::CPlayer;
-using msvc6::String;
 
 constexpr std::uint32_t kAllContexts = 7;  // CLSCTX_ALL
 constexpr std::uint32_t kPlayVersion = 4;  // IDirectPlay4
@@ -339,7 +338,7 @@ framework::CPlayer::CPlayer() {
     id = 0;
 }
 
-framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
+framework::CPlayer::CPlayer(std::uint32_t playerId, std::string& playerName, std::string& computerName) {
     id = playerId;
     directPlay = nullptr;
     name0c = playerName;
@@ -362,7 +361,7 @@ void framework::CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* direc
 }
 
 // Purpose: the player's name (the string at +0xc).
-const msvc6::String* framework::CPlayer::GetName() { return &name0c; }
+const std::string* framework::CPlayer::GetName() { return &name0c; }
 
 S3RE_FUNCTION(0x005c0f30, DirectX_CPlayer_GetPlayerData);
 
@@ -404,7 +403,9 @@ namespace {
 
 // fold(this's name) < fold(other's name), as the original: both
 // case-folded copies made (the other's first), compared, both destroyed.
-bool NameLess(const String* mine, const String* theirs) { return ui::UpperCase(*mine) < ui::UpperCase(*theirs); }
+bool NameLess(const std::string* mine, const std::string* theirs) {
+    return ui::UpperCase(*mine) < ui::UpperCase(*theirs);
+}
 
 }  // namespace
 

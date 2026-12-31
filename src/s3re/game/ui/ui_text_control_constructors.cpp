@@ -94,7 +94,6 @@
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/wstring.h"
 #include "game/texts.h"
 #include "game/ui/control_building.h"
 #include "game/ui/list_view_access.h"
@@ -102,7 +101,6 @@
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
@@ -110,6 +108,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::game::framework {
@@ -127,7 +126,6 @@ framework::CSurface* Dialog_Surface();
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
-using msvc6::String;
 
 constexpr std::int32_t kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
@@ -215,7 +213,8 @@ ui::CStaticSurface::~CStaticSurface() noexcept(false) {
 }
 
 // The cursor stands behind the start text; no length limit.
-ui::CEditControl::CEditControl(PixelRect place, const String* startText) : CScreenElement(&place), CControl(place) {
+ui::CEditControl::CEditControl(PixelRect place, const std::string* startText)
+    : CScreenElement(&place), CControl(place) {
     change_functor = nullptr;
     reject_functor = nullptr;
     unk40 = kNone;

@@ -25,12 +25,12 @@
 #include "game/texts.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/host_crt_files.cpp
@@ -40,8 +40,6 @@ std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* ar
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
 constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
@@ -62,16 +60,16 @@ constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
 static_assert(sizeof(ShellInfo) == (sizeof(void*) == 4 ? 0x3c : 0x70));
 constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
-String InGameFolder(const GameText& text) { return g_gameFolder.get() + text.c_str(); }
+std::string InGameFolder(const GameText& text) { return g_gameFolder.get() + text.c_str(); }
 
 }  // namespace
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
 void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
-    String folder;
-    String page;
-    String viewer;
+    std::string folder;
+    std::string page;
+    std::string viewer;
     if (sender == ui::ElementOrNull(&help_button)) {
         folder = InGameFolder(texts::kManualFolder);
         page = InGameFolder(texts::kManualPage);

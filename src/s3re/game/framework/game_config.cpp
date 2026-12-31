@@ -40,7 +40,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/replacements.h"
@@ -48,6 +47,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -114,7 +114,7 @@ std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
 
 // Purpose: Gives a copy of the configuration's start map name (probably the
 // map given on the command line).
-const msvc6::String& GameConfig::StartMap() const { return start_map; }
+const std::string& GameConfig::StartMap() const { return start_map; }
 
 // Purpose: Forgets the start map name once the menu has used it.
 void GameConfig::ClearStartMap() { start_map.clear(); }
@@ -134,11 +134,11 @@ std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
 
 // Purpose: Gives a copy of the configuration's serial number (CMainMenu::
 // CheckSerialNumber and the lobby read it).
-const msvc6::String& GameConfig::SerialNumber() const { return serial; }
+const std::string& GameConfig::SerialNumber() const { return serial; }
 
 // Purpose: Gives a copy of one of the configured data paths (the slot
 // PathIndexForFileKind picks; 5 and anything else give the last one).
-const msvc6::String& GameConfig::PathString(std::uint32_t index) const {
+const std::string& GameConfig::PathString(std::uint32_t index) const {
     constexpr std::uint32_t kLastPath = 5;
     return paths[index < kLastPath ? index : kLastPath];
 }

@@ -47,18 +47,17 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;          // raw-ok: a text id
 constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
@@ -74,17 +73,17 @@ bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
 
 std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
-void OpenConnection(CConnectionDialog* self, const String* address) {
+void OpenConnection(CConnectionDialog* self, const std::string* address) {
     self->shared->RequestOpenConnection(Selection(self), address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        const String address = self->address_edit->GetText();
+        const std::string address = self->address_edit->GetText();
         OpenConnection(self, &address);
     }
-    String name = self->name_edit->GetText();
+    std::string name = self->name_edit->GetText();
     g_config->SetPlayerName(&name);
     self->shared->player_name = name;
     self->Element()->PostCommand(kCommandNewGame, 0u);
@@ -108,7 +107,7 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
         ShowText(this, kTextNoConnection);
         return;
     }
-    const String address = address_edit->GetText();
+    const std::string address = address_edit->GetText();
     OpenConnection(this, &address);
 }
 
@@ -125,7 +124,7 @@ void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
         ShowText(this, kTextNoConnection);
         return;
     }
-    String name = name_edit->GetText();
+    std::string name = name_edit->GetText();
     if (name == texts::kEmpty.c_str()) {
         ShowText(this, kTextNoName);
         return;

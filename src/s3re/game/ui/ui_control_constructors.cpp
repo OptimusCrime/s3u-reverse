@@ -89,7 +89,6 @@
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -101,7 +100,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
-using msvc6::String;
 
 constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
 constexpr std::int32_t kProgressInset = 2;

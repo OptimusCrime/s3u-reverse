@@ -27,7 +27,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
 #include "game/call.h"
@@ -37,6 +36,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -44,15 +44,13 @@ namespace s3re::game {
 // Our replacements called here.
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);  // framework/win32_throwers.cpp
+                        const std::string* location);  // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
                                          const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kInvalidArg = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kFalse = 1;                // S_FALSE: not on a selected drive
@@ -88,7 +86,7 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
     const std::int32_t result = static_cast<std::int32_t>(Win32_DetachMemory(start, size));
     if (result < 0) {
-        const String location;
+        const std::string location;
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
                            static_cast<std::uint32_t>(result), &location);
     }
@@ -119,7 +117,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     }
     char root[kRootSize];
     if (FileOfLibrary(module, root, kRootSize) == 0) {
-        const String location;
+        const std::string location;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error,
                               &location);

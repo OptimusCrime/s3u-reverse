@@ -50,7 +50,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>

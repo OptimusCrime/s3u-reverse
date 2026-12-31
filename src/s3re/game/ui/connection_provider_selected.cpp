@@ -51,7 +51,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "watcom/vector_base.h"
@@ -66,7 +65,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::int32_t kRequestedState = 1;   // probably "close / pick a connection"

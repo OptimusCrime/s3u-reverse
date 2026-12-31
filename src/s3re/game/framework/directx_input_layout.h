@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "game/framework/direct_input.h"
 #include "game/framework/framework_layout.h"
@@ -15,7 +16,7 @@ namespace s3re::game::framework {
 // via the vbtable 0x65cc54).
 struct CDirectInputException : CRunTimeError {
     CDirectInputException(std::int32_t result, const char* where);  // 0x5b9160
-    msvc6::String Describe() override;                              // 0x5b95c0
+    std::string Describe() override;                                // 0x5b95c0
 
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectInputDevice::DIAcquire", ...)
@@ -27,7 +28,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CDirectInputException) == 0x20);
 // same class compiled twice more (directx_input.cpp).
 struct CDirectPlayException : CRunTimeError {
     CDirectPlayException(std::int32_t result, const char* where);  // 0x5bfdb0
-    msvc6::String Describe() override;                             // 0x5c0110
+    std::string Describe() override;                               // 0x5c0110
 
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name
@@ -35,7 +36,7 @@ struct CDirectPlayException : CRunTimeError {
 static_assert(sizeof(void*) != 4 || sizeof(CDirectPlayException) == 0x20);
 struct CDirectDrawException : CRunTimeError {
     CDirectDrawException(std::int32_t result, const char* where);  // 0x5be180
-    msvc6::String Describe() override;                             // 0x5be4e0
+    std::string Describe() override;                               // 0x5be4e0
 
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name

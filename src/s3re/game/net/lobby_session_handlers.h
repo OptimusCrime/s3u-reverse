@@ -9,16 +9,16 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
-void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
-void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 }  // namespace s3re::game
 namespace s3re::game::ui {}  // namespace s3re::game::ui
 namespace s3re::watcom {
@@ -30,20 +30,19 @@ std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self,
 namespace s3re::game::lobby_handlers {
 
 using lobby::LobbySession;
-using msvc6::String;
 using watcom::VectorBase;
 
 // A failed ASSERT of Dirk\lobbyclient.cpp: the message is wrong ...
 [[noreturn]] inline void FailWithDataError(const GameText& condition, std::int32_t line) {
-    const String text(condition.c_str());
-    const String file(texts::kLobbyClientSourceFile.c_str());
+    const std::string text(condition.c_str());
+    const std::string file(texts::kLobbyClientSourceFile.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();
 }
 // ... or doesn't fit what the client knows.
 [[noreturn]] inline void FailWithSyncError(const GameText& condition, std::int32_t line) {
-    const String text(condition.c_str());
-    const String file(texts::kLobbyClientSourceFile.c_str());
+    const std::string text(condition.c_str());
+    const std::string file(texts::kLobbyClientSourceFile.c_str());
     Lobby_ThrowSyncError(&text, &file, line);
     S3RE_UNREACHABLE();
 }

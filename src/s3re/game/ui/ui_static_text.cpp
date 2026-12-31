@@ -40,11 +40,11 @@
 #include "game/ui/text_by_id.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -56,7 +56,6 @@ namespace {
 constexpr std::uint32_t kDefaultFormat = 36;  // DT_VCENTER | DT_SINGLELINE
 constexpr std::uint32_t kDefaultFontType = 5;
 
-using msvc6::String;
 using ui::CStaticText;
 
 }  // namespace
@@ -71,7 +70,8 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 
 // Purpose: Builds a text label showing a text from the game's text table.
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
+ui::CStaticText::CStaticText(const PixelRect* place, const std::string* label, std::uint32_t font)
+    : CStaticControl(place) {
     unk20 = 0;
     text = *label;
     unk38 = 0;
@@ -97,7 +97,7 @@ S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 // the tooltip uses 0xc).
 void ui::CStaticText::SetFontType(std::uint32_t fontType) { font_type = fontType; }
 
-void CStaticText_SetText(ui::CStaticText* self, String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
 
 namespace {}  // namespace
@@ -105,7 +105,7 @@ namespace {}  // namespace
 // Purpose: Changes a text label's text (and redraws it). Used by the menus
 // for every label whose text changes: numbers of spinners and progress bars,
 // list cells, dialog titles.
-void CStaticText_SetText(ui::CStaticText* self, String text) {
+void CStaticText_SetText(ui::CStaticText* self, std::string text) {
     self->text = text;
     self->Invalidate();
     // The by-value argument's destructor (0x41c93f..0x41c9d7).

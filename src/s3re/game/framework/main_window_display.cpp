@@ -44,7 +44,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -54,17 +53,17 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 
-using msvc6::String;
 using Self = CSiedlerMainWindow;
 
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
@@ -74,7 +73,7 @@ constexpr std::uint32_t kLineGameCursor = 144;
 constexpr std::uint32_t kLineSetArrow = 730;  // SetGameCursor's VERIFYs
 constexpr std::uint32_t kLineCachedCursor = 743;
 
-void ThrowCursorVerify(std::uint32_t line, const String* location,
+void ThrowCursorVerify(std::uint32_t line, const std::string* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
@@ -99,7 +98,7 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
         if (cursor == nullptr) {
-            String location = texts::kEmpty.c_str();
+            std::string location = texts::kEmpty.c_str();
             ThrowCursorVerify(kLineArrow, &location);
         }
         SetPointerPicture(cursor);
@@ -108,7 +107,7 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std
             const char* const resource = ResourceName(unk28);
             cursor = LoadPointerPicture(instance, resource);
             if (cursor == nullptr) {
-                const String location;
+                const std::string location;
                 ThrowCursorVerify(kLineGameCursor, &location);
             }
         }
@@ -126,7 +125,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     }
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         ThrowCursorVerify(kLineSetArrow, &location);
     }
     SetPointerPicture(cursor);
@@ -146,7 +145,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         const watcom::KeyValue<void*> pair{id, LoadPointerPicture(instance, resource)};
         cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
-            const String location;
+            const std::string location;
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
         }
     }

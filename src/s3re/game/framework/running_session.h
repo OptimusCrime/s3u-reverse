@@ -8,11 +8,11 @@
 
 #include "game/class_types.h"
 #include "game/framework/guid.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::framework {
 
@@ -34,12 +34,12 @@ struct CConnectionShortcut {
     Guid serviceProvider = {};         // +0x04 the service provider's GUID
     void* connection = nullptr;        // +0x14 lpConnection, operator new'd copy of the address (0: none)
     std::uint32_t connectionSize = 0;  // +0x18
-    msvc6::String shortName;           // +0x1c the DPNAME's short name
-    msvc6::String longName;            // +0x2c the DPNAME's long name
+    std::string shortName;             // +0x1c the DPNAME's short name
+    std::string longName;              // +0x2c the DPNAME's long name
     std::uint32_t flags = 0;           // +0x3c EnumConnections' flags
 
     Guid* GetServiceProvider();
-    msvc6::String* GetShortName();
+    std::string* GetShortName();
     bool SameConnection(const CConnectionShortcut& other) const;
 
     // <generated methods: python tools/class_methods.py gen>
@@ -53,7 +53,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CConnectionShortcut) == 0x40);
 // DirectX::CTCPConnectionShortcut (vtable 0x65ccb8): a TCP/IP connection to
 // a host. Its destructor is CConnectionShortcut's (a jump, 0x460110).
 struct CTCPConnectionShortcut : CConnectionShortcut {
-    explicit CTCPConnectionShortcut(const msvc6::String& host);    // 0x5bacb0
+    explicit CTCPConnectionShortcut(const std::string& host);      // 0x5bacb0
     ~CTCPConnectionShortcut() noexcept(false) override = default;  // slot 0: 0x5bac90
 };
 static_assert(sizeof(CTCPConnectionShortcut) == sizeof(CConnectionShortcut));
@@ -104,7 +104,7 @@ struct CRunningSession {
     explicit CRunningSession(const SessionDescription* found);  // 0x5bb0b0 (null: no session)
 
     SessionDescription desc = {};  // +0x00
-    msvc6::String name;            // +0x50
+    std::string name;              // +0x50
 
     bool Equals(const CRunningSession* other);
     const void* GetInstance();

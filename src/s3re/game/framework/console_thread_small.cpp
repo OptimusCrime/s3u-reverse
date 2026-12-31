@@ -128,7 +128,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/handles.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -216,9 +215,7 @@ framework::CWindow* CConsoleThread::CreateMainWindow(std::uint8_t* owns) { retur
 framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
 // Purpose: The string vector's equality test (same length, same characters).
-std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msvc6::String* b) {
-    return *a == *b ? 1 : 0;
-}
+std::uint32_t WCValOrderedVector_String_Equals(const std::string* a, const std::string* b) { return *a == *b ? 1 : 0; }
 
 namespace {
 

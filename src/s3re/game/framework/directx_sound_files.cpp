@@ -69,12 +69,12 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "system/compiler.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -83,7 +83,6 @@ namespace {
 using framework::CMemorySoundFile;
 using framework::CSoundFile;
 using framework::WaveFormat;
-using msvc6::String;
 
 // CMemorySoundFile's sample conversions (+0x34).
 constexpr std::uint32_t kModeCopy = 1;
@@ -128,7 +127,7 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 // The constructors under their second names, with the most-derived flag
 
-framework::CSoundFile::CSoundFile(const String& fileName) : name(fileName) {}
+framework::CSoundFile::CSoundFile(const std::string& fileName) : name(fileName) {}
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {}
 
@@ -204,15 +203,15 @@ S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);
 // Purpose: the text of a DirectSound error for the error report:
 // "DirectSound Error <name of the code> ocurred at <call>".
 
-String framework::CDirectSoundException::Describe() {
-    return String(texts::kDirectSoundError.c_str()) + OrEmpty(DirectX_DSErrorText(static_cast<std::int32_t>(result))) +
-           texts::kOcurredAt.c_str() + OrEmpty(where);
+std::string framework::CDirectSoundException::Describe() {
+    return std::string(texts::kDirectSoundError.c_str()) +
+           OrEmpty(DirectX_DSErrorText(static_cast<std::int32_t>(result))) + texts::kOcurredAt.c_str() + OrEmpty(where);
 }
 
 S3RE_METHOD(0x005b8890, framework::CAppNotActiveException::CAppNotActiveException);
 
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
-framework::CAppNotActiveException::CAppNotActiveException(const String& text) : CRunTimeError(text) {}
+framework::CAppNotActiveException::CAppNotActiveException(const std::string& text) : CRunTimeError(text) {}
 
 }  // namespace s3re::game

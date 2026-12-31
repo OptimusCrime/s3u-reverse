@@ -42,7 +42,6 @@
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "msvc6/format.h"
 
@@ -51,6 +50,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <utility>
 
 namespace s3re::game {
@@ -64,7 +64,6 @@ std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 namespace {
 
 using menus::CDrawThread;
-using msvc6::String;
 
 constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
 constexpr std::uint32_t kNoScreenLine = 5478;   // 0x1566
@@ -161,8 +160,8 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
 // (0x49567f).
 void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileformats::MapTextChunk* briefingChunk) {
     const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
-    const String briefing = briefingChunk->text;
-    const String extra = extraChunk != nullptr ? extraChunk->text : texts::kEmpty.c_str();
+    const std::string briefing = briefingChunk->text;
+    const std::string extra = extraChunk != nullptr ? extraChunk->text : texts::kEmpty.c_str();
     self->SetActualScreen(kStateBriefing, new CBriefingDialog(self->graphics, self, &briefing, &extra));
     if (extraChunk != nullptr) {
         map->ReleaseChunk(kChunkBriefingExtra, 0);
@@ -315,7 +314,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
-    const String file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
+    const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
@@ -324,7 +323,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
                    code);
-    const String message(text);
+    const std::string message(text);
     self->ShowMessageBox(&message, 1);
 }
 
@@ -332,7 +331,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
 void ShowLogon(CDrawThread* self) {
     self->unk144 = kNoMission;
     const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
-    const String none;
+    const std::string none;
     self->SetActualScreen(kStateLogon, new CLogonDialog(self->graphics, self, self->shared, flag, 0, &none, &none, 0));
 }
 

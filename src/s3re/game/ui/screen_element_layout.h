@@ -17,7 +17,6 @@
 #include "game/class_types.h"
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
@@ -26,6 +25,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::ui {
 struct CStaticText;
@@ -127,16 +127,16 @@ static_assert(sizeof(void*) != 4 || sizeof(CStaticControl) == 0x20);
 
 // CStaticText (vtable 0x65615c): a static control with a text, 0x44 bytes.
 struct CStaticText : CStaticControl {
-    CStaticText(const PixelRect* place, const msvc6::String* label, std::uint32_t font);  // 0x41c3e0
-    CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font);        // 0x41c680
-    virtual ~CStaticText() noexcept(false);                                               // 0x41c580
+    CStaticText(const PixelRect* place, const std::string* label, std::uint32_t font);  // 0x41c3e0
+    CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font);      // 0x41c680
+    virtual ~CStaticText() noexcept(false);                                             // 0x41c580
     // slot 10: 0x41ca70
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
     std::uint8_t unk20;  // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
     std::uint8_t unk21[3];
     std::uint32_t text_colour;  // 0x24 Draw's colour when unk20 is set (CStaticText::SetTextColor 0x41ca30)
-    msvc6::String text;         // 0x28
+    std::string text;           // 0x28
     std::uint8_t unk38;         // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     std::uint8_t unk39[3];
     // 0x3c the DrawTextA format of Draw (wip/dialog-r10; 0x24 = DT_VCENTER |
@@ -262,7 +262,7 @@ struct CControl : virtual CScreenElement {
     SenderCallback* timer_functor;
     std::uint8_t disabled;  // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
-    msvc6::String tooltip_text;            // 0x10
+    std::string tooltip_text;              // 0x10
     s3re::game::ui::CStaticText* tooltip;  // 0x20 (this-0x1c) the tooltip object
     std::uint32_t last_move_time;          // 0x24 (this-0x18) timeGetTime() of the last mouse movement
     std::uint32_t mouse_x;                 // 0x28 (this-0x14)

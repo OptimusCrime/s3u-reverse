@@ -86,15 +86,14 @@
 #include "game/framework/app_thread.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "msvc6/wstring.h"
 #include "system/handles.h"
 #include "system/threads.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 // The functions called here.
 namespace s3re::game {
@@ -108,7 +107,7 @@ std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, st
 namespace s3re::game {
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
 std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);        // ai/ai_state.cpp
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);                            // world/random.cpp
@@ -116,8 +115,6 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);                
 namespace {
 
 using layout::Player;
-using msvc6::String;
-using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
 // As SeedRandom's argument the whole EAX is passed on (the seed is AX).
@@ -165,7 +162,7 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; 
 // ShowMessage(wstring(text), 0): the wide string is built in the argument
 // slot and destroyed by ShowMessage.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
-    WString wide(text.c_str());
+    std::u16string wide(text.c_str());
     CLogicThread_ShowMessage(self, wide, 0);
 }
 
@@ -327,7 +324,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     }
     const lobby::Group group = self->lobby_client->GetStateGroup(0);
     self->player_flags[i] = 1;
-    String name = Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name();
+    std::string name = Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name();
     for (const lobby::Player& member : group.players) {
         if (member.name == name) {
             self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member.id);
@@ -341,7 +338,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
 void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
-        String name;
+        std::string name;
         DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         name = setup->Name();
         DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], name.c_str());

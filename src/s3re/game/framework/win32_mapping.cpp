@@ -74,7 +74,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -83,12 +82,13 @@
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -113,7 +113,7 @@ constexpr std::uint32_t kLineCreateMapping = 135;
 constexpr std::uint32_t kLineMapView = 168;
 
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    msvc6::String message;
+    std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kMappingFile, line, error, &message);
 }

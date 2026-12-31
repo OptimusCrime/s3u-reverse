@@ -4,10 +4,10 @@
 
 #include "game/framework/game_file.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::net {
 
@@ -26,7 +26,7 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::int32_t position;       // +0x7c the read position
 
     void Close();
-    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const std::string* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);
     void WriteEvent(const std::uint8_t* packet);

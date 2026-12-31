@@ -72,19 +72,18 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 using ShortcutVector = watcom::WCValOrderedVector<framework::CConnectionShortcut>;
@@ -148,6 +147,6 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
-const String& menus::CFTPThread::ResponseText() const { return status; }
+const std::string& menus::CFTPThread::ResponseText() const { return status; }
 
 }  // namespace s3re::game

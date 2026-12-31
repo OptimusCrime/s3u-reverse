@@ -77,13 +77,13 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -167,7 +167,7 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 }
 
 // 0x480c46: the drop-down lists' entries.
-void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<msvc6::String>& items) {
+void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<std::string>& items) {
     watcom::StringVector& strings = *watcom::StringVectorOf(&items);
     strings.Clear();
     for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
@@ -231,7 +231,7 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_file(nullptr),
       map2654(nullptr),
       use_map2654(0) {
-    watcom::WCValOrderedVector<msvc6::String> items;
+    watcom::WCValOrderedVector<std::string> items;
     map_file = NewMapFile();
     SetUpControls(this);
     SetUpRandomPage(this);

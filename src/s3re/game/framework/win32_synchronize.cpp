@@ -51,7 +51,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/crt_api_idioms.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "system/handles.h"
@@ -61,6 +60,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -75,14 +75,13 @@ std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);  // framework/win3
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 void Win32_ThrowTimeout(const char* text, const char* file,
                         std::int32_t line);  // framework/win32_throwers.cpp
 
 namespace {
 
 using framework::CWin32Handle;
-using msvc6::String;
 
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kOwned = 1;            // CWin32Handle::Set's second argument
@@ -110,7 +109,7 @@ void* WindowOf(framework::CWindowBase* self) { return self->window; }
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const char* expression, const char* file, std::uint32_t line) {
-    String location = texts::kEmpty.c_str();
+    std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, file, line, error, &location);
 }

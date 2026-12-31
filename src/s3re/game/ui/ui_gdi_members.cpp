@@ -56,7 +56,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/string.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -69,6 +68,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
+#include <string>
 #include <vector>
 
 namespace s3re::game {

@@ -31,10 +31,10 @@
 #include "game/call.h"
 #include "registration.h"
 #include "game/ui/text_by_id.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -48,7 +48,7 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // Purpose: Builds a button labelled with a text from the game's text table.
 // Purpose: Builds a button with a text label (most menu buttons).
-ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
+ui::CTextButton::CTextButton(const PixelRect* place, const std::string* label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     text = *label;

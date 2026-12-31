@@ -338,15 +338,13 @@ CLASSES = [
     Class("IsvSListIter", "WCIsvSListIter", "s3re::watcom", "watcom/isv_slist.h",
           "watcom/isv_slist_iter_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
-    Class("String", "String", "s3re::msvc6", "msvc6/string.h", "msvc6/string_methods.h"),
-    Class("WString", "WString", "s3re::msvc6", "msvc6/wstring.h", "msvc6/wstring_methods.h"),
 ]
 # Types of parameters besides the standard ones, with their full names; a new
 # one also goes into game/class_types.h.
 TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s3re::game::framework::CGameThread",
          "CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
          "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
-         "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "PixelFormat": "s3re::game::ddraw::PixelFormat", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+         "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "PixelFormat": "s3re::game::ddraw::PixelFormat", "Guid": "s3re::game::framework::Guid",
          "CMapFile": "s3re::game::fileformats::CMapFile", "ChunkHeader": "s3re::game::fileformats::ChunkHeader", "VectorBase": "s3re::watcom::VectorBase", "StringVector": "s3re::watcom::StringVector",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
@@ -547,6 +545,7 @@ RESERVED = {"ConstructEmpty"}
 # player number, these destructors the address of their second base, the thread
 # functions that of the CThread part.
 NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), or wrapped by our tooling
+               "CDrawer_PanelString", "CDrawer_ShowTextScreen", "CLogicThread_ShowMessage", "CStaticText_SetText",
                "CDrawer_AddHitArea", "CGameData_SeedRandom", "DirectX_CGameDrawer_EnumDevicesCallback",
                "DirectX_CGameDrawer_EnumModesCallback", "DirectX_CGameNetSession_CollectPlayer",
                "DirectX_CGameNetSession_IndexSessionPlayer", "DirkPlayer_ConstructId",
@@ -555,11 +554,6 @@ NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), o
                "MapEffect_Make_543bc0", "MapEffect_Make_543c40", "MapEffect_Make_543ce0",
                "MapEffect_Make_543d60", "MapEffect_Make_543df0", "MapEffect_Make_543e80",
                "MapEffect_Make_543ef0", "MapEffect_Make_543f70", "MenuDrawThread_UpdateWithTooling", "GameConfig_ReadSettingsWithTooling",
-               "String_CharsPlus", "String_ConcatChar", "String_ConcatChars", "String_ConcatChars2",
-               "String_ConcatCharsLeft", "String_ConcatCharsLeft2", "String_ConcatString",
-               "String_EqualsText", "String_FindText", "String_NotEqualText", "String_PlusChar",
-               "String_PlusChars", "String_PlusString", "WString_Concat", "WString_ConcatWcs",
-               "WString_ConcatWcsLeft", "WString_Destroy", "WString_PlusChar",
                "Win32_CInternetHandle_StatusCallbackThunk", "Win32_CThread_ThreadProcedure",
                "CScreenElement_AcceptsFocus", "CScreenElement_OnFocusChanged", "CScreenElement_OnLButtonDown",  # (written by hand)
                "AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",

@@ -11,7 +11,6 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -36,21 +35,21 @@ constexpr std::uint32_t kWLength = 3;          // "/W "
 constexpr std::uint32_t kMsgLength = 5;        // "/MSG "
 
 struct Whisper {
-    String name;
-    String message;
+    std::string name;
+    std::string message;
 };
 
 struct Command {
     LobbySession* session;
     const lobby::Group* group;  // the caller's
-    const String& text;
+    const std::string& text;
 
     bool Is(std::uint32_t length, const GameText& command) const {
         return UpperCase(text.substr(0, length)) == command.c_str();
     }
 
     // A line of the client's own in the chat.
-    void AddLine(const String& line) const {
+    void AddLine(const std::string& line) const {
         lobby::ChatMessage chat(group->id, session->ownPlayer->id, &line, 0);
         session->AddChatMessage(&chat);
     }
@@ -61,7 +60,7 @@ struct Command {
     void Run() const;
 };
 
-std::size_t Find(const String& text, const GameText& what) { return text.find(what.c_str()); }
+std::size_t Find(const std::string& text, const GameText& what) { return text.find(what.c_str()); }
 
 bool Command::ParseWhisper(std::uint32_t nameAt, Whisper& whisper) const {
     if (text.size() <= nameAt) {
@@ -69,10 +68,10 @@ bool Command::ParseWhisper(std::uint32_t nameAt, Whisper& whisper) const {
     }
     whisper.name = text.substr(nameAt);
     std::size_t end = Find(whisper.name, texts::kColon);
-    if (end == String::npos) {
+    if (end == std::string::npos) {
         end = Find(whisper.name, texts::kSpace);
     }
-    if (end == String::npos || whisper.name.size() <= end + 1) {
+    if (end == std::string::npos || whisper.name.size() <= end + 1) {
         return false;
     }
     whisper.message = whisper.name.substr(end + 1);
@@ -97,7 +96,7 @@ void Command::RunWhisper(std::uint32_t nameAt) const {
     DebugLog(texts::kLogWhispering, whisper.name.c_str(), whisper.message.c_str());
     const lobby::Group* const found = FindSame(session->groups, *group);
     lobby::Group known = found != nullptr ? *found : lobby::Group();
-    const String wanted = UpperCase(whisper.name);
+    const std::string wanted = UpperCase(whisper.name);
     bool sent = false;
     for (lobby::Player& player : known.players) {
         if (UpperCase(player.name) == wanted) {
@@ -112,10 +111,10 @@ void Command::RunWhisper(std::uint32_t nameAt) const {
 
 void Command::Run() const {
     if (Is(kIgnoreLength, texts::kIgnoreCommand)) {
-        const String name = text.substr(kIgnoreLength);
+        const std::string name = text.substr(kIgnoreLength);
         session->IgnorePlayer(&name, group, true);
     } else if (Is(kUnignoreLength, texts::kUnignoreCommand)) {
-        const String name = text.substr(kUnignoreLength);
+        const std::string name = text.substr(kUnignoreLength);
         session->IgnorePlayer(&name, group, false);
     } else if (Is(kChatLogLength, texts::kChatLogCommand)) {
         session->ToggleChatLog(group);
@@ -138,7 +137,7 @@ S3RE_METHOD(0x005c67a0, lobby::LobbySession::RunChatCommand);
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a
 // player of the group; any other command goes to the lobby server.
-void lobby::LobbySession::RunChatCommand(const lobby::Group* group, const String* text) {
+void lobby::LobbySession::RunChatCommand(const lobby::Group* group, const std::string* text) {
     const GameLock locked(lock);
     Command{this, group, *text}.Run();
 }

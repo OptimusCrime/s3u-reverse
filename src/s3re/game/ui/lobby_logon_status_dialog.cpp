@@ -54,12 +54,12 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -84,8 +84,8 @@ std::uint32_t Now() { return Milliseconds(); }
 // lobby (a status text and Cancel) and starts the connection with the
 // player's name.
 CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                       MenuSharedData* sharedData, const msvc6::String* nameText,
-                                       const msvc6::String* passwordText, std::uint32_t newPlayer,
+                                       MenuSharedData* sharedData, const std::string* nameText,
+                                       const std::string* passwordText, std::uint32_t newPlayer,
                                        std::uint32_t rememberLogin)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
@@ -121,8 +121,6 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
 
 namespace s3re::game {
 using namespace ui;
-
-using msvc6::String;
 
 S3RE_METHOD(0x0043a5a0, CLogonStatusDialog::CLogonStatusDialog);
 

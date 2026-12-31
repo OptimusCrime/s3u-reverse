@@ -27,7 +27,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
 
@@ -40,8 +39,6 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 // The GUID's text from UuidToStringA (null when it gave none); the caller
 // frees it with RpcStringFreeA.
 char* FormatGameGuid() {
@@ -53,7 +50,7 @@ char* FormatGameGuid() {
 
 // "Multi\temp.mps" or "Multi\" + GUID + ".mps" under the save folder:
 // g_gameFolder + "Save\" (0x401c70), then + name (0x4077f0).
-String SavePath(const char* name) { return g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + name; }
+std::string SavePath(const char* name) { return g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + name; }
 
 }  // namespace
 
@@ -65,12 +62,12 @@ S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 // (named after the game's GUID), replacing an older one.
 std::uint32_t CLogicThread::CommitMultiplayerSave() {
     char* guidText = FormatGameGuid();
-    const String target =
+    const std::string target =
         SavePath(texts::kMultiFolderPrefix.c_str()) + OrEmpty(guidText) + texts::kMultiplayerSaveExtension.c_str();
     FreeUniqueNumberText(&guidText);
 
     RemoveFile(target.c_str());
-    const String tempPath = SavePath(texts::kMultiplayerSaveName.c_str());
+    const std::string tempPath = SavePath(texts::kMultiplayerSaveName.c_str());
     const bool moved = MoveFileTo(tempPath.c_str(), target.c_str()) != 0;
     return moved ? 1 : 0;
 }

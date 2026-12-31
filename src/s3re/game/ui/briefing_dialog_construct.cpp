@@ -34,10 +34,10 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -54,7 +54,7 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 namespace build = ui::build;
 
 // A text view's text, scrolled to the top, transparent.
-void FillView(ui::CTextView& view, const msvc6::String* text) {
+void FillView(ui::CTextView& view, const std::string* text) {
     view.SetText(text);
     view.ScrollTo(0);
     view.Element()->SetFlag1F(1);
@@ -66,7 +66,7 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 // title in two text views over the briefing background, with two buttons
 // (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                 const msvc6::String* text, const msvc6::String* title)
+                                 const std::string* text, const std::string* title)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),

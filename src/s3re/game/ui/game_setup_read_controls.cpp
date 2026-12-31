@@ -39,7 +39,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -52,7 +51,6 @@ std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 // The controls (elements of the dialog; only passed on as `this`).
 constexpr std::uint32_t kColumnA = 1;

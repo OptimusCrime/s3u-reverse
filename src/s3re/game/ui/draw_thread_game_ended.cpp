@@ -50,13 +50,13 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -64,8 +64,6 @@ namespace s3re::game {
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -89,7 +87,7 @@ constexpr std::uint32_t kAmazonsVideos = 3;
 void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char* video) {
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
-    const String file = g_config.get().GetCDVideoDirectory(which) + video;
+    const std::string file = g_config.get().GetCDVideoDirectory(which) + video;
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
@@ -98,7 +96,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
                    code);
-    const String message(text);
+    const std::string message(text);
     self->ShowMessageBox(&message, 1);
 }
 
@@ -156,8 +154,8 @@ S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 // lobby game, the next campaign mission (with its video), or the main menu.
 std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                               std::uint32_t) {
-    String login;
-    String password;
+    std::string login;
+    std::string password;
     std::uint8_t extra = 0;
     const auto online = static_cast<std::uint8_t>(g_config.get().GetLobbyLogin(&login, &password, &extra));
     if (online != 0) {

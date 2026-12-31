@@ -50,12 +50,12 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -97,8 +97,8 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
     if (leaving != 0) {  // step 4
         WithSharedLock(shared, [this] {
             shared->DisconnectFromLobby();
-            msvc6::String password;
-            msvc6::String name;
+            std::string password;
+            std::string name;
             g_config.get().SetLobbyLogin(0, &name, &password, 0);
         });
     }

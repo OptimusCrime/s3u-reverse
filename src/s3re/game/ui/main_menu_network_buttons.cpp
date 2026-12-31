@@ -45,18 +45,16 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kCommandLan = 7;  // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
@@ -67,7 +65,7 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 
 // The text in a message box.
 void ShowText(const CMainMenu* menu, std::uint32_t textId) {
-    String message;
+    std::string message;
     if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
         message = OrEmpty(text);
     }

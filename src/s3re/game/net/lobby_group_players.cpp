@@ -5,7 +5,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_session_handlers.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -56,8 +55,8 @@ void HandlePlayerToGroup(LobbySession* session, const lobby::SocketAddress* send
                          const PlayerHandler& h) {
     AssertFromServer(session, sender, h.firstLine);
     lobby::Group* const group = FindGroup(session, h.readGroupId(message), h.firstLine + 3);
-    String name;
-    String text;
+    std::string name;
+    std::string text;
     lobby::SocketAddress address;
     h.readAddress(message, &address);
     name = h.readName(message);

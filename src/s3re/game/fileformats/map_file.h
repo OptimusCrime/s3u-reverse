@@ -13,12 +13,12 @@
 
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::fileformats {
 
@@ -38,7 +38,7 @@ struct CMapFileStream {
     std::uint32_t Close();
     std::uint32_t GetSize();
     bool HasError();
-    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const std::string* path, std::uint32_t mode);
     std::int32_t Read(void* buffer, std::uint32_t size);
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
@@ -64,7 +64,7 @@ struct CMapFile {
     std::uint8_t open;         // +0x005 set by Open, cleared by Close
     std::uint8_t pad06[2];     // +0x006
     CMapFileStream stream;     // +0x008
-    msvc6::String path;        // +0x01c
+    std::string path;          // +0x01c
     std::uint32_t mode;        // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
     ChunkDict chunks;          // +0x030 key -> chunk buffer (header included)
     ReferenceDict references;  // +0x0b0 key -> reference count
@@ -73,7 +73,7 @@ struct CMapFile {
     void Close();
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
-    void Open(const msvc6::String* path, std::uint32_t mode);
+    void Open(const std::string* path, std::uint32_t mode);
     std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers,
                                  std::uint8_t* hasComputer);
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);

@@ -28,20 +28,19 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kColumnWidth = 400;
@@ -87,7 +86,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
             break;
         }
     }
-    String text;
+    std::string text;
     text = label;
     self->list.SetCellText(row, 0u, &text);
 }

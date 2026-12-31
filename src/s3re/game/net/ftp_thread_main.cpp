@@ -68,7 +68,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
 #include "system/program.h"
@@ -83,6 +82,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self,
@@ -97,14 +97,13 @@ std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
+                           const std::string* location);  // game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
@@ -124,13 +123,13 @@ using menus::CFTPThread;
 // The original's VERIFY: a Windows function failed.
 [[noreturn]] void VerifyFailed(const GameText& expression, std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
-    const String location(texts::kEmpty.c_str());
+    const std::string location(texts::kEmpty.c_str());
     Win32_ThrowWin32Error(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line, error, &location);
     S3RE_UNREACHABLE();
 }
 
 // The folder in the game's folder, made when it isn't there.
-void MakeFolder(const String& folder) {
+void MakeFolder(const std::string& folder) {
     char saved[kPathBytes];
     if (WorkingFolder(kPathBytes, saved) == 0) {
         VerifyFailed(texts::kVerifyDwRetval, kLineGetDirectory);
@@ -162,7 +161,7 @@ std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
 
 // A downloaded patch noted in the registry; the next start installs it
 // (CConsoleThread::RunPatches).
-void RegisterPatch(const String& file, std::uint32_t version) {
+void RegisterPatch(const std::string& file, std::uint32_t version) {
     framework::CRegistryKey patches;
     patches.Create(LocalMachineKey(), g_ftpPatchesKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     const std::int32_t id = std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
@@ -182,7 +181,8 @@ void RegisterPatch(const String& file, std::uint32_t version) {
 void DownloadFiles(CFTPThread* t) {
     DebugLog(texts::kFtpRunEntered);
     const bool patches = t->owner == 0;  // (otherwise the lobby's banner)
-    const String folder = g_gameFolder.get() + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
+    const std::string folder =
+        g_gameFolder.get() + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
     MakeFolder(folder);
     Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
     DebugLog(texts::kFtpConnectionEstablished);
@@ -196,9 +196,9 @@ void DownloadFiles(CFTPThread* t) {
     DebugLog(texts::kFtpSessionOpened);
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
         t->progress += CFTPSession_BytesReceived(&t->session);
-        const String file = patches ? t->files[i] : String(texts::kBannerFileName.c_str());
-        const String local = folder + texts::kBackslash.c_str() + file;
-        const String remote = t->path + t->files[i];
+        const std::string file = patches ? t->files[i] : std::string(texts::kBannerFileName.c_str());
+        const std::string local = folder + texts::kBackslash.c_str() + file;
+        const std::string remote = t->path + t->files[i];
         t->session.GetFile(remote.c_str(), local.c_str(), 0, kFileAttributesNormal, kGetFileFlags);
         DebugLog(texts::kFtpFileReceived);
         if (patches) {

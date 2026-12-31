@@ -35,17 +35,15 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
 constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
@@ -56,18 +54,20 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-String TextOf(const CMainMenu* menu, std::uint32_t id) { return OrEmpty(menu->graphics->TextAddress(id, kAnyRace)); }
+std::string TextOf(const CMainMenu* menu, std::uint32_t id) {
+    return OrEmpty(menu->graphics->TextAddress(id, kAnyRace));
+}
 
-bool Valid(const String* serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0; }
+bool Valid(const std::string* serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0; }
 
 // The loop: asks until a valid serial number is entered (true) or the
 // box is cancelled (false; an empty serial number is stored).
-bool AskForSerial(const CMainMenu* menu, String* serial) {
+bool AskForSerial(const CMainMenu* menu, std::string* serial) {
     for (;;) {
-        const String prompt = TextOf(menu, kTextPrompt);
+        const std::string prompt = TextOf(menu, kTextPrompt);
         const bool ok = (menu->draw_thread)->ShowMessageBox3(&prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
-            const String empty;
+            const std::string empty;
             Config()->SetSerial(&empty);
             return false;
         }
@@ -75,12 +75,12 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
             Config()->SetSerial(serial);
             return true;
         }
-        const String message = TextOf(menu, kTextInvalid);
+        const std::string message = TextOf(menu, kTextInvalid);
         (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
     }
 }
 
-bool CheckSerial(const CMainMenu* menu, String* serial) {
+bool CheckSerial(const CMainMenu* menu, std::string* serial) {
     *serial = Config()->SerialNumber();
     if (!serial->empty() && Valid(serial)) {
         return true;
@@ -95,7 +95,7 @@ bool CheckSerial(const CMainMenu* menu, String* serial) {
 // the campaigns need it.
 std::uint32_t CMainMenu::CheckSerialNumber() {
     const CMainMenu* menu = this;
-    String serial;
+    std::string serial;
     bool result = false;
     result = CheckSerial(menu, &serial);
     return result ? 1 : 0;

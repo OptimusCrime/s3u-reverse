@@ -32,17 +32,16 @@
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::watcom {
 
 using game::lobby::ServerData;
-using msvc6::String;
 
 namespace {
 

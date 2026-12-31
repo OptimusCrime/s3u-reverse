@@ -7,14 +7,13 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 using lobby::Group;
-using msvc6::String;
 
 namespace {
 
@@ -38,7 +37,7 @@ lobby::Group::Group() = default;
 
 // Purpose: a group from the server's data (id, name, text, flags, its entry
 // and an optional data block).
-lobby::Group::Group(std::uint32_t id_, std::uint32_t joined_, const String* name_, const String* text,
+lobby::Group::Group(std::uint32_t id_, std::uint32_t joined_, const std::string* name_, const std::string* text,
                     std::uint32_t flags_, const GroupRecord* entry_, const void* data, std::uint32_t size)
     : id(id_),
       name(*name_),

@@ -52,15 +52,15 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // ui/briefing_audio.cpp
-void Menus_PlayBriefingAudio(const msvc6::String* file);
+void Menus_PlayBriefingAudio(const std::string* file);
 
 namespace {
 
@@ -117,7 +117,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
     GameConfig& config = g_config.get();
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
-    const msvc6::String file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
+    const std::string file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
     Menus_PlayBriefingAudio(&file);
 }
 

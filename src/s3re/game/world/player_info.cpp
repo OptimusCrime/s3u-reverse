@@ -40,16 +40,14 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kTypeLocalPlayer = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kTypeComputer = 2;
@@ -64,9 +62,9 @@ const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings->PlayerS
 const char* Text(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 // The lobby's name of setup `player`.
-String LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
+std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
 
-void SetName(String* name, std::uint32_t player) {
+void SetName(std::string* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)
     if (type == kTypeLocalPlayer) {
         if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {

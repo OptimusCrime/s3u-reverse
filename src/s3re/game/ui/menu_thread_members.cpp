@@ -114,12 +114,12 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
@@ -140,7 +140,6 @@ namespace {
 
 using menus::CDrawer;
 using menus::CDrawThread;
-using msvc6::String;
 
 constexpr std::uint32_t kEventDwords = 5;
 constexpr std::uint32_t kMessageExitMenus = 0x801;  // to the application's message thread
@@ -509,15 +508,15 @@ std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
 }  // namespace
 
 // Purpose: Shows a message box with two texts and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox3(const msvc6::String* a, msvc6::String* b, std::uint32_t c) {
+std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c) {
     unk134 = 1;
     CMessageBox* const box = NewScreen<CMessageBox>(graphics, a, b, c);
     return RunMessageBox(this, box);
 }
 
 // Purpose: Shows a message box with one text and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox(const msvc6::String* a, std::uint32_t c) {
-    String empty;
+std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string* a, std::uint32_t c) {
+    std::string empty;
     unk134 = 1;
     CMessageBox* const box = NewScreen<CMessageBox>(graphics, a, &empty, c);
     const std::uint32_t result = RunMessageBox(this, box);

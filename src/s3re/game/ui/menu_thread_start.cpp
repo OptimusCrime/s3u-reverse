@@ -60,7 +60,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
-#include "msvc6/string.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -92,7 +91,6 @@ s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source
 namespace {
 
 using menus::CDrawThread;
-using msvc6::String;
 
 constexpr std::uint32_t kLineGraphicsData = 5072;  // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;

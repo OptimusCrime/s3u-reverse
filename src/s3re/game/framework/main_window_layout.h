@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 // One buffered DirectInput event (complete in game/framework/direct_input.h).
 namespace s3re::game::framework {
@@ -28,7 +29,7 @@ namespace s3re::game {
 struct CSiedlerMainWindow : framework::CGameMainWindow {
     CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindow() noexcept(false) override;                                 // 0x45ad60; slot 0: 0x45ad40
-    void Create(const msvc6::String* title) override;                               // slot 1: 0x45ade0
+    void Create(const std::string* title) override;                                 // slot 1: 0x45ade0
     WindowClass* GetWindowClass(WindowClass* result) override;                      // slot 2: 0x45aeb0
     // slot 3: 0x45c820
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,

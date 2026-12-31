@@ -9,6 +9,7 @@
 #include "watcom/element_classes.h"
 
 #include <cstdint>
+#include <string>
 #include <type_traits>
 
 namespace s3re::watcom {
@@ -114,7 +115,7 @@ struct VectorElement<game::framework::CLMMessageBlock> : ClassElement<game::fram
 template <>
 struct VectorElement<game::lobby_protocol::PlayerIndex> : ClassElement<game::lobby_protocol::PlayerIndex> {};
 template <>
-struct VectorElement<msvc6::String> : ClassElement<msvc6::String> {};
+struct VectorElement<std::string> : ClassElement<std::string> {};
 
 // The objects behind the pointers of a WCPtrOrderedVector or
 // WCPtrSortedVector: their own operator== and operator< (no Less: never

@@ -77,13 +77,12 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -251,7 +250,7 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::
     if (net_player == nullptr) {
         return;
     }
-    const msvc6::String* const name = net_player->GetName();
+    const std::string* const name = net_player->GetName();
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     text18 = *name;

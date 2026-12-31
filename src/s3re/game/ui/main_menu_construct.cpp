@@ -67,7 +67,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/format.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>

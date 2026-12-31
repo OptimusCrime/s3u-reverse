@@ -29,11 +29,11 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -42,7 +42,7 @@ S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t MenuSharedData::RequestCreateSessionTCP(const msvc6::String* gameName, const msvc6::String* playerName) {
+std::uint32_t MenuSharedData::RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName) {
     Lock();
     shortcut = framework::CTCPConnectionShortcut(texts::kEmpty.c_str());
     RequestCreateSession(gameName, playerName);

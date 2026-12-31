@@ -1,5 +1,5 @@
 // The edit control's keyboard handling (Dirk\dialog.cpp, wip/dialog-r10).
-// The text is a std::wstring (msvc6/wstring.h). VERIFY checks and DC
+// The text is a std::wstring. VERIFY checks and DC
 // helpers: ui_dialog_gdi.h.
 //
 // CEditControl::OnKeyDown (0x00418fe0; vtable slot 17, message type 1; this
@@ -80,18 +80,16 @@
 #include "game/ui/ui_message.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "msvc6/string.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/wstring.h"
 #include "system/drawing.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
-// msvc6/wstring.cpp
 // msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Iswascii(std::uint32_t wide);
 std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
@@ -105,8 +103,6 @@ framework::CSurface* Dialog_Surface();
 
 namespace {
 
-using msvc6::WString;
-
 constexpr std::uint32_t kPrintable = 0x157;    // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;
@@ -119,16 +115,16 @@ constexpr std::int32_t kKeyRight = 0x27;
 constexpr std::int32_t kKeyDelete = 0x2e;
 
 // 0x4190e5..0x419202: removes the character at the cursor.
-void RemoveAtCursor(WString* text, std::uint32_t cursor) { text->erase(cursor, 1); }
+void RemoveAtCursor(std::u16string* text, std::uint32_t cursor) { text->erase(cursor, 1); }
 
 // 0x41933f..0x419475: inserts `c` at the cursor.
-void InsertAtCursor(WString* text, std::uint32_t& cursor, std::uint32_t c) {
-    text->insert(cursor, WString(1, static_cast<char16_t>(c)));
+void InsertAtCursor(std::u16string* text, std::uint32_t& cursor, std::uint32_t c) {
+    text->insert(cursor, std::u16string(1, static_cast<char16_t>(c)));
     ++cursor;
 }
 
 // 0x41949b..0x4195c7: removes the character before the cursor.
-void RemoveBeforeCursor(WString* text, std::uint32_t& cursor) {
+void RemoveBeforeCursor(std::u16string* text, std::uint32_t& cursor) {
     text->erase(cursor - 1, 1);
     cursor = cursor - 1;
 }
@@ -163,9 +159,9 @@ constexpr std::uint32_t kLineExtent = 0x539;
 constexpr std::int32_t kScrollStep = 3;  // characters per step
 
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
-std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t width, std::uint32_t first) {
-    const WString visible = text.substr(first);
-    const msvc6::String draw = WideToNarrowString(visible);
+std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int32_t width, std::uint32_t first) {
+    const std::u16string visible = text.substr(first);
+    const std::string draw = WideToNarrowString(visible);
     if (draw.empty()) {
         return 0;
     }
@@ -225,9 +221,8 @@ void ui::CEditControl::ScrollToCursor() {
 // (as '*' for a password), and the cursor line while it has the focus.
 std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area, const PixelRect* b) {
     using namespace ui::gdi;
-    const WString visible = text.substr(static_cast<std::uint32_t>(first_visible));
-    const msvc6::String shown =
-        password == 0 ? WideToNarrowString(visible) : msvc6::String(visible.size(), kPasswordChar);
+    const std::u16string visible = text.substr(static_cast<std::uint32_t>(first_visible));
+    const std::string shown = password == 0 ? WideToNarrowString(visible) : std::string(visible.size(), kPasswordChar);
 
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
@@ -246,7 +241,7 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
 
     if (Element()->has_focus != 0) {
         const std::uint32_t before = cursor - first_visible;
-        msvc6::String head = shown.substr(0, before);
+        std::string head = shown.substr(0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
         const int measured = MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
@@ -310,7 +305,7 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
         }
         if (clear_on_delete != 0) {
             cursor = 0;
-            *text = WString();
+            *text = std::u16string();
         } else if (cursor < text->size()) {
             RemoveAtCursor(text, cursor);
         } else {

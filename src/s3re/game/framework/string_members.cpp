@@ -1,5 +1,5 @@
 // Small game-class functions that only copy, set or destroy embedded MSVC 6.0
-// std::string members (msvc6/string.h): compiler-generated destructors,
+// std::string members: compiler-generated destructors,
 // assignment operators and setters with the string code inlined. The
 // function survey filed them under std::string because they call nothing but
 // string internals (the address in each name keeps them apart). Their classes
@@ -40,7 +40,6 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
@@ -50,9 +49,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-using msvc6::String;
-namespace sd = msvc6::detail;
 
 namespace {
 
@@ -68,11 +64,11 @@ void CopyDwords(void* to, const void* from, std::uint32_t count) {
     }
 }
 
-void AssignMember(String* member, const String* x) { *member = *x; }
+void AssignMember(std::string* member, const std::string* x) { *member = *x; }
 
 }  // namespace
 
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x);
 
 // ---------------------------------------------------------------------------
 // Setters
@@ -82,13 +78,13 @@ S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
-void GameConfig::SetPlayerName(const String* x) { player_name = *x; }
+void GameConfig::SetPlayerName(const std::string* x) { player_name = *x; }
 
 S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
 
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) { self->tooltip_text = *x; }
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x) { self->tooltip_text = *x; }
 
 // ---------------------------------------------------------------------------
 // Assignment operators
@@ -124,7 +120,7 @@ framework::DirectDrawDevice::DirectDrawDevice(const void* guid, const char* desc
     }
 }
 
-framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType)
+framework::CRegistryValueInfo::CRegistryValueInfo(const std::string& valueName, std::uint32_t valueType)
     : name(valueName), value(valueType) {}
 
 S3RE_METHOD(0x006161e0, framework::CRegistryValueInfo::CRegistryValueInfo);

@@ -105,7 +105,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "system/windowing.h"
@@ -113,6 +112,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game::framework {
 // Types of the declarations below.
@@ -140,14 +140,12 @@ std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, std::
                                        std::int32_t right, std::int32_t bottom);
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 // graphics/landscape_surface.cpp
 framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self,
                                                            framework::SurfaceCopyFn fn);
 
 namespace {
-
-using msvc6::String;
 
 using SetupRect = gfx::ClipRect;
 
@@ -478,7 +476,7 @@ void ReleaseGraphicsLock() {
     if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
-    const String location;
+    const std::string location;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore,
                           error, &location);

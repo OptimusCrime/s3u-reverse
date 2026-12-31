@@ -70,7 +70,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/windowing.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
@@ -91,6 +90,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -105,7 +105,6 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // g
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
@@ -164,7 +163,7 @@ void CreateConsoleQueue(CConsoleThread* self) {
 
 // 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
 void CreateWindowWithTitle(CConsoleThread* self) {
-    const String title = texts::kMainWindowTitle.c_str();
+    const std::string title = texts::kMainWindowTitle.c_str();
     self->main_window->Create(&title);
 }
 
@@ -234,7 +233,7 @@ namespace {
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
-    watcom::WCValOrderedVector<String> servers(g_config->IndexServers());
+    watcom::WCValOrderedVector<std::string> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
         self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
     }

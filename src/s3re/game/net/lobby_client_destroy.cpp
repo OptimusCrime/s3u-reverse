@@ -17,7 +17,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -25,8 +24,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-using msvc6::String;
 
 S3RE_METHOD(0x005dca40, lobby::LobbyClient::~LobbyClient);
 

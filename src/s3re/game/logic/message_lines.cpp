@@ -48,11 +48,11 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -63,8 +63,6 @@ std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 namespace s3re::game {
 
 namespace {
-
-using msvc6::WString;
 
 constexpr std::uint32_t kFeedbackMessage = 0x3d;  // the UI feedback ShowMessage pushes
 constexpr std::int32_t kLifetime = 800;           // ticks a message stays
@@ -78,7 +76,7 @@ constexpr std::uint32_t kKeyEnter = 13;
 
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
 // texts) in the next line of the message area.
-void CLogicThread_ShowMessage(CLogicThread* self, WString text, std::int32_t kind) {
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind) {
     self->PushUiFeedback(kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
     line.text = text;

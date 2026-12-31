@@ -8,7 +8,6 @@
 
 #include "game/class_types.h"
 #include "msvc6/destructor_virtuals.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>

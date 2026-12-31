@@ -26,12 +26,12 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/exceptions.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -44,19 +44,15 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void*, const void*,
 namespace s3re::game {
 
 // framework/win32_exceptions.cpp
-void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
 
-namespace {
-
-using msvc6::String;
-
-}  // namespace
+namespace {}  // namespace
 
 // A failed ASSERT(condition) at Dirk\Lobby.cpp `line` (`condition`: the
 // expression's text): throws the lobby's data error.
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
-    const String file = texts::kLobbyFile.c_str();
-    const String text = condition.c_str();
+    const std::string file = texts::kLobbyFile.c_str();
+    const std::string text = condition.c_str();
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();  // ThrowDataError never returns
 }

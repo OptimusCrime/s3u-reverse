@@ -56,7 +56,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "registration.h"
 #include "msvc6/host_crt_files.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "msvc6/format.h"
@@ -65,6 +64,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::msvc6 {
@@ -78,7 +78,7 @@ namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
 std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index);
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
@@ -91,7 +91,6 @@ namespace {
 
 using namespace ui::dialog;
 namespace msg = ui::message;
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kTextBytes = 0x800;
@@ -126,7 +125,7 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 // copy strings constructed or assigned as given).
 template <typename Use>
 void WithInlineString(const char* text, Use use) {
-    String s;
+    std::string s;
     if (text != nullptr) {
         s = text;
     }
@@ -151,8 +150,8 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 }
 
 // One save file: its header chunk and its name kept when the version fits.
-void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
-    const String path = *folder + fileName;
+void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string* folder, const char* fileName) {
+    const std::string path = *folder + fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
@@ -161,7 +160,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
             auto* headers = self->chunks.Plain();
             watcom::ChunkDescriptionInsertAt(headers, static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
-            WithInlineString(fileName, [&](String* name) {
+            WithInlineString(fileName, [&](std::string* name) {
                 watcom::StringVector_InsertAt(names, static_cast<std::int32_t>(names->length), name);
             });
         }
@@ -170,7 +169,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
 }
 
 void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
-    WithInlineString(text, [&](String* cell) { self->list.SetCellText(row, column, cell); });
+    WithInlineString(text, [&](std::string* cell) { self->list.SetCellText(row, column, cell); });
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
@@ -224,8 +223,8 @@ S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
 void CLoadGameDialog::FillSaveGameList() {
-    const String folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
-    const String pattern = g_gameFolder.get() + texts::kSaveGamePattern.c_str();
+    const std::string folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
+    const std::string pattern = g_gameFolder.get() + texts::kSaveGamePattern.c_str();
     fileformats::CMapFile mapFile(0u);
     msvc6::Msvc6FindData findData;
     char buffer[kTextBytes];

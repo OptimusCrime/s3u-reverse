@@ -76,6 +76,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
+#include <memory>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -119,7 +120,7 @@ void DestroyElement(T* element) {
     }
 }
 // ... except a CSocketAddress.
-void DestroyElement(SocketAddress* address) { address->host.Destroy(); }
+void DestroyElement(SocketAddress* address) { std::destroy_at(&address->host); }
 
 // The shift and the destruction of the last element; EAX of the original:
 // the new filled.

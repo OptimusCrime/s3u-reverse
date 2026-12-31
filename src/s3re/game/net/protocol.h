@@ -8,9 +8,9 @@
 
 #include "game/call.h"
 #include "game/global_access.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::protocol {
 
@@ -23,7 +23,7 @@ namespace s3re::game::protocol {
 [[noreturn]] void CheckFailed(const GameText& text, std::int32_t line);
 // The same through another thrower of that shape, e.g. Lobby::ThrowSyncError
 // 0x600170.
-using DataErrorThrower = void (*)(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+using DataErrorThrower = void (*)(const std::string* text, const std::string* file, std::int32_t line);
 [[noreturn]] void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::int32_t line);
 // The same through Lobby::ThrowDataErrorFormatted (0x5fff00), which first
 // logs `format` with the values.

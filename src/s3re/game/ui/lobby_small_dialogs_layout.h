@@ -5,11 +5,11 @@
 // lobby_*_dialog.cpp.
 
 #include "game/ui/controls_layout.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 struct MenuSharedData;
@@ -31,9 +31,9 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint32_t unknown, std::uint32_t fillIn, const msvc6::String* nameText,
-                 const msvc6::String* passwordText, std::uint32_t remember);  // 0x438d70
-    virtual ~CLogonDialog() noexcept(false);                                  // 0x44f340
+                 std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
+                 const std::string* passwordText, std::uint32_t remember);  // 0x438d70
+    virtual ~CLogonDialog() noexcept(false);                                // 0x44f340
 
     s3re::game::MenuSharedData* shared;           // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -41,8 +41,8 @@ struct CLogonDialog : ui::CDialog {
     std::uint8_t unk_cc;                          // 0x00cc
     std::uint8_t prefill;                         // 0x00cd show the saved name
     std::uint8_t unk00ce[0x2];
-    msvc6::String name;                               // 0x00d0
-    msvc6::String password;                           // 0x00e0
+    std::string name;                                 // 0x00d0
+    std::string password;                             // 0x00e0
     ui::CStaticText title;                            // 0x00f0
     ui::CStaticText name_caption;                     // 0x0134
     ui::CStaticText password_caption;                 // 0x0178
@@ -78,21 +78,21 @@ static_assert(sizeof(void*) != 4 || sizeof(CLogonDialog) == 0x5b4);
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                       const msvc6::String* nameText, const msvc6::String* passwordText, std::uint32_t newPlayer,
+                       const std::string* nameText, const std::string* passwordText, std::uint32_t newPlayer,
                        std::uint32_t rememberLogin);  // 0x43a5a0
     virtual ~CLogonStatusDialog() noexcept(false);    // 0x44f780
 
-    s3re::game::MenuSharedData* shared;                // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;          // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;       // 0x00c8
-    std::uint32_t state;                               // 0x00cc OnPoll's step
-    std::uint32_t state_time;                          // 0x00d0 timeGetTime() when the step began
-    watcom::WCValSortedVector<msvc6::String> servers;  // 0x00d4 the lobby servers' names
-    std::uint8_t new_player;                           // 0x00f0
-    std::uint8_t remember;                             // 0x00f1
+    s3re::game::MenuSharedData* shared;              // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;        // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;     // 0x00c8
+    std::uint32_t state;                             // 0x00cc OnPoll's step
+    std::uint32_t state_time;                        // 0x00d0 timeGetTime() when the step began
+    watcom::WCValSortedVector<std::string> servers;  // 0x00d4 the lobby servers' names
+    std::uint8_t new_player;                         // 0x00f0
+    std::uint8_t remember;                           // 0x00f1
     std::uint8_t unk00f2[0x2];
-    msvc6::String name;                              // 0x00f4
-    msvc6::String password;                          // 0x0104
+    std::string name;                                // 0x00f4
+    std::string password;                            // 0x0104
     ui::CStaticText status_text;                     // 0x0114
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
     std::uint8_t unk01ec[0x4];
@@ -156,9 +156,9 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk046c[0x4];
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
-    std::uint32_t GetTexts(msvc6::String* name, msvc6::String* password);
+    std::uint32_t GetTexts(std::string* name, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
-    void SetNameText(const msvc6::String* text);
+    void SetNameText(const std::string* text);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -189,7 +189,7 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;     // 0x0500
     ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
-    std::uint32_t GetTexts(msvc6::String* name, msvc6::String* description, msvc6::String* password);
+    std::uint32_t GetTexts(std::string* name, std::string* description, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
 

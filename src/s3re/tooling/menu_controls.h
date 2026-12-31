@@ -10,7 +10,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_message.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
@@ -18,7 +17,7 @@
 
 namespace s3re::tooling {
 
-inline std::string TextOf(const msvc6::String& s) { return s.Standard(); }
+inline std::string TextOf(const std::string& s) { return s; }
 
 // A game string holding `text`.
 class GameText {
@@ -26,10 +25,10 @@ public:
     explicit GameText(const std::string& text) : text_(text) {}
     GameText(const GameText&) = delete;
     GameText& operator=(const GameText&) = delete;
-    const msvc6::String* get() const { return &text_; }
+    const std::string* get() const { return &text_; }
 
 private:
-    msvc6::String text_;
+    std::string text_;
 };
 
 inline void Click(game::CButton* button) { button->Click(); }

@@ -119,7 +119,6 @@
 #include "crash_log.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "msvc6/string.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
@@ -141,8 +140,6 @@ std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication
 namespace s3re::tooling {
 
 namespace {
-
-using msvc6::String;
 
 // The setup dialog's team list (CListView +0x2a08; ReadControls 0x488ac0
 // reads it): per team row (TeamRow(i)) the players up-down in column 1, the
@@ -245,7 +242,7 @@ std::uint32_t PlayerCount() { return Settings().player_setups.length; }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings.get();
-    const std::string map = settings.map_name.Standard();
+    const std::string map = settings.map_name;
     S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role, map.c_str(),
              settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());
 }

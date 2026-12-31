@@ -61,7 +61,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "system/program.h"
@@ -74,6 +73,7 @@
 #include "system/compiler.h"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -85,14 +85,13 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,
                                                           std::uint32_t index);  // framework/win32_waitable_bag.cpp
 
 using framework::CWaitableBag;
 using framework::CWin32Waitable;
 using framework::Win32Handle;
-using msvc6::String;
 
 namespace {
 
@@ -122,7 +121,7 @@ void CheckLastError(const char* file) {
     if (LastSystemError() == 0) {
         return;
     }
-    String location(texts::kEmpty.c_str());
+    std::string location(texts::kEmpty.c_str());
     Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
 }
 

@@ -21,7 +21,6 @@
 
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/game_config_registry.h"
 
@@ -34,13 +33,13 @@ namespace s3re::game {
 
 namespace {
 
-void AssignWhole(msvc6::String* target, const msvc6::String* source) { *target = *source; }
+void AssignWhole(std::string* target, const std::string* source) { *target = *source; }
 
 }  // namespace
 
 // Purpose: Takes a newly entered serial number and stores the settings
 // (with the serial, encoded) in the registry.
-void GameConfig::SetSerial(const msvc6::String* serial) {
+void GameConfig::SetSerial(const std::string* serial) {
     AssignWhole(&this->serial, serial);
     serial_unencoded = 1;
     WriteSettings();
@@ -48,7 +47,7 @@ void GameConfig::SetSerial(const msvc6::String* serial) {
 
 // Purpose: Remembers the online lobby's login (probably the account name and
 // password and two flags) for the next time.
-void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a, const msvc6::String* b, std::uint32_t c) {
+void GameConfig::SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c) {
     byte98 = static_cast<std::uint8_t>(flag);
     AssignWhole(&string9c, a);
     AssignWhole(&stringAC, b);
@@ -59,7 +58,7 @@ void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a, const
 }
 
 // Purpose: Gives the online lobby's stored login to the startup code.
-std::uint32_t GameConfig::GetLobbyLogin(msvc6::String* a, msvc6::String* b, std::uint8_t* c) const {
+std::uint32_t GameConfig::GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const {
     AssignWhole(a, &string9c);
     AssignWhole(b, &stringAC);
     *c = byteBC;

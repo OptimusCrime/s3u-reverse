@@ -45,7 +45,6 @@
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "log.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -57,7 +56,6 @@ namespace s3re::tooling {
 namespace {
 
 using U = std::uint32_t;
-using msvc6::String;
 
 constexpr U kSinglePlayer = 0;
 constexpr U kMultiplayer = 1;
@@ -90,7 +88,7 @@ std::string SaveFolder() {
 
 bool g_done = false;  // only touched by the logic thread
 
-const char* Text(const String& s) { return s.c_str(); }
+const char* Text(const std::string& s) { return s.c_str(); }
 
 // g_gameFolder pointed at `folder` while the object lives.
 class RedirectedGameFolder {
@@ -104,7 +102,7 @@ public:
     RedirectedGameFolder& operator=(const RedirectedGameFolder&) = delete;
 
 private:
-    String saved_;
+    std::string saved_;
 };
 
 U Low8(U value) { return value & 0xff; }
@@ -115,9 +113,9 @@ U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
 }
 
 void LogSlotInfos(game::CLogicThread* self) {
-    using Fn = U (*)(game::CLogicThread*, U, U, String*, String*, String*);
+    using Fn = U (*)(game::CLogicThread*, U, U, std::string*, std::string*, std::string*);
     for (U slot = 1; slot <= kSlots; ++slot) {
-        String label, race, date;
+        std::string label, race, date;
         const U valid = Low8(self->ReadSaveSlotInfo(slot, 0, &label, &race, &date));
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));

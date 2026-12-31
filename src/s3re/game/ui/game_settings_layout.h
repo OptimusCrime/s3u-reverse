@@ -9,8 +9,6 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "watcom/value_vectors.h"
 #include "watcom/value_vector.h"
 
@@ -24,6 +22,7 @@ struct CMapFile;
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::lobby {
 struct Group;
@@ -56,8 +55,8 @@ struct DirkPlayer {
     std::uint32_t value10 = kUnset;  // +0x10 saved as a byte in chunk 0x14 (getter 0x49f4d0); the first of the
                                      //       "SLOT: Ids": the network id (SetupLocalPlayer passes the lowest free one)
     std::uint32_t party = kUnset;    // +0x14 Set's third argument (getter 0x49f590)
-    msvc6::String text18;            // +0x18 the network player's name (AttachNetPlayer; "NET: Reading name %i %s")
-    msvc6::WString wtext28;  // +0x28 a 16-bit string, reset to the text at 0x7a8248 by SetType / AttachNetPlayer
+    std::string text18;              // +0x18 the network player's name (AttachNetPlayer; "NET: Reading name %i %s")
+    std::u16string wtext28;  // +0x28 a 16-bit string, reset to the text at 0x7a8248 by SetType / AttachNetPlayer
     watcom::WCValOrderedVector<unsigned short> keys;  // +0x38 the keys typed since they were last sent
     std::uint8_t flag54 = 0;                          // +0x54
     std::uint32_t value58 = 0;                        // +0x58
@@ -80,7 +79,7 @@ struct DirkPlayer {
     // +0xb4 colour index: LoadMap copies it into g_playerColourIndex (getter 0x49fec0)
     std::uint32_t colour = kUnset;
     std::uint32_t clan = 0;  // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
-    msvc6::String textBC;    // +0xbc the text that log line ends with (probably the player's name)
+    std::string textBC;      // +0xbc the text that log line ends with (probably the player's name)
 
     // The getters the linker folded with other classes' (GetMemberDwordNN,
     // framework/folded_getters.cpp), and the name's, folded with
@@ -92,12 +91,12 @@ struct DirkPlayer {
     std::uint32_t Race() const;            // (0x49f510)
     std::uint8_t RaceLocked() const;       // race_byte, in AL (0x49f580)
     std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
-    const msvc6::String& Name() const;     // text18 (0x5db260)
+    const std::string& Name() const;       // text18 (0x5db260)
 
     void AddPing(std::uint32_t sent);
     void AttachNetPlayer(std::uint32_t id, std::uint32_t b, framework::CPlayer* netPlayer, std::uint32_t flag);
     std::uint32_t Byte60();
-    msvc6::WString ChatLine();
+    std::u16string ChatLine();
     std::uint32_t Colour() const;
     std::uint32_t Flag54();
     std::uint32_t LogSlot() const;
@@ -164,7 +163,7 @@ struct GameSettings {
     GameSettings();  // 0x431780 (the destructor: 0x40cf10)
 
     framework::CCriticalSection lock;  // +0x00: PlayerSetup holds it
-    msvc6::String string18;            // +0x18 a std::string handed out by address (GameSettings::String18
+    std::string string18;              // +0x18 a std::string handed out by address (GameSettings::String18
                                        //       0x431880) to CNetThread::OnStart / CNetBounceThread; destroyed by
                                        //       ~GameSettings 0x40cf10
     std::uint8_t is_savegame = 0;      // +0x28 1: a savegame is being loaded (LoadSaveGame); selects how
@@ -174,7 +173,7 @@ struct GameSettings {
     std::uint8_t option2a = 0;         // +0x2a NewGame arg 2 (0 when a savegame is loaded)
     std::uint8_t by_clan = 0;          // +0x2b NewGame arg 3: SetupLocalPlayer picks the local player's team by
                                        //       clan (FindTeamForClan 0x433a90); 0 when a savegame is loaded
-    msvc6::String map_name;            // +0x2c probably the map's name: GameSettings::MapName 0x436a60 returns a copy,
+    std::string map_name;              // +0x2c probably the map's name: GameSettings::MapName 0x436a60 returns a copy,
                                        //       CLogicThread::SaveGame writes it into the savegame header
     TeamVector teams;                  // +0x3c the teams (length +0x50)
     PlayerSetupVector player_setups;   // +0x58 one record per player; its length (+0x6c) is the player count
@@ -228,7 +227,7 @@ struct GameSettings {
     std::uint32_t LocalNetId();
     std::uint32_t LocalPlayerId();
     std::uint32_t LowestFreeNetId();
-    const msvc6::String& MapName() const;
+    const std::string& MapName() const;
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
     std::uint8_t Option2A() const;
@@ -240,7 +239,7 @@ struct GameSettings {
     std::uint32_t RandomMapSymmetry() const;
     std::uint8_t RandomRaceAmazons() const;
     std::uint8_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-                             const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods,
+                             const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
                              std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
                              std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
                              std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
@@ -257,7 +256,7 @@ struct GameSettings {
     watcom::WCValSortedVector<int> SortedPlayerIdsOfType1();
     CTeam* TeamAt(std::int32_t index);
     std::uint32_t StartGoods() const;
-    msvc6::String* String18();
+    std::string* String18();
     std::uint32_t TeamCount();
     std::uint32_t TeamLayoutKind();
     void UpdatePlayerFromNet(std::uint32_t id);
@@ -265,10 +264,10 @@ struct GameSettings {
 
     std::uint32_t IsHost();
     std::uint32_t IsMultiplayer();
-    std::uint32_t LoadSaveGame(const msvc6::String* path, std::uint32_t multiplayer);
+    std::uint32_t LoadSaveGame(const std::string* path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                  watcom::VectorBase* playersPerParty, watcom::VectorBase* computersPerParty,
-                 fileformats::CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
+                 fileformats::CMapFile* mapFile, const std::string* mapName, std::int32_t setupIndex,
                  std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 
@@ -328,7 +327,7 @@ inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
 inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
 inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
-inline const msvc6::String& DirkPlayer::Name() const { return text18; }
+inline const std::string& DirkPlayer::Name() const { return text18; }
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; }
 
 }  // namespace s3re::game

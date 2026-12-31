@@ -19,7 +19,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,8 +27,6 @@
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kCreditsCD = 6;          // PromptForCD's first argument here
 constexpr std::uint32_t kCreditsPromptFlag = 1;  // and its second

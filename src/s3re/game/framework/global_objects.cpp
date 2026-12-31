@@ -11,12 +11,12 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 
 namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
@@ -39,21 +39,19 @@ void* Credits_FontCache_Destroy(TextStyle** self);  // ui/credits_layout.cpp
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::size_t kStages = 4;               // the AI's population stages with a slope
 constexpr std::int32_t kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
 
 // A global text: a registry key or value, a file name, a folder.
 struct GlobalText {
-    String& variable;
+    std::string& variable;
     const char* text;
 };
 
 // A registry key below another one.
 struct GlobalSubkey {
-    String& variable;
-    const String& parent;
+    std::string& variable;
+    const std::string& parent;
     const char* name;
 };
 
@@ -141,13 +139,13 @@ void CreateTexts() {
     std::size_t count = 0;
     const GlobalText* const texts = GlobalTexts(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        ::new (&texts[i].variable) msvc6::String(texts[i].text);
+        ::new (&texts[i].variable) std::string(texts[i].text);
     }
     const GlobalSubkey* const subkeys = GlobalSubkeys(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        ::new (&subkeys[i].variable) msvc6::String(subkeys[i].parent + subkeys[i].name);
+        ::new (&subkeys[i].variable) std::string(subkeys[i].parent + subkeys[i].name);
     }
-    ::new (&g_gameFolder.get()) msvc6::String;
+    ::new (&g_gameFolder.get()) std::string;
 }
 
 void DestroyTexts() {
@@ -234,7 +232,7 @@ void CreateGlobalObjects() {
     g_cdAudio->Construct();
     ::new (&g_dialogFontHandles.get()) FontHandles();
     for (PlayerInfo& player : g_playerInfo.get()) {
-        ::new (&player.name) msvc6::String;
+        ::new (&player.name) std::string;
     }
     CreateComputerPlayersObjects();
     g_creditsFontCache = nullptr;

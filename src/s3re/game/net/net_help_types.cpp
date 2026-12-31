@@ -93,19 +93,18 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using net::CAnnounceType;
 using net::CEventFile;
 using net::CExecuteType;
@@ -151,7 +150,7 @@ std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
 // Purpose: Builds the lobby message with a player's data (seven values and a
 // text; logged as the clan pack).
 lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
-                                    std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const String* text)
+                                    std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const std::string* text)
     : CLMGeneric(kPlayerdataMessageId) {
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
         WriteDword(value);
@@ -177,7 +176,7 @@ std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
 }
 
 // Purpose: Reads the player-data message's text.
-String CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self) {
+std::string CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self) {
     std::int32_t offset = kOffsetText;
     return self->ReadString(&offset);
 }

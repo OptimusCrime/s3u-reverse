@@ -22,29 +22,27 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/media.h"
 
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
-void SendString(const String* command) { SendPlayerText(command->c_str(), nullptr, 0, nullptr); }
+void SendString(const std::string* command) { SendPlayerText(command->c_str(), nullptr, 0, nullptr); }
 
 }  // namespace
 
 // Purpose: Starts playing a mission's spoken briefing (an audio file opened
 // as an MCI device) when the briefing dialog opens.
-void Menus_PlayBriefingAudio(const String* file) {
-    const String open = texts::kMciOpen.c_str() + *file + texts::kMciAliasBriefing.c_str();
-    const String play = texts::kMciPlayBriefing.c_str();
+void Menus_PlayBriefingAudio(const std::string* file) {
+    const std::string open = texts::kMciOpen.c_str() + *file + texts::kMciAliasBriefing.c_str();
+    const std::string play = texts::kMciPlayBriefing.c_str();
     SendString(&open);
     SendString(&play);
 }
@@ -52,8 +50,8 @@ void Menus_PlayBriefingAudio(const String* file) {
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
 void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
-    const String stop = texts::kMciStopBriefing.c_str();
-    const String close = texts::kMciCloseBriefing.c_str();
+    const std::string stop = texts::kMciStopBriefing.c_str();
+    const std::string close = texts::kMciCloseBriefing.c_str();
     SendString(&stop);
     SendString(&close);
 }

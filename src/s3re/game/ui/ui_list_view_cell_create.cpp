@@ -56,19 +56,18 @@
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
-using msvc6::String;
 
 // dialog.cpp lines of the out-of-memory checks.
 
@@ -109,7 +108,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     ui::CScreenElement* cell = nullptr;
     switch (ColumnChecked(this, column).type) {
     case kStaticTextColumn: {
-        const String caption;
+        const std::string caption;
         cell = new ui::CStaticText(&rect, &caption, ColumnChecked(this, column).image);
         break;
     }
@@ -118,7 +117,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         cell->SetFlag1F(1);
         break;
     case kEditColumn: {
-        const String text = texts::kEmpty.c_str();
+        const std::string text = texts::kEmpty.c_str();
         auto* const edit = new ui::CEditControl(rect, &text);
         edit->SetEnabled(1);
         cell = FinishControl(this, edit, edit->change_functor, column);
@@ -130,7 +129,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         break;
     }
     case kTextImageButtonColumn: {
-        const String caption;
+        const std::string caption;
         auto* const button = new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;

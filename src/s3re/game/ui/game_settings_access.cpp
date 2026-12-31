@@ -61,6 +61,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -85,7 +86,7 @@ std::uint8_t GameSettings::GoodsObjective() const { return goods_objective; }
 
 // Purpose: Hands the network threads a text of the settings (probably the
 // session or player name).
-msvc6::String* GameSettings::String18() {
+std::string* GameSettings::String18() {
     GameLock lock(&this->lock);
     return &string18;
 }

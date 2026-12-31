@@ -41,7 +41,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -51,8 +50,6 @@
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kCdCampaign = 3;  // PromptForCD's CD argument per button
 constexpr std::uint32_t kCdMissionCd = 4;

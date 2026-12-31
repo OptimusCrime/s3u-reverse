@@ -51,26 +51,24 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/address_number.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // ui/lobby_serial_prompt.cpp
-msvc6::String Lobby_AskSerial(s3re::game::CLogonDialog* self);
+std::string Lobby_AskSerial(s3re::game::CLogonDialog* self);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
-void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
+void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* sender) {
     d->name = d->name_edit.GetText();
     d->password = d->password_edit.GetText();
     *serial = Lobby_AskSerial(d);
@@ -109,7 +107,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
 void CLogonDialog::LogOn(ui::CScreenElement* sender) {
-    String serial;
+    std::string serial;
     LogOnBody(this, &serial, sender);
 }
 

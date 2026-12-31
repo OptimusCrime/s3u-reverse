@@ -15,7 +15,6 @@
 //   0x1079); then the group's element part (vbptr +4) slot 6 with 1.
 
 #include "game/call.h"
-#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -25,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -36,7 +36,7 @@ constexpr std::int32_t kHeaderSize = 10;  // the header's initial rect {0, 0, 10
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const std::string* text,
                                       std::uint32_t type, std::uint32_t width, std::uint32_t image) {
     self->index = index;
     self->type = type;

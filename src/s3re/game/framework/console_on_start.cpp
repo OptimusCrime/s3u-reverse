@@ -48,7 +48,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/handles.h"
 #include "system/program.h"
 #include "game/call.h"
@@ -82,8 +81,6 @@ std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  /
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::uint32_t kPathBytes = 0x400;
 constexpr std::uint32_t kThreadPriority = 2;  // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kDetachNever = 1;     // GameConfig +0x2c
@@ -107,14 +104,14 @@ void SetGameFolder() {
     FileOfLibrary(nullptr, path, kPathBytes);
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
-    const String program(path);
+    const std::string program(path);
     g_gameFolder.get() = program.substr(0u, static_cast<std::uint32_t>(lastBackslash - text) + 1);
 }
 
 // 6. (0x40b623..0x40b705)
 void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
-    const String line(thread->commandLine);
+    const std::string line = OrEmpty(thread->commandLine);
     g_config.get().ParseCommandLine(&line);
 }
 

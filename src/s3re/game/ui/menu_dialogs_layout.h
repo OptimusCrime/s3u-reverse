@@ -9,7 +9,6 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/running_session.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
@@ -18,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::menus {
 struct CDrawThread;
@@ -123,12 +123,12 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t ngo_minutes;                           // 0x31e4 the goods objective's time-out
     watcom::WCValOrderedVector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
     watcom::WCValOrderedVector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
-    msvc6::String map_folder;                            // 0x3220
-    msvc6::String map_name;                              // 0x3230
-    msvc6::String game_name;                             // 0x3240
+    std::string map_folder;                              // 0x3220
+    std::string map_name;                                // 0x3230
+    std::string game_name;                               // 0x3240
     std::uint8_t updating;                               // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
-    watcom::WCValSkipListDict<int, msvc6::String> team_setups;  // 0x3254 the map's own setups
+    watcom::WCValSkipListDict<int, std::string> team_setups;  // 0x3254 the map's own setups
 
     void ApplyTeamSetup();
     void ReadControls();
@@ -208,20 +208,20 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_text2;       // 0x208c
     ui::CStaticText saved_caption3;    // 0x20d0
     std::uint8_t unk2114[0x4];
-    ui::CListBox player_list;                               // 0x2118
-    watcom::WCValOrderedVector<msvc6::String> file_names;   // 0x257c
-    watcom::WCValOrderedVector<msvc6::String> shown_names;  // 0x2598
+    ui::CListBox player_list;                             // 0x2118
+    watcom::WCValOrderedVector<std::string> file_names;   // 0x257c
+    watcom::WCValOrderedVector<std::string> shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;     // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;      // 0x25d0
     ui::CDefaultFunctor<CMapSelectDialog> cancel_functor;  // 0x25e8
     ui::CSelectFunctor<CMapSelectDialog> select_functor;   // 0x2600
-    std::int32_t map_type;    // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
-    msvc6::String directory;  // 0x261c
-    msvc6::String map_name;   // 0x262c
-    std::uint8_t unk263c;     // 0x263c
+    std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
+    std::string directory;  // 0x261c
+    std::string map_name;   // 0x262c
+    std::uint8_t unk263c;   // 0x263c
     std::uint8_t unk263d[0x3];
-    msvc6::String opened_name;                    // 0x2640 the map_name map_file was opened for
+    std::string opened_name;                      // 0x2640 the map_name map_file was opened for
     s3re::game::fileformats::CMapFile* map_file;  // 0x2650
     // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
     s3re::game::fileformats::CMapFile* map2654;
@@ -231,10 +231,9 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t unk2691[0x7];
 
     void FillMapList();
-    void GetSelectedMap(msvc6::String* directory, msvc6::String* name, std::uint8_t* isType1,
-                        fileformats::CMapFile** map);
+    void GetSelectedMap(std::string* directory, std::string* name, std::uint8_t* isType1, fileformats::CMapFile** map);
     std::uint32_t OpenSelectedMap();
-    void SetCurrentMap(const msvc6::String* directory, const msvc6::String* name, fileformats::CMapFile* map);
+    void SetCurrentMap(const std::string* directory, const std::string* name, fileformats::CMapFile* map);
     void UpdateMapTypeTabs();
 
     void OnCancel(ui::CScreenElement* arg1);
@@ -389,7 +388,7 @@ struct CLoadGameDialog : ui::CDialog {
 
     s3re::game::menus::CDrawThread* draw_thread;                      // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;                         // 0x00c4
-    watcom::WCValOrderedVector<msvc6::String> names;                  // 0x00c8
+    watcom::WCValOrderedVector<std::string> names;                    // 0x00c8
     watcom::WCValOrderedVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
     watcom::WCValOrderedVector<int> indices;                          // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;                                        // 0x011c the campaigns are shown

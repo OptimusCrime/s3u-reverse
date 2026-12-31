@@ -25,8 +25,6 @@
 #include "game/texts.h"
 #include "msvc6/format.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/graphics/gfx_layout.h"
@@ -34,6 +32,7 @@
 #include "game/framework/app_thread.h"
 
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // Types of the declarations below.
@@ -46,12 +45,11 @@ struct ComputerPlayer;
 
 namespace s3re::msvc6 {
 // Types of the declarations below.
-struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::commands {
@@ -60,9 +58,6 @@ namespace {
 
 using layout::Building;
 using layout::Player;
-using msvc6::String;
-
-using msvc6::WString;
 
 // Text ids of the graphics data.
 constexpr std::uint32_t kTextCannotDestroy = 0x8018e;       // raw-ok: text id, not an offset
@@ -103,15 +98,15 @@ void Format(char* buffer, const char* format, Args... args) {
     msvc6::Sprintf(buffer, format, args...);
 }
 
-void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
+void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) {
     game::CLogicThread_ShowMessage(run.thread, text, colour);
 }
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
-    String text(buffer);
+    std::string text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
-    const WString wide = game::NarrowToWideString(text);
+    const std::u16string wide = game::NarrowToWideString(text);
     ShowWide(run, wide, colour);
 }
 
@@ -124,7 +119,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
-    const String& name = g_gameSettings->PlayerSetup(player)->Name();
+    const std::string& name = g_gameSettings->PlayerSetup(player)->Name();
     char buffer[2048];
     Format(buffer, GfxText(id), name.c_str());
     ShowBuffer(run, buffer, colourPlayer);
@@ -133,7 +128,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
-    WString wide(text);
+    std::u16string wide(text);
     ShowWide(run, wide, colour);
 }
 

@@ -29,11 +29,11 @@
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -65,8 +65,8 @@ S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const msvc6::String* name,
-                                        const msvc6::String* password, std::uint32_t isPrivate) {
+std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const std::string* name,
+                                        const std::string* password, std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
     DPGetCaps(&caps, kGetCapsFlags);

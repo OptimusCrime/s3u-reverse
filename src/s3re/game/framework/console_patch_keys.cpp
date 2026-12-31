@@ -38,13 +38,13 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/files.h"
 #include "system/handles.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 
 #include <cstdint>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -55,12 +55,10 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 // The value names (std::string globals built at startup; by address).
-const String* const kPatchDoneValue = &g_patchDoneValueName.get();
-const String* const kPatchFileValue = &g_patchFileValueName.get();
-const String* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
+const std::string* const kPatchDoneValue = &g_patchDoneValueName.get();
+const std::string* const kPatchFileValue = &g_patchFileValueName.get();
+const std::string* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
 
 constexpr std::uint32_t kKeyNameBytes = 0x400;
 
@@ -68,8 +66,8 @@ constexpr std::uint32_t kKeyNameBytes = 0x400;
 // (normally and by the original's unwind actions).
 
 // 0x40913a..0x40917b: DeleteFileA(g_gameFolder + file).
-void DeleteFile(const String& file) {
-    const String path = g_gameFolder.get() + file;
+void DeleteFile(const std::string& file) {
+    const std::string path = g_gameFolder.get() + file;
     RemoveFile(path.c_str());
 }
 
@@ -80,7 +78,7 @@ bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, in
         return false;
     }
     sub->QueryDword(kPatchValue7a7758);  // (not used; without the value the patch is left alone)
-    const String file = sub->QueryString(kPatchFileValue);
+    const std::string file = sub->QueryString(kPatchFileValue);
     sub->SetDword(kPatchDoneValue, 1);
     sub->Close();
     key->DeleteSubKey(name);

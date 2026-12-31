@@ -27,7 +27,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/strings.h"
 
@@ -35,6 +34,7 @@
 #include <cstdint>
 #include <iostream>
 #include <cstring>
+#include <string>
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -44,12 +44,10 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
 
-bool Has(const String* line, const char* option) { return line->find(option) != String::npos; }
+bool Has(const std::string* line, const char* option) { return line->find(option) != std::string::npos; }
 
 void PrintHelp() {
     static const GameText* const kLines[] = {&texts::kHelpTitle,  &texts::kHelpHelp,     &texts::kHelpNoPatch,
@@ -70,7 +68,7 @@ void PrintHelp() {
 void CConsoleThread::ParseCommandLine() {
     auto* thread = this;
     const char* commandLine = thread->commandLine;
-    String line;
+    std::string line;
     if (commandLine != nullptr) {
         line = commandLine;
     }

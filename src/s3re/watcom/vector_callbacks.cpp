@@ -74,12 +74,12 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list_pairs.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -220,9 +220,7 @@ std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a,
 
 // Purpose: Ordering callback of a sorted vector of strings (byte-wise, the
 // shorter first on a tie).
-std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right) {
-    return *left < *right ? 1 : 0;
-}
+std::uint32_t StringVectorLessThan(const std::string* left, const std::string* right) { return *left < *right ? 1 : 0; }
 
 // Purpose: Equality callback of the map file's vector of chunk descriptions.
 std::uint32_t ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left,

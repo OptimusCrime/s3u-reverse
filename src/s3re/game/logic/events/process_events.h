@@ -30,11 +30,11 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // world/player_queries.cpp: 0x4ffd60
@@ -188,7 +188,7 @@ std::uint16_t GroupCount(std::int32_t group);
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index);
 // CLogicThread::ShowMessage(text, colour of the local player); the callee
 // frees text (events_keys.cpp).
-void ShowWideMessage(Run& run, const msvc6::WString& text);
+void ShowWideMessage(Run& run, const std::u16string& text);
 
 // Helpers of the frame (process_events.cpp).
 // CLogicThread::PushUiFeedback(value).

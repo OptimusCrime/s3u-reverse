@@ -32,7 +32,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 
 #include <algorithm>
@@ -56,7 +55,6 @@ namespace {
 
 using fileformats::CMapFile;
 using fileformats::SaveHeaderChunk;
-using msvc6::String;
 
 constexpr std::uint32_t kOpenForReading = 5;
 constexpr std::int32_t kOldestLoadableVersion = 150;
@@ -85,15 +83,15 @@ constexpr Campaign kCampaigns[] = {
 const char* GameText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
-void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
+void ReadDate(char* buffer, const SaveHeaderChunk* header, std::string* date) {
     const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
     msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
-    const String text = buffer;
+    const std::string text = buffer;
     *date = text.substr(0, text.size() - kSecondsCharacters);
 }
 
 // 0x50bb2f..0x50bcd8: the race's name; another race leaves `race` alone.
-void ReadRace(const SaveHeaderChunk* header, String* race) {
+void ReadRace(const SaveHeaderChunk* header, std::string* race) {
     const std::int32_t saved = header->local_race;
     if (saved < 0 || saved >= static_cast<std::int32_t>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
         return;
@@ -102,7 +100,7 @@ void ReadRace(const SaveHeaderChunk* header, String* race) {
 }
 
 // 0x50bcd8..0x50bf25: the map name, the tutorial or the campaign mission.
-void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
+void ReadLabel(char* buffer, const SaveHeaderChunk* header, std::string* label) {
     const std::int32_t mission = header->mission_minus_one;
     if (mission == kFreeGame) {
         *label = OrEmpty(header->map_name);
@@ -128,14 +126,14 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
 // Purpose: Reads what the save/load menu shows for one savegame slot: the
 // map or mission, the race and the date, and whether the slot can be loaded.
-std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, String* label, String* race,
-                                             String* date) {
+std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, std::string* label,
+                                             std::string* race, std::string* date) {
     CMapFile file(0);
     std::uint8_t valid = 0;
 
     char buffer[kTextBuffer];
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
-    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + buffer;
+    const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + buffer;
     file.Open(&path, kOpenForReading);
 
     // 0x50b8bc..0x50bf25: chunk 0.

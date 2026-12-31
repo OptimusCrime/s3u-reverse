@@ -20,29 +20,28 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kGameDescriptionId = 0;
 constexpr std::int32_t kNameCursor = 12;  // behind the three dwords
 
 void AppendDword(framework::CLMGeneric* self, std::uint32_t value) { (self)->WriteDword(value); }
 
-void AppendString(framework::CLMGeneric* self, const String* text) { (self)->WriteString(text); }
+void AppendString(framework::CLMGeneric* self, const std::string* text) { (self)->WriteString(text); }
 
 }  // namespace
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
 // Purpose: Rebuilds a received game description message from its bytes.
-lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c)
+lobby::CLMGameDescription::CLMGameDescription(const std::string* name, std::uint32_t a, std::uint32_t b,
+                                              std::uint32_t c)
     : CLMGeneric(kGameDescriptionId) {
     AppendDword(this, a);
     AppendDword(this, b);
@@ -54,7 +53,7 @@ lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t si
 
 // Purpose: Reads the name of the game a received game description message
 // describes.
-String CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self) {
+std::string CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self) {
     std::int32_t cursor = kNameCursor;
     return self->ReadString(&cursor);
 }

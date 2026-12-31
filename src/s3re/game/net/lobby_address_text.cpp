@@ -25,10 +25,10 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -41,8 +41,6 @@ namespace s3re::game {
 std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
 char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
-using msvc6::String;
-
 S3RE_METHOD(0x005ecee0, lobby::SocketAddress::GetText);
 
 namespace {
@@ -52,7 +50,7 @@ using lobby::SocketAddress;
 constexpr std::uint32_t kRadix = 10;
 
 // The address part of the text (inside state 1).
-void SetAddressText(SocketAddress* a, String* text) {
+void SetAddressText(SocketAddress* a, std::string* text) {
     if (!a->host.empty()) {
         *text = a->host;
         return;
@@ -66,18 +64,18 @@ void SetAddressText(SocketAddress* a, String* text) {
 }
 
 // ":" and the port appended to the text (inside state 1).
-void AppendPort(SocketAddress* a, String* text) {
+void AppendPort(SocketAddress* a, std::string* text) {
     char digits[20];
     const char* const port = msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
-    *text += String(texts::kColon.c_str()) + port;
+    *text += std::string(texts::kColon.c_str()) + port;
 }
 
 }  // namespace
 
 // Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
 // name), optionally with ":port".
-String lobby::SocketAddress::GetText(std::uint32_t withPort) {
-    String text;
+std::string lobby::SocketAddress::GetText(std::uint32_t withPort) {
+    std::string text;
     Resolve();
     SetAddressText(this, &text);
     if (static_cast<std::uint8_t>(withPort) != 0) {

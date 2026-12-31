@@ -59,7 +59,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/host_crt_files.h"
-#include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 
@@ -67,6 +66,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::msvc6 {
@@ -83,8 +83,6 @@ std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::int32_t kTypeRandom = 0;
 constexpr std::int32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;
@@ -98,47 +96,47 @@ constexpr std::uint32_t kDateBytes = 0x800;
 constexpr std::intptr_t kFindFailed = -1;
 
 // Folder and pattern of the shown tab's files.
-String FilePattern(const CMapSelectDialog* self) {
+std::string FilePattern(const CMapSelectDialog* self) {
     if (self->map_type != kTypeSavedMulti) {
         return g_gameFolder.get() + texts::kMapFolder.c_str() + self->directory + texts::kMapFilePattern.c_str();
     }
     return g_gameFolder.get() + self->directory + texts::kSaveFilePattern.c_str();
 }
 
-watcom::WCValSortedVector<String> FindFiles(const String& pattern) {
-    watcom::WCValSortedVector<String> found;
+watcom::WCValSortedVector<std::string> FindFiles(const std::string& pattern) {
+    watcom::WCValSortedVector<std::string> found;
     msvc6::Msvc6FindData find;
     const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern.c_str(), &find);
     if (handle == kFindFailed) {
         return found;
     }
     do {
-        found.Insert(String(find.name));
+        found.Insert(std::string(find.name));
     } while (msvc6::HostCrt_FindNext(handle, &find) == 0);
     msvc6::HostCrt_FindClose(handle);
     return found;
 }
 
 // Maps are shown by their file name without ".map".
-void AddMap(CMapSelectDialog* self, const String& file) {
+void AddMap(CMapSelectDialog* self, const std::string& file) {
     self->file_names.Append(file);
-    String shown = file.substr(0, file.size() - kExtensionLength);
+    std::string shown = file.substr(0, file.size() - kExtensionLength);
     self->shown_names.Append(shown);
 }
 
 // Whether the file is still called <game GUID>.mps, as the game named it.
-bool NamedAfterItsGame(const String& file, const fileformats::SaveSetup1AChunk* setup) {
+bool NamedAfterItsGame(const std::string& file, const fileformats::SaveSetup1AChunk* setup) {
     char* text = nullptr;
     TextOfUniqueNumber(setup->game_guid, &text);
-    const bool same = file == String(text) + texts::kMultiplayerSaveExtension.c_str();
+    const bool same = file == std::string(text) + texts::kMultiplayerSaveExtension.c_str();
     FreeUniqueNumberText(&text);
     return same;
 }
 
 // Saved games are shown by their date.
-void AddSave(CMapSelectDialog* self, const String& file) {
+void AddSave(CMapSelectDialog* self, const std::string& file) {
     fileformats::CMapFile save(0u);
-    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + file;
+    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + file;
     save.Open(&path, kOpenMode);
     const auto* const header = static_cast<const fileformats::SaveHeaderChunk*>(save.GetChunk(kChunkSaveMapName, 0u));
     const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));
@@ -147,7 +145,7 @@ void AddSave(CMapSelectDialog* self, const String& file) {
         char date[kDateBytes];
         msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
         self->file_names.Append(file);
-        self->shown_names.Append(String(date));
+        self->shown_names.Append(std::string(date));
     }
     if (header != nullptr) {
         save.ReleaseChunk(kChunkSaveMapName, 0u);
@@ -168,8 +166,8 @@ void CMapSelectDialog::FillMapList() {
     file_names.Clear();
     shown_names.Clear();
     if (map_type != kTypeRandom) {
-        map_name = String();
-        for (const String& file : FindFiles(FilePattern(this))) {
+        map_name = std::string();
+        for (const std::string& file : FindFiles(FilePattern(this))) {
             if (map_type != kTypeSavedMulti) {
                 AddMap(this, file);
             } else {
@@ -178,7 +176,7 @@ void CMapSelectDialog::FillMapList() {
         }
     }
     map_list.Clear();
-    for (const String& name : shown_names) {
+    for (const std::string& name : shown_names) {
         map_list.AddItem(&name, 0u);
     }
     CListBox_ScrollTo(&map_list, 0u);  // (folded with the text view's)

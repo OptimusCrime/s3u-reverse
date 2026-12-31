@@ -93,7 +93,6 @@
 //    new block).
 
 #include "game/call.h"
-#include "msvc6/string.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -103,7 +102,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/wstring.h"
 #include "tooling/random_map_start.h"
 #include "watcom/vector_lifetime.h"
 

@@ -4,14 +4,13 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
-using msvc6::String;
 using ui::LobbyState;
 
 namespace {
@@ -24,7 +23,7 @@ constexpr std::uint32_t kGroupAnswered = 1;  // (value 0: refused)
 constexpr std::uint32_t kGroupClosed = 2;
 constexpr std::uint32_t kDisconnected = 6;
 
-const String kNoText;
+const std::string kNoText;
 
 lobby::Group GroupWithId(std::uint32_t id) {
     lobby::Group group;
@@ -96,7 +95,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
             if (wanted >= 0 && wanted < kLanguages && theme.name == themes[wanted]) {
                 SwitchGroup(&theme, &group940, &kNoText);
             }
-            if (theme.name == texts::kMessageThemesEnglish) {
+            if (theme.name == texts::kMessageThemesEnglish.c_str()) {
                 english = theme;
             }
         }

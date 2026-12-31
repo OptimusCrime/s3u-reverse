@@ -63,15 +63,15 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
-msvc6::String Lobby_AskSerial(CLogonDialog* self);                            // ui/lobby_serial_prompt.cpp
+std::string Lobby_AskSerial(CLogonDialog* self);                              // ui/lobby_serial_prompt.cpp
 void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);              // ui/lobby_serial_prompt.cpp
 void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
@@ -87,7 +87,7 @@ constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kTitleFont = 7;
 
 // The user name of the last log-on.
-const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
+const std::string* StoredLoginName() { return g_config.get().String14(); }
 
 }  // namespace
 
@@ -95,8 +95,8 @@ const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                           std::uint32_t unknown, std::uint32_t fillIn, const msvc6::String* nameText,
-                           const msvc6::String* passwordText, std::uint32_t remember)
+                           std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
+                           const std::string* passwordText, std::uint32_t remember)
     : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
@@ -166,8 +166,6 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
 namespace s3re::game {
 using namespace ui;
-
-using msvc6::String;
 
 S3RE_METHOD(0x00438d70, CLogonDialog::CLogonDialog);
 

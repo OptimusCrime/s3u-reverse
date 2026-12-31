@@ -10,11 +10,6 @@
 
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 
-namespace s3re::msvc6 {
-struct String;
-struct WString;
-}  // namespace s3re::msvc6
-
 namespace s3re::thirdparty {
 struct CBmp;
 struct CDataSource;

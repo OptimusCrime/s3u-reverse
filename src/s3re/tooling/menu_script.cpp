@@ -105,7 +105,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_codes.h"
@@ -628,7 +627,7 @@ void ChooseSave(game::CLoadGameDialog* dialog) {
         wanted = "slot 1.sav";
     }
     const auto* names = dialog->names.Plain();
-    const auto* entries = static_cast<const msvc6::String*>(names->data);
+    const auto* entries = static_cast<const std::string*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
         const std::string name = TextOf(entries[i]);
@@ -662,7 +661,7 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
         wanted = "Beginner I";
     }
     const auto* names = dialog->file_names.Plain();
-    const auto* entries = static_cast<const msvc6::String*>(names->data);
+    const auto* entries = static_cast<const std::string*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
         std::string name = TextOf(entries[i]);

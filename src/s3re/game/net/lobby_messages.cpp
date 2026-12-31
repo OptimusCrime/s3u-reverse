@@ -59,13 +59,13 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::watcom {
@@ -82,8 +82,6 @@ namespace s3re::game {
 using lobby::GroupRecord;
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLogonFormat = 14;  // CLMLogon's first field (probably the request's format version)
 
@@ -113,7 +111,7 @@ void AppendField(framework::CLMGeneric* self, const void* bytes, std::uint32_t s
 
 void AppendDword(framework::CLMGeneric* self, std::uint32_t value) { (self)->WriteDword(value); }
 
-void AppendString(framework::CLMGeneric* self, const String* text) { (self)->WriteString(text); }
+void AppendString(framework::CLMGeneric* self, const std::string* text) { (self)->WriteString(text); }
 
 // The sockaddr of a CSocketAddress (resolved first), copied once more.
 void AppendSockAddr(framework::CLMGeneric* self, const lobby::SocketAddress* address) {
@@ -141,7 +139,8 @@ void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool ent
 
 // Purpose: Builds the lobby logon request (user name, password, version and
 // serial number, probably), sent when the player logs on to the lobby server.
-lobby::CLMLogon::CLMLogon(const String* user, const String* password, std::uint32_t version, const String* serial)
+lobby::CLMLogon::CLMLogon(const std::string* user, const std::string* password, std::uint32_t version,
+                          const std::string* serial)
     : CLMGeneric(kIdLogon) {
     AppendDword(this, kLogonFormat);
     AppendString(this, user);
@@ -160,7 +159,7 @@ lobby::CLMResult::CLMResult(std::uint32_t a, std::uint32_t b) : CLMGeneric(kIdRe
 lobby::CLMLogout::CLMLogout() : CLMGeneric(kIdLogout) {}
 
 // Purpose: Builds a lobby chat message (three values and the text).
-lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const String* text, std::uint32_t d)
+lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const std::string* text, std::uint32_t d)
     : CLMGeneric(kIdChatMessage2) {
     AppendDword(this, a);
     AppendDword(this, b);
@@ -169,7 +168,7 @@ lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const 
 }
 
 // Purpose: Builds a lobby chat command (two values and the command text).
-lobby::CLMChatCommand::CLMChatCommand(std::uint32_t a, const String* text, std::uint32_t c)
+lobby::CLMChatCommand::CLMChatCommand(std::uint32_t a, const std::string* text, std::uint32_t c)
     : CLMGeneric(kIdChatCommand) {
     AppendDword(this, a);
     AppendDword(this, c);
@@ -210,9 +209,9 @@ lobby::CLMGetImageList::CLMGetImageList(std::uint32_t value) : CLMGeneric(kIdGet
 namespace {
 
 // The fields both "add group" requests write; `entry`: the larger record.
-void AppendGroupRequest(framework::CLMGeneric* self, bool entry, std::uint32_t a, std::uint32_t b, const String* text1,
-                        const String* text2, const String* text3, std::uint32_t flags, std::uint32_t d,
-                        const GroupRecord* group) {
+void AppendGroupRequest(framework::CLMGeneric* self, bool entry, std::uint32_t a, std::uint32_t b,
+                        const std::string* text1, const std::string* text2, const std::string* text3,
+                        std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
     AppendField(self, &a, sizeof(a));
     AppendField(self, &b, sizeof(b));
     AppendField(self, &flags, sizeof(flags));
@@ -230,16 +229,16 @@ void AppendGroupRequest(framework::CLMGeneric* self, bool entry, std::uint32_t a
 // Purpose: Builds the request that adds a group (its texts and, when the
 // flags say so, its address record) to a lobby group, probably when a game
 // is opened in the lobby.
-lobby::CLMAddGroupToGroup::CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, const String* text1,
-                                              const String* text2, const String* text3, std::uint32_t flags,
+lobby::CLMAddGroupToGroup::CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, const std::string* text1,
+                                              const std::string* text2, const std::string* text3, std::uint32_t flags,
                                               std::uint32_t d, const GroupRecord* group)
     : CLMGeneric(kIdAddGroupToGroup) {
     AppendGroupRequest(this, false, a, b, text1, text2, text3, flags, d, group);
 }
 
 // Purpose: The same request with the larger group record (CGroupEntry).
-lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b, const String* text1,
-                                                const String* text2, const String* text3, std::uint32_t flags,
+lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b, const std::string* text1,
+                                                const std::string* text2, const std::string* text3, std::uint32_t flags,
                                                 std::uint32_t d, const GroupRecord* group)
     : CLMGeneric(kIdAddGroupToGroup2) {
     AppendGroupRequest(this, true, a, b, text1, text2, text3, flags, d, group);
@@ -247,8 +246,8 @@ lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b
 
 // Purpose: Builds the request that adds a player (two values, a text, the
 // network address of the player and a second text) to a lobby group.
-lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const String* text1,
-                                                const lobby::SocketAddress* address, const String* text2)
+lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const std::string* text1,
+                                                const lobby::SocketAddress* address, const std::string* text2)
     : CLMGeneric(kIdAddPlayerToGroup) {
     AppendField(this, &a, sizeof(a));
     AppendField(this, &b, sizeof(b));
@@ -259,9 +258,9 @@ lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b
 
 // Purpose: Builds the request that updates a lobby group (values, texts,
 // its address record and a block of data).
-lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const String* text1, const String* text2,
-                                      const String* text3, std::uint32_t c, std::uint32_t d, const GroupRecord* group,
-                                      const void* data, std::uint32_t size)
+lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const std::string* text1,
+                                      const std::string* text2, const std::string* text3, std::uint32_t c,
+                                      std::uint32_t d, const GroupRecord* group, const void* data, std::uint32_t size)
     : CLMGeneric(kIdUpdateGroup) {
     AppendDword(this, a);
     AppendDword(this, b);
@@ -296,7 +295,7 @@ std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize
 // Purpose: Builds the lobby's game status message: three values, the
 // game's text and, per player, six values of its status (probably sent by
 // the host of a lobby game).
-lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorBase* players, std::uint32_t b,
+lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const std::string* text, VectorBase* players, std::uint32_t b,
                                     std::uint32_t c, std::uint32_t d)
     : CLMGeneric(kIdGameStatus) {
     AppendDword(this, a);

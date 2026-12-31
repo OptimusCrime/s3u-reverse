@@ -40,7 +40,6 @@
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -54,7 +53,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, ThrowVerify, ComMethod
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)

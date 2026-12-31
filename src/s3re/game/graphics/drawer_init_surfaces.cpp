@@ -26,13 +26,13 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/drawing.h"
 #include "system/program.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -45,12 +45,11 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 
 namespace {
 
 using framework::CSimpleSurface;
-using msvc6::String;
 
 constexpr std::int32_t kTransparent = 1;      // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;    // DT_WORDBREAK
@@ -58,18 +57,18 @@ constexpr std::uint32_t kLineSetBkMode = 28;  // DrawInitSurfaces.cpp
 
 }  // namespace
 
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text);
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
 
 S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text) {
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text) {
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     if (SetPaperMode(dc, kTransparent) == 0) {
-        String message;
+        std::string message;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile, kLineSetBkMode, error,
                               &message);

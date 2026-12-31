@@ -33,7 +33,6 @@
 #include "game/strings.h"
 #include "registration.h"
 #include "game/globals.h"
-#include "msvc6/string.h"
 #include "system/clock.h"
 
 #include <cstddef>

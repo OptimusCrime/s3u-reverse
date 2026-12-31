@@ -109,10 +109,10 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/format.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game::gfx {
 // Types of the declarations below.
@@ -127,8 +127,6 @@ std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kHeaderIconSet = 0x40009;    // raw-ok: animation ids (group 4)
 constexpr std::uint32_t kHeaderIconUnset = 0x4000a;  // raw-ok
@@ -261,7 +259,7 @@ void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
 }
 
 void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int32_t height) {
-    String face = text;
+    std::string face = text;
     drawer->text_surface->AddFont(font, &face, height, 0, 0);
 }
 
@@ -287,7 +285,7 @@ void CDrawer::InitPanelFonts() {
                      static_cast<std::int32_t>(5 * CellSize()));
         AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kMsSansSerif,
                      static_cast<std::int32_t>(4 * CellSize()));
-        String face(texts::kSmallFonts);
+        std::string face(texts::kSmallFonts);
         (text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
     }
     panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
@@ -508,7 +506,7 @@ void CDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width
 // The panel text helpers
 // ---------------------------------------------------------------------------
 
-void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, String text);
+void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text);
 
 S3RE_METHOD(0x004d6a30, CDrawer::PanelText);
 S3RE_METHOD(0x004d6b10, CDrawer::PanelTextFont1);
@@ -622,7 +620,7 @@ std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x, std::
 
 // Purpose: draws a std::string (passed by value) at the right of the panel,
 // left aligned, word-wrapped over `lines` lines.
-void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, String text) {
+void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text) {
     const std::uint32_t top = OriginY() + Cells(row - 2);
     SetPanelRect(self, OriginX() + Cells(3) + Cells(12), top, OriginX() + Cells(kPanelCells), top + 4 * Cells(lines));
     ClearPanelRect(self);
@@ -636,7 +634,7 @@ void CDrawer::PanelCaption(std::int32_t row, const char* text) {
     const std::uint32_t top = OriginY() + Cells(row - 2);
     SetPanelRect(this, OriginX() + Cells(2), top, OriginX() + Cells(38), top + 4 * CellSize());
     ClearPanelRect(this);
-    String caption;
+    std::string caption;
     if (text != nullptr) {
         caption = text;
     }

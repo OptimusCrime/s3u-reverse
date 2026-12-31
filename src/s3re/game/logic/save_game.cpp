@@ -45,11 +45,11 @@
 #include "game/world.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -152,14 +152,14 @@ void CopyText(char* target, const char* text) {
 // _mkdir(g_gameFolder + folder), result ignored (0x5099b0..0x509a9a and
 // 0x509a9a..0x509b79); the temporary string is destroyed right after.
 void MakeFolder(const GameText& folder) {
-    msvc6::String path = g_gameFolder.get() + OrEmpty(folder.c_str());
+    std::string path = g_gameFolder.get() + OrEmpty(folder.c_str());
     msvc6::HostCrt_Mkdir(path.c_str());
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
-void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
-    msvc6::String folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
-    msvc6::String path = folder + *name;
+void OpenSaveFile(CMapFile* file, const std::string* name) {
+    std::string folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
+    std::string path = folder + *name;
     file->Open(&path, fileformats::kOpenWrite);
 }
 
@@ -174,7 +174,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
     header->save_time = msvc6::HostCrt_Time(nullptr);
-    msvc6::String mapName = g_gameSettings->MapName();
+    std::string mapName = g_gameSettings->MapName();
     CopyText(header->map_name, mapName.c_str());
     WriteChunk(file, SaveChunk::Header, header);
     FreeChunk(header);
@@ -388,7 +388,7 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // Purpose: saves the running game: writes the world, the game setup and the
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
-bool CLogicThread::SaveGame(const msvc6::String* name) {
+bool CLogicThread::SaveGame(const std::string* name) {
     fileformats::CMapFile mapFile(0);
     CMapFile* const file = &mapFile;
 

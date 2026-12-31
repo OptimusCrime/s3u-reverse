@@ -21,7 +21,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -29,26 +28,25 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                 std::intptr_t lParam);  // framework/win32_cdaudio_proc.cpp
 
 namespace {
-
-using msvc6::String;
 
 using framework::CCDAudio;
 
 constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
 constexpr std::uint32_t kLineCreateWindow = 107;
 
-void Throw(const GameText& expression, std::uint32_t line, const String* location) {
+void Throw(const GameText& expression, std::uint32_t line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
@@ -79,13 +77,13 @@ void framework::CCDAudio::CreateCallbackWindow() {
     windowClass.name = texts::kCDAudioWindowClass.c_str();
     windowClass.small_icon = nullptr;
     if (AddSizedWindowClass(&windowClass) == 0) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
     }
     window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(), 0, kAnyPlace, kAnyPlace,
                        kAnyPlace, kAnyPlace, nullptr, nullptr, instance, this);
     if (window == nullptr) {
-        const String location;
+        const std::string location;
         Throw(texts::kVerifyCDWindow, kLineCreateWindow, &location);
     }
 }

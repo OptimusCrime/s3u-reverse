@@ -47,7 +47,6 @@
 #include "game/net/socket_address.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -55,13 +54,13 @@
 #include <memory>
 #include <new>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::watcom {
 
 using game::lobby::ServerData;
 using game::lobby::SocketAddress;
-using msvc6::String;
 
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
@@ -159,7 +158,7 @@ struct LobbyRecord {
     std::uintptr_t vtable;
     std::uint32_t a;
     std::uint32_t b;
-    String text;
+    std::string text;
     std::uint32_t c;
 };
 static_assert(sizeof(void*) != 4 || sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");

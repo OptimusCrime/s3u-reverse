@@ -68,7 +68,6 @@
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/program.h"
 #include "system/windowing.h"
@@ -76,6 +75,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -85,12 +85,11 @@ void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self
 std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t);
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 
 namespace {
 
 using menus::CDrawer;
-using msvc6::String;
 
 constexpr std::uint32_t kLineGetCursorPos = 6471;
 constexpr std::uint32_t kColorFill = 0x400;  // DDBLT_COLORFILL
@@ -162,7 +161,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 
 // 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
 [[noreturn]] void ThrowGetCursorPosFailed() {
-    String location = texts::kEmpty.c_str();
+    std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(), texts::kNetdialogsFile.c_str(), kLineGetCursorPos,
                           error, &location);

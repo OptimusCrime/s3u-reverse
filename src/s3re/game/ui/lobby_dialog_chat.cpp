@@ -5,15 +5,15 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacement called here.
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);  // ui/ui_static_text.cpp
+void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
 
 using namespace ui;
 using namespace ui::lobby_pages;
-using msvc6::String;
 
 namespace {
 
@@ -22,7 +22,7 @@ constexpr std::uint32_t kGreen = 0xff00;           // raw-ok: colours
 constexpr std::uint32_t kBlueByteBlue = 0xff3300;  // raw-ok
 
 // The chat commands that a player's name follows.
-bool IsCommandForPlayer(const String& typed) {
+bool IsCommandForPlayer(const std::string& typed) {
     const auto startsWith = [&typed](const char* command, std::uint32_t length) {
         return UpperCase(typed.substr(0, length)) == command;
     };
@@ -39,7 +39,7 @@ void FillPlayers(CLobbyDialog& dialog) {
         list.SetCellText(line, 0, &player.name);
         list.SetCellText(line, 1, &player.text1c);
         if ((player.unk50 & 1) != 0) {
-            const std::uint32_t colour = player.text1c == texts::kBb ? kBlueByteBlue : kGreen;
+            const std::uint32_t colour = player.text1c == texts::kBb.c_str() ? kBlueByteBlue : kGreen;
             list.SetCellTextColor(line, 0, colour);
             list.SetCellTextColor(line, 1, colour);
         }
@@ -67,16 +67,17 @@ void PlacePlayerSelection(CLobbyDialog& dialog, std::uint32_t selected, std::uin
 }
 
 void AppendMessage(CLobbyDialog& dialog, const game::lobby::ChatMessage& message) {
-    String line;
+    std::string line;
     if (message.unk08 == 0) {  // from the server
-        line = String(texts::kServerPrefix) + message.text;
+        line = std::string(texts::kServerPrefix) + message.text;
     } else {
         const std::int32_t sender = PlayerIndex(dialog, message.unk08);
         if (sender < 0) {
             return;
         }
         const bool whispered = (message.unk1c & 1) != 0;
-        line = dialog.players[sender].name + String(whispered ? texts::kWhispered : texts::kColonSpace) + message.text;
+        line = dialog.players[sender].name + std::string(whispered ? texts::kWhispered : texts::kColonSpace) +
+               message.text;
     }
     dialog.chat_view.AppendLine(&line, 1);
 }
@@ -96,11 +97,11 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     if (!shared->lobby_manager->GetStateGroup(0).IsJoined()) {
         return;
     }
-    const String text = TextOf(chat_edit);
+    const std::string text = TextOf(chat_edit);
     if (!text.empty()) {
         shared->lobby_manager->SendGroupChat(&text);
     }
-    const String empty;
+    const std::string empty;
     chat_edit.SetText(&empty);
 }
 
@@ -111,9 +112,10 @@ std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t 
     if (index == kNone) {
         return index;
     }
-    String text = TextOf(chat_edit) + String(texts::kSpace) + players.Nearest(static_cast<std::int32_t>(index)).name;
+    std::string text =
+        TextOf(chat_edit) + std::string(texts::kSpace) + players.Nearest(static_cast<std::int32_t>(index)).name;
     if (IsCommandForPlayer(text)) {
-        text = text + String(texts::kColonSpace);
+        text = text + std::string(texts::kColonSpace);
     }
     chat_edit.SetText(&text);
     player_list.SelectLine(kNone, 1);
@@ -126,8 +128,8 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
     if (index == kNone) {
         return index;
     }
-    const String text =
-        String(texts::kChatWhisper) + players.Nearest(static_cast<std::int32_t>(index)).name + String(texts::kColon);
+    const std::string text = std::string(texts::kChatWhisper) + players.Nearest(static_cast<std::int32_t>(index)).name +
+                             std::string(texts::kColon);
     chat_edit.SetText(&text);
     player_list.SelectLine(kNone, 1);
     return chat_edit.Element()->SetFocus(nullptr);
@@ -152,7 +154,7 @@ void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top)
 // Purpose: The chat page's buttons for help, whisper and ignore: put the
 // command into the chat line; help is sent at once.
 std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
-    String text;
+    std::string text;
     if (sender == help_button.Element()) {
         text = texts::kChatHelp;
     } else if (sender == whisper_button.Element()) {
@@ -177,7 +179,7 @@ void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     const std::uint32_t oldFirstShown = first_shown;
     const std::uint32_t oldShownOffset = shown_offset;
     LayoutChatZone();
-    CStaticText_SetText(&title, String(TextOf(*this, kTextChatRoom)) + String(texts::kSpace) + group_name);
+    CStaticText_SetText(&title, std::string(TextOf(*this, kTextChatRoom)) + std::string(texts::kSpace) + group_name);
     FillPlayers(*this);
     PlacePlayerSelection(*this, oldSelected, oldFirstShown, oldShownOffset);
     FillGameList(&room_game_list);

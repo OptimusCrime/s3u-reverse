@@ -38,11 +38,11 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::game {
@@ -72,8 +72,8 @@ void menus::CNetThread::EnterSession() {
     this->shared->BeginNetOperation(0);
     RefreshConnectionShortcuts();
     Net_CallSession5bb910(session);
-    msvc6::String empty(texts::kEmpty.c_str());
-    msvc6::String name(empty);
+    std::string empty(texts::kEmpty.c_str());
+    std::string name(empty);
     local_player = session->CreateLocalPlayer(&name, 0, &empty);
 
     // 0x4610a6: the local player into the list.

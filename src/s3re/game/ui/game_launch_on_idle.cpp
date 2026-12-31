@@ -69,7 +69,6 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
@@ -81,19 +80,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // framework/directx_input.cpp
-msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 // The dialog.
@@ -142,11 +141,11 @@ GameSettings* Settings() { return &g_gameSettings.get(); }
 
 const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAnyVariant); }
 
-String TextOrNone(const char* text) { return text != nullptr ? String(text) : String(); }
+std::string TextOrNone(const char* text) { return text != nullptr ? std::string(text) : std::string(); }
 
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
-void SetLabel(ui::CStaticText& label, const String& argument) { CStaticText_SetText(&label, argument); }
+void SetLabel(ui::CStaticText& label, const std::string& argument) { CStaticText_SetText(&label, argument); }
 
 // --- 0x48e212: the net status under the lock ----------------------------
 
@@ -193,7 +192,7 @@ std::uint32_t ErrorTextId(std::uint32_t code) {
     }
 }
 
-void ShowBox(CGameLaunchDialog* self, const String& text) { self->draw_thread->ShowMessageBox(&text, kButtonsOk); }
+void ShowBox(CGameLaunchDialog* self, const std::string& text) { self->draw_thread->ShowMessageBox(&text, kButtonsOk); }
 
 void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
     if (code == kUserCancelled) {
@@ -205,8 +204,8 @@ void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
         return;
     }
     // 0x48eb87: "DirectPlay error: " + the code's name.
-    String name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
-    ShowBox(self, String(texts::kDirectPlayErrorPrefix.c_str()) + name);
+    std::string name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
+    ShowBox(self, std::string(texts::kDirectPlayErrorPrefix.c_str()) + name);
 }
 
 // 0x48ec27: under the lock the error is acknowledged: the flag cleared, the
@@ -240,8 +239,8 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    String map = Settings()->MapName();
-    SetLabel(self->map_text, String(TextOf(self, kTextMap)) + texts::kSpace.c_str() + map);
+    std::string map = Settings()->MapName();
+    SetLabel(self->map_text, std::string(TextOf(self, kTextMap)) + texts::kSpace.c_str() + map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
@@ -255,7 +254,7 @@ void ShowMapLabel(CGameLaunchDialog* self) {
 
 // "<title> <value>" on a label.
 void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId) {
-    SetLabel(label, String(TextOf(self, titleId)) + texts::kSpace.c_str() + TextOf(self, valueId));
+    SetLabel(label, std::string(TextOf(self, titleId)) + texts::kSpace.c_str() + TextOf(self, valueId));
 }
 
 // 0x48f02a: the start goods.
@@ -273,7 +272,7 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
     msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), Settings()->NgoTimeout());
-    SetLabel(self->objective_text, String(TextOf(self, kTextObjective)) + texts::kSpace.c_str() +
+    SetLabel(self->objective_text, std::string(TextOf(self, kTextObjective)) + texts::kSpace.c_str() +
                                        TextOf(self, kTextGoodsObjective) + texts::kOpenParenthesis.c_str() + minutes +
                                        texts::kMinutesClose.c_str());
 }

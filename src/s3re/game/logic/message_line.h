@@ -6,15 +6,14 @@
 // MessageLine::Assign 0x523330 and drawn by CDrawer::RenderMessageTexts
 // 0x4d82b0.
 
-#include "msvc6/wstring.h"
-
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 struct MessageLine {
-    msvc6::WString text;  // +0x00
+    std::u16string text;  // +0x00
     // +0x10 ticks left (AgeMessages counts it down to 0); the text is drawn only when not 0
     std::int32_t lifetime;
     std::int32_t kind;   // +0x14

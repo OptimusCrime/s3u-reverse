@@ -47,7 +47,6 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -56,15 +55,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uint32_t kResultOk = 2;

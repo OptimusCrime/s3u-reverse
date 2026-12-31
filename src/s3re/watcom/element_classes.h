@@ -54,6 +54,3 @@ struct SyncInfo;
 namespace s3re::game::ui {
 struct CScreenElement;
 }  // namespace s3re::game::ui
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6

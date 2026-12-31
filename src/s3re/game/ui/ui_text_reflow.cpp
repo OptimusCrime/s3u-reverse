@@ -24,10 +24,10 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/drawing.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_strings.cpp
@@ -42,7 +42,6 @@ framework::CSurface* Dialog_Surface();
 namespace {
 
 using namespace ui::gdi;
-using msvc6::String;
 
 constexpr std::int32_t kNoLimit = -1;
 constexpr std::int32_t kMeasureHeight = 10000;
@@ -53,7 +52,7 @@ constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zer
 
 // 0x4210c0..0x4211d8: the text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
-void DropFirstLine(String* text) { *text = text->substr(text->find('\n') + 1); }
+void DropFirstLine(std::string* text) { *text = text->substr(text->find('\n') + 1); }
 
 framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 

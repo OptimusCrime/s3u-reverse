@@ -51,25 +51,23 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // framework/game_config_cd.cpp
-msvc6::String GameConfig_FindCDDrive(const msvc6::String& file);
+std::string GameConfig_FindCDDrive(const std::string& file);
 // framework/protect_cd.cpp
 std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kAssertLine = 6254;
 constexpr std::uint32_t kMessageButtons = 3;
@@ -136,8 +134,8 @@ bool LookForCD(std::int32_t& which) {
     }
 
     // A single CD: the file that marks it (the Amazons' CD has two names).
-    String marker;
-    String marker2;
+    std::string marker;
+    std::string marker2;
     switch (which) {
     case 0: marker = texts::kMarkerCD1.c_str(); break;
     case 1: marker = texts::kMarkerCD2.c_str(); break;
@@ -150,7 +148,7 @@ bool LookForCD(std::int32_t& which) {
     case 5: marker = texts::kMarkerGoldCD2.c_str(); break;
     default: break;
     }
-    String drive = GameConfig_FindCDDrive(marker);
+    std::string drive = GameConfig_FindCDDrive(marker);
     if (drive.empty() && !marker2.empty()) {
         drive = GameConfig_FindCDDrive(marker2);
     }
@@ -166,7 +164,7 @@ S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 // it, asks the player to insert it until it is found or the player cancels,
 // runs the embedded copy protection check for the Amazons CD, and returns
 // the CD's path (empty when cancelled).
-String menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
+std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
     std::int32_t which = static_cast<std::int32_t>(g_config.get().PathIndexForFileKind(fileKind));
     const std::uint32_t insertText = InsertCDText(which);
     bool found = false;
@@ -195,7 +193,7 @@ String menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t emb
     for (std::uint32_t& index : g_config->cd_copies) {
         index = static_cast<std::uint32_t>(which);
     }
-    return found ? g_config.get().PathString(which) : String();
+    return found ? g_config.get().PathString(which) : std::string();
 }
 
 }  // namespace s3re::game

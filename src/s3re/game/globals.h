@@ -18,7 +18,6 @@
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/string.h"
 #include "system/handles.h"
 #include "watcom/skip_list.h"
 #include "system/geometry.h"
@@ -26,6 +25,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -96,7 +96,7 @@ static_assert(sizeof(PlayerStatistics) == 11 * 4);
 struct PlayerInfo {
     std::int32_t unk00;      // +0x00
     std::int32_t rank;       // +0x04 the final rank 1..20, 0 = not ranked yet (FinishGame)
-    msvc6::String name;      // +0x08 the player's name
+    std::string name;        // +0x08 the player's name
     PlayerStatistics stats;  // +0x18..+0x44
 };
 static_assert(offsetof(PlayerInfo, name) == 0x08);
@@ -114,9 +114,9 @@ struct GameConfig {
     std::uint8_t serial_unencoded = 0;  // +0x00 the serial was read without its seed (GameConfig::ReadSerial
                                         //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
                                         //       encoded under a new seed and clears this
-    msvc6::String serial;               // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
+    std::string serial;                 // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
                                         //       GameConfig::SerialNumber 0x411a90)
-    msvc6::String player_name;          // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
+    std::string player_name;            // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
     std::uint8_t clan_flag = 0;         // +0x24 registry "ClanFlag" (0x412270 / 0x412280)
     std::uint32_t dword28 = 0;          // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
     std::uint32_t dword2c = 3;          // +0x2c (set by 0x4120c0)
@@ -128,7 +128,7 @@ struct GameConfig {
     std::uint8_t has_direct_input = 0;  // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t winsock_works = 0;     // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
-    watcom::WCValOrderedVector<msvc6::String>
+    watcom::WCValOrderedVector<std::string>
         index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
                         //       index servers (ReadIndexServers; address from 0x412110; was object3c)
     std::uint8_t bytes58[8] = {0, 1, 1, 1,
@@ -151,16 +151,16 @@ struct GameConfig {
     std::uint32_t window_height = 600;  // +0x90
     std::uint32_t color_bits = 16;      // +0x94
     std::uint8_t byte98 = 0;            // +0x98 set by 0x412380, returned by 0x4125c0
-    msvc6::String string9c;             // +0x9c set by 0x412380 / read by 0x4125c0
-    msvc6::String stringAC;             // +0xac the same
+    std::string string9c;               // +0x9c set by 0x412380 / read by 0x4125c0
+    std::string stringAC;               // +0xac the same
     std::uint8_t byteBC = 0;            // +0xbc the same
-    msvc6::String paths[6];             // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
+    std::string paths[6];               // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
     // +0x120..+0x130: the CD found, five times. PromptForCD 0x497040 stores the same number in all five, the
     // menu thread sets all to -1 (0x493ae6: any CD), and every use combines two or three copies with & and |,
     // which gives that number back. The constructor's 0, 5, -2, 0x1c, 16 don't: probably so that a start that
     // skips PromptForCD never finds its CD. (Was cd_found, dwords120.)
     std::uint32_t cd_copies[5] = {0, 5, 0xfffffffeu, 0x1c, 16};
-    msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
+    std::string font_name;             // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
     std::uint32_t font_size = 15;      // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
                                        //       scales them by it; getter GameConfig::FontSize 0x4131a0)
     std::uint32_t banner_ids[2] = {};  // +0x148 registry "BannerId" / "BannerSubId"; the lobby dialog reads and
@@ -174,7 +174,7 @@ struct GameConfig {
     std::uint8_t gfx_group61 = 0;  // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
     std::uint8_t byte15a = 0;      // +0x15a (0x414020)
     std::uint8_t unk15b;
-    msvc6::String start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
+    std::string start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
     watcom::WCValSortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
                                                   //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed = 0;        // +0x188 set by SetCampaignId
@@ -196,38 +196,38 @@ struct GameConfig {
     std::uint32_t Dword28() const;
     std::uint32_t FindCD(std::int32_t* which);
     std::uint32_t FindCDByValue(std::int32_t which);
-    const msvc6::String& FontName() const;
+    const std::string& FontName() const;
     std::uint32_t FontSize() const;
-    msvc6::String GetCDVideoDirectory(std::int32_t which) const;
-    std::uint32_t GetLobbyLogin(msvc6::String* a, msvc6::String* b, std::uint8_t* c) const;
+    std::string GetCDVideoDirectory(std::int32_t which) const;
+    std::uint32_t GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const;
     std::uint32_t GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const;
     std::uint32_t HasCampaignId(std::int32_t id);
     std::uint32_t HasDirectDraw() const;
     std::uint32_t HasDirectInput() const;
     std::uint32_t HasDirectPlay() const;
     std::uint32_t HasMissionCD() const;
-    std::uint32_t IsValidSerial(const msvc6::String* serial);
+    std::uint32_t IsValidSerial(const std::string* serial);
     std::uint32_t LobbyValue68() const;
-    const watcom::WCValOrderedVector<msvc6::String>& IndexServers() const;
-    void ParseCommandLine(const msvc6::String* line);
+    const watcom::WCValOrderedVector<std::string>& IndexServers() const;
+    void ParseCommandLine(const std::string* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind) const;
-    const msvc6::String& PathString(std::uint32_t index) const;
+    const std::string& PathString(std::uint32_t index) const;
     std::uint32_t ScrollMode() const;
     std::uint32_t ScrollSpeed() const;
     std::uint32_t SerialCheckDigit(const char* text);
-    const msvc6::String& SerialNumber() const;
+    const std::string& SerialNumber() const;
     void SetByte189(std::uint32_t value);
     void SetByte24(std::uint32_t value);
-    void SetCDDrive(std::int32_t which, const msvc6::String& path);
+    void SetCDDrive(std::int32_t which, const std::string& path);
     void SetCampaignId(std::int32_t id, std::uint32_t add);
     void SetDword28(std::uint32_t value);
     void SetDword2C(std::uint32_t value);
-    void SetLobbyLogin(std::uint32_t flag, const msvc6::String* a, const msvc6::String* b, std::uint32_t c);
+    void SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c);
     void SetLobbyPair148(std::uint32_t a, std::uint32_t b);
     void SetLobbyValue68(std::uint32_t value);
-    void SetSerial(const msvc6::String* serial);
-    const msvc6::String& StartMap() const;
-    const msvc6::String* String14() const;
+    void SetSerial(const std::string* serial);
+    const std::string& StartMap() const;
+    const std::string* String14() const;
 
     std::uint32_t Byte59() const;
     std::uint32_t Byte5A() const;
@@ -243,7 +243,7 @@ struct GameConfig {
     void WriteSettings();
 
     void ReadCampaigns();
-    void SetPlayerName(const msvc6::String* x);
+    void SetPlayerName(const std::string* x);
     std::uint8_t GetByte189() const;
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
@@ -467,10 +467,10 @@ S3RE_GLOBAL(g_cdAudio, 0x7a7a00, framework::CCDAudio);
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
-S3RE_GLOBAL(g_gameFolder, 0x7a7c80, msvc6::String);
+S3RE_GLOBAL(g_gameFolder, 0x7a7c80, std::string);
 // "Saved Game" (a static string, StaticInit_7a8f38 0x45eea0): the map name
 // of a loaded game in a lobby game's description (CreateSession 0x4611e0).
-S3RE_GLOBAL(g_savedGameName, 0x7a8f38, msvc6::String);
+S3RE_GLOBAL(g_savedGameName, 0x7a8f38, std::string);
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's DirectPlay application GUID (the sessions' guidApplication;
@@ -1222,70 +1222,70 @@ S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
 // console-r12: the registry names of the configuration (std::strings built
 // by static initializers; Dirk\ConsoleInit.cpp).
 // The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
-S3RE_GLOBAL(g_settingsKeyPath, 0x7a7fb8, msvc6::String);
+S3RE_GLOBAL(g_settingsKeyPath, 0x7a7fb8, std::string);
 // The game's registry key, "Software\\BlueByte\\Siedler3\\1.0", in the three
 // source files that build key paths from it (static initializers only).
-S3RE_GLOBAL(g_settingsBaseKey, 0x7a7fc8, msvc6::String);
-S3RE_GLOBAL(g_patchBaseKey, 0x7a7838, msvc6::String);
-S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, msvc6::String);
+S3RE_GLOBAL(g_settingsBaseKey, 0x7a7fc8, std::string);
+S3RE_GLOBAL(g_patchBaseKey, 0x7a7838, std::string);
+S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, std::string);
 // An empty 16-bit text: Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
 // 0x49f190 reset the setup's 16-bit string +0x28 to it, chat inputs are
 // compared with it (0x419065, 0x48d7a0 and the lobby).
 S3RE_GLOBAL(g_setupWideText, 0x7a8248, const char16_t[1]);
 // The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
 // GOG patch renamed it, so that it is never found there).
-S3RE_GLOBAL(g_serialValueName, 0x7a7f88, msvc6::String);
+S3RE_GLOBAL(g_serialValueName, 0x7a7f88, std::string);
 // A CLSID key under HKEY_CLASSES_ROOT that keeps the serial's seed and the
 // campaign progress (initializer 0x40ca00).
-S3RE_GLOBAL(g_clsidKeyPath, 0x7a7d68, msvc6::String);
+S3RE_GLOBAL(g_clsidKeyPath, 0x7a7d68, std::string);
 // "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
-S3RE_GLOBAL(g_seedValueName, 0x7a7d58, msvc6::String);
+S3RE_GLOBAL(g_seedValueName, 0x7a7d58, std::string);
 // r20-part4: "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
 // marker file handed to ProtectCD_RunEmbeddedCheck by PromptForCD 0x497040.
-S3RE_GLOBAL(g_amazonsCdMarker, 0x7a9808, msvc6::String);
+S3RE_GLOBAL(g_amazonsCdMarker, 0x7a9808, std::string);
 // The random maps' folder name "Random" (static std::string of Dirk/Net.cpp,
 // initialized by 0x473da0); CMapSelectDialog::UpdateMapTypeTabs 0x482d00
 // copies it into the dialog's folder on the random-map tab (r20-part4).
-S3RE_GLOBAL(g_randomMapFolder, 0x7a96a8, msvc6::String);
+S3RE_GLOBAL(g_randomMapFolder, 0x7a96a8, std::string);
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
-S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, msvc6::String);          // "Campaigns"
-S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, msvc6::String);      // "CampaignsPlus"
-S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, msvc6::String);         // "Playername"
-S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, msvc6::String);           // "ClanFlag"
-S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, msvc6::String);         // "WaitVBlank"
-S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, msvc6::String);         // "Resolution"
-S3RE_GLOBAL(g_introValueName, 0x7a7dc8, msvc6::String);              // "Intro"
-S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, msvc6::String);           // "GDIMouse"
-S3RE_GLOBAL(g_gameZoneSelectionValueName, 0x7a7da8, msvc6::String);  // "GameZoneSelection"
-S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, msvc6::String);         // "FirstLogon"
-S3RE_GLOBAL(g_fontValueName, 0x7a7d88, msvc6::String);               // "Font"
-S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, msvc6::String);           // "FontSize"
-S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, msvc6::String);           // "BannerId"
-S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, msvc6::String);        // "BannerSubId"
-S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, msvc6::String);             // "Newbie"
+S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, std::string);          // "Campaigns"
+S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, std::string);      // "CampaignsPlus"
+S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, std::string);         // "Playername"
+S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, std::string);           // "ClanFlag"
+S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, std::string);         // "WaitVBlank"
+S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, std::string);         // "Resolution"
+S3RE_GLOBAL(g_introValueName, 0x7a7dc8, std::string);              // "Intro"
+S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, std::string);           // "GDIMouse"
+S3RE_GLOBAL(g_gameZoneSelectionValueName, 0x7a7da8, std::string);  // "GameZoneSelection"
+S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, std::string);         // "FirstLogon"
+S3RE_GLOBAL(g_fontValueName, 0x7a7d88, std::string);               // "Font"
+S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, std::string);           // "FontSize"
+S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, std::string);           // "BannerId"
+S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, std::string);        // "BannerSubId"
+S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, std::string);             // "Newbie"
 // r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
-S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, msvc6::String);           // "NoAlpha"
-S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, msvc6::String);            // "NoFlip"
-S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, msvc6::String);  // "SystemBackBuffer"
-S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, msvc6::String);          // "FogSpeed"
-S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, msvc6::String);        // "ScrollMode"
-S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, msvc6::String);       // "ScrollSpeed"
-S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, msvc6::String);         // "BuildHelp"
-S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, msvc6::String);       // "SoundFormat"
-S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, msvc6::String);           // "CDAudio"
-S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, msvc6::String);       // "VideoFormat"
-S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, msvc6::String);      // "MessageLevel"
-S3RE_GLOBAL(g_missionValueName, 0x7a7d28, msvc6::String);           // "Mission"
-S3RE_GLOBAL(g_plusValueName, 0x7a7d18, msvc6::String);              // "Plus"
-S3RE_GLOBAL(g_goldValueName, 0x7a7d08, msvc6::String);              // "Gold"
-S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, msvc6::String);     // "Tips&Tricks"
-S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, msvc6::String);          // "Language"
+S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, std::string);           // "NoAlpha"
+S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, std::string);            // "NoFlip"
+S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, std::string);  // "SystemBackBuffer"
+S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, std::string);          // "FogSpeed"
+S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, std::string);        // "ScrollMode"
+S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, std::string);       // "ScrollSpeed"
+S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, std::string);         // "BuildHelp"
+S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, std::string);       // "SoundFormat"
+S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, std::string);           // "CDAudio"
+S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, std::string);       // "VideoFormat"
+S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, std::string);      // "MessageLevel"
+S3RE_GLOBAL(g_missionValueName, 0x7a7d28, std::string);           // "Mission"
+S3RE_GLOBAL(g_plusValueName, 0x7a7d18, std::string);              // "Plus"
+S3RE_GLOBAL(g_goldValueName, 0x7a7d08, std::string);              // "Gold"
+S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, std::string);     // "Tips&Tricks"
+S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, std::string);          // "Language"
 // The lobby's index server list key: the base key 0x7a7fc8 + "\Index Server"
 // (initializer 0x40bca0); its values' names are "host:port" entries.
-S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
+S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, std::string);
 // The index server used when that key lists none.
-S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.bluebyte.de:3344"
+S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, std::string);  // "siedler3svr.bluebyte.de:3344"
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
 S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, void*);
@@ -1329,7 +1329,7 @@ S3RE_GLOBAL(g_crtNewMode, 0x7e95cc, std::int32_t);
 // protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
 // r20-part1: the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
-S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
+S3RE_GLOBAL(g_appMutexName, 0x7a7870, std::string);
 // libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
@@ -1368,41 +1368,41 @@ S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
-S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
-S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)
-S3RE_GLOBAL(g_mapDirUser, 0x7a9668, msvc6::String);        // "User" (3)
-S3RE_GLOBAL(g_mapDirSavedMulti, 0x7a9658, msvc6::String);  // "Save\Multi" (4)
+S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, std::string);      // "Single" (map type 1)
+S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, std::string);       // "Multi" (2)
+S3RE_GLOBAL(g_mapDirUser, 0x7a9668, std::string);        // "User" (3)
+S3RE_GLOBAL(g_mapDirSavedMulti, 0x7a9658, std::string);  // "Save\Multi" (4)
 
 // The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
-S3RE_GLOBAL(g_tutorialMapName, 0x7a9648, msvc6::String);
+S3RE_GLOBAL(g_tutorialMapName, 0x7a9648, std::string);
 // r19-part1: the value names of the patch entries (std::string globals built
 // at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
-S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, msvc6::String);    // a dword: 0 until handled
-S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, msvc6::String);    // a string: the patch's file
-S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, msvc6::String);  // a dword (read and dropped)
+S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, std::string);    // a dword: 0 until handled
+S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, std::string);    // a string: the patch's file
+S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, std::string);  // a dword (read and dropped)
 
 // r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
-S3RE_GLOBAL(g_randomMapName, 0x7a8680, msvc6::String);  // "Random" (StaticInit_7a8680 0x4316f0)
+S3RE_GLOBAL(g_randomMapName, 0x7a8680, std::string);  // "Random" (StaticInit_7a8680 0x4316f0)
 
 // r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
 // 0x4040c0..0x4042f0), and KERNEL32 imports.
-S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, msvc6::String);     // "gfx" (FileConvert's mode argument)
-S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, msvc6::String);     // "fileconvert.exe"
-S3RE_GLOBAL(g_s3ExeName, 0x7a7728, msvc6::String);              // "s3.exe"
-S3RE_GLOBAL(g_updateExeName, 0x7a7738, msvc6::String);          // "update.exe"
-S3RE_GLOBAL(g_patchConvertValueName, 0x7a7748, msvc6::String);  // "Convert" (a string value of the patch key)
-S3RE_GLOBAL(g_patchKeyNameValueName, 0x7a7768, msvc6::String);  // "KeyName" (a string value)
-S3RE_GLOBAL(g_patchInPatchValueName, 0x7a7778, msvc6::String);  // "InPatch" (a dword value)
-S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, msvc6::String);         // the registry path of the patch key (+ "\Patches")
+S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, std::string);     // "gfx" (FileConvert's mode argument)
+S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, std::string);     // "fileconvert.exe"
+S3RE_GLOBAL(g_s3ExeName, 0x7a7728, std::string);              // "s3.exe"
+S3RE_GLOBAL(g_updateExeName, 0x7a7738, std::string);          // "update.exe"
+S3RE_GLOBAL(g_patchConvertValueName, 0x7a7748, std::string);  // "Convert" (a string value of the patch key)
+S3RE_GLOBAL(g_patchKeyNameValueName, 0x7a7768, std::string);  // "KeyName" (a string value)
+S3RE_GLOBAL(g_patchInPatchValueName, 0x7a7778, std::string);  // "InPatch" (a dword value)
+S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, std::string);         // the registry path of the patch key (+ "\Patches")
 // r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
-S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, msvc6::String);      // the registry path + "\Patches"
-S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, msvc6::String);    // "PatchId" (a dword value)
-S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, msvc6::String);   // "FileName" (a string value)
-S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, msvc6::String);  // "Installed" (a dword value)
-S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, msvc6::String);    // "Version" (a dword value)
+S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, std::string);      // the registry path + "\Patches"
+S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, std::string);    // "PatchId" (a dword value)
+S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, std::string);   // "FileName" (a string value)
+S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, std::string);  // "Installed" (a dword value)
+S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, std::string);    // "Version" (a dword value)
 using CopyFileAImport = int (*)(const char* existing, const char* target, int failIfExists);
 using SetFileAttributesAImport = int (*)(const char* name, std::uint32_t attributes);
 using GetCurrentProcessImport = void* (*)();

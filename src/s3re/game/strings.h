@@ -1,9 +1,8 @@
 #pragma once
 
-// The game's texts are std::string (bytes in the system's code page) and std::u16string.
+#include <string>
 
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
+// The game's texts are std::string (bytes in the system's code page) and std::u16string.
 
 namespace s3re::game {
 
@@ -16,11 +15,11 @@ const Char* OrEmpty(const Char* text) {
 
 // Between 8-bit and 16-bit texts, as the C library converts them (framework/wide_strings.cpp). A 0 character inside a
 // text would never end.
-msvc6::String WideToNarrowString(const msvc6::WString& source);
-msvc6::WString NarrowToWideString(const msvc6::String& source);
+std::string WideToNarrowString(const std::u16string& source);
+std::u16string NarrowToWideString(const std::string& source);
 
 // Without the spaces at its start and end.
-inline void TrimSpaces(msvc6::String& text) {
+inline void TrimSpaces(std::string& text) {
     while (!text.empty() && text.front() == ' ') {
         text.erase(0, 1);
     }
@@ -30,10 +29,10 @@ inline void TrimSpaces(msvc6::String& text) {
 }
 
 // At most four spaces in a row.
-inline void ShortenSpaceRuns(msvc6::String& text) {
+inline void ShortenSpaceRuns(std::string& text) {
     for (;;) {
         const std::size_t at = text.find("     ");
-        if (at == msvc6::String::npos) {
+        if (at == std::string::npos) {
             return;
         }
         text = text.substr(0, at) + text.substr(at + 1);

@@ -29,6 +29,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -53,9 +54,8 @@ void SendLocked(LobbySession* session, Build build) {
 S3RE_METHOD(0x005caa90, lobby::LobbySession::UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2,
-                                      const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
-                                      const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
+void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2, const std::string* a3,
+                                      const std::string* a4, const std::string* a5, std::uint32_t a6, std::uint32_t a7,
                                       const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
     SendLocked(this, [&] { return lobby::CLMUpdateGroup(group->GetId(), a2, a3, a4, a5, a6, a7, a8, a9, a10); });
 }
@@ -73,7 +73,7 @@ void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group, con
 S3RE_METHOD(0x005cb000, lobby::LobbySession::SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const msvc6::String* a2,
+void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const std::string* a2,
                                          s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5,
                                          std::uint32_t a6) {
     SendLocked(this, [&] { return lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5, a6); });

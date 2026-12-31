@@ -91,13 +91,13 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -107,7 +107,7 @@ char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
 // watcom/vectors_values.cpp
 VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow);
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // watcom/string_vector.cpp
@@ -118,14 +118,14 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // graphics/gfx_files.cpp
-std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);
+std::uint32_t IsPathOnRemovableDrive(void*, const std::string* path, std::uint32_t otherwise);
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 // framework/win32_throwers.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);
+                        const std::string* location);
 // framework/win32_mapping.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
                        void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);
@@ -138,7 +138,6 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
 namespace {
 
 using gfx::CGraphicsData;
-using msvc6::String;
 
 // The colour masks of the two 16-bit pixel formats (blue is the same).
 constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0;
@@ -188,7 +187,7 @@ using watcom::StringVector;
 // VERIFY failed in graphicsdata.cpp: ThrowWin32Error with an empty
 // message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    String message;
+    std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line),
                           static_cast<std::uint32_t>(error), &message);
@@ -236,18 +235,18 @@ const char* GroupNameText(std::size_t group) {
 }
 
 // itoa(value, 16).
-String HexString(std::uint32_t value) {
+std::string HexString(std::uint32_t value) {
     char buffer[36];
     msvc6::Crt_ltoa(value, buffer, 16);
     return buffer;
 }
 
 // file = "siedler3_" + group + "." + format + ".dat".
-String GroupFileName(const String& group, const String& format) {
+std::string GroupFileName(const std::string& group, const std::string& format) {
     return texts::kSiedler3Prefix.c_str() + group + texts::kFullStop.c_str() + format + texts::kDatExtension.c_str();
 }
 
-void AppendFolder(StringVector* folders, const String* folder) {
+void AppendFolder(StringVector* folders, const std::string* folder) {
     watcom::StringVector_InsertAt(folders, static_cast<std::int32_t>(folders->length), folder);
 }
 
@@ -288,8 +287,8 @@ S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-String gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folders, const String* file) {
-    String found;
+std::string gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folders, const std::string* file) {
+    std::string found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
@@ -312,9 +311,9 @@ String gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folders, co
             }
         }
         ++index;
-    } while (index < folders->length && found == texts::kEmpty);
+    } while (index < folders->length && found.empty());
     SetWorkingFolder(saved);
-    if (found == texts::kEmpty) {
+    if (found.empty()) {
         ThrowFileNotFound(file->c_str());
     }
     return found + '\\';
@@ -338,7 +337,7 @@ void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
         const std::int32_t result =
             static_cast<std::int32_t>(Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
         if (result < 0) {
-            String message;
+            std::string message;
             Win32_ThrowHResult(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach,
                                static_cast<std::uint32_t>(result), &message);
         }
@@ -350,13 +349,13 @@ S3RE_METHOD(0x005f6fd0, gfx::CGraphicsData::Open);
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its
 // tables are.
-void gfx::CGraphicsData::Open(const void* format, const String* basePath, std::uint32_t detachMode,
+void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, std::uint32_t detachMode,
                               std::uint32_t groupSet) {
     CGraphicsData* const gfx = this;
 
     // The searched file name and the 70 group names.
-    String file;
-    String names[gfx::kGroups];
+    std::string file;
+    std::string names[gfx::kGroups];
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         names[group] = OrEmpty(GroupNameText(group));
     }
@@ -381,15 +380,15 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath, std::u
 
     // The pixel format and its name (the R, G and B masks in hex).
     std::memcpy(&gfx->pixelFormat, format, sizeof(gfx->pixelFormat));
-    const String formatName = HexString(gfx->pixelFormat.red_mask) + HexString(gfx->pixelFormat.green_mask) +
-                              HexString(gfx->pixelFormat.blue_mask);
+    const std::string formatName = HexString(gfx->pixelFormat.red_mask) + HexString(gfx->pixelFormat.green_mask) +
+                                   HexString(gfx->pixelFormat.blue_mask);
 
     // The file to search for: group 0's.
     file = GroupFileName(names[0], formatName);
 
     // The folders to look in.
     {
-        String folder = texts::kFullStop.c_str();
+        std::string folder = texts::kFullStop.c_str();
         AppendFolder(&folders, &folder);
         folder = *basePath + texts::kGfxFolder.c_str();
         AppendFolder(&folders, &folder);
@@ -420,7 +419,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath, std::u
         }
         framework::CFile* const fileObject = new framework::CFile();
         file = GroupFileName(names[group], formatName);
-        String path = gfx->name + file;
+        std::string path = gfx->name + file;
         Win32_CFile_Open(fileObject, path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);

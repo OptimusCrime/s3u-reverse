@@ -50,13 +50,13 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -67,8 +67,6 @@ char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 // Sizes of the exception objects these throw helpers allocate.
 // The constructors, called through their S3.EXE addresses (ours through the
@@ -84,16 +82,17 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CProgrammingError::CProgrammingError(const String& text) : CException(text) {}
+framework::CProgrammingError::CProgrammingError(const std::string& text) : CException(text) {}
 
 S3RE_METHOD(0x00612e80, framework::CAssertmentFailed::Describe);
 
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
-String framework::CAssertmentFailed::Describe() {
+std::string framework::CAssertmentFailed::Describe() {
     char digits[16];
-    return String(texts::kAssertmentFailed.c_str()) + OrEmpty(expression) + texts::kCommaFile.c_str() + OrEmpty(file) +
-           texts::kCommaLine.c_str() + msvc6::Crt_ultoa(line, digits, kDecimal) + texts::kNewline.c_str();
+    return std::string(texts::kAssertmentFailed.c_str()) + OrEmpty(expression) + texts::kCommaFile.c_str() +
+           OrEmpty(file) + texts::kCommaLine.c_str() + msvc6::Crt_ultoa(line, digits, kDecimal) +
+           texts::kNewline.c_str();
 }
 
 S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
@@ -115,14 +114,14 @@ S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory::COutOfMemory(const String& text) : CRunTimeError(text) {}
+framework::COutOfMemory::COutOfMemory(const std::string& text) : CRunTimeError(text) {}
 
 // The message the throwers build: text + ", file " + file + ", line " +
 // _itoa(line) (0x610960..0x610b23; the same code begins ThrowWin32Error,
 // ThrowHResult, ThrowTimeout and ThrowMMError, win32_throwers.cpp).
-String Win32_PlaceMessage(const char* text, const char* file, std::int32_t line) {
+std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line) {
     char digits[16];
-    return String(OrEmpty(text)) + texts::kCommaFile.c_str() + OrEmpty(file) + texts::kCommaLine.c_str() +
+    return std::string(OrEmpty(text)) + texts::kCommaFile.c_str() + OrEmpty(file) + texts::kCommaLine.c_str() +
            msvc6::Crt_itoa(line, digits, kDecimal);
 }
 

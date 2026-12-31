@@ -53,7 +53,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -62,7 +61,6 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/framework/critical_section.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -70,12 +68,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -115,7 +113,7 @@ constexpr std::uint32_t kOpenImage = 0x20019;
 GameSettings& Settings() { return g_gameSettings.get(); }
 
 void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
-    const String cell = text != nullptr ? String(text) : String();
+    const std::string cell = text != nullptr ? std::string(text) : std::string();
     self->player_list.SetCellText(row, column, &cell);
 }
 
@@ -129,7 +127,7 @@ void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
             SetText(self, row, kName, GameText(self, kTextPlayer));
             return;
         }
-        String name = player.Name();
+        std::string name = player.Name();
         if (name.empty()) {
             SetText(self, row, kName, texts::kDPlaySync.c_str());
         } else {
@@ -187,8 +185,8 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     }
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
-    msvc6::WString line = player.ChatLine();
-    const String narrow = WideToNarrowString(line);
+    std::u16string line = player.ChatLine();
+    const std::string narrow = WideToNarrowString(line);
     list->SetCellText(row, static_cast<std::uint32_t>(kChat), &narrow);
     const auto chat = static_cast<std::uint32_t>(kChat);
     list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);

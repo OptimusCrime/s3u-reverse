@@ -5,12 +5,12 @@
 
 #include "game/class_types.h"
 #include "game/framework/netsession_layout.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::ui {
 struct CListView;
@@ -57,8 +57,8 @@ struct NetSession : framework::CGameNetSession {
     std::uint8_t complete;               // +0x105 the final player list arrived
     std::uint8_t setup_refused;          // +0x106
     std::uint8_t save_refused;           // +0x107
-    msvc6::String long_name;             // +0x108
-    msvc6::String short_name;            // +0x118
+    std::string long_name;               // +0x108
+    std::string short_name;              // +0x118
     char short_text[kSessionNameBytes];  // +0x128
     char long_text[kSessionNameBytes];   // +0x528
     // +0x928; bytes, since the original destroys it before the two names
@@ -74,11 +74,11 @@ struct NetSession : framework::CGameNetSession {
     void CloseJoining();
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
-    framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
+    framework::CLocalPlayer* CreateLocalPlayer(const std::string* name, std::uint32_t clan, std::string* text);
     watcom::WCValOrderedVector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
-                           const msvc6::String* password, std::uint32_t isPrivate);
+    std::uint32_t OpenGame(framework::CRunningSession* session, const std::string* name, const std::string* password,
+                           std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
     void RememberRemotePlayer(framework::CPlayer* player);

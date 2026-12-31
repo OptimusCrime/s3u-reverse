@@ -64,24 +64,22 @@
 
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstring>
 #include <memory>
 #include <new>
+#include <string>
 
 namespace s3re::watcom {
 
 namespace {
 
-using msvc6::String;
-
 void* GameNew(std::uint32_t size) { return msvc6::GameOperatorNew(size); }
 
 void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 
-String* Entries(PtrVector* self) { return static_cast<String*>(self->data); }
+std::string* Entries(PtrVector* self) { return static_cast<std::string*>(self->data); }
 
 }  // namespace
 
@@ -94,15 +92,15 @@ S3RE_FUNCTION(0x0040a580, StringVector_Resize);
 // texts).
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
-    String* block = nullptr;
+    std::string* block = nullptr;
     if (n != 0) {
-        block = static_cast<String*>(GameNew(static_cast<std::uint32_t>(n * sizeof(String))));
+        block = static_cast<std::string*>(GameNew(static_cast<std::uint32_t>(n * sizeof(std::string))));
         if (block == nullptr) {
             return 0;  // (the original calls the empty error hook 0x59f200 here)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            String* const to = block + i;
-            ::new (to) String(Entries(self)[i]);
+            std::string* const to = block + i;
+            ::new (to) std::string(Entries(self)[i]);
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
@@ -118,11 +116,11 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
 // Purpose: Destructors of the console's and menus' vectors of strings:
 // destroy each string, then free the block.
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
+    return DestroyVectorOf<WCValOrderedVector<std::string>>(self);
 }
 // Purpose: Inserts a copy of a string into a string vector at a position
 // (the console's history, the menus' text lists), growing it when full.
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const String* value) {
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -142,11 +140,11 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
         }
     }
     const auto at = static_cast<std::uint32_t>(index);
-    String* const entries = Entries(self);
+    std::string* const entries = Entries(self);
     if (at == self->length) {
-        ::new (entries + at) String(*value);
+        ::new (entries + at) std::string(*value);
     } else {
-        ::new (entries + self->length) String(entries[self->length - 1]);
+        ::new (entries + self->length) std::string(entries[self->length - 1]);
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             Entries(self)[k + 1] = Entries(self)[k];
         }
@@ -180,14 +178,14 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
         self->data = 0;
         return;
     }
-    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(String));
+    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(std::string));
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        ::new (static_cast<String*>(self->data) + i) String(static_cast<const String*>(from->data)[i]);
+        ::new (static_cast<std::string*>(self->data) + i) std::string(static_cast<const std::string*>(from->data)[i]);
     }
 }
 

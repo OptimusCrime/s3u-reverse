@@ -53,7 +53,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/vector_lifetime.h"

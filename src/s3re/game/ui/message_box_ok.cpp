@@ -18,17 +18,15 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kResultOk = 1;
 
@@ -38,7 +36,7 @@ constexpr std::uint32_t kResultOk = 1;
 // into its input field (if it has one) back to the caller.
 void CMessageBox::OnOk(ui::CScreenElement*) {
     if (input_field != nullptr) {
-        String text = input_field->GetText();
+        std::string text = input_field->GetText();
         *this->text = text;
     }
     Element()->PostCommand(kResultOk, 0);

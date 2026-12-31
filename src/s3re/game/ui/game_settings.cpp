@@ -29,7 +29,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
@@ -49,7 +48,7 @@ std::uint32_t DirkPlayer::Colour() const { return colour; }
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
-const msvc6::String& GameSettings::MapName() const { return map_name; }
+const std::string& GameSettings::MapName() const { return map_name; }
 
 // Random-map chunk 5 of the settings' map file (tooling/random_map_start.cpp
 // builds it like the map dialog).

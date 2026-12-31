@@ -6,14 +6,14 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 std::uint32_t Lobby_CLMMessage14_GetDword4(framework::CLMGeneric* self);  // 0x5e8000
-msvc6::String Lobby_CLMMessage36_GetText(framework::CLMGeneric* self);    // 0x5e8250
+std::string Lobby_CLMMessage36_GetText(framework::CLMGeneric* self);      // 0x5e8250
 
 namespace {
 
@@ -34,8 +34,9 @@ void CheckNoPlayerYet(const LobbySession* session, const lobby::SocketAddress* s
     }
 }
 
-void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, const String& text, const Lines& lines) {
-    const String noName;
+void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, const std::string& text,
+                  const Lines& lines) {
+    const std::string noName;
     session->ownPlayer = new lobby::Player(id, clan, &noName, &text, session->local, 0);
 }
 
@@ -47,7 +48,7 @@ void LobbyClient_CLobbySession_OnMessage14(lobby::CLMMessageHandler* self, lobby
                                            framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(self);
     CheckNoPlayerYet(session, sender, kMessage14);
-    SetOwnPlayer(session, Lobby_CLMMessage14_GetDword4(message), 0, String(), kMessage14);
+    SetOwnPlayer(session, Lobby_CLMMessage14_GetDword4(message), 0, std::string(), kMessage14);
 }
 
 // Purpose: the clan server's logon answer: logged, and the session creates
@@ -56,7 +57,7 @@ void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, lobby
                                            framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(self);
     CheckNoPlayerYet(session, sender, kClanLogon);
-    String text = Lobby_CLMMessage36_GetText(message);
+    std::string text = Lobby_CLMMessage36_GetText(message);
     const std::uint32_t clan = message->DwordAt4();
     DebugLog(texts::kLogClanLogon, clan, text.c_str());
     SetOwnPlayer(session, message->FirstDword(), clan, text, kClanLogon);

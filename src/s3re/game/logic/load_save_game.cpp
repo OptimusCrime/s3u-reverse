@@ -28,7 +28,6 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstring>

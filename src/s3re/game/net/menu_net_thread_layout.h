@@ -6,10 +6,10 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 struct MenuSharedData;
@@ -47,15 +47,14 @@ struct CNetThread : framework::CGameThread {
     framework::CWaitableBag waits;                      // +0x50 what Step waits for
     s3re::game::framework::CTimer* timer;               // +0x6c framework::CTimer* every 500 ms
     framework::CRunningSession chosen;                  // +0x70 the chosen session
-    msvc6::String game_name;                            // +0xd0
-    msvc6::String password;                             // +0xe0
+    std::string game_name;                              // +0xd0
+    std::string password;                               // +0xe0
     std::uint8_t in_session;  // +0xf0 the thread starts with a session (OnStart calls EnterSession)
     std::uint8_t unk0f1[3];
     std::int32_t poll_countdown;  // +0xf4 PollSession: polls left without waiting
     std::uint32_t poll_time;      // +0xf8 PollSession: the last poll
 
-    void CreateSession(const msvc6::String* playerName, const msvc6::String* sessionName,
-                       const msvc6::String* password);
+    void CreateSession(const std::string* playerName, const std::string* sessionName, const std::string* password);
     void EnterSession();
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
     void PollSession();

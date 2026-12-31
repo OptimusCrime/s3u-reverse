@@ -8,11 +8,11 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::sound {
 
@@ -73,7 +73,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t format;                       // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                       // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                      // +0x00d
-    msvc6::String folder;                       // +0x010 the SND folder (with a trailing '\')
+    std::string folder;                         // +0x010 the SND folder (with a trailing '\')
     std::uint32_t fileSizes[kFiles];            // +0x020
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
     std::uint8_t* views[kFiles];                // +0x030 the mapped files (null: not open)
@@ -91,12 +91,12 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
     std::uint8_t IsEnabled();
-    void Open(WindowHandle window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+    void Open(WindowHandle window, const std::string* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
 
-    msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
-                                              const msvc6::String& file);
+    std::string FindDirectoryContainingFile(const watcom::WCValOrderedVector<std::string>& folders,
+                                            const std::string& file);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

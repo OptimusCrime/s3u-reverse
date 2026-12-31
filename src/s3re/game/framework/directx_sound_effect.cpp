@@ -91,7 +91,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/direct_sound.h"
@@ -157,7 +156,6 @@ using framework::CDirectSoundBuffer;
 using framework::CSoundEffect;
 using framework::CSoundEffectBuffer;
 using framework::EffectBufferDict;
-using msvc6::String;
 using watcom::SkipListIterBase;
 using Node = EffectBufferDict::Node;
 

@@ -3,10 +3,10 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -30,7 +30,7 @@ S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
 // session log on to them. Called again until the logon isn't pending any more.
-std::uint32_t lobby::LobbyClient::LogonToServer(const msvc6::String* server, bool a, bool b) {
+std::uint32_t lobby::LobbyClient::LogonToServer(const std::string* server, bool a, bool b) {
     const std::uint32_t flags =
         (a ? kFlagA : 0) | (b ? kFlagB : 0) | (loginArg == kLoginArgFlagged ? kFlagLoginArg : 0);
     if (unkB1 == 0) {

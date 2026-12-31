@@ -5,22 +5,22 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/message_bytes.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
-void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_message {
 
 // A failed ASSERT of Dirk\lobby.cpp.
 [[noreturn]] inline void Fail(const GameText& condition, std::int32_t line) {
-    const msvc6::String text(condition.c_str());
-    const msvc6::String file(texts::kLobbyFile.c_str());
+    const std::string text(condition.c_str());
+    const std::string file(texts::kLobbyFile.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();
 }
@@ -31,8 +31,8 @@ public:
 
     // Signed, as the original compares.
     bool AtEnd() const { return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize()); }
-    msvc6::String Text() {
-        msvc6::String text(MessageAs<char>(At()));
+    std::string Text() {
+        std::string text(MessageAs<char>(At()));
         offset_ += static_cast<std::uint32_t>(text.size()) + 1;
         return text;
     }

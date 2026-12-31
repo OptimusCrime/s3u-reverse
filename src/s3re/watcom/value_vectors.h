@@ -6,13 +6,13 @@
 // vtable.
 
 #include "game/call.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <string>
 #include <type_traits>
 
 namespace s3re::watcom {
@@ -28,24 +28,24 @@ std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std
 namespace s3re::watcom {
 
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
-    const msvc6::String* At(std::uint32_t index) {
+    const std::string* At(std::uint32_t index) {
         const std::uint32_t at = game::WCValOrderedVector_String_IndexCheck(this, static_cast<std::int32_t>(index));
         return Strings() + at;
     }
-    std::uint32_t InsertAt(std::uint32_t index, const msvc6::String* value) {
+    std::uint32_t InsertAt(std::uint32_t index, const std::string* value) {
         return StringVector_InsertAt(AsPointers(), static_cast<std::int32_t>(index), value);
     }
-    void Append(const msvc6::String* value) { InsertAt(length, value); }
+    void Append(const std::string* value) { InsertAt(length, value); }
     void Clear() {
         StringVector_Resize(AsPointers(), 0);
         length = 0;
     }
-    msvc6::String* Strings() const { return static_cast<msvc6::String*>(data); }
+    std::string* Strings() const { return static_cast<std::string*>(data); }
 
 private:
     PtrVector* AsPointers() { return this; }
@@ -83,7 +83,7 @@ auto IntVectorOf(WCVectorBase<T>* vector) {
 }
 
 // A vector of strings as that class.
-inline StringVector* StringVectorOf(WCVectorBase<msvc6::String>* vector) {
+inline StringVector* StringVectorOf(WCVectorBase<std::string>* vector) {
     return static_cast<StringVector*>(vector->Plain());
 }
 

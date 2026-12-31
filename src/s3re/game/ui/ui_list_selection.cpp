@@ -34,6 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -113,7 +114,7 @@ void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-void ui::CListBox::SelectString(const msvc6::String* text, std::uint32_t ensureVisible) {
+void ui::CListBox::SelectString(const std::string* text, std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
     if (items.length != 0) {

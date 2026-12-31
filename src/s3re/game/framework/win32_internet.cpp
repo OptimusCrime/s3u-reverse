@@ -92,7 +92,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "system/program.h"
 #include "game/call.h"
@@ -114,7 +113,7 @@ std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, st
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
 // framework/win32_wininet_loader.cpp
@@ -130,7 +129,6 @@ namespace {
 
 using framework::CFTPSession;
 using framework::CInternetHandle;
-using msvc6::String;
 
 constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
 
@@ -159,21 +157,21 @@ std::uint32_t NotLoaded() {
 
 // The location is destroyed while the exception unwinds (its EH state in
 // the original, b2-part4).
-void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const String* location) {
+void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const std::string* location) {
     Win32_ThrowWin32Error(expression, texts::kInternetFile.c_str(), line, error, location);
 }
 
 // A failed check: ThrowWin32Error(expression, line, GetLastError(), "").
 void ThrowLastError(const char* expression, std::uint32_t line) {
-    String location = texts::kEmpty.c_str();
+    std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Throw(expression, line, error, &location);
 }
 
 // The server's answer as the location: _Tidy + assign(text, n), the copy
 // constructor (0x4078a0), assign(copy, 0, npos).
-void AssignAnswer(String* location, const char* text) {
-    String fromText = text;
+void AssignAnswer(std::string* location, const char* text) {
+    std::string fromText = text;
     *location = fromText;
 }
 
@@ -190,7 +188,7 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
         ThrowLastError(infoExpression, infoLine);
         return;  // not reached
     }
-    String location;
+    std::string location;
     AssignAnswer(&location, answer);
     Throw(where, line, answerCode ? code : kErrorInternetExtendedError, &location);
 }

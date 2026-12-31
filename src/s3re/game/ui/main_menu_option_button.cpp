@@ -32,17 +32,15 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kTextMessageSet = 0x90172;    // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;      // raw-ok: a text id
@@ -64,9 +62,9 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     GameConfig* config = &g_config.get();
     config->SetByte189(button->IsChecked());
     const bool set = config->GetByte189() != 0;
-    const String message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
+    const std::string message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
     (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
-    const String label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));
+    const std::string label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));
     button->SetText(&label);
 }
 

@@ -57,13 +57,13 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -78,8 +78,6 @@ std::uint32_t Lobby_Winsock_htonl(std::uint32_t value);
 std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
 
 namespace {
-
-using msvc6::String;
 
 using lobby::SocketAddress;
 

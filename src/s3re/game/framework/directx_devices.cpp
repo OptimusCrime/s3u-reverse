@@ -43,7 +43,6 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "system/compiler.h"
@@ -61,7 +60,6 @@ using framework::CGameDrawer;
 using framework::DeviceVector;
 using framework::DirectDrawDevice;
 using framework::ModeVector;
-using msvc6::String;
 
 constexpr std::uint32_t kEnumOk = 1;  // DDENUMRET_OK
 

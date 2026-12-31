@@ -3,11 +3,11 @@
 // Lobby::CSocketAddress (net/lobby_socket_address.cpp): an IPv4 address and
 // port, or a host name until it is resolved.
 
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::lobby {
 
@@ -51,7 +51,7 @@ struct SocketAddress : CAddress, CWinsockLoader {
     SocketAddress() : SocketAddress(0, 0) {}
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00
-    explicit SocketAddress(const msvc6::String* text);         // 0x5eca70 "host:port"
+    explicit SocketAddress(const std::string* text);           // 0x5eca70 "host:port"
     SocketAddress(const SocketAddress& other);                 // 0x5ecd50
     // the original's is Assign (0x5ed590), a hooked function
     SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }
@@ -62,14 +62,14 @@ struct SocketAddress : CAddress, CWinsockLoader {
     std::uint16_t port;     // +0x06 network order
     std::uint32_t address;  // +0x08 network order
     std::uint8_t zero[8];   // +0x0c sockaddr_in's padding
-    msvc6::String host;     // +0x14 the host name until resolved
+    std::string host;       // +0x14 the host name until resolved
 
     SocketAddress* Assign(const SocketAddress* x);
     SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
     std::uint32_t Equal(const SocketAddress* other);
     void* GetSockAddr();
-    msvc6::String GetText(std::uint32_t withPort);
+    std::string GetText(std::uint32_t withPort);
     std::uint32_t Less(const SocketAddress* other);
     void Resolve();
 
@@ -81,7 +81,7 @@ static_assert(offsetof(SocketAddress, family) == sizeof(CAddress));
 static_assert(offsetof(SocketAddress, port) == offsetof(SocketAddress, family) + 2);
 static_assert(offsetof(SocketAddress, address) == offsetof(SocketAddress, family) + 4);
 static_assert(offsetof(SocketAddress, host) == offsetof(SocketAddress, family) + 16);
-static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(msvc6::String));
+static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(std::string));
 static_assert(sizeof(void*) != 4 || sizeof(SocketAddress) == 0x24);
 
 }  // namespace s3re::game::lobby

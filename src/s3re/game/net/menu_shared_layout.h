@@ -10,12 +10,12 @@
 #include "game/class_types.h"
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/string.h"
 #include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 struct CLobbyManager;
@@ -66,11 +66,11 @@ struct MenuSharedData {
     framework::CLocalPlayer* unk074 = nullptr;                             // +0x074
     std::uint32_t status_text = 0x90010;      // +0x078 text id (0x90010: error)  raw-ok: a text id
     framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
-    msvc6::String text_bc;                    // +0x0bc
+    std::string text_bc;                      // +0x0bc
     framework::CRunningSession session;       // +0x0cc the chosen session
-    msvc6::String game_name;                  // +0x12c
-    msvc6::String player_name;                // +0x13c the player name (logon / session; OpenSession, CreateSession)
-    msvc6::String password;                   // +0x14c the session password (was player_name, renamed wip/b1-part3)
+    std::string game_name;                    // +0x12c
+    std::string player_name;                  // +0x13c the player name (logon / session; OpenSession, CreateSession)
+    std::string password;                     // +0x14c the session password (was player_name, renamed wip/b1-part3)
     std::uint8_t online = 0;                  // +0x15c logged in to the lobby
     std::uint8_t unlinked = 0;                // +0x15d the lobby game already unlinked
     s3re::game::lobby::LobbyClient* lobby_client;              // +0x160 (constructor argument)
@@ -87,11 +87,11 @@ struct MenuSharedData {
     void EndNetOperation(std::uint32_t keep);
     framework::CCriticalSection* GetLock();
     std::uint32_t IsRequestSuperseded() const;
-    void RequestCreateSession(const msvc6::String* gameName, const msvc6::String* password);
-    std::uint32_t RequestCreateSessionTCP(const msvc6::String* gameName, const msvc6::String* playerName);
-    void RequestJoinLobbyGame(lobby::Group* game, const msvc6::String* password);
+    void RequestCreateSession(const std::string* gameName, const std::string* password);
+    std::uint32_t RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName);
+    void RequestJoinLobbyGame(lobby::Group* game, const std::string* password);
     void RequestLeaveSession();
-    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const msvc6::String* address);
+    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const std::string* address);
     void SetNetError(std::int32_t code);
     void UnlinkFromLobbyGame();
     std::uint32_t Unlock();

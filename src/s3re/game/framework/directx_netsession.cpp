@@ -67,7 +67,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "game/call.h"
 
@@ -76,6 +75,7 @@
 #include <cstring>
 #include <functional>
 #include <new>
+#include <string>
 
 namespace s3re::game {
 
@@ -84,7 +84,6 @@ namespace {
 using framework::CConnectionShortcut;
 using framework::CRunningSession;
 using framework::Guid;
-using msvc6::String;
 
 // A connection's own copy of its address data (null: none).
 void* CopyOfBytes(const void* data, std::uint32_t size) {
@@ -156,7 +155,7 @@ framework::CConnectionShortcut& framework::CConnectionShortcut::operator=(const 
 
 // Purpose: the connection's short name (as shown in the connection list,
 // probably).
-String* framework::CConnectionShortcut::GetShortName() { return &shortName; }
+std::string* framework::CConnectionShortcut::GetShortName() { return &shortName; }
 
 // Purpose: the connection's service provider GUID.
 Guid* framework::CConnectionShortcut::GetServiceProvider() { return &serviceProvider; }

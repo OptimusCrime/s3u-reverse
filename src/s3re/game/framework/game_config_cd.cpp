@@ -31,7 +31,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/files.h"
 #include "game/call.h"
@@ -55,8 +54,6 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 constexpr char kFirstLetter = '.';
 constexpr char kLastLetter = 'Z';
 constexpr std::int32_t kAccessFailed = -1;
@@ -70,7 +67,7 @@ constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 // _access(root + file, mode); the sum is destroyed as the original does it
 // (the out-of-line erase for the existence test, the inlined one for the
 // write test).
-bool Accessible(const char* root, const String& file) {
+bool Accessible(const char* root, const std::string& file) {
     return msvc6::HostCrt_Access((root + file).c_str(), kAccessExists) != kAccessFailed;
 }
 
@@ -78,15 +75,15 @@ bool Accessible(const char* root, const String& file) {
 
 // Purpose: finds the drive (or the current folder, ".") on which a file of
 // the game CD exists and returns its root, or "" when there is none.
-String GameConfig_FindCDDrive(const String& file) {
-    String root = texts::kCDRootTemplate.c_str();
+std::string GameConfig_FindCDDrive(const std::string& file) {
+    std::string root = texts::kCDRootTemplate.c_str();
     for (char letter = kFirstLetter; letter <= kLastLetter; ++letter) {
         root[0] = letter;
         if (Accessible(root.c_str(), file)) {
             return root;
         }
     }
-    return String();
+    return std::string();
 }
 
 S3RE_FUNCTION(0x004137e0, GameConfig_FindCDDrive);
@@ -99,7 +96,7 @@ namespace {
 
 // folder = PathString(PathIndexForFileKind(kind)) + suffix; the temporaries
 // destroyed with erase + _Tidy (callErase) or ~string.
-String VideoFolder(const GameConfig& config, std::int32_t kind, const char* suffix) {
+std::string VideoFolder(const GameConfig& config, std::int32_t kind, const char* suffix) {
     return config.PathString(config.PathIndexForFileKind(kind)) + suffix;
 }
 
@@ -116,8 +113,8 @@ S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 
 // Purpose: gives the folder (on the CD or the installation) that holds the
 // videos of the main game, the add-on or the quota add-on.
-String GameConfig::GetCDVideoDirectory(std::int32_t which) const {
-    String folder;
+std::string GameConfig::GetCDVideoDirectory(std::int32_t which) const {
+    std::string folder;
     switch (which) {
     case 0: folder = VideoFolder(*this, kKindVideoMain, AddOnSuffix(this)); break;
     case 1: folder = VideoFolder(*this, kKindVideoAddOn, AddOnSuffix(this)); break;
@@ -151,7 +148,7 @@ S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 
 // Purpose: remembers where one of the game's data sets (CD or
 // installation folder) was found.
-void GameConfig::SetCDDrive(std::int32_t which, const String& path) {
+void GameConfig::SetCDDrive(std::int32_t which, const std::string& path) {
     DebugLog(texts::kSetCDDriveLog, which, path.c_str());
     paths[std::min(static_cast<std::uint32_t>(which), kLastPathSlot)] = path;
 }
@@ -213,9 +210,9 @@ S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 // the drives and remembers where it is (the start-up and the "insert CD"
 // prompt use it).
 std::uint32_t GameConfig::FindCD(std::int32_t* which) {
-    String file;
-    String secondFile;
-    String root;
+    std::string file;
+    std::string secondFile;
+    std::string root;
 
     const std::int32_t value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {

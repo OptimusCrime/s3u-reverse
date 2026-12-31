@@ -20,12 +20,11 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -36,13 +35,13 @@ S3RE_METHOD(0x00418bc0, ui::CEditControl::GetTextW);
 S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
-msvc6::String ui::CTextView::GetText() { return text; }
+std::string ui::CTextView::GetText() { return text; }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
-msvc6::WString ui::CEditControl::GetTextW() { return text; }
+std::u16string ui::CEditControl::GetTextW() { return text; }
 
 // Purpose: Returns an edit field's text as an 8-bit string (player names,
 // chat lines, savegame names).
-msvc6::String ui::CEditControl::GetText() { return WideToNarrowString(text); }
+std::string ui::CEditControl::GetText() { return WideToNarrowString(text); }
 
 }  // namespace s3re::game

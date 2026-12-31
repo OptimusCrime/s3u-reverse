@@ -5,7 +5,6 @@
 // The --random-map tooling goes around NewGame (tooling/random_map_start.cpp).
 
 #include "game/ui/game_settings_layout.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>

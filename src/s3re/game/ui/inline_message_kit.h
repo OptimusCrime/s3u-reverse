@@ -5,9 +5,9 @@
 
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::ui::message {
 
@@ -18,7 +18,7 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 inline std::uint32_t ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
                                      std::uint32_t buttons = kMessageBoxOk) {
     const char* const text = graphics->TextAddress(textId, kAnyRace);
-    const msvc6::String message = text != nullptr ? msvc6::String(text) : msvc6::String();
+    const std::string message = text != nullptr ? std::string(text) : std::string();
     return drawThread->ShowMessageBox(&message, buttons);
 }
 

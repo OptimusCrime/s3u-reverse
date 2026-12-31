@@ -34,12 +34,12 @@
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::watcom {
@@ -108,7 +108,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
         if (shared->online != 0 && shared->lobby_manager->GetState() == kManagerInGame) {
-            msvc6::String text(texts::kEmpty.c_str());
+            std::string text(texts::kEmpty.c_str());
             const lobby::Group none;
             shared->lobby_manager->ChangeState(kNoState, &none, &text);
         }

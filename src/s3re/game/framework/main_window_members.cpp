@@ -34,7 +34,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/drawing.h"
 #include "system/program.h"
 #include "system/windowing.h"
@@ -46,16 +45,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 
-using msvc6::String;
 using Self = CSiedlerMainWindow;
 
 constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
@@ -102,7 +101,7 @@ CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-void CSiedlerMainWindow::Create(const String* title) {
+void CSiedlerMainWindow::Create(const std::string* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
     create.title = title->c_str();  // "" (0x6553a0) without a buffer
@@ -125,7 +124,7 @@ void CSiedlerMainWindow::Create(const String* title) {
 WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(),
                               kLineWindowClassCursor, error, &location);

@@ -159,7 +159,6 @@
 #include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "tooling/wrapped.h"
 #include "watcom/value_vectors.h"
@@ -173,8 +172,6 @@
 namespace s3re::tooling {
 
 namespace {
-
-using msvc6::String;
 
 // Menu states (Menus::CDrawThread +0x104).
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -201,9 +198,9 @@ std::string EnvironmentText(const char* name) {
 
 }  // namespace
 
-void ReplaceIndexServers(watcom::WCValOrderedVector<msvc6::String>& servers, const char* server) {
+void ReplaceIndexServers(watcom::WCValOrderedVector<std::string>& servers, const char* server) {
     servers.Clear();
-    servers.Append(msvc6::String(server));
+    servers.Append(std::string(server));
 }
 
 namespace {}  // namespace

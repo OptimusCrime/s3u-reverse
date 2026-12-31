@@ -27,15 +27,14 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 using lobby::Player;
-using msvc6::String;
 
 namespace {
 
@@ -57,7 +56,7 @@ lobby::Player::Player() = default;
 lobby::Player::Player(std::uint32_t id_) : id(id_) {}
 
 // Purpose: a player from the server's data.
-lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const String* name_, const String* text,
+lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const std::string* name_, const std::string* text,
                       const SocketAddress& address_, std::uint32_t unk50_)
     : id(id_), clan(clan_), name(*name_), text1c(*text), address(address_), unk50(unk50_) {}
 
@@ -65,14 +64,14 @@ S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-lobby::CLobbyClientError::CLobbyClientError(const String& text, std::uint32_t code_)
+lobby::CLobbyClientError::CLobbyClientError(const std::string& text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {}
 
 S3RE_METHOD(0x005d9cc0, lobby::CLobbyClientError::Describe);
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-String lobby::CLobbyClientError::Describe() {
+std::string lobby::CLobbyClientError::Describe() {
     char buffer[kDescribeBytes];
     msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code, message.c_str());
     return buffer;

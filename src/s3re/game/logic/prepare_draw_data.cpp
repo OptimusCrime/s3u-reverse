@@ -73,12 +73,11 @@
 #include "game/world.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game {
 
@@ -201,7 +200,7 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
 void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
-            const msvc6::String* caption = &self->save_slot_captions[slot][line];
+            const std::string* caption = &self->save_slot_captions[slot][line];
             draw->panel_captions[slot][line] = *caption;
         }
     }

@@ -89,7 +89,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/format.h"
@@ -98,6 +97,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -112,7 +112,6 @@ namespace {
 bool g_inStartupMapNewGame = false;
 
 using menus::CDrawThread;
-using msvc6::String;
 using namespace ui::dialog;
 
 // Menu states (+0x104), as in menu_thread_screens.cpp.
@@ -185,7 +184,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         to = from;
     }
 
-    const msvc6::String* const mapName = &g_config->StartMap();
+    const std::string* const mapName = &g_config->StartMap();
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(),
@@ -229,7 +228,7 @@ void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
     Dialog_Shutdown(self->Element());
-    const String file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
+    const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
@@ -238,7 +237,7 @@ void PlayIntroVideo(CDrawThread* self) {
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
                    code);
-    const String message(text);
+    const std::string message(text);
     self->ShowMessageBox(&message, 1);
 }
 

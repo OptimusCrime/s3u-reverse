@@ -85,8 +85,6 @@
 #include "game/thread_order.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "registration.h"
 #include "system/clock.h"
 #include "tooling/fast.h"
@@ -95,6 +93,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::replay {
@@ -105,13 +104,10 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 void NoOp();                                                                                // ai/ai_constant_slots.cpp
 
 namespace {
-
-using msvc6::String;
-using msvc6::WString;
 
 constexpr std::uint32_t kStartStateReady = 250;        // g_logicStartState: the first step of a built game
 constexpr std::int32_t kCameraNotDrawn = 10000000;     // camera_drawn_x/y: forces the draw thread to redraw
@@ -197,9 +193,9 @@ void PushPlayerMessage(CLogicThread* self, std::uint8_t command) {
 // into ShowMessage's by-value argument (which ShowMessage destroys), then
 // the string erased and freed.
 void ShowText(CLogicThread* self, const char* text) {
-    String narrow = text;
+    std::string narrow = text;
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    const WString wide = NarrowToWideString(narrow);
+    const std::u16string wide = NarrowToWideString(narrow);
     CLogicThread_ShowMessage(self, wide, colour);
 }
 

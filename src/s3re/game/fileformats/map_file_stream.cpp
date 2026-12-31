@@ -45,6 +45,7 @@
 #include "game/framework/framework_layout.h"
 
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -112,7 +113,7 @@ fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
 
 // Purpose: opens a map or savegame file for reading (loading, the map and
 // savegame lists) or writing (saving); a missing file becomes error 2.
-std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path, std::uint32_t mode) {
+std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mode) {
     if (error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;

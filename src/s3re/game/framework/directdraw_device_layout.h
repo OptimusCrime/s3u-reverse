@@ -4,8 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
-
-#include "msvc6/string.h"
+#include <string>
 
 namespace s3re::game::framework {
 
@@ -13,8 +12,8 @@ namespace s3re::game::framework {
 // CGameDrawer::EnumDevicesCallback (constructor 0x5b6790).
 struct DirectDrawDevice {
     std::uint32_t guid[4] = {};  // +0x00 the driver GUID (GUID_NULL: the primary display driver)
-    msvc6::String description;   // +0x10
-    msvc6::String name;          // +0x20
+    std::string description;     // +0x10
+    std::string name;            // +0x20
 
     DirectDrawDevice() = default;
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts

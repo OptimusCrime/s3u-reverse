@@ -28,7 +28,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/strings.h"
 
@@ -48,20 +47,20 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
-constexpr std::size_t kNotFound = String::npos;
+constexpr std::size_t kNotFound = std::string::npos;
 constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
 
-std::size_t Find(const String* line, const GameText& text, std::size_t from) { return line->find(text.c_str(), from); }
-char CharAt(const String* line, std::size_t pos) { return (*line)[pos]; }
+std::size_t Find(const std::string* line, const GameText& text, std::size_t from) {
+    return line->find(text.c_str(), from);
+}
+char CharAt(const std::string* line, std::size_t pos) { return (*line)[pos]; }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's
 // argument into `target`; false if there is none.
-bool TakeArgument(const String* line, const GameText& option, std::uint32_t optionLength, String* target) {
+bool TakeArgument(const std::string* line, const GameText& option, std::uint32_t optionLength, std::string* target) {
     std::size_t begin = Find(line, option, 0) + optionLength;
     std::size_t last;
     if (CharAt(line, begin) == '"') {
@@ -92,7 +91,7 @@ std::string Hexadecimal(std::uint32_t value) {
 }
 
 // 0x411250..0x4113e0: the version file, then exit(0).
-void WriteVersionFile(const String* fileName) {
+void WriteVersionFile(const std::string* fileName) {
     framework::GameFile file;
     file.Open(fileName->c_str(), framework::GameFile::Mode::kWrite, true);
     file << texts::kVersionInfosTitle;
@@ -112,8 +111,8 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-void GameConfig::ParseCommandLine(const String* line) {
-    String fileName;
+void GameConfig::ParseCommandLine(const std::string* line) {
+    std::string fileName;
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
         window_width = kMesseWidth;    // +0x8c
         window_height = kMesseHeight;  // +0x90

@@ -6,7 +6,6 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -33,7 +32,7 @@ lobby::Player KnownPlayer(LobbySession* session, const lobby::Group& group, cons
 
 void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lobby::Group& group,
                      std::uint32_t flags) {
-    const String empty;
+    const std::string empty;
     lobby::GroupRecord info;
     lobby::CLMAddGroupToGroup message(group.id, 0, &empty, &empty, &empty, flags, kMessageNoTarget,
                                       info.ConstructInfo());

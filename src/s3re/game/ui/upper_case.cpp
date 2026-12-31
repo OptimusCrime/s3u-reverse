@@ -18,8 +18,8 @@ S3RE_FUNCTION(0x00444580, UpperCase);
 
 // Purpose: A text in capital letters, to compare names and chat commands
 // without regard to case.
-msvc6::String UpperCase(const msvc6::String& text) {
-    msvc6::String upper = text;
+std::string UpperCase(const std::string& text) {
+    std::string upper = text;
     for (char& c : upper) {
         unsigned char one[2] = {static_cast<unsigned char>(c), 0};  // (not the two bytes of an Asian letter)
         msvc6::HostCrt_Mbsupr(one);

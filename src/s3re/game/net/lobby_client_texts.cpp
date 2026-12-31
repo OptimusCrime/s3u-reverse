@@ -10,21 +10,19 @@
 
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
-
-using msvc6::String;
 
 S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).
-void lobby::LobbyClient::SetTexts(const String* a, const String* b, const String* c) {
+void lobby::LobbyClient::SetTexts(const std::string* a, const std::string* b, const std::string* c) {
     logon6c = *a;
     logon80 = *b;
     logon90 = *c;

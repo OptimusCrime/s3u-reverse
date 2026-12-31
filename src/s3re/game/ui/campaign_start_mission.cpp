@@ -47,7 +47,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
@@ -56,6 +55,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -63,8 +63,6 @@ namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
@@ -90,13 +88,14 @@ const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.ge
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
 void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
     const GameConfig& config = g_config.get();
-    const String path = config.PathString(config.PathIndexForFileKind(MissionCd(mission))) + MissionMapName(mission);
+    const std::string path =
+        config.PathString(config.PathIndexForFileKind(MissionCd(mission))) + MissionMapName(mission);
     map->Open(&path, kOpenMode);
 }
 
 void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA,
                watcom::VectorBase* listB) {
-    const String name(MissionMapName(mission));
+    const std::string name(MissionMapName(mission));
     const std::uint32_t race = (&g_config.get())->HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, &name, 0, 0, 0, race, 0,
                                              kNewGameLast);

@@ -95,7 +95,6 @@
 
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>

@@ -3,7 +3,7 @@
 // string at +0x28 is the line being typed in the game launch dialog, the
 // Watcom vector of 16-bit keys at +0x38 holds the keys typed since they were
 // last sent). thiscall unless noted; the 16-bit strings are MSVC 6
-// std::basic_string<unsigned short> (msvc6/wstring.h), their members called
+// std::basic_string<unsigned short>, their members called
 // through their S3.EXE addresses.
 //
 // Dirk::CPlayer::ChatLine (0x0049f620; was Net_sub_49f620): (WString*
@@ -52,23 +52,18 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
-namespace s3re::msvc6 {
-void Std_Xlen();  // msvc6/std_xthrow.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
 
-using msvc6::WString;
 using watcom::VectorBase;
 
 constexpr char16_t kKeyClear = 0;
@@ -84,7 +79,7 @@ S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString DirkPlayer::ChatLine() { return wtext28; }
+std::u16string DirkPlayer::ChatLine() { return wtext28; }
 
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to

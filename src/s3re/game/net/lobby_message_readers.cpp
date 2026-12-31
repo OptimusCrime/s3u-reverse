@@ -6,18 +6,17 @@
 #include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_message_reader.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 #include "watcom/value_vector.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using lobby_message::Reader;
-using msvc6::String;
 
 constexpr std::int32_t kFirstField = 4;  // behind the message's header
 
@@ -67,9 +66,9 @@ constexpr std::int32_t kIdsSizeLine = 1340;
 }  // namespace
 
 // Purpose: the FTP servers of the patch the index server offers.
-watcom::WCValSortedVector<String> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
+watcom::WCValSortedVector<std::string> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kServersSizeLine);
-    watcom::WCValSortedVector<String> servers;
+    watcom::WCValSortedVector<std::string> servers;
     Reader reader(message, kPatchInfosFirstList);
     for (std::uint32_t count = reader.Dword(); count != 0; --count) {
         servers.Insert(reader.Text());
@@ -143,7 +142,7 @@ watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGe
 lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* cursor) {
     lobby::TextVector texts;
     for (auto left = static_cast<std::int32_t>(ReadDword(cursor)); left > 0; --left) {
-        String text = ReadString(cursor);
+        std::string text = ReadString(cursor);
         texts.Append(text);
     }
     return texts;
@@ -157,7 +156,7 @@ lobby::TextVector Lobby_CLMMessage35_GetTexts(framework::CLMGeneric* message) {
 
 // Purpose: a text's arguments (the list behind the message's first text).
 lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message) {
-    String first = Lobby_CLMMessage21_GetText(message);
+    std::string first = Lobby_CLMMessage21_GetText(message);
     std::int32_t cursor = kFirstField + static_cast<std::int32_t>(first.size()) + 1;
     return message->ReadTextList(&cursor);
 }

@@ -50,17 +50,15 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
@@ -102,7 +100,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
     if (draw_thread->PromptForCD(kSaveGameCD, 1).empty()) {
         return 0;
     }
-    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
+    const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
     switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
     case 0: Element()->PostCommand(kGameLoaded, 0); break;
     case 1: ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText); break;

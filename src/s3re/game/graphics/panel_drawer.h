@@ -17,10 +17,10 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
-#include "msvc6/string.h"
 #include "tooling/wrapped.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::panel {
 
@@ -126,7 +126,7 @@ public:
     void PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     std::uint32_t PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void PanelCaption(std::int32_t row, const char* text);
-    void PanelString(std::int32_t row, std::int32_t lines, msvc6::String text);  // the callee frees text
+    void PanelString(std::int32_t row, std::int32_t lines, std::string text);  // the callee frees text
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                       std::uint32_t value, std::uint32_t limit);
@@ -153,7 +153,7 @@ public:
     Rect textRect_;           // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
     gfx::GfxDword list_{};    // [esp+0x58] the image list of the last animation
     gfx::GfxDword sprite_{};  // [esp+0x4c] the image DrawSprite draws
-    msvc6::String name_;      // [esp+0xbc] the player name of menu 6
+    std::string name_;        // [esp+0xbc] the player name of menu 6
 };
 
 }  // namespace s3re::game::panel

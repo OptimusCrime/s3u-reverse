@@ -55,20 +55,18 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kBufferBytes = 0x400;
 constexpr std::uint32_t kSendGuaranteed = 1;
@@ -144,7 +142,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
-    const String name = setup->map_name;
+    const std::string name = setup->map_name;
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that

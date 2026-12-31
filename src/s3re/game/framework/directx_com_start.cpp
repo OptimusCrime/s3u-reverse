@@ -33,7 +33,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "game/call.h"
 
@@ -41,19 +40,18 @@
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 // framework/win32_app_start.cpp
 void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
@@ -64,7 +62,7 @@ using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
     void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
     }

@@ -41,12 +41,11 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode
@@ -54,10 +53,10 @@ namespace s3re::game {
 void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->screen_layout = layout; }
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -69,9 +68,6 @@ std::size_t Crt_wcslen(const char16_t* text);              // msvc6/crt_misc.cpp
 namespace s3re::game::events {
 
 namespace {
-
-using msvc6::String;
-using msvc6::WString;
 
 // Virtual key codes.
 constexpr std::int32_t kKeyTab = 0x09;
@@ -119,7 +115,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
     return *(&GlobalSettlerGroups().lists[0][0] + group * static_cast<std::int32_t>(SettlerGroups::kWords) + index);
 }
 
-void ShowWideMessage(Run& run, const msvc6::WString& text) {
+void ShowWideMessage(Run& run, const std::u16string& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
     CLogicThread_ShowMessage(run.thread, text, colour);
 }
@@ -188,7 +184,7 @@ void ChatEnter(Run& run) {
         msvc6::Crt_wcscpy(message.text, text);
         replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
         // 0x5256bd: show it here too.
-        WString copy = *chat;
+        std::u16string copy = *chat;
         ShowWideMessage(run, copy);
     }
     // 0x5256ea: close and empty the input.
@@ -206,7 +202,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     GameConfig_SetScreenLayout(&g_config.get(), static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
-        String message(texts::kEmpty.c_str());
+        std::string message(texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
         game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp, kLineReleaseSemaphore,
                                     error, &message);
@@ -267,15 +263,15 @@ void ChatToTeam(Run& run) {
 void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::int32_t first) {
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
-    const String text = buffer;
-    const WString wide = game::NarrowToWideString(text);
+    const std::string text = buffer;
+    const std::u16string wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
     game::DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
-    const String name = g_gameSettings->MapName();
+    const std::string name = g_gameSettings->MapName();
     auto at = [&](std::uint32_t i) { return name[i]; };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).

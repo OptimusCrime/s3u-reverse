@@ -44,7 +44,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "system/compiler.h"
@@ -52,6 +51,7 @@
 
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <type_traits>
 
 namespace s3re::host {
@@ -61,8 +61,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,    // Win32::CException*
@@ -75,7 +73,7 @@ constexpr std::uint32_t kMessageUnhandledException = 0x600;             // poste
 constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
-String Describe(void* exception) { return static_cast<framework::CException*>(exception)->Describe(); }
+std::string Describe(void* exception) { return static_cast<framework::CException*>(exception)->Describe(); }
 
 [[noreturn]] void ExitProcessNow() {
     host::HostExit(kExitCode);
@@ -108,7 +106,7 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
 // The message for an exception nobody is told about (0x60e765 / 0x60f055):
 // the description, or the text of kinds 2 and 3 (their temporary's
 // allocator byte `allocator`); kind 0's exception is deleted.
-void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
+void DescribeForReport(std::string* message, std::uint32_t kind, void* exception) {
     switch (kind) {
     case kKindException:
     case kKindStructured: {
@@ -143,7 +141,7 @@ S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 // exception (a crash) with someone to tell shows an error box and ends the
 // game.
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    String message;
+    std::string message;
     if (kind != kKindException && kind != kKindStructured) {
         DebugLog(texts::kThreadUnknownException);
     }
@@ -166,7 +164,7 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 // shows its description in an error box and ends the process.
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/,
                                                  std::uint32_t kind, void* exception) {
-    String message;
+    std::string message;
     DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);
     ShowErrorBox(message.c_str());

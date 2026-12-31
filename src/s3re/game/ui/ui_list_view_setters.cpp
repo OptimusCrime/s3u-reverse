@@ -75,18 +75,18 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
@@ -157,7 +157,7 @@ std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 
 // Purpose: Sets the text of a list view cell (a text button, an edit field
 // or a text label, by the column's type).
-void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const msvc6::String* text) {
+void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string* text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(this, column).type == kTextImageButtonColumn) {
         CellAs<ui::CTextButton>(this, key)->SetText(text);
@@ -168,7 +168,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
         return;
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
-    msvc6::String copy = *text;
+    std::string copy = *text;
     CStaticText_SetText(label, copy);
 }
 

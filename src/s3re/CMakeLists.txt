@@ -63,7 +63,6 @@ set(S3RE_SOURCES
     system/windowing.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
-    msvc6/std_xthrow.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_format.cpp
     msvc6/crt_float.cpp
@@ -84,14 +83,9 @@ set(S3RE_SOURCES
     msvc6/system_c.h
     msvc6/crt_strings.cpp
     msvc6/crt_time.cpp
-    msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
     msvc6/host_crt_float.cpp
-    msvc6/string.cpp
     msvc6/stl_helpers.cpp
-    msvc6/string_search.cpp
-    msvc6/wstring.cpp
-    msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
     watcom/vectors_values.cpp

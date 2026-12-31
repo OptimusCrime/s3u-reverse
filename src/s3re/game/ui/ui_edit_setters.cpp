@@ -1,5 +1,5 @@
 // An edit field's text and maximum length (Dirk\dialog.cpp, wip/dialog-r12).
-// The text is a std::wstring at +0x4c (msvc6/wstring.h); this = the edit
+// The text is a std::wstring at +0x4c; this = the edit
 // control's start, its CScreenElement behind the vbptr at +4.
 //
 // CEditControl::SetTextW (0x00418d40): thiscall (const std::wstring& text)
@@ -32,20 +32,18 @@
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
-using msvc6::WString;
-
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
-std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
-    WString& current = this->text;
+std::uint32_t ui::CEditControl::SetTextW(const std::u16string* text) {
+    std::u16string& current = this->text;
     if (current == *text) {
         return 0;
     }
@@ -68,7 +66,7 @@ void ui::CEditControl::SetMaxLength(std::uint32_t n) {
         return;
     }
     maximum = n;
-    WString& text = this->text;
+    std::u16string& text = this->text;
     if (text.size() <= n) {
         return;
     }

@@ -35,7 +35,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/debug_log.h"
 
 #include <cstddef>
@@ -47,7 +46,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kCdGame = 10;  // the Settlers III CD
 constexpr std::uint32_t kCdMultiplayer = 11;

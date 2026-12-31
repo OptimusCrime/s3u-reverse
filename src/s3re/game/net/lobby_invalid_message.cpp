@@ -19,24 +19,22 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
 namespace s3re::game {
-void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+void Lobby_ThrowDataError(const std::string* text, const std::string* file,
                           std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kLineInvalid = 821;
 
@@ -47,8 +45,8 @@ constexpr std::int32_t kLineInvalid = 821;
 void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/, framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
-    const String file = texts::kProtocolFile.c_str();
-    const String expression = texts::kFalse.c_str();
+    const std::string file = texts::kProtocolFile.c_str();
+    const std::string expression = texts::kFalse.c_str();
     Lobby_ThrowDataError(&expression, &file, kLineInvalid);
 }
 

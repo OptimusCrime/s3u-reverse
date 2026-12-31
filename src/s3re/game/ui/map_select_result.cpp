@@ -27,11 +27,11 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_misc.cpp
@@ -42,8 +42,6 @@ namespace s3re::game {
 std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kMapTypeTyped1 = 1;  // the type *isType1 reports
 constexpr std::uint32_t kMapTypeRandom = 2;  // a random map: the random-map chunk is added
@@ -63,7 +61,7 @@ std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(CDro
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-void CMapSelectDialog::GetSelectedMap(String* directory, String* name, std::uint8_t* isType1,
+void CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name, std::uint8_t* isType1,
                                       fileformats::CMapFile** map) {
     auto* dialog = this;
     if (dialog->use_map2654 != 0) {
@@ -80,7 +78,7 @@ void CMapSelectDialog::GetSelectedMap(String* directory, String* name, std::uint
         chunk.map_size = static_cast<std::uint32_t>(Selection(&dialog->size_dropdown) + kSizeBase) << kSizeShift;
         chunk.field0c = Selection(&dialog->detail_dropdown);
         chunk.symmetry = Selection(&dialog->symmetry_dropdown);
-        String text = dialog->seed_edit.GetText();
+        std::string text = dialog->seed_edit.GetText();
         chunk.seed = msvc6::Crt_atoi(text.c_str());
         dialog->map_file->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;

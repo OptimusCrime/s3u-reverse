@@ -61,7 +61,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
@@ -70,6 +69,7 @@
 #include <cstdint>
 #include <memory>
 #include <cstring>
+#include <string>
 
 namespace s3re::watcom {
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // watcom/string_vector.cpp
@@ -80,8 +80,6 @@ std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self,
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 namespace dld {
 constexpr std::uint32_t kBackground = 0x20010;
@@ -95,7 +93,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;
 
 void ErrorHook(watcom::VectorBase* v) { watcom::ErrorHook(v); }
 
-String* Strings(watcom::VectorBase* v) { return static_cast<String*>(v->data); }
+std::string* Strings(watcom::VectorBase* v) { return static_cast<std::string*>(v->data); }
 
 // The inlined resize(1) of the third operator[] (0x43cdfc..0x43cec6): a
 // block of one string; the first min(filled, 1) strings copied (0x408cc0),
@@ -103,13 +101,13 @@ String* Strings(watcom::VectorBase* v) { return static_cast<String*>(v->data); }
 // when operator new fails (after the error hook).
 bool ResizeToOne(watcom::VectorBase* v) {
     const std::int32_t keep = v->filled < 1 ? v->filled : 1;
-    auto* const block = static_cast<String*>(msvc6::GameOperatorNew(sizeof(String)));
+    auto* const block = static_cast<std::string*>(msvc6::GameOperatorNew(sizeof(std::string)));
     if (block == nullptr) {
         ErrorHook(v);
         return false;
     }
     for (std::int32_t k = 0; k < keep; ++k) {
-        ::new (block + k) String(Strings(v)[k]);
+        ::new (block + k) std::string(Strings(v)[k]);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
         std::destroy_at(Strings(v) + k);
@@ -131,7 +129,7 @@ enum class Resize { Call44e340, Call40a580, Inline };
 // The three copies differ only in their resize (the second clamps the
 // length to 1 after it; the length is 0 there, so that is dead). Returns
 // the element's address (the data pointer read last).
-String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
+std::string* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
     const std::uint32_t length = v->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     std::int32_t at = index;
@@ -173,7 +171,7 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
 // The thread that downloads the patch files (operator new; the block is
 // freed when the constructor throws). Null without memory.
 menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
-    const String* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
+    const std::string* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
     return new menus::CFTPThread(server, shared->patch_files.Plain(), shared->patch_versions.Plain(), 0);
 }
 

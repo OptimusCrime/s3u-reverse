@@ -34,7 +34,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_new.h"
@@ -44,6 +43,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -51,11 +51,9 @@ namespace s3re::game {
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);  // framework/win32_throwers.cpp
+                        const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLineDetach = 290;    // Classes.cpp
 constexpr std::uint32_t kTimeoutStart = 0;    // GetTimeout's kind for the thread start
@@ -118,7 +116,7 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uin
     const auto result = static_cast<std::int32_t>(
         Win32_DetachModule(self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
-        String message = texts::kEmpty.c_str();
+        std::string message = texts::kEmpty.c_str();
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
     }
 }

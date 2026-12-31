@@ -45,10 +45,9 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "msvc6/format.h"
 
+#include <string>
 #include <utility>
 
 namespace s3re::game {
@@ -61,8 +60,6 @@ namespace {
 
 using layout::Building;
 using layout::Settler;
-using msvc6::String;
-using msvc6::WString;
 
 constexpr std::int32_t kMenuBuild = 1;
 constexpr std::int32_t kMenuBuildingInfo = 4;
@@ -683,8 +680,8 @@ void ShowAlliedMessage(Run& run) {
     const char* text = g_gfxData.get()->TextAddress(kTextAlliedTile, kCurrentLanguage);
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, text);
-    String message(buffer);
-    const WString wide = game::NarrowToWideString(message);
+    std::string message(buffer);
+    const std::u16string wide = game::NarrowToWideString(message);
     ShowWideMessage(run, wide);
 }
 

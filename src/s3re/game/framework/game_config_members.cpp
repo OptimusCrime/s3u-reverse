@@ -38,9 +38,9 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -48,7 +48,7 @@ namespace s3re::game {
 GameConfig::GameConfig() { font_name = texts::kMsSansSerif.c_str(); }
 
 // Purpose: The name of the dialogs' font.
-const msvc6::String& GameConfig::FontName() const { return font_name; }
+const std::string& GameConfig::FontName() const { return font_name; }
 
 // Purpose: Whether a campaign's mission was won.
 std::uint32_t GameConfig::HasCampaignId(std::int32_t id) { return campaign_ids.Contains(id) ? 1 : 0; }

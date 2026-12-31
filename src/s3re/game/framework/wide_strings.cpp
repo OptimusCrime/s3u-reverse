@@ -22,14 +22,13 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "game/call.h"
 
 #include "msvc6/crt_api_idioms.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -48,8 +47,8 @@ namespace s3re::game {
 S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
-msvc6::String WideToNarrowString(const msvc6::WString& source) {
-    msvc6::String text;
+std::string WideToNarrowString(const std::u16string& source) {
+    std::string text;
     const auto bytes = static_cast<std::uint32_t>(source.size() * 2 + 2);
     std::vector<char> buffer(bytes);
     std::uint32_t position = 0;
@@ -98,8 +97,8 @@ msvc6::String WideToNarrowString(const msvc6::WString& source) {
 S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
-msvc6::WString NarrowToWideString(const msvc6::String& source) {
-    msvc6::WString text;
+std::u16string NarrowToWideString(const std::string& source) {
+    std::u16string text;
     const auto characters = static_cast<std::uint32_t>(source.size() + 1);
     std::vector<char16_t> buffer(characters);
     std::uint32_t position = 0;

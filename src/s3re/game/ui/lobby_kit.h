@@ -13,16 +13,15 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game::ui::lobby {
 
-using msvc6::String;
 using Dword = std::uint32_t;
 
 // The lobby client's records (namespace s3re::game::lobby).
@@ -49,14 +48,5 @@ constexpr std::uint32_t kEntryHost = 0x14;        // CGroupEntry's host string
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copies
 
 namespace fn {}  // namespace fn
-
-// CGroup(id, false, name, text, 0, CGroupEntry(), 0, 0) with the entry in
-// the caller's frame. What the constructors leave unset is 0 in ours and a
-// frame leftover in the original.
-inline const Group* BuildGroup(Group* group, GroupRecord* entry, Dword id, const String* name, const String* text) {
-    std::memset(entry, 0, sizeof(*entry));
-    const GroupRecord* const built = entry->ConstructEntry();
-    return ::new (group) lobby::Group(id, 0, name, text, 0, built, nullptr, 0);
-}
 
 }  // namespace s3re::game::ui::lobby

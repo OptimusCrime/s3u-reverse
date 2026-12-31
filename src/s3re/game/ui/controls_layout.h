@@ -12,8 +12,6 @@
 #include "game/ui/functors.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
@@ -21,6 +19,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 struct CButton;
@@ -229,7 +228,7 @@ struct CListBox : CGroupControl {
     std::uint32_t OnLButtonDown(Message message) override;                               // slot 12: 0x4203f0
     std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // slot 29: 0x4204d0
 
-    using ItemVector = watcom::WCValOrderedVector<msvc6::String>;
+    using ItemVector = watcom::WCValOrderedVector<std::string>;
 
     ui::IndexCallback* listener;              // 0x0b4 told about a selection
     ui::IndexCallback* scroll_listener;       // 0x0b8 told (list box, first visible item)
@@ -251,11 +250,11 @@ struct CListBox : CGroupControl {
     ItemVector items;            // 0x420 (its grow at 0x438)
     std::uint8_t pad43c[4];
 
-    void AddItem(const msvc6::String* item, std::uint32_t scrollTo);
+    void AddItem(const std::string* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
     watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
-    void SelectString(const msvc6::String* text, std::uint32_t ensureVisible);
+    void SelectString(const std::string* text, std::uint32_t ensureVisible);
     void SetItems(const watcom::VectorBase* items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
@@ -290,19 +289,19 @@ struct CTextView : CGroupControl {
     std::int32_t visible_lines;                         // 0x404
     std::int32_t line_count;                            // 0x408
     std::int32_t line_height;                           // 0x40c
-    msvc6::String text;                                 // 0x410
+    std::string text;                                   // 0x410
     std::uint32_t max_lines;                            // 0x420 0xffffffff = no limit
     std::uint8_t word_wrap;                             // 0x424
     std::uint8_t pad425[3];
     std::uint32_t format;  // 0x428 DrawTextA's
     std::uint8_t pad42c[4];
 
-    void AppendLine(const msvc6::String* line, std::uint32_t scroll);
+    void AppendLine(const std::string* line, std::uint32_t scroll);
     std::uint32_t Clear();
-    msvc6::String GetText();
+    std::string GetText();
     std::int32_t Reflow();
     void SetMaxLines(std::uint32_t maxLines);
-    std::uint32_t SetText(const msvc6::String* text);
+    std::uint32_t SetText(const std::string* text);
     std::uint32_t UpdateLayout();
 
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
@@ -382,7 +381,7 @@ struct CListView : CGroupControl {
     void SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image);
     void SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum, std::uint32_t value);
-    void SetCellText(std::uint32_t line, std::uint32_t column, const msvc6::String* text);
+    void SetCellText(std::uint32_t line, std::uint32_t column, const std::string* text);
     void SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour);
     void SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum, std::uint32_t maximum,
                        std::uint32_t value);
@@ -408,8 +407,8 @@ static_assert(sizeof(void*) != 4 || offsetof(CListView, header_group) == 0x4f4);
 // CEditControl (vtables 0x655dbc, the element's 0x655d38): a line of text the
 // player can edit.
 struct CEditControl : CControl {
-    CEditControl(PixelRect place, const msvc6::String* startText);  // 0x418820
-    virtual ~CEditControl() noexcept(false);                        // 0x421f50
+    CEditControl(PixelRect place, const std::string* startText);  // 0x418820
+    virtual ~CEditControl() noexcept(false);                      // 0x421f50
     // slot 10: 0x419b80
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     std::uint32_t OnLButtonDown(Message message) override;         // slot 12: 0x419b30
@@ -426,19 +425,19 @@ struct CEditControl : CControl {
     std::uint8_t password;         // 0x47 shown as '*'
     std::uint8_t clear_on_delete;  // 0x48 Delete clears the whole text
     std::uint8_t pad49[3];
-    msvc6::WString text;         // 0x4c
+    std::u16string text;         // 0x4c
     std::int32_t first_visible;  // 0x5c
     std::uint32_t cursor;        // 0x60
     std::uint32_t unk64;
     std::uint32_t max_length;  // 0x68
 
-    msvc6::String GetText();
-    msvc6::WString GetTextW();
+    std::string GetText();
+    std::u16string GetTextW();
     void NotifyRejectedChar();
     void ScrollToCursor();
     void SetMaxLength(std::uint32_t n);
-    std::uint32_t SetText(const msvc6::String* text);
-    std::uint32_t SetTextW(const msvc6::WString* text);
+    std::uint32_t SetText(const std::string* text);
+    std::uint32_t SetTextW(const std::u16string* text);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -450,7 +449,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CEditControl) == 0x90);
 // CTextButton (vtables 0x6560c8, the element's 0x656044): an image button
 // with a text on it.
 struct CTextButton : CImageButton {
-    CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
+    CTextButton(const PixelRect* place, const std::string* label, std::uint32_t isToggle,
                 std::uint32_t gfxFile);  // 0x41b470
     // 0x41b640
     CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);
@@ -458,11 +457,11 @@ struct CTextButton : CImageButton {
     // slot 10: 0x41b980
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
-    msvc6::String text;   // 0x5c
+    std::string text;     // 0x5c
     std::uint32_t style;  // 0x6c
 
     void SetStyle(std::uint32_t style);
-    std::uint32_t SetText(const msvc6::String* text);
+    std::uint32_t SetText(const std::string* text);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

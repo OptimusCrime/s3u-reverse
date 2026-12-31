@@ -43,7 +43,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/threads.h"
 #include "watcom/ptr_vector.h"
@@ -51,6 +50,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -62,11 +62,10 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/drawer_init_surfaces.cpp
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, msvc6::String text);
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
@@ -84,12 +83,12 @@ const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) { return graphi
 
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
-void Show(CDrawer* self, void* surface, const String& copy) {
+void Show(CDrawer* self, void* surface, const std::string& copy) {
     CDrawer_ShowTextScreen(self, static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
-void ShowCopy(CDrawer* self, void* surface, const String* message) {
-    String copy = *message;
+void ShowCopy(CDrawer* self, void* surface, const std::string* message) {
+    std::string copy = *message;
     Show(self, surface, copy);
 }
 
@@ -98,12 +97,12 @@ void ShowCopy(CDrawer* self, void* surface, const String* message) {
 bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().length; }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
-void AppendPlayerName(String* message, std::uint32_t index) {
+void AppendPlayerName(std::string* message, std::uint32_t index) {
     const auto id =
         static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().Checked(static_cast<std::int32_t>(index)));
     const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
-    String name = setup->Name();
-    String line = name + texts::kNewline.c_str();
+    std::string name = setup->Name();
+    std::string line = name + texts::kNewline.c_str();
     *message += line;
 }
 
@@ -115,10 +114,10 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
 void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
-    String message;
+    std::string message;
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
-        message = OrEmpty(Text(graphics, kTextInitiating)) + String(texts::kNewline.c_str());
+        message = OrEmpty(Text(graphics, kTextInitiating)) + std::string(texts::kNewline.c_str());
         ShowCopy(this, surface, &message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
@@ -131,13 +130,13 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
         if ((g_gameSettings->Option2A() & 0xff) != 0) {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
-            message += String(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
+            message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
             ShowCopy(this, surface, &message);
         } else {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
-            message += String(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
-            String copy = message;
+            message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
+            std::string copy = message;
             Show(this, surface, copy);
         }
     }

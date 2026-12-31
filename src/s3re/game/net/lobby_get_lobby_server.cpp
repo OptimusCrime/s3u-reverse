@@ -7,7 +7,6 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>

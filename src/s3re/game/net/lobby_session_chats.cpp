@@ -8,6 +8,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -36,7 +37,7 @@ void lobby::LobbySession::ClosePrivateChat(const lobby::PrivateChat* key) {
 
 // Purpose: sends a line to the partner of a private chat and shows it to
 // the player too.
-void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, const msvc6::String* text) {
+void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, const std::string* text) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;
     }

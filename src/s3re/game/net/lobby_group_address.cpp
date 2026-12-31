@@ -14,20 +14,18 @@
 #include "game/net/socket_address.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game::lobby {
-
-using msvc6::String;
 
 S3RE_METHOD(0x005db390, Group::GetAddressText);
 
 // Purpose: the lobby group's host address as text (dotted IP, no port),
 // probably for joining its game.
-String Group::GetAddressText() { return entry.address.GetText(0); }
+std::string Group::GetAddressText() { return entry.address.GetText(0); }
 
 }  // namespace s3re::game::lobby

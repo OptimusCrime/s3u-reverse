@@ -44,11 +44,10 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "msvc6/format.h"
 
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game {
 // Our replacements called here.
@@ -60,8 +59,6 @@ namespace {
 
 using layout::Building;
 using layout::MapOffset;
-using msvc6::String;
-using msvc6::WString;
 
 // The menus (world ui_selection_mode).
 constexpr std::int32_t kMenuStatistics = 2;
@@ -596,8 +593,8 @@ void ShowLastMilitaryBuildingText(Run& run) {
     char* buffer = run.frame->text;
     const char* format = g_gfxData.get()->TextAddress(kTextLastMilitaryBuilding, kCurrentLanguage);
     msvc6::Sprintf(buffer, format);
-    String text(buffer);
-    const WString wide = game::NarrowToWideString(text);
+    std::string text(buffer);
+    const std::u16string wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
 }
 

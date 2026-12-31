@@ -38,17 +38,15 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/inline_message_kit.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
 constexpr std::uint32_t kNetPlayerLost = 6;
@@ -77,7 +75,7 @@ void CGameLaunchDialog::CheckLobbyConnection() {
     ui::message::ShowTextMessage(graphics, draw_thread, kLobbyLostText);
     shared->DisconnectFromLobby();
     shared->RequestLeaveSession();
-    const String none(texts::kEmpty.c_str());
+    const std::string none(texts::kEmpty.c_str());
     g_config->SetLobbyLogin(0, &none, &none, 0);  // no name and password for the next logon
     Element()->PostCommand(kCommandLobbyLost, 0);
 }

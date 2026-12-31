@@ -19,16 +19,16 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 // graphics/directx_surface.cpp
 // ui/screen_element.cpp
 std::uint32_t Dialog_Color(std::uint32_t index);
@@ -48,7 +48,7 @@ using framework::CSurface;
 
 // VERIFY failed (see the header): never returns in the game.
 inline void ThrowVerify(const char* expression, std::uint32_t line) {
-    msvc6::String message;
+    std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);
 }
@@ -72,6 +72,6 @@ inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface
 
 // A string's characters as the original passes them: its buffer, or the
 // shared empty buffer 0x6553a0 when it has none.
-inline const char* Chars(const msvc6::String& text) { return text.c_str(); }
+inline const char* Chars(const std::string& text) { return text.c_str(); }
 
 }  // namespace s3re::game::ui::gdi

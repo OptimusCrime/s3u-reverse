@@ -36,17 +36,15 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which teams can change
 constexpr std::int32_t kStateSetupToo = 5;
@@ -63,7 +61,7 @@ GameSettings& Settings() { return g_gameSettings.get(); }
 // The text in a message box (0x48da56..0x48db37 and its two copies).
 void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    String message;
+    std::string message;
     if (text != nullptr) {
         message = text;
     }

@@ -11,7 +11,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vector.h"
 

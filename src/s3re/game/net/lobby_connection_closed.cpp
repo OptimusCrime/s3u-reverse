@@ -8,6 +8,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -29,7 +30,7 @@ S3RE_METHOD(0x005cc840, lobby::LobbySession::OnConnectionClosed);
 void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, std::uint32_t byLocal,
                                              std::uint32_t reason) {
     const bool lost = (byLocal & 0xff) != 0;
-    msvc6::String text = address->GetText(1);
+    std::string text = address->GetText(1);
     DebugLog(texts::kLogConnectionClosed, text.c_str(), byLocal & 0xff, reason);
     if (address == server) {
         if (!lost) {

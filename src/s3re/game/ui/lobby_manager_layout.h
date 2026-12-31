@@ -6,11 +6,11 @@
 // field notes in re/ui_classes.md.
 
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/string.h"
 #include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <map>
+#include <string>
 
 namespace s3re::game {
 
@@ -32,7 +32,7 @@ struct LobbyState {
 struct CLobbyManager {
     // A text of the server's: its title and its lines.
     struct Entry {
-        msvc6::String title;
+        std::string title;
         lobby::TextVector lines;
     };
 
@@ -44,7 +44,7 @@ struct CLobbyManager {
     lobby::LobbyClient* client;
     std::uint32_t suspended = 0;  // nonzero: no state changes
     std::uint32_t state = 0;      // LobbyState
-    msvc6::String player_name;
+    std::string player_name;
     lobby::Group lobby_group;   // state 1
     lobby::Group group13c;      // state 2: the group of the zones
     lobby::Group group258;      // state 2: the chosen zone
@@ -62,7 +62,7 @@ struct CLobbyManager {
     std::uint32_t start_mode = 0;   // the state (chat or game list) the game was entered from
     lobby::Group saved_group_b7c;   // the zone chosen last
     lobby::Group last_chat_group;
-    msvc6::String last_chat_password;  // the password last_chat_group was joined with
+    std::string last_chat_password;  // the password last_chat_group was joined with
     lobby::ChatMessages chat_messages;
     std::uint32_t language = 0;                        // 0..6: picks the message themes' names (Update)
     watcom::WCValSortedVector<std::uint32_t> entries;  // the ids of the page's texts
@@ -73,22 +73,22 @@ struct CLobbyManager {
 
     bool CanStartGame();
     bool CanToggleGameFlag();
-    void ChangeState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
+    void ChangeState(std::uint32_t state, const lobby::Group* group, const std::string* password);
     void ClearSuspended();
-    void CreateChatGroup(const msvc6::String* name, const msvc6::String* description, const msvc6::String* password);
-    void EnterState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
+    void CreateChatGroup(const std::string* name, const std::string* description, const std::string* password);
+    void EnterState(std::uint32_t state, const lobby::Group* group, const std::string* password);
     std::int32_t FindEntry(std::uint32_t key);
     bool FindSelectedEntry();
     bool FetchText(std::uint32_t key);
     lobby::TextVector GetSelectedStrings();
-    msvc6::String GetSelectedText();
+    std::string GetSelectedText();
     void GetSelection(std::uint32_t* index, std::uint32_t* count);
     std::uint32_t GetSelectionPosition();
     lobby::Group GetStateGroup(std::uint32_t which);
-    void HostGame(std::uint32_t optionMask, const msvc6::String* name, const framework::Guid* guid,
-                  const msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+    void HostGame(std::uint32_t optionMask, const std::string* name, const framework::Guid* guid,
+                  const std::string* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
                   std::uint32_t mode, bool amazons);
-    void JoinStateGroup(const lobby::Group* group, const msvc6::String* password);
+    void JoinStateGroup(const lobby::Group* group, const std::string* password);
     void LeaveState(std::uint32_t state);
     lobby::Groups MergeGroupLists();
     void MoveSelection(std::uint32_t direction);
@@ -96,21 +96,21 @@ struct CLobbyManager {
     void ReleaseGroup(lobby::Group* group);
     void ResetSelection();
     const Entry* SelectedEntry();
-    void SendGameStatus(const msvc6::String* map, watcom::VectorBase* players, std::uint32_t flags,
-                        std::uint32_t winner, std::uint32_t tick);
-    void SendGroupChat(const msvc6::String* text);
-    void SetGroup(lobby::Group* group, const lobby::Group* newGroup, const msvc6::String* password);
+    void SendGameStatus(const std::string* map, watcom::VectorBase* players, std::uint32_t flags, std::uint32_t winner,
+                        std::uint32_t tick);
+    void SendGroupChat(const std::string* text);
+    void SetGroup(lobby::Group* group, const lobby::Group* newGroup, const std::string* password);
     void SetOption(bool on, std::uint32_t id);
     void SetOptionMask(std::uint32_t mask);
-    void Start(const msvc6::String* playerName, std::uint32_t value, bool offline);
+    void Start(const std::string* playerName, std::uint32_t value, bool offline);
     void StartGame(std::uint32_t mask);
-    void SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const msvc6::String* password);
+    void SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const std::string* password);
     lobby::ChatMessages TakeChatMessages();
     bool TakeSelectionChanged();
     bool TakeStatusMessage(lobby::StatusMessage* message);
     void UnlinkGameGroups();
     void Update();
-    void UpdateGameGroup(const msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+    void UpdateGameGroup(const std::string* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
                          std::uint32_t ladder);
     void UpdateLobbyTexts();
     void UpdateMessageThemes(lobby::Groups& groups);

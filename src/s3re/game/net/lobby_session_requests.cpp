@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // Our replacement called here.
@@ -24,7 +25,6 @@ namespace s3re::game {
 void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std::uint32_t size);
 
 using namespace lobby_handlers;
-using msvc6::String;
 
 namespace {
 
@@ -41,7 +41,7 @@ constexpr std::uint32_t kConnectionLost = 2;  // Logon's result
 // number (0..32767) not below this are dropped, so none.
 constexpr std::int32_t kSendBelow = 40000;
 
-String TextOf(lobby::SocketAddress& address) { return address.GetText(1); }
+std::string TextOf(lobby::SocketAddress& address) { return address.GetText(1); }
 
 }  // namespace
 
@@ -54,8 +54,9 @@ S3RE_METHOD(0x005cbad0, lobby::LobbySession::Send);
 
 // Purpose: logs in to the first of the lobby servers that answers: sends
 // the logon to all of them. The result is the logon's state so far.
-std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addresses, const String* user,
-                                         const String* password, std::uint32_t version, const String* serial) {
+std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addresses, const std::string* user,
+                                         const std::string* password, std::uint32_t version,
+                                         const std::string* serial) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return kConnectionLost;
     }
@@ -111,7 +112,7 @@ void lobby::LobbySession::Logout() {
 
 // Purpose: hands out a text of the server's and its arguments once it has
 // arrived; the first call asks the server for it.
-bool lobby::LobbySession::GetTextMessage(std::uint32_t id, String* result, lobby::TextVector* arguments) {
+bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, lobby::TextVector* arguments) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return true;
     }
@@ -135,7 +136,7 @@ bool lobby::LobbySession::GetTextMessage(std::uint32_t id, String* result, lobby
 }
 
 // Purpose: joins a lobby group (a chat room or a game) with its password.
-void lobby::LobbySession::JoinGroup(const lobby::Group* group, const String* password) {
+void lobby::LobbySession::JoinGroup(const lobby::Group* group, const std::string* password) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;
     }
@@ -146,8 +147,9 @@ void lobby::LobbySession::JoinGroup(const lobby::Group* group, const String* pas
 
 // Purpose: makes a group of the player's own (a chat room or a game) inside
 // `parent`.
-void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const String* name, const String* description,
-                                          std::uint32_t flags, const String* password, std::uint32_t maxPlayers,
+void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std::string* name,
+                                          const std::string* description, std::uint32_t flags,
+                                          const std::string* password, std::uint32_t maxPlayers,
                                           const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
                                           std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags,
                                           const void* data, std::uint32_t size) {

@@ -58,7 +58,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
@@ -84,7 +83,6 @@ namespace s3re::game {
 namespace {
 
 using framework::CStructuredException;
-using msvc6::String;
 
 // The texts of the other exception codes (0x614a49..0x614ac5).
 const char* CodeText(std::uint32_t code) {
@@ -139,7 +137,7 @@ framework::CStructuredException::CStructuredException(const CStructuredException
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the
 // kind of arithmetic error.
-String framework::CStructuredException::Describe() {
+std::string framework::CStructuredException::Describe() {
     char number[24];
     std::string text = texts::kStructuredExceptionHead.c_str();
     std::snprintf(number, sizeof(number), "%x", code);

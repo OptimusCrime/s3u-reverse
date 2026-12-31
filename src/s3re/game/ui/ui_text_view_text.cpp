@@ -23,18 +23,17 @@
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
-using msvc6::String;
 
 constexpr char kLineSeparator = '\n';
 constexpr std::int32_t kEndMargin = 3;    // the last lines that count as "at the end"
@@ -65,7 +64,7 @@ bool PastShownLines(ui::CTextView* self) { return self->line_count >= Wrapped(se
 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
-std::uint32_t ui::CTextView::SetText(const String* text) {
+std::uint32_t ui::CTextView::SetText(const std::string* text) {
     this->text = *text;
     ReflowAndRange(this);
     if (WrappedSub(line_count, kEndMargin) < first_line || PastShownLines(this)) {
@@ -76,9 +75,9 @@ std::uint32_t ui::CTextView::SetText(const String* text) {
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-void ui::CTextView::AppendLine(const String* line, std::uint32_t scroll) {
+void ui::CTextView::AppendLine(const std::string* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(line_count, first_line) < visible_lines;
-    String& text = this->text;
+    std::string& text = this->text;
     text += *line;
     text += static_cast<char>(kLineSeparator);
     ReflowAndRange(this);

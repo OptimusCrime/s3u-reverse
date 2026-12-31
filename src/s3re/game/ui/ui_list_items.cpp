@@ -55,13 +55,13 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <string>
 
 // The functions called here.
 namespace s3re::watcom {
@@ -73,7 +73,7 @@ std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, std::int32_t 
 
 namespace s3re::watcom {
 // watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -81,12 +81,11 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, Slot, CallAt, InlineIndex, the vector offsets
-using msvc6::String;
 
 constexpr std::uint32_t kNoMaximum = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
@@ -95,8 +94,8 @@ constexpr std::uint32_t kLineHeightFont = 2;  // CScreenElement::GetLineHeight's
 constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
-String* ItemAt(const watcom::VectorBase& items, std::uint32_t index) {
-    return static_cast<String*>(items.data) + index;
+std::string* ItemAt(const watcom::VectorBase& items, std::uint32_t index) {
+    return static_cast<std::string*>(items.data) + index;
 }
 
 // removeAt's index 0 through the inlined clamp: length - 1 when that is
@@ -132,7 +131,7 @@ void RemoveFirstItem(watcom::VectorBase& items) {
     }
     const auto first = static_cast<std::int32_t>(FirstIndex(items.length));
     for (std::int32_t i = first; i < static_cast<std::int32_t>(items.length - 1); ++i) {
-        String* const item = ItemAt(items, static_cast<std::uint32_t>(i));
+        std::string* const item = ItemAt(items, static_cast<std::uint32_t>(i));
         *item = *(item + 1);
     }
     std::destroy_at(ItemAt(items, items.length - 1));
@@ -163,7 +162,7 @@ void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
-void ui::CListBox::AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo) {
+void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(items.length);
     watcom::StringVector_InsertAt(items.Plain(), static_cast<std::uint32_t>(index), item);
     const std::uint32_t maximum = max_items;
@@ -213,7 +212,7 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
         list.SetSelection(0, 1);
         return;
     }
-    const String empty = texts::kEmpty.c_str();
+    const std::string empty = texts::kEmpty.c_str();
     edit.SetText(&empty);
     const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
@@ -226,7 +225,7 @@ void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
     this->maximum = maximum;
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
-    const String argument = buffer;
+    const std::string argument = buffer;
     CStaticText_SetText(&text, argument);
 }
 

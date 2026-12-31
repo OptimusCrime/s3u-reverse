@@ -72,7 +72,7 @@
 //
 // Known differences: the catch (...) runs as a __finally (during the
 // unwinding, as the original's); the original's unwind actions for the
-// caption's string temporaries are left out (as in msvc6/string.h).
+// caption's string temporaries are left out.
 
 #include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
@@ -96,11 +96,11 @@
 #include "game/thread_order.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game::framework {
 // Types of the declarations below.
@@ -201,7 +201,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
         return;
     }
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
-    msvc6::String caption;
+    std::string caption;
     if (text != nullptr) {
         caption = OrEmpty(text);
     }

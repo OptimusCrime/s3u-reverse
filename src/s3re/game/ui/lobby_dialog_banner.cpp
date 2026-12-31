@@ -40,12 +40,12 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "thirdparty/paintlib_layout.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::thirdparty {
@@ -59,7 +59,6 @@ using namespace ui;
 
 namespace {
 
-using msvc6::String;
 using Dword = std::uint32_t;
 
 constexpr std::uint32_t kBannerBpp = 32;
@@ -90,7 +89,7 @@ void CopyPixels(const thirdparty::CBmp& bmp, const ddraw::SurfaceDesc& desc) {
 void LoadIntoSurface(CLobbyDialog* self) {
     thirdparty::CAnyBmp bitmap;
     thirdparty::CPNGDecoder decoder;
-    const String path = g_gameFolder.get() + texts::kBannerFile.c_str();
+    const std::string path = g_gameFolder.get() + texts::kBannerFile.c_str();
     thirdparty::CPicDecoder_MakeBmpFromFile(&decoder, path.c_str(), &bitmap, kBannerBpp);
 
     auto* const surface = self->banner.GetSurface();

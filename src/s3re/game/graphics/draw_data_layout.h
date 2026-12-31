@@ -9,11 +9,10 @@
 
 #include "game/enums/races.h"
 #include "game/logic/message_line.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -99,7 +98,7 @@ static_assert(sizeof(DrawPlayerRow) == 12);
 // The message texts of the draw data (filled by PrepareDrawData 0x51f110
 // from the logic thread; drawn by CDrawer::RenderMessageTexts 0x4d82b0).
 struct DrawMessageHeader {
-    msvc6::WString text;  // +0x00 the text (16-bit characters)
+    std::u16string text;  // +0x00 the text (16-bit characters)
     std::uint32_t unk10;  // +0x10 set by PrepareDrawData
     std::uint8_t shown;   // +0x14 drawn when set
     std::uint8_t unk15[3];
@@ -212,7 +211,7 @@ struct DrawDataView {
     std::uint8_t unk4fe;      // +0x4fe
     std::uint8_t unk4ff;      // +0x4ff in menu 11: a flag (DrawPanel)
     DrawCell cells[kDrawCellRows][kDrawCellRows];  // +0x500 [column][row]
-    msvc6::String panel_captions[8][2];            // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
+    std::string panel_captions[8][2];              // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
     DrawMessageHeader message_header;              // +0xc66c0 the line above the messages
     MessageLine messages[kDrawMessageLines];       // +0xc66d8 (CDrawer::RenderMessageTexts 0x4d82b0)
     std::uint8_t unkc6908[0xc690c - 0xc6908];

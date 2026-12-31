@@ -47,13 +47,13 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::game {

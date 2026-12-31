@@ -76,7 +76,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -93,7 +92,6 @@ namespace s3re::game {
 namespace {
 
 using fileformats::CMapFile;
-using msvc6::String;
 
 constexpr std::uint32_t kChunkGame = 0x1a;  // the savegame's game values (fileformats/savegame_chunks.h)
 constexpr std::uint32_t kChunkMapInfo = 1;
@@ -113,7 +111,7 @@ using fileformats::MapInfoChunk;
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
-    const String path =
+    const std::string path =
         g_gameFolder.get() + texts::kSaveMultiPath.c_str() + guidText + texts::kMultiplayerSaveExtension.c_str();
     self->map_file->Open(&path, fileformats::kOpenRead);
     FreeUniqueNumberText(&guidText);
@@ -167,7 +165,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
-    const String path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
+    const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
     self->map_file->Open(&path, fileformats::kOpenRead);
     if (self->map_file->GetChecksum() != checksum) {
         self->map_file->Close();
@@ -178,7 +176,7 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
 
 // Whether the map name is "\Random" (0x43278c..0x432811).
 bool IsRandomMapName(const GameSettings* self) {
-    return self->map_name == String(texts::kBackslash.c_str()) + g_randomMapName.get();
+    return self->map_name == std::string(texts::kBackslash.c_str()) + g_randomMapName.get();
 }
 
 }  // namespace
@@ -190,7 +188,7 @@ S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
 std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-                                       const String* mapName, std::uint32_t checksum, std::uint32_t startGoods,
+                                       const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
                                        std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c,
                                        std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame,
                                        const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,

@@ -47,13 +47,13 @@
 #include "registration.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/clock.h"
 #include "system/compiler.h"
 #include "system/drawing.h"
 #include "system/exceptions.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 // ui/credits_debug.cpp
@@ -273,7 +273,7 @@ void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     self->height = static_cast<std::int32_t>(desc.height);
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(self->surface, &dc);
-    const msvc6::String path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
+    const std::string path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
     Credits_CreditsText_Load(&self->text, path.c_str(), dc, self->width, self->height);
     ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;

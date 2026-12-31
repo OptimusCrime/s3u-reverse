@@ -21,18 +21,17 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kTypeNone = 0;
 constexpr std::uint32_t kTypeSingle = 1;
@@ -40,7 +39,7 @@ constexpr std::uint32_t kTypeMulti = 2;
 constexpr std::uint32_t kTypeUser = 3;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 
-void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type) {
+void SetDirectory(CMapSelectDialog* self, const std::string& name, std::uint32_t type) {
     self->directory = name;
     self->map_type = static_cast<std::int32_t>(type);
 }

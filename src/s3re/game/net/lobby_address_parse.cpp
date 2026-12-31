@@ -24,12 +24,12 @@
 #include "game/strings.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "game/net/socket_address.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -42,8 +42,6 @@ namespace s3re::game {
 std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
 std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 
-using msvc6::String;
-
 S3RE_METHOD(0x005eca70, lobby::SocketAddress::SocketAddress);
 
 namespace {
@@ -54,11 +52,11 @@ constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
-lobby::SocketAddress::SocketAddress(const String* text) {
+lobby::SocketAddress::SocketAddress(const std::string* text) {
     // Without a colon the whole text is the host, and also read as the port (as the original does).
     const std::size_t colon = text->find(':');
-    String hostText = text->substr(0, colon);
-    String portText = text->substr(colon + 1);
+    std::string hostText = text->substr(0, colon);
+    std::string portText = text->substr(colon + 1);
     family = kAfInet;
     port =
         static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::Crt_atoi(portText.c_str()))));

@@ -62,12 +62,12 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_convert.cpp
@@ -77,13 +77,12 @@ char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 namespace s3re::game {
 
 // framework/directx_input.cpp
-msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
@@ -98,8 +97,8 @@ constexpr std::uint32_t kSelect = 1;
 // 0x47e2fc: the connection error, then the flag cleared and the thread woken.
 void ReportError(CConnectionDialog* self, std::uint32_t code) {
     if (code != kUserCancelled && code != kSessionLost) {
-        String name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
-        const String message = String(texts::kDirectPlayErrorPrefix.c_str()) + name;
+        std::string name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
+        const std::string message = std::string(texts::kDirectPlayErrorPrefix.c_str()) + name;
         self->draw_thread->ShowMessageBox(&message, kButtonsOk);
     }
     const GameLock locked(self->shared->GetLock());
@@ -144,8 +143,8 @@ void FillConnections(CConnectionDialog* self) {
 
 // What the game list shows for a session: its name, for an Amazons game of
 // the same build a note, for another build its version " (1.60)".
-String GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
-    String line = session.name;
+std::string GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
+    std::string line = session.name;
     const std::uint32_t* const build = g_buildInfo.get();
     if (session.desc.build[0] == build[0] && session.desc.build[1] == build[1]) {
         if ((session.desc.options & 1) != 0) {
@@ -168,7 +167,7 @@ void FillGames(CConnectionDialog* self) {
     self->sessions = self->shared->sessions;
     self->game_list->Clear();
     for (framework::CRunningSession& session : self->sessions) {
-        const String line = GameLine(self, session);
+        const std::string line = GameLine(self, session);
         self->game_list->AddItem(&line, kScrollTo);
     }
     self->game_list->SetSelection(Find(self->sessions, self->shared->session), kSelect);
@@ -181,7 +180,7 @@ void FillPlayers(CConnectionDialog* self) {
         self->player_list->AddItem(self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
-    CStaticText_SetText(self->status_text, text != nullptr ? String(text) : String());
+    CStaticText_SetText(self->status_text, text != nullptr ? std::string(text) : std::string());
 }
 
 }  // namespace

@@ -53,17 +53,14 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
@@ -72,14 +69,13 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kFindFlags = 2;
@@ -127,7 +123,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 }
 
 // 0x460945..0x460985: OpenGame (the first try block).
-std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
+std::int32_t OpenGame(menus::CNetThread* thread, const std::string* name) {
     try {
         thread->session->OpenGame(&thread->chosen, name, &thread->password, 0);
         return 0;
@@ -140,13 +136,13 @@ std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
 std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
     thread->chosen = *session;
     thread->game_name = texts::kEmpty.c_str();
-    const String name(texts::kEmpty.c_str());
+    const std::string name(texts::kEmpty.c_str());
     return OpenGame(thread, &name);
 }
 
 // 0x4609d8..0x460b06: the local player (the second try block).
-void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
-                        String* lobbyName) {
+void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
+                        std::string* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
         const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
@@ -159,8 +155,8 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
     framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
 }
-std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
-                            String* lobbyName, std::int32_t hr) {
+std::int32_t AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
+                            std::string* lobbyName, std::int32_t hr) {
     try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
         return hr;
@@ -179,7 +175,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
-        String text(texts::kEmpty.c_str());
+        std::string text(texts::kEmpty.c_str());
         thread->shared->lobby_manager->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
     }
     DebugLog(texts::kNetOpenSessionStep7);
@@ -187,19 +183,19 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
 
 }  // namespace
 
-void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
-                                const String* password, std::uint32_t lobby);
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const std::string* playerName,
+                                const std::string* password, std::uint32_t lobby);
 
 S3RE_FUNCTION(0x004605f0, MenuCNetThread_OpenSession);
 
 // Purpose: In the network game menu, joins the chosen multiplayer session
 // (checking it first when it comes from the lobby), adds the local player
 // and tells the dialogs and the lobby the outcome.
-void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
-                                const String* password, std::uint32_t lobby) {
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const std::string* playerName,
+                                const std::string* password, std::uint32_t lobby) {
     const bool viaLobby = (lobby & 0xff) != 0;
 
-    String lobbyName;
+    std::string lobbyName;
     std::int32_t hr = 0;
     DebugLog(texts::kNetOpenSessionBegin);
     DebugLog(texts::kNetOpenSessionStep1);
@@ -232,7 +228,7 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session
     }
     self->shared->EndNetOperation(0);
 
-    const String text = DirectX_CDirectPlayException_ErrorCodeToString(hr);
+    const std::string text = DirectX_CDirectPlayException_ErrorCodeToString(hr);
     DebugLog(texts::kNetLeaveOpenSession, hr, text.c_str());
 }
 

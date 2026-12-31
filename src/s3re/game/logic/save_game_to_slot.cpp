@@ -22,12 +22,12 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 #include "system/program.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -38,7 +38,7 @@ namespace {
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
-    msvc6::String name = text;
+    std::string name = text;
     const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
     return saved;
 }

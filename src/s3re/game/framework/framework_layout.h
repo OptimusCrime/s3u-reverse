@@ -15,7 +15,6 @@
 #include "game/framework/exceptions.h"
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/windowing.h"
@@ -24,6 +23,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::framework {
 
@@ -91,7 +91,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CWindowBase) == 0x08);
 struct CWindow : CWindowBase {
     CWindow();                                                 // 0x60fe50
     ~CWindow() noexcept(false) override;                       // 0x60fe90; slot 0: 0x60fe70
-    virtual void Create(const msvc6::String* title);           // slot 1: 0x60fea0 (EAX, the window, is not used)
+    virtual void Create(const std::string* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
     virtual WindowClass* GetWindowClass(WindowClass* result);  // slot 2: 0x60ffa0
     // slot 3: 0x610020
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
@@ -132,9 +132,9 @@ struct CDirectXMainWindow : CMainWindow {
 
 // DirectX::CGameMainWindow: a topmost window over the whole screen.
 struct CGameMainWindow : CDirectXMainWindow {
-    CGameMainWindow();                                 // 0x5b5cf0
-    ~CGameMainWindow() noexcept(false) override;       // 0x5b5d30; slot 0: 0x5b5d10
-    void Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
+    CGameMainWindow();                               // 0x5b5cf0
+    ~CGameMainWindow() noexcept(false) override;     // 0x5b5d30; slot 0: 0x5b5d10
+    void Create(const std::string* title) override;  // slot 1: 0x5b5d50
     // slot 3: 0x5b5ea0
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
@@ -178,15 +178,15 @@ struct CRegistryKey {
     std::uint32_t GetValueCount();
     CRegistryValueInfo GetValueInfo(std::uint32_t index);
     std::uint32_t Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
-    std::uint32_t QueryDword(const msvc6::String* name);
+    std::uint32_t QueryDword(const std::string* name);
     std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys,
                             std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values,
                             std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
                             std::uint32_t* securityDescriptorSize, void* lastWrite);
-    msvc6::String QueryString(const msvc6::String* name);
+    std::string QueryString(const std::string* name);
     std::uint32_t QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
-    std::uint32_t SetDword(const msvc6::String* name, std::uint32_t value);
-    void SetString(const msvc6::String* name, const msvc6::String& value, bool expand = false);
+    std::uint32_t SetDword(const std::string* name, std::uint32_t value);
+    void SetString(const std::string* name, const std::string& value, bool expand = false);
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
 
@@ -201,13 +201,13 @@ static_assert(sizeof(void*) != 4 || sizeof(CRegistryKey) == 0x08);
 // Win32::CRegistryValueInfo (vtable 0x65d984: slot 0 only): a registry
 // value's name and a number.
 struct CRegistryValueInfo {
-    CRegistryValueInfo(const msvc6::String& valueName, std::uint32_t valueType);
+    CRegistryValueInfo(const std::string& valueName, std::uint32_t valueType);
     CRegistryValueInfo(const CRegistryValueInfo&) = delete;
     CRegistryValueInfo& operator=(const CRegistryValueInfo&) = delete;
     virtual ~CRegistryValueInfo() noexcept(false);  // slot 0 (0x616300); 0x616320
 
     // (the vptr)          // +0x00
-    msvc6::String name;   // +0x04
+    std::string name;     // +0x04
     std::uint32_t value;  // +0x14 probably the value's type or size
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRegistryValueInfo) == 0x18);
@@ -636,7 +636,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CDirectPlay) == 0x10);
 struct CPlayer {
     CPlayer();  // 0x5c0b50
     // Takes over the two strings (by value in the original, which destroys them).
-    CPlayer(std::uint32_t playerId, msvc6::String& playerName, msvc6::String& computerName);  // 0x5c0bb0
+    CPlayer(std::uint32_t playerId, std::string& playerName, std::string& computerName);  // 0x5c0bb0
     CPlayer(const CPlayer&) = delete;
     CPlayer& operator=(const CPlayer&) = delete;
     virtual ~CPlayer() noexcept(false);  // slot 0 (0x5c0b90); 0x5c0d20
@@ -646,12 +646,12 @@ struct CPlayer {
     // (the vptr)             // +0x00
     CDirectPlay* directPlay;  // +0x04 the session's DirectPlay object
     std::uint32_t id;         // +0x08 the DirectPlay player id (DPID; 0: none)
-    msvc6::String name0c;     // +0x0c probably the player name
-    msvc6::String name1c;     // +0x1c probably the computer name
+    std::string name0c;       // +0x0c probably the player name
+    std::string name1c;       // +0x1c probably the computer name
 
     std::uint32_t Equals(const CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
-    const msvc6::String* GetName();
+    const std::string* GetName();
     std::uint32_t Less(const CPlayer* other);
     void SetDirectPlay(CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
@@ -674,8 +674,8 @@ namespace s3re::game::lobby {
 // vectors' code is byte-identical, so our shared code uses this struct for
 // both.
 struct ServerData {
-    msvc6::String address;  // +0x00 "host:port" (LogonToServer connects to it)
-    msvc6::String name;     // +0x10 the name the player chooses it by
+    std::string address;  // +0x00 "host:port" (LogonToServer connects to it)
+    std::string name;     // +0x10 the name the player chooses it by
 };
 static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
 
@@ -745,11 +745,11 @@ struct CLMGeneric {
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
     watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
-    msvc6::String ReadString(std::int32_t* offset);
-    watcom::WCValOrderedVector<msvc6::String> ReadTextList(std::int32_t* cursor);
+    std::string ReadString(std::int32_t* offset);
+    watcom::WCValOrderedVector<std::string> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);
-    std::uint32_t WriteString(const msvc6::String* s);
+    std::uint32_t WriteString(const std::string* s);
     std::uint32_t DwordAt12();
 
     void Destroy();
@@ -814,8 +814,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CLMMessageBlock) == 0x24);
 struct LobbyIdObject {
     std::uintptr_t unk00;  // +0x00 the vtable pointer
     std::uint32_t id;      // +0x04 after it
-    msvc6::String unk08;   // +0x08
-    msvc6::String unk18;   // +0x18
+    std::string unk08;     // +0x08
+    std::string unk18;     // +0x18
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

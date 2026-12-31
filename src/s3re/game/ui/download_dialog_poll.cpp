@@ -43,21 +43,19 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kShowFlag = 1;
@@ -98,12 +96,12 @@ void SetProgressLine(CDownloadDialog* dialog) {
     const char* progress = Text(dialog, kTextProgress);
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
-    String argument = static_cast<const char*>(line);
+    std::string argument = static_cast<const char*>(line);
     CStaticText_SetText(dialog->text, argument);
 }
 
 // The error message for the FTP thread's error code into `message`.
-void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
+void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
     struct ByChars {
         std::uint32_t code;
         std::uint32_t text;
@@ -143,7 +141,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
 std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
-    String message;
+    std::string message;
     framework::CLock lock{};
     lock.Lock(shared->GetLock());
     SetProgressLine(this);

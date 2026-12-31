@@ -98,7 +98,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
@@ -106,6 +105,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -126,7 +126,6 @@ using framework::CDIMouse;
 using framework::CDirectInputDevice;
 using framework::CDirectInputException;
 using framework::CWin32Waitable;
-using msvc6::String;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
 constexpr std::uint32_t kAllItems = 0xFFFFFFFF;  // DirectInput: as many as there are  // as many events as there are
@@ -155,31 +154,31 @@ namespace {
 
 // The name of an HRESULT, or "unknown error code" and its number.
 template <std::size_t N>
-String NameOfCode(std::int32_t code, const DSErrorName (&table)[N]) {
+std::string NameOfCode(std::int32_t code, const DSErrorName (&table)[N]) {
     for (const DSErrorName& entry : table) {
         if (entry.code == static_cast<std::uint32_t>(code)) {
             return OrEmpty(entry.text);
         }
     }
     char digits[kItoaBufferBytes];
-    return String(texts::kDIUnknownErrorCode.c_str()) + msvc6::Crt_ultoa(code, digits, kHexRadix);
+    return std::string(texts::kDIUnknownErrorCode.c_str()) + msvc6::Crt_ultoa(code, digits, kHexRadix);
 }
 
 // head + the code's name + " occured at " + where.
-String DescribeResult(const char* head, const String& code, const char* where) {
+std::string DescribeResult(const char* head, const std::string& code, const char* where) {
     return head + code + texts::kDIOccuredAt.c_str() + OrEmpty(where);
 }
 
 }  // namespace
 
-String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 
 S3RE_FUNCTION(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString);
 
 // Purpose: the name of a DirectPlay result code ("DPERR_SENDTOOBIG", ...),
 // or "Unknown Error Code #<hex>" (network error reports and the lobby
 // dialogs).
-String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code) {
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code) {
     return NameOfCode(code, g_dpErrorNames.get());
 }
 
@@ -187,7 +186,7 @@ S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
 
 // Purpose: the text of a DirectInput error for the error report:
 // "DirectInput Error <name of the code> occured at <call>".
-String framework::CDirectInputException::Describe() {
+std::string framework::CDirectInputException::Describe() {
     return DescribeResult(texts::kDirectInputError.c_str(), NameOfCode(result, g_diErrorNames.get()), where);
 }
 
@@ -198,7 +197,7 @@ S3RE_METHOD(0x005c0110, framework::CDirectPlayException::Describe);
 
 // Purpose: the text of a DirectPlay error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-String framework::CDirectPlayException::Describe() {
+std::string framework::CDirectPlayException::Describe() {
     return DescribeResult(texts::kDirectPlayError.c_str(), NameOfCode(result, g_dpErrorNames.get()), where);
 }
 
@@ -209,7 +208,7 @@ S3RE_METHOD(0x005be4e0, framework::CDirectDrawException::Describe);
 
 // Purpose: the text of a DirectDraw error for the error report:
 // "DirectDraw Error <name of the code> occured at <call>".
-String framework::CDirectDrawException::Describe() {
+std::string framework::CDirectDrawException::Describe() {
     return DescribeResult(texts::kDirectDrawError.c_str(), NameOfCode(result, g_ddErrorNames.get()), where);
 }
 

@@ -52,7 +52,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
 #include "system/threads.h"
@@ -82,11 +81,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kCDDrive = 2;         // FindCDByValue / PathString: the Mission CD
 constexpr std::uint32_t kBoxQuestion = 0x31;  // MB_OKCANCEL | MB_ICONEXCLAMATION
@@ -115,12 +112,12 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 // unwind destroys loc.
 [[noreturn]] void ThrowVerifyFailed(const char* expression, std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
-    const String location(texts::kEmpty.c_str());
+    const std::string location(texts::kEmpty.c_str());
     Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error, &location);
     S3RE_UNREACHABLE();
 }
 
-String MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(); }
+std::string MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(); }
 
 // 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
@@ -149,7 +146,7 @@ void AskForMissionCD() {
 
 // 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
-    const String source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
+    const std::string source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
     if (CopyFileTo(source.c_str(), MissionFile().c_str(), 0) == 0) {
         ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
     }
@@ -181,8 +178,8 @@ void MakeMissionFileWritable() {
 }
 
 // The program's path in quotes.
-String QuotedPath(const String& name) {
-    return String(texts::kDoubleQuote.c_str()) + g_gameFolder.get() + name + texts::kDoubleQuote.c_str();
+std::string QuotedPath(const std::string& name) {
+    return std::string(texts::kDoubleQuote.c_str()) + g_gameFolder.get() + name + texts::kDoubleQuote.c_str();
 }
 
 // 0x4096ff..0x409a09: Update.exe converts the graphics; the game ends.
@@ -198,10 +195,10 @@ String QuotedPath(const String& name) {
     char number[kNumberBytes];
     msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
     const char* const mode = g_convertGfxArgument.get().c_str();
-    const String fileConvert = QuotedPath(g_fileConvertExeName.get());
-    const String game = QuotedPath(g_s3ExeName.get());
-    const String update = QuotedPath(g_updateExeName.get());
-    const String program = g_gameFolder.get() + g_updateExeName.get();
+    const std::string fileConvert = QuotedPath(g_fileConvertExeName.get());
+    const std::string game = QuotedPath(g_s3ExeName.get());
+    const std::string update = QuotedPath(g_updateExeName.get());
+    const std::string program = g_gameFolder.get() + g_updateExeName.get();
     msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                          texts::kConvertMode565to555.c_str(), number, nullptr);
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);

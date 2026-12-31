@@ -43,20 +43,18 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
-
-using msvc6::String;
 
 // The dialog.
 
@@ -75,18 +73,18 @@ const char* Text(CGameSetupDialog* self, std::uint32_t id) { return self->graphi
 void Enable(ui::CControl* control, bool enable) { control->SetEnabled(enable ? 1 : 0); }
 
 // The variants of the chosen kind of team setup.
-watcom::WCValOrderedVector<String> Variants(CGameSetupDialog* self) {
-    watcom::WCValOrderedVector<String> items;
+watcom::WCValOrderedVector<std::string> Variants(CGameSetupDialog* self) {
+    watcom::WCValOrderedVector<std::string> items;
     const auto append = [&](const auto& ids) {
         for (const std::uint32_t id : ids) {
-            items.Append(String(Text(self, id)));
+            items.Append(std::string(Text(self, id)));
         }
     };
     if (self->team_setup == 0) {
         if (self->team_setups.count == 0) {
-            items.Append(String(Text(self, kTextFreeSetup)));
+            items.Append(std::string(Text(self, kTextFreeSetup)));
         }
-        for (watcom::WCValSkipListDictIter<int, String> setup(self->team_setups); ++setup != 0;) {
+        for (watcom::WCValSkipListDictIter<int, std::string> setup(self->team_setups); ++setup != 0;) {
             items.Append(*setup.Entry().Value());
         }
     } else if (self->team_setup == 1) {

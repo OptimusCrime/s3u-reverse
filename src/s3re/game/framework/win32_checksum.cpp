@@ -26,26 +26,24 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "pristine_code.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/address_number.h"
 #include "game/raw.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);  // framework/win32_throwers.cpp
+                        const std::string* location);  // framework/win32_throwers.cpp
 std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
                                          const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kInvalidArg = 0x80070057;    // E_INVALIDARG
 constexpr std::uint32_t kLineNullModule = 475;       // Win32\Detach.cpp
@@ -117,7 +115,7 @@ S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (module == nullptr) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg,
                            &location);
         return checksum;

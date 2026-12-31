@@ -50,6 +50,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -72,7 +73,6 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 }  // namespace
 
 using D = std::uint32_t;
-using msvc6::String;
 
 std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);
 
@@ -114,14 +114,14 @@ lobby::ChatMessages lobby::LobbyClient::TakeChatMessages() { return Session(this
 S3RE_METHOD(0x005dd4e0, lobby::LobbyClient::SendChatMessage);
 
 // Purpose: sends a chat message to the players of a group.
-void lobby::LobbyClient::SendChatMessage(const lobby::Group* group, const String* text) {
+void lobby::LobbyClient::SendChatMessage(const lobby::Group* group, const std::string* text) {
     Session(this)->SendChatMessage(group, text);
 }
 
 S3RE_METHOD(0x005dd500, lobby::LobbyClient::JoinGroup);
 
 // Purpose: joins a group (a chat room or a game).
-void lobby::LobbyClient::JoinGroup(const lobby::Group* group, const String* password) {
+void lobby::LobbyClient::JoinGroup(const lobby::Group* group, const std::string* password) {
     Session(this)->JoinGroup(group, password);
 }
 
@@ -147,8 +147,9 @@ bool lobby::LobbyClient::TakeStatusMessage(lobby::StatusMessage* message) {
 S3RE_METHOD(0x005dd570, lobby::LobbyClient::CreateGameGroup);
 
 // Purpose: creates a game (a group with a network address and settings).
-void lobby::LobbyClient::CreateGameGroup(const lobby::Group* parent, const String* name, const String* description,
-                                         std::uint32_t flags, const String* password, std::uint32_t maxPlayers,
+void lobby::LobbyClient::CreateGameGroup(const lobby::Group* parent, const std::string* name,
+                                         const std::string* description, std::uint32_t flags,
+                                         const std::string* password, std::uint32_t maxPlayers,
                                          const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
                                          std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags,
                                          const void* data, std::uint32_t size) {
@@ -159,9 +160,10 @@ void lobby::LobbyClient::CreateGameGroup(const lobby::Group* parent, const Strin
 S3RE_METHOD(0x005dd5d0, lobby::LobbyClient::UpdateGroup);
 
 // Purpose: changes a group's settings.
-void lobby::LobbyClient::UpdateGroup(const lobby::Group* group, std::uint32_t changes, const String* a2,
-                                     const String* a3, const String* a4, std::uint32_t flags, std::uint32_t a6,
-                                     const lobby::GroupRecord* info, const void* data, std::uint32_t size) {
+void lobby::LobbyClient::UpdateGroup(const lobby::Group* group, std::uint32_t changes, const std::string* a2,
+                                     const std::string* a3, const std::string* a4, std::uint32_t flags,
+                                     std::uint32_t a6, const lobby::GroupRecord* info, const void* data,
+                                     std::uint32_t size) {
     (Session(this))->UpdateGroup(group, changes, a2, a3, a4, flags, a6, info, data, size);
 }
 
@@ -202,8 +204,7 @@ lobby::PrivateChats lobby::LobbyClient::GetPrivateChats() { return Session(this)
 S3RE_METHOD(0x005dd6b0, lobby::LobbyClient::SendPrivateChatMessage);
 
 // Purpose: sends a message in a private chat.
-void lobby::LobbyClient::SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* a0,
-                                                const s3re::msvc6::String* a1) {
+void lobby::LobbyClient::SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* a0, const std::string* a1) {
     (Session(this))->SendPrivateChatMessage(a0, a1);
 }
 
@@ -218,14 +219,14 @@ S3RE_METHOD(0x005dd6e0, lobby::LobbyClient::GetTextMessage);
 
 // Purpose: asks the server for a text (probably the message of the day or
 // a news text).
-bool lobby::LobbyClient::GetTextMessage(std::uint32_t id, String* text, lobby::TextVector* arguments) {
+bool lobby::LobbyClient::GetTextMessage(std::uint32_t id, std::string* text, lobby::TextVector* arguments) {
     return Session(this)->GetTextMessage(id, text, arguments);
 }
 
 S3RE_METHOD(0x005dd700, lobby::LobbyClient::SendGameStatus);
 
 // Purpose: reports a game's status (running, results) to the server.
-void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2,
+void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const std::string* a1, s3re::watcom::VectorBase* a2,
                                         std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
     (Session(this))->SendGameStatus(game, a1, a2, a3, a4, a5);
 }

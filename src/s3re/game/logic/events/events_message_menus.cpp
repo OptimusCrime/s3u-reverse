@@ -37,16 +37,13 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "msvc6/format.h"
+
+#include <string>
 
 namespace s3re::game::events {
 
 namespace {
-
-using msvc6::String;
-using msvc6::WString;
 
 constexpr std::int32_t kMenuClosed = 0;
 constexpr std::int32_t kMenuSaveLoad = 7;
@@ -88,7 +85,7 @@ constexpr std::uint32_t kSignal = 1;
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
-String* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
+std::string* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
     return &thread->save_slot_captions[slot][line];
 }
 
@@ -97,8 +94,8 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     char* buffer = run.frame->text;
     const char* format = g_gfxData.get()->TextAddress(textId, kAnyTextVariant);
     msvc6::Sprintf(buffer, format);
-    String text(buffer);
-    const WString wide = game::NarrowToWideString(text);
+    std::string text(buffer);
+    const std::u16string wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
 }
 
@@ -108,9 +105,9 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
 void ReadSaveSlotCaptions(Run& run) {
     CLogicThread* thread = run.thread;
     for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
-        String second;
-        String third;
-        String label;
+        std::string second;
+        std::string third;
+        std::string label;
         const auto valid = static_cast<std::uint8_t>(thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
             *SlotCaption(thread, slot, 0) = label;

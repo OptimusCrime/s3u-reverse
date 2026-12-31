@@ -11,9 +11,9 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::ui::lobby_pages {
 
@@ -29,12 +29,12 @@ inline const char* TextOf(const CLobbyDialog& dialog, std::uint32_t id) {
     return dialog.graphics->TextAddress(id, 0xffffffffu);
 }
 
-inline msvc6::String TextOf(CEditControl& edit) {
-    msvc6::String text = edit.GetText();
+inline std::string TextOf(CEditControl& edit) {
+    std::string text = edit.GetText();
     return text;
 }
 
-inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const msvc6::String& text, std::uint32_t buttons = kBoxOk) {
+inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const std::string& text, std::uint32_t buttons = kBoxOk) {
     return dialog.menu_thread->ShowMessageBox(&text, buttons);
 }
 

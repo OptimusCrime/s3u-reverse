@@ -4,7 +4,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -16,7 +15,7 @@ namespace {
 using namespace lobby_handlers;
 
 // A line of the client's own in the chat.
-void AddLine(LobbySession* session, const lobby::Group* group, const String& line) {
+void AddLine(LobbySession* session, const lobby::Group* group, const std::string& line) {
     lobby::ChatMessage chat(group->id, session->ownPlayer->id, &line, 0);
     session->AddChatMessage(&chat);
 }
@@ -28,13 +27,13 @@ S3RE_METHOD(0x005c8630, lobby::LobbySession::IgnorePlayer);
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
-void lobby::LobbySession::IgnorePlayer(const String* name, const lobby::Group* group, bool ignore) {
+void lobby::LobbySession::IgnorePlayer(const std::string* name, const lobby::Group* group, bool ignore) {
     DebugLog(texts::kLogIgnoringPlayer, name->c_str());
-    String trimmed = *name;
+    std::string trimmed = *name;
     TrimSpaces(trimmed);
     const char* const shown = trimmed.c_str();
     DebugLog(texts::kLogIgnoringPlayerFlag, shown, ignore ? 1u : 0u);
-    const String wanted = UpperCase(trimmed);
+    const std::string wanted = UpperCase(trimmed);
     bool found = false;
     for (const lobby::Group& known : groups) {
         for (const lobby::Player& player : known.players) {

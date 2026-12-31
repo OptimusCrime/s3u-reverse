@@ -10,15 +10,15 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacement called here.
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);  // ui/ui_static_text.cpp
+void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
 
 using namespace ui;
 using namespace ui::lobby_pages;
-using msvc6::String;
 
 namespace {
 
@@ -41,7 +41,7 @@ struct News {
     std::uint32_t state = 0;
     game::lobby::ChatMessages messages;
     game::lobby::Group zone;  // the chosen one
-    String title;             // the selected text
+    std::string title;        // the selected text
     game::lobby::TextVector lines;
     bool textReceived = false;
     bool textChanged = false;
@@ -102,7 +102,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
 // ---- The welcome page -------------------------------------------------------
 
 void ShowLines(CTextView& view, const game::lobby::TextVector& lines) {
-    for (const String& line : lines) {
+    for (const std::string& line : lines) {
         view.AppendLine(&line, 1);
     }
     view.ScrollTo(0);
@@ -121,7 +121,7 @@ void ShowServerNumbers(CLobbyDialog& dialog, const std::uint32_t (&numbers)[6]) 
         } else {
             msvc6::Sprintf(buffer, texts::kDash.c_str());
         }
-        const String text = buffer;
+        const std::string text = buffer;
         dialog.server_list.SetCellText(kCells[k].line, kCells[k].column, &text);
     }
 }
@@ -147,7 +147,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
     CTextView& view = dialog.message_view;
     if (!news.textReceived) {
         view.Clear();
-        const String loading = texts::kLoadingMessage.c_str();
+        const std::string loading = texts::kLoadingMessage.c_str();
         view.AppendLine(&loading, 1);
     } else if (news.textChanged) {
         view.Clear();
@@ -155,7 +155,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
             news.lines.Append(texts::kNoMessageOfTheDay.c_str());
         } else {
             news.lines.InsertAt(0, news.title);
-            news.lines.InsertAt(1, String());
+            news.lines.InsertAt(1, std::string());
         }
         ShowLines(view, news.lines);
     }
@@ -182,7 +182,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
     for (game::lobby::Group& room : dialog.channels) {
         char buffer[32];
         msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), room.GetPlayerCount());
-        const String players = buffer;
+        const std::string players = buffer;
         rooms.AddLine(kNone, 0);
         rooms.SetCellText(line, 0, &room.name);
         rooms.SetCellText(line, 1, &players);
@@ -201,7 +201,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
 
 // The subjects' names; the one selected stays so.
 void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
-    String selected;
+    std::string selected;
     if (list.GetSelection() != kNone) {
         selected = *list.GetItems()->At(list.GetSelection());
     }
@@ -221,7 +221,9 @@ void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
 void ShowInfoPage(CLobbyDialog& dialog, News& news) {
     FillSubjects(dialog.group_list, dialog.groups);
     CTextView& view = dialog.info_view;
-    const auto setCaption = [&dialog](const char* text) { CStaticText_SetText(&dialog.info_caption, String(text)); };
+    const auto setCaption = [&dialog](const char* text) {
+        CStaticText_SetText(&dialog.info_caption, std::string(text));
+    };
     if (!news.subjectChosen || !news.textReceived) {
         view.Clear();
         setCaption(TextOf(dialog, news.subjectChosen ? kTextLoading : kTextNoSubject));
@@ -240,7 +242,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
                        TextOf(dialog, kTextPosition3));
         setCaption(caption);
         news.lines.InsertAt(0, news.title);
-        news.lines.InsertAt(1, String());
+        news.lines.InsertAt(1, std::string());
     }
     ShowLines(view, news.lines);
 }

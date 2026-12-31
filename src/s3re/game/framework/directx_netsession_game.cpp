@@ -222,7 +222,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/clock.h"
 #include "system/threads.h"
 #include "watcom/vector_base.h"
@@ -244,6 +243,7 @@
 #include <cstring>
 #include <vector>
 #include <functional>
+#include <string>
 
 namespace s3re::game {
 
@@ -861,7 +861,7 @@ static_assert(sizeof(void*) != 4 || sizeof(AddressElement) == 0x18);
 
 // Purpose: the connection record of a TCP/IP connection to a host (an
 // Internet game): its DirectPlay address built by the lobby interface.
-framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& host) {
+framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const std::string& host) {
     framework::CDirectPlay play;
     AddressElement elements[2];
     std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
@@ -880,7 +880,7 @@ framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& h
     std::memcpy(connection, buffer, size);
     connectionSize = size;
     shortName = texts::kConfiguredInternetConnection.c_str();
-    longName = msvc6::String(texts::kInternetConnectionTo.c_str()) + host;
+    longName = std::string(texts::kInternetConnectionTo.c_str()) + host;
 }
 
 // Purpose: dispatches a DirectPlay system message to the session's handler

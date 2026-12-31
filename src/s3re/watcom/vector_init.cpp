@@ -49,11 +49,11 @@
 #include "game/net/protocol_layout.h"
 
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::watcom {
@@ -87,7 +87,7 @@ static_assert(sizeof(void*) != 4 ||
               (sizeof(game::ddraw::SurfaceDesc) == 0x6c && sizeof(game::framework::DirectDrawDevice) == 0x30));
 static_assert(sizeof(void*) != 4 ||
               (sizeof(game::lobby_protocol::PlayerIndex) == 0xc && sizeof(game::lobby::ServerData) == 0x20));
-static_assert(sizeof(void*) != 4 || sizeof(msvc6::String) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(std::string) == 0x10);
 
 }  // namespace
 

@@ -39,7 +39,6 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 #include "system/media.h"
@@ -51,6 +50,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_misc.cpp
@@ -61,12 +61,11 @@ namespace s3re::game {
 
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 
 namespace {
 
 using menus::CDrawer;
-using msvc6::String;
 
 constexpr std::uint32_t kKeepGraphics = 1;
 constexpr std::uint32_t kMessageVideoStarts = 0x804;  // to the window thread
@@ -81,7 +80,8 @@ constexpr std::uint32_t kLineClientToScreen = 6626;  // netdialogs.cpp, the VERI
 
 void* WindowOf(const CDrawer* self) { return self->window; }
 
-std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window, const String* file) {
+std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window,
+                         const std::string* file) {
     const std::uint32_t result = SendPlayerText(command, answer, length, window);
     DebugLog(texts::kMciResultLog, result, file->c_str());
     return result;
@@ -91,7 +91,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 
 // 0x498aec..0x498bc5: VERIFY(::ClientToScreen (hMainWindow, &p)) failed.
 [[noreturn]] void ThrowClientToScreenFailed() {
-    const String location;
+    const std::string location;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(), texts::kNetdialogsFile.c_str(), kLineClientToScreen,
                           error, &location);
@@ -116,8 +116,8 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // releases the drawer's surfaces, hides the cursor, opens the AVI file
 // through MCI in a window placed over the menu window and starts it; the
 // window is notified when it ends (then StopVideo runs).
-std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
-    const String alias = texts::kVideoAlias.c_str();
+std::uint32_t menus::CDrawer::PlayVideo(const std::string* file) {
+    const std::string alias = texts::kVideoAlias.c_str();
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);

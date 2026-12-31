@@ -30,7 +30,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 #include "watcom/value_vectors.h"
@@ -38,6 +37,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -49,11 +49,9 @@ std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, std::uint32_t index
 
 namespace s3re::game {
 
-using msvc6::String;
-
 namespace {
 
-using ServerTexts = watcom::WCValOrderedVector<String>;
+using ServerTexts = watcom::WCValOrderedVector<std::string>;
 
 }  // namespace
 
@@ -67,7 +65,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
     for (std::uint32_t i = 0; i < serverTexts.length; ++i) {
         const std::uint32_t at =
             WCValOrderedVector_String_IndexCheck(serverTexts.Plain(), static_cast<std::int32_t>(i));
-        const String* const text = &serverTexts[at];
+        const std::string* const text = &serverTexts[at];
         lobby::SocketAddress address(text);
         const std::uint32_t length = indexServerAddresses.length;
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length, &address);

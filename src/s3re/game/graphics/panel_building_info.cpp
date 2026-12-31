@@ -23,10 +23,10 @@
 #include "game/graphics/text_surface.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game::panel {
 
@@ -359,7 +359,7 @@ void PanelDrawer::DrawTradePage() {
             const std::int32_t count = Value(0xb0 + 4 * static_cast<std::uint32_t>(g_tradeMenuGoods[slot]));
             Rect result{};
             if (count == kTradeArrow) {
-                msvc6::String arrow(texts::kArrow.c_str());
+                std::string arrow(texts::kArrow.c_str());
                 game::CTextSurface_DrawText(self_->text_surface, &result, 1, &rect, kCentered, &arrow);
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));

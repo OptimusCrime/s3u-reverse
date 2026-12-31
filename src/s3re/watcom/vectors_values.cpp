@@ -35,11 +35,12 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::watcom {
 
 VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
+    return ConstructVectorOf<WCValOrderedVector<std::string>>(self, capacity, grow);
 }
 
 S3RE_FUNCTION(0x005fda00, VectorConstructor_5fda00);

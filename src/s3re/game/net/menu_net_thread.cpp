@@ -81,13 +81,13 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/framework/running_session.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::game {
@@ -97,8 +97,6 @@ void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/di
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;  // CMenuSharedData +8 (requested state)

@@ -8,10 +8,9 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/message_line.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -109,7 +108,7 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t last_game_end_check;  // +0x24c game tick of the last CheckGameEnd evaluation (every 50 ticks)
     // +0x250: the save menu's eight slots (menu 7 page 2, ProcessEvents): two MSVC 6
     // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
-    msvc6::String save_slot_captions[8][2];
+    std::string save_slot_captions[8][2];
     // +0x350 per player (null = none); ExecuteCommands 0xfe/0xff create one
     ai::ComputerPlayer* computer_players[20];
     CGameData* world;  // +0x3a0 the world (CGameData)
@@ -131,7 +130,7 @@ struct CLogicThread : framework::CGameThread {
     framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
     framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
     framework::CWaitableBag wait_set;       // +0x3dc Step waits on it (timer, draw request)
-    msvc6::WString chat_text;               // +0x3f8 the chat input line (message_lines.cpp)
+    std::u16string chat_text;               // +0x3f8 the chat input line (message_lines.cpp)
     std::uint8_t chat_open;                 // +0x408 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];
     std::uint32_t chat_prompt_length;  // +0x40c characters of the prompt in front of the input
@@ -175,11 +174,11 @@ struct CLogicThread : framework::CGameThread {
     void PollLobbyStatus();
     void ProcessEvents();
     std::uint32_t PublishDrawData();
-    bool SaveGame(const msvc6::String* name);
+    bool SaveGame(const std::string* name);
     void SendGameStatusToLobby(std::uint32_t force);
     void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, void* a5, framework::CEvent* a6,
                framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10);
-    void ShowTutorialText(const msvc6::WString* text, std::int32_t kind);
+    void ShowTutorialText(const std::u16string* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();
     void SumGoldPerPlayer(std::int32_t* out);
@@ -204,8 +203,8 @@ struct CLogicThread : framework::CGameThread {
     void PlayNextMusicTrack();
     void PrepareDrawData(std::uint32_t force);
     std::uint32_t PushUiFeedback(std::uint32_t value);
-    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, msvc6::String* label, msvc6::String* race,
-                                   msvc6::String* date);
+    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, std::string* label, std::string* race,
+                                   std::string* date);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);

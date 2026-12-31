@@ -7,6 +7,8 @@
 
 #include "watcom/element_classes.h"
 
+#include <string>
+
 namespace s3re::watcom {
 
 template <typename T>
@@ -39,13 +41,13 @@ struct ClassValue {
 };
 
 template <>
-struct DictionaryValue<msvc6::String> : ClassValue<msvc6::String> {};
+struct DictionaryValue<std::string> : ClassValue<std::string> {};
 template <>
 struct DictionaryValue<game::framework::CLMMessageBlock> : ClassValue<game::framework::CLMMessageBlock> {};
 template <>
 struct DictionaryValue<game::framework::CSoundEffectBuffer> : ClassValue<game::framework::CSoundEffectBuffer> {};
 template <>
-struct DictionaryValue<WCValOrderedVector<msvc6::String>> : ClassValue<WCValOrderedVector<msvc6::String>> {};
+struct DictionaryValue<WCValOrderedVector<std::string>> : ClassValue<WCValOrderedVector<std::string>> {};
 template <>
 struct DictionaryValue<WCPtrSortedVector<game::net::CExecuteType>>
     : ClassValue<WCPtrSortedVector<game::net::CExecuteType>> {};

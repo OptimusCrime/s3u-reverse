@@ -118,7 +118,6 @@
 #include "game/ui/static_surface_methods.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
@@ -135,7 +134,6 @@ namespace s3re::tooling {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
@@ -192,7 +190,7 @@ constexpr std::uint32_t kMaxDataDump = 4096;
 constexpr std::uint32_t kGroupHasRecord = 1u << 10;
 
 // A game string for the log: quoted, other than printable ASCII as \xNN.
-std::string Quote(const String& s) {
+std::string Quote(const std::string& s) {
     std::string out = "\"";
     for (std::uint32_t i = 0; i < s.size(); ++i) {
         const unsigned char c = static_cast<unsigned char>(s[i]);
@@ -227,7 +225,7 @@ std::string Dwords(const std::uint32_t* p, std::uint32_t n) {
     return out;
 }
 
-std::string PlayerName(const game::lobby::Player& p) { return p.name.Standard(); }
+std::string PlayerName(const game::lobby::Player& p) { return p.name; }
 
 // sockaddr_in as ip:port.
 std::string AddressText(const game::lobby::SocketAddress& a) {

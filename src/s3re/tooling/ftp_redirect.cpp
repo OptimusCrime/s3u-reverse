@@ -40,7 +40,6 @@
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
-#include "msvc6/string.h"
 #include "system/registry.h"
 
 #include <windows.h>
@@ -75,8 +74,8 @@ volatile LONG g_patchThread = 0;  // the thread that downloaded into Patches
 constexpr const char* kFolders[] = {"Banner", "Patches"};
 
 std::string GameFolder() {
-    const msvc6::String& folder = game::g_gameFolder.get();
-    return folder.Standard();
+    const std::string& folder = game::g_gameFolder.get();
+    return folder;
 }
 
 bool StartsWithNoCase(const char* text, const std::string& prefix) {
@@ -187,8 +186,8 @@ std::int32_t RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std
                                   RegistryKeyHandle* result, std::uint32_t* disposition) {
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {
-        const msvc6::String& patches = game::g_ftpPatchesKeyPath.get();
-        const std::string patchKey = patches.Standard();
+        const std::string& patches = game::g_ftpPatchesKeyPath.get();
+        const std::string patchKey = patches;
         if (!patchKey.empty() && _stricmp(subKey, patchKey.c_str()) == 0) {
             S3RE_LOG(
                 "ftp-redirect: RegCreateKeyExA of the patch key %s refused (the download is never "

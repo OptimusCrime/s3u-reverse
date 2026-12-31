@@ -36,19 +36,19 @@
 #include "registration.h"
 #include "system/memory.h"
 #include "system/program.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);  // framework/win32_throwers.cpp
+                        const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -61,13 +61,13 @@ constexpr std::uint32_t kLineRestore = 149;
 constexpr std::uint32_t kLineQuery = 159;
 
 void ThrowWin32Error(std::uint32_t line) {
-    const msvc6::String message{};
+    const std::string message{};
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line, error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
-    const msvc6::String message{};
+    const std::string message{};
     Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line, kUnexpected, &message);
 }
 

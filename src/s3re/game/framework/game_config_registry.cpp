@@ -124,12 +124,12 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -141,8 +141,6 @@ using namespace config_registry;
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
 constexpr std::uint32_t kSerialCopies = 4;      // the stored text holds the serial four times
@@ -152,7 +150,7 @@ constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missio
 
 // The inlined c_str(): the text, or the static empty string.
 
-bool ValueExists(framework::CRegistryKey* key, const String& name) {
+bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
     return (key->ValueExists(name.c_str()) & 0xFF) != 0;
 }
 
@@ -162,7 +160,7 @@ bool ValueExists(framework::CRegistryKey* key, const String& name) {
 // the original's unwind action for the name (0x630a48), run when any
 // exception leaves the block (before the catch clause runs, or on the way to
 // the caller for other types).
-void TryReadText(framework::CRegistryKey* key, String* raw) {
+void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
         if (ValueExists(key, g_serialValueName.get())) {
@@ -199,7 +197,7 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
 // taken as it is and marked to be stored encoded later.
 void GameConfig::ReadSerial() {
     framework::CRegistryKey key;
-    String raw;
+    std::string raw;
     auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
     TryReadText(&key, &raw);
     key.Close();  // 0x40fcbd
@@ -226,7 +224,7 @@ void GameConfig::WriteSerial() {
     if (serial_unencoded == 0) {
         return;
     }
-    String text;
+    std::string text;
     for (std::uint32_t i = 0; i < kSerialCopies; ++i) {
         text += serial;
     }

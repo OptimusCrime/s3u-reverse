@@ -19,17 +19,15 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
@@ -42,7 +40,7 @@ constexpr std::uint32_t kShowFlag = 1;  // ShowMessageBox's second argument
 void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
     const char* text = (owner->graphics)->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
-    String message;
+    std::string message;
     if (text != nullptr) {
         message = text;
     }

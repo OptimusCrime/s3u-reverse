@@ -73,7 +73,6 @@
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"

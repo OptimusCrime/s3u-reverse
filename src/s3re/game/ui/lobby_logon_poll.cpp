@@ -36,18 +36,17 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kTextAskLogOn = 0x9010d;  // raw-ok: a text id
 constexpr std::uint32_t kMessageBoxQuestion = 3;
@@ -64,7 +63,7 @@ void AskLogOn(CLogonDialog* self) {
 
 // Under the lock (0x439df7..0x439ed1).
 void StoreName(CLogonDialog* self) {
-    String text = self->name_edit.GetText();
+    std::string text = self->name_edit.GetText();
     self->shared->player_name = text;
     self->Element()->PostCommand(kCommandNameChanged, 0u);
 }

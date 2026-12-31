@@ -52,11 +52,11 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
 namespace s3re::msvc6 {
@@ -68,7 +68,7 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, 
 
 namespace s3re::game::ui {
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, const std::string* mapName, std::uint32_t checksum, std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -79,11 +79,9 @@ std::uint32_t Crt_rand();
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kTypeRandom = 0;
 constexpr std::int32_t kTypeSavedMulti = 4;
@@ -127,7 +125,7 @@ void OpenRandom(CMapSelectDialog* self) {
     self->random_chunk.symmetry = 0;
     self->random_chunk.seed = msvc6::Crt_rand();
     // 0x48391e: the opened name "" (through a temporary).
-    self->opened_name = String();
+    self->opened_name = std::string();
 }
 
 // The saved multiplayer games' tab: opens the file and shows whose game it is.
@@ -137,7 +135,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     if (self->map_name.empty()) {
         return kResultDone;
     }
-    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + self->map_name;
+    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + self->map_name;
     self->map_file->Open(&path, kReadOnly);
 
     const auto* const players = Chunk<fileformats::SaveSetupPlayersChunk>(self, kChunkSavePlayers);
@@ -158,7 +156,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {
-                const String name(general->players[i].name);
+                const std::string name(general->players[i].name);
                 self->player_list.AddItem(&name, 0u);
             }
         }
@@ -188,8 +186,8 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     if (self->map_name.empty()) {
         return kResultDone;
     }
-    const String name = self->directory + texts::kBackslash.c_str() + self->map_name;
-    const String path = g_gameFolder.get() + texts::kMapFolder.c_str() + name;
+    const std::string name = self->directory + texts::kBackslash.c_str() + self->map_name;
+    const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + name;
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);

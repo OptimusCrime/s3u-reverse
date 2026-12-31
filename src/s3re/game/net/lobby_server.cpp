@@ -28,16 +28,15 @@
 #include "game/framework/framework_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 using framework::CLobbyServer;
-using msvc6::String;
 
 S3RE_METHOD(0x005c4830, framework::CLobbyServer::Less);
 

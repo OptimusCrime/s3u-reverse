@@ -72,11 +72,11 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 
 #include <cstring>
 #include <new>
+#include <string>
 
 namespace s3re::game {
 
@@ -187,7 +187,7 @@ CMapFile::~CMapFile() noexcept(false) {
 
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
-void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) {
+void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
     this->path = *path;
     open = 1;
     this->mode = mode;

@@ -81,12 +81,12 @@
 #include "game/ui/game_settings_new_game.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_random.cpp
@@ -215,7 +215,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
 
 // Step 2's stores (0x431b30..0x431cf4).
 void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                  CMapFile* mapFile, const msvc6::String* mapName, std::uint32_t startGoods, std::uint32_t valueC8,
+                  CMapFile* mapFile, const std::string* mapName, std::uint32_t startGoods, std::uint32_t valueC8,
                   std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     self->is_host = 1;
     self->map_file = mapFile;
@@ -241,7 +241,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // teams.
 void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                            VectorBase* playersPerParty, VectorBase* computersPerParty, CMapFile* mapFile,
-                           const msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
+                           const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
                            std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);

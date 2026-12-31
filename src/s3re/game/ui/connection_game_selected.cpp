@@ -41,7 +41,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -52,7 +51,6 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uint32_t kNoGame = 0xffffffffu;

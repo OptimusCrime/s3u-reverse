@@ -43,15 +43,15 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // Our replacements called here.
 // graphics/text_panels.cpp
-void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, msvc6::String text);
+void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text);
 // graphics/value_bar.cpp
 void Render_DrawValueBar(CDrawer* self, std::uint32_t left, std::uint32_t top, std::uint32_t right,
                          std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);
@@ -177,7 +177,7 @@ std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, 
     return self_->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) { self_->PanelCaption(row, text); }
-void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::String text) {
+void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, std::string text) {
     CDrawer_PanelString(self_, row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
@@ -301,13 +301,13 @@ void PanelDrawer::DrawPlayers() {
         SelectSprite(kPlayerIcons, entry.icon * 2);
         DrawSprite(X(5), Y(row + 33), &screen_, kFullBrightness);
         // The name (0x4c2227..0x4c22eb), passed by value: PanelString frees it.
-        msvc6::String text;
+        std::string text;
         if (entry.shown == 1) {
             text = name_;
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
-            msvc6::String opened = texts::kOpenParenthesisOnly + name_;
-            msvc6::String closed = opened + texts::kCloseParenthesis;
+            std::string opened = texts::kOpenParenthesisOnly.c_str() + name_;
+            std::string closed = opened + texts::kCloseParenthesis.c_str();
             text = closed;
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         }

@@ -81,7 +81,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/exceptions.h"
 #include "watcom/vector_base.h"
@@ -90,6 +89,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -97,8 +97,6 @@ namespace s3re::game {
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
 
 namespace {
-
-using msvc6::String;
 
 enum class Check { kEqual, kAbove };
 
@@ -130,7 +128,7 @@ std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, st
     return value;
 }
 
-String TextField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
+std::string TextField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
     return MessageAs<char>(FieldAt(self, offset));
 }
@@ -147,22 +145,22 @@ lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAdd
     return result;
 }
 
-String ReadText(framework::CLMGeneric* self, std::int32_t cursor) { return self->ReadString(&cursor); }
+std::string ReadText(framework::CLMGeneric* self, std::int32_t cursor) { return self->ReadString(&cursor); }
 
-using TextGetterFn = String (*)(framework::CLMGeneric*);
+using TextGetterFn = std::string (*)(framework::CLMGeneric*);
 
 // The length of a text through its getter.
 std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter) {
     return static_cast<std::uint32_t>(getter(self).size());
 }
 
-String ReadSecondText(framework::CLMGeneric* self, TextGetterFn firstGetter, std::uint32_t skip) {
+std::string ReadSecondText(framework::CLMGeneric* self, TextGetterFn firstGetter, std::uint32_t skip) {
     const std::uint32_t cursor = TextLength(self, firstGetter) + skip;
     return ReadText(self, static_cast<std::int32_t>(cursor));
 }
 
-String ReadThirdText(framework::CLMGeneric* self, TextGetterFn firstGetter, TextGetterFn secondGetter,
-                     std::uint32_t skip) {
+std::string ReadThirdText(framework::CLMGeneric* self, TextGetterFn firstGetter, TextGetterFn secondGetter,
+                          std::uint32_t skip) {
     const std::uint32_t firstLength = TextLength(self, firstGetter);
     const std::uint32_t cursor = TextLength(self, secondGetter) + firstLength + skip;
     return ReadText(self, static_cast<std::int32_t>(cursor));
@@ -200,7 +198,7 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // Purpose (each): Reads a text field of a message received from the lobby
 // server (checking the message's size first).
 #define S3RE_LOBBY_TEXT(name, check, offset) \
-    String name(framework::CLMGeneric* self) { return TextField(self, check, offset); }
+    std::string name(framework::CLMGeneric* self) { return TextField(self, check, offset); }
 // Purpose (each): Reads the network address (a sockaddr) in a message
 // received from the lobby server (checking the message's size first).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                             \
@@ -211,11 +209,11 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // the lobby server (the first one at a fixed place, the next ones after
 // the texts before them).
 #define S3RE_LOBBY_READ_TEXT(name, cursor) \
-    String name(framework::CLMGeneric* self) { return ReadText(self, cursor); }
+    std::string name(framework::CLMGeneric* self) { return ReadText(self, cursor); }
 #define S3RE_LOBBY_SECOND_TEXT(name, first, skip) \
-    String name(framework::CLMGeneric* self) { return ReadSecondText(self, first, skip); }
+    std::string name(framework::CLMGeneric* self) { return ReadSecondText(self, first, skip); }
 #define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip) \
-    String name(framework::CLMGeneric* self) { return ReadThirdText(self, first, second, skip); }
+    std::string name(framework::CLMGeneric* self) { return ReadThirdText(self, first, second, skip); }
 
 // clang-format off
 S3RE_LOBBY_DWORD(Lobby_CLMResult_GetDword4, Equal(kTwoFields, texts::kSizeIsHeaderIntUint, 0x10a), kField4)

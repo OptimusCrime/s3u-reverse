@@ -39,7 +39,6 @@
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -49,8 +48,6 @@
 namespace s3re::watcom {
 
 namespace {
-
-using msvc6::String;
 
 using RunningSession = game::framework::CRunningSession;
 static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == 0x60);

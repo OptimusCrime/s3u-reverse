@@ -61,17 +61,14 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // The functions called here.
-namespace s3re::msvc6 {
-struct String;
-}  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
@@ -80,14 +77,13 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
+std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
@@ -113,7 +109,7 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 }
 
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.
-std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
+std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, std::string* name) {
     const lobby::Player player = shared->lobby_client->GetOwnPlayer();
     const std::uint32_t id = player.clan;
     *name = player.text1c;
@@ -122,7 +118,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
 }
 
 // 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
-void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t id, String* lobbyName,
+void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t id, std::string* lobbyName,
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
@@ -133,16 +129,16 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
 }
 
 // 0x46167a..0x4617fd: the lobby game's map name.
-void LobbyMapName(String* map) {
+void LobbyMapName(std::string* map) {
     if (IsSet(g_gameSettings->IsSavegame())) {
-        *map = String(texts::kBackslash.c_str()) + g_savedGameName.get();
+        *map = std::string(texts::kBackslash.c_str()) + g_savedGameName.get();
     } else {
         *map = g_gameSettings->MapName();
     }
 }
 
 // 0x461659..0x461872: the lobby game announced (online host).
-void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid* guid) {
+void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework::Guid* guid) {
     if (thread->shared->lobby_manager->GetState() != kHostedLobbyState1 &&
         thread->shared->lobby_manager->GetState() != kHostedLobbyState2) {
         return;
@@ -162,7 +158,7 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.
-void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const framework::Guid* guid) {
+void PublishCreated(menus::CNetThread* thread, std::int32_t hr, std::string* map, const framework::Guid* guid) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
@@ -185,10 +181,10 @@ S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void menus::CNetThread::CreateSession(const msvc6::String* playerName, const String* sessionName,
-                                      const String* password) {
-    String map;
-    String lobbyName;
+void menus::CNetThread::CreateSession(const std::string* playerName, const std::string* sessionName,
+                                      const std::string* password) {
+    std::string map;
+    std::string lobbyName;
     std::uint32_t lobbyId = 0;
     DebugLog(texts::kNetCreateSessionBegin);
     shared->BeginNetOperation(0);
@@ -212,7 +208,7 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName, const Str
     PublishCreated(this, hr, &map, &guid);
     shared->EndNetOperation(0);
 
-    const String text = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(hr));
+    const std::string text = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(hr));
     DebugLog(texts::kNetLeaveCreateSession, hr, text.c_str());
 }
 

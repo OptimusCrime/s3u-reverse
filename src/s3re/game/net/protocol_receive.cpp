@@ -122,13 +122,13 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -317,8 +317,6 @@ S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::uint32_t kMessagesCapacity = 10;  // vMsgs' inlined constructor
 constexpr std::uint32_t kMessagesGrow = 5;
 // CPlayerProtocol::GetState(): still opening, not closed on errors
@@ -377,7 +375,7 @@ void ReceiveOnce(ReceiveFrame* f) {
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
     lobby::SocketAddress* const address = dynamic_cast<lobby::SocketAddress*>(f->key);
-    const String text = address->GetText(kWithPort);
+    const std::string text = address->GetText(kWithPort);
     DebugLog(texts::kGotDataError, text.c_str(), f->index);
     if (KnowsPlayer(f->self, f->key)) {
         DebugLog(texts::kIntFormat, PlayerState(f->self, f->key));

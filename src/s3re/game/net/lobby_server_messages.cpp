@@ -9,7 +9,6 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 #include "watcom/value_vector.h"
 
@@ -90,8 +89,8 @@ constexpr std::uint32_t kSetsUserData = 0x40;
 void UpdateGroup(lobby::Group& group, framework::CLMGeneric* message, const UpdateHandler& h) {
     lobby::GroupRecord entry;  // (its flags and league stay 0 when the message has none)
     h.readEntry(message, &entry);
-    String description = h.readDescription(message);
-    String name = h.readName(message);
+    std::string description = h.readDescription(message);
+    std::string name = h.readName(message);
     const std::uint32_t dataSize = h.readDataSize(message);
     const void* const data = h.readData(message);
 
@@ -160,7 +159,7 @@ void LobbyClient_CLobbySession_OnText(lobby::CLMMessageHandler* self, lobby::Soc
     if (message->FirstDword() != session->textId) {
         return;
     }
-    String text = Lobby_CLMMessage21_GetText(message);
+    std::string text = Lobby_CLMMessage21_GetText(message);
     session->text = text;
     session->textArguments = Lobby_CLMTextList_GetTextList(message);
 }
@@ -292,7 +291,7 @@ void LobbyClient_CLobbySession_OnChatResponse(lobby::CLMMessageHandler* self, lo
                                               framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(self);
     AssertFromServer(session, sender, kChatResponseLine);
-    for (const String& text : Lobby_CLMMessage35_GetTexts(message)) {
+    for (const std::string& text : Lobby_CLMMessage35_GetTexts(message)) {
         lobby::ChatMessage line(message->FirstDword(), 0, &text, 0);
         session->AddChatMessage(&line);
         DebugLog(texts::kLogChatResponse, text.c_str());

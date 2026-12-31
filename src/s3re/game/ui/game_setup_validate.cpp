@@ -52,16 +52,16 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game::ui {
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, const std::string* mapName, std::uint32_t checksum, std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
@@ -73,7 +73,6 @@ namespace {
 
 using namespace ui::dialog;
 namespace msg = ui::message;
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
@@ -113,7 +112,7 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
 }
 
 bool HasNoGameName(CGameSetupDialog* self) {
-    const String& name = self->game_name;
+    const std::string& name = self->game_name;
     if (name == texts::kEmpty.c_str()) {
         return true;
     }
@@ -124,11 +123,13 @@ bool HasNoGameName(CGameSetupDialog* self) {
     return name.empty();
 }
 
-String MapPath(const CGameSetupDialog* self) { return self->map_folder + texts::kBackslash.c_str() + self->map_name; }
+std::string MapPath(const CGameSetupDialog* self) {
+    return self->map_folder + texts::kBackslash.c_str() + self->map_name;
+}
 
 // The chosen map is not the random map and not a known ladder map.
 bool LadderMapRejected(CGameSetupDialog* self) {
-    const String path = MapPath(self);
+    const std::string path = MapPath(self);
     if (path == texts::kRandomMapPath.c_str()) {
         return false;
     }
@@ -139,7 +140,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
 
 // The ladder rules (see the header); false after a message.
 bool CheckLadder(CGameSetupDialog* self) {
-    const String& saved = g_mapDirSavedMulti.get();
+    const std::string& saved = g_mapDirSavedMulti.get();
     if (self->map_folder == saved) {
         return true;
     }

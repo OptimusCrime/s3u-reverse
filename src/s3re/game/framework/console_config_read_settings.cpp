@@ -65,17 +65,15 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/framework/exceptions.h"
 
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 
 namespace s3re::game::config_registry {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
@@ -96,7 +94,7 @@ constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
 // The catch clauses: Win32::CHResult*.
 
-bool ValueExists(framework::CRegistryKey* key, const String& name) {
+bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
     return (key->ValueExists(name.c_str()) & 0xFF) != 0;
 }
 
@@ -104,7 +102,7 @@ bool ValueExists(framework::CRegistryKey* key, const String& name) {
 
 // One dword value: false if it does not exist. The name is destroyed by
 // the __finally when QueryDword throws (the original's unwind action).
-bool ReadDword(framework::CRegistryKey* key, const String& valueName, std::uint32_t* value) {
+bool ReadDword(framework::CRegistryKey* key, const std::string& valueName, std::uint32_t* value) {
     if (!ValueExists(key, valueName)) {
         return false;
     }
@@ -113,21 +111,21 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, std::uint3
 }
 
 // One string value into `target`.
-void ReadString(framework::CRegistryKey* key, const String& valueName, String* target) {
+void ReadString(framework::CRegistryKey* key, const std::string& valueName, std::string* target) {
     if (ValueExists(key, valueName)) {
         *target = key->QueryString(&valueName);
     }
 }
 
 // A flag value: the byte = v != 0 when the value exists.
-void ReadFlag(framework::CRegistryKey* key, const String& valueName, std::uint8_t* flag) {
+void ReadFlag(framework::CRegistryKey* key, const std::string& valueName, std::uint8_t* flag) {
     std::uint32_t value = 0;
     if (ReadDword(key, valueName, &value)) {
         *flag = value != 0 ? 1 : 0;
     }
 }
 
-void ReadNumber(framework::CRegistryKey* key, const String& valueName, std::uint32_t* number) {
+void ReadNumber(framework::CRegistryKey* key, const std::string& valueName, std::uint32_t* number) {
     std::uint32_t value = 0;
     if (ReadDword(key, valueName, &value)) {
         *number = value;
@@ -262,7 +260,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 }
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
-void ReadIndexServerValues(framework::CRegistryKey* key, watcom::WCValOrderedVector<String>& servers) {
+void ReadIndexServerValues(framework::CRegistryKey* key, watcom::WCValOrderedVector<std::string>& servers) {
     key->Open(LocalMachineKey(), g_indexServerKeyPath.get().c_str(), kKeyAllAccess);
     const auto count = static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {

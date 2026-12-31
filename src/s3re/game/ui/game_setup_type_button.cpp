@@ -42,13 +42,13 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::msvc6 {
 // msvc6/crt_misc.cpp
@@ -60,7 +60,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
@@ -87,13 +86,13 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
 
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
-void AssignViaCopies(String* s, const char* text) { *s = text; }
+void AssignViaCopies(std::string* s, const char* text) { *s = text; }
 
 // A game text in a message box (the question with the value, or a plain
 // message): built, shown, erased and freed with the original's states.
-void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
+void ShowText(CGameSetupDialog* self, std::uint32_t textId, std::string* value) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    String message;
+    std::string message;
     if (text != nullptr) {
         AssignViaCopies(&message, text);
     }
@@ -129,7 +128,7 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 }
 
 // The goods objective's button (0x487294..0x48762a), while `value` is live.
-void AskNgoMinutes(CGameSetupDialog* self, String* value) {
+void AskNgoMinutes(CGameSetupDialog* self, std::string* value) {
     ShowText(self, kTextNgoQuestion, value);
     const char* digits = value->c_str();
     const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::Crt_atoi(digits));
@@ -148,7 +147,7 @@ void AskNgoMinutes(CGameSetupDialog* self, String* value) {
 void OnGoodsObjective(CGameSetupDialog* self) {
     char number[kFormatBytes];
     msvc6::Sprintf(number, texts::kIntFormat.c_str(), self->ngo_minutes);
-    String value;
+    std::string value;
     AssignViaCopies(&value, number);
     AskNgoMinutes(self, &value);
 }

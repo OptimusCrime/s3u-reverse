@@ -35,9 +35,9 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -47,8 +47,6 @@ std::int32_t HostCrt_Rename(const char* oldName, const char* newName);  // ../ms
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr int kMapPairs = 19;
 constexpr int kNames = 2 * kMapPairs;
@@ -66,10 +64,10 @@ constexpr const GameText* kMapNames[kNames] = {
 };
 
 // 0x407366..0x4074af: one pair.
-void RenamePair(const String& folder, const char* from, const char* to) {
+void RenamePair(const std::string& folder, const char* from, const char* to) {
     DebugLog(texts::kCheckFileLog, from);
-    const String oldPath = folder + from;
-    const String newPath = folder + to;
+    const std::string oldPath = folder + from;
+    const std::string newPath = folder + to;
     const int result = msvc6::HostCrt_Rename(oldPath.c_str(), newPath.c_str());
     if (result == 0) {
         DebugLog(texts::kRenameOkLog);
@@ -84,7 +82,7 @@ void RenamePair(const String& folder, const char* from, const char* to) {
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
 void CConsoleThread::RenameOldMultiplayerMaps() {
-    const String folder = g_gameFolder.get() + texts::kMultiMapFolder.c_str();
+    const std::string folder = g_gameFolder.get() + texts::kMultiMapFolder.c_str();
     DebugLog(texts::kMapRenamingStart);
     for (int pair = 0; pair < kMapPairs; ++pair) {
         RenamePair(folder, kMapNames[2 * pair]->c_str(), kMapNames[2 * pair + 1]->c_str());

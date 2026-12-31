@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 
 namespace s3re::game {
 
@@ -16,7 +17,6 @@ namespace s3re::game {
 
 using namespace ui;
 using namespace ui::lobby_pages;
-using msvc6::String;
 
 namespace {
 
@@ -37,7 +37,7 @@ constexpr std::int32_t kInvalidSenderLine = 1675;
 
 void ChangeState(CLobbyDialog& dialog, std::uint32_t state) {
     const game::lobby::Group none;
-    const String noPassword;
+    const std::string noPassword;
     dialog.shared->lobby_manager->ChangeState(state, &none, &noPassword);
 }
 
@@ -83,7 +83,7 @@ void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
         const game::lobby::Group zone = zones.Nearest(static_cast<std::int32_t>(index));
-        const String noPassword;
+        const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(&zone, &noPassword);
     }
 }
@@ -93,7 +93,7 @@ void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
         const game::lobby::Group subject = groups.Nearest(static_cast<std::int32_t>(index));
-        const String noPassword;
+        const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(&subject, &noPassword);
     }
 }
@@ -109,9 +109,9 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index
         ShowMessage(*this, TextOf(*this, kTextRoomFull));
         return 0;
     }
-    String password;
+    std::string password;
     if ((room.flags & kGroupFlagPassword) != 0) {
-        const String question = TextOf(*this, kTextPassword);
+        const std::string question = TextOf(*this, kTextPassword);
         if (menu_thread->ShowMessageBox3(&question, &password, kPasswordBox) != kAnswerYes) {
             return 0;
         }
@@ -138,9 +138,9 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*) {
     const std::unique_ptr<ui::CDialog> owned(new CCreateGroupDialog(graphics, menu_thread));
     auto* const dialog = static_cast<CCreateGroupDialog*>(owned.get());
     if (menu_thread->RunModalDialog(dialog) == kCreateRoom) {
-        String name;
-        String description;
-        String password;
+        std::string name;
+        std::string description;
+        std::string password;
         dialog->GetTexts(&name, &description, &password);
         const GameLock locked(shared->GetLock());
         shared->lobby_manager->CreateChatGroup(&name, &description, &password);
@@ -196,7 +196,7 @@ void CLobbyDialog::SetZone(std::uint32_t state) {
     show(private_page, state == LobbyState::kInfo);
     if (state != LobbyState::kChat) {
         chat_view.Clear();
-        const String empty;
+        const std::string empty;
         chat_edit.SetText(&empty);
     }
     const auto press = [](CImageButton& button, bool pressed) {

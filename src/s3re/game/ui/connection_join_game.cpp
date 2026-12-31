@@ -52,12 +52,12 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/framework/running_session.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -65,7 +65,6 @@ namespace {
 
 using namespace ui::dialog;
 using framework::CRunningSession;
-using msvc6::String;
 
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
@@ -86,8 +85,8 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId) {
 }
 
 // The name edit's text.
-String Name(CConnectionDialog* self) {
-    String text = self->name_edit->GetText();
+std::string Name(CConnectionDialog* self) {
+    std::string text = self->name_edit->GetText();
     return text;
 }
 
@@ -120,7 +119,7 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
 
 // Everything between the session's construction and its destruction.
 void JoinGame(CConnectionDialog* self, CRunningSession& session) {
-    const String name = Name(self);
+    const std::string name = Name(self);
     g_config->SetPlayerName(&name);
     if (self->shared->busy != 0) {
         ShowText(self, kTextBusy);

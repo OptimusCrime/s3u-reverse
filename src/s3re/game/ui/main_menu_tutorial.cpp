@@ -41,7 +41,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
@@ -50,6 +49,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -57,8 +57,6 @@ namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
@@ -69,7 +67,7 @@ constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
 static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 // The static string "Tutorial\t1.map" (0x7a9648).
-String* TutorialMapName() { return &g_tutorialMapName.get(); }
+std::string* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
@@ -78,7 +76,7 @@ fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
-    const String path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + *TutorialMapName();
+    const std::string path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + *TutorialMapName();
     map->Open(&path, kOpenMode);
 }
 

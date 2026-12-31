@@ -5,8 +5,9 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
-#include "msvc6/string.h"
 #include "registration.h"
+
+#include <string>
 
 namespace s3re::game {
 
@@ -19,7 +20,7 @@ void lobby::LobbySession::CreateGroup(const lobby::Group* group, const lobby::Gr
     if (connectionLost != 0) {
         return;
     }
-    const msvc6::String empty;
+    const std::string empty;
     lobby::GroupRecord info;
     lobby::CLMAddGroupToGroup message(group->id, parent->id, &empty, &empty, &empty, 0, 0, info.ConstructInfo());
     connection->SendProtocolMessage(server, &message, 0);

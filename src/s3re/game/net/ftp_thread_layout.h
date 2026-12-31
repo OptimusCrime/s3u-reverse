@@ -6,11 +6,11 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
-#include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::menus {
 
@@ -24,24 +24,24 @@ static_assert(sizeof(InternetHandle) == 0x14);
 struct CFTPThread : framework::CMessagedThread {
     // For a list of files on one server (url: its folder), and for one file
     // given by its full address.
-    CFTPThread(const msvc6::String* url, const watcom::VectorBase* filesToLoad, const watcom::VectorBase* sizes,
-               std::uint32_t threadOwner);                                                 // 0x464a10
-    CFTPThread(const msvc6::String* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
-    virtual ~CFTPThread() noexcept(false);                                                 // 0x466280; slot 0: 0x466240
-    std::uint32_t Main() override;                                                         // slot 5: 0x465520
+    CFTPThread(const std::string* url, const watcom::VectorBase* filesToLoad, const watcom::VectorBase* sizes,
+               std::uint32_t threadOwner);                                               // 0x464a10
+    CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
+    virtual ~CFTPThread() noexcept(false);                                               // 0x466280; slot 0: 0x466240
+    std::uint32_t Main() override;                                                       // slot 5: 0x465520
 
-    framework::CInternetConnection connection;        // +0x08
-    framework::CFTPSession session;                   // +0x18
-    std::uint32_t owner;                              // +0x2c (0: patches; otherwise the lobby banner)
-    msvc6::String host;                               // +0x30
-    msvc6::String path;                               // +0x40
-    watcom::WCValOrderedVector<msvc6::String> files;  // +0x50
-    watcom::WCValOrderedVector<unsigned> versions;    // +0x6c the files' versions (registered with patches)
-    std::uint32_t progress;                           // +0x88
-    std::uint8_t done;                                // +0x8c
+    framework::CInternetConnection connection;      // +0x08
+    framework::CFTPSession session;                 // +0x18
+    std::uint32_t owner;                            // +0x2c (0: patches; otherwise the lobby banner)
+    std::string host;                               // +0x30
+    std::string path;                               // +0x40
+    watcom::WCValOrderedVector<std::string> files;  // +0x50
+    watcom::WCValOrderedVector<unsigned> versions;  // +0x6c the files' versions (registered with patches)
+    std::uint32_t progress;                         // +0x88
+    std::uint8_t done;                              // +0x8c
     std::uint8_t unk08d[3];
-    std::uint32_t error;   // +0x90 the caught error's code
-    msvc6::String status;  // +0x94
+    std::uint32_t error;  // +0x90 the caught error's code
+    std::string status;   // +0x94
 
     // Waits up to `timeout` ms for the thread's end (CWin32Waitable's Wait).
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
@@ -49,7 +49,7 @@ struct CFTPThread : framework::CMessagedThread {
 
     void CloseConnection();
     std::uint32_t Position();
-    const msvc6::String& ResponseText() const;
+    const std::string& ResponseText() const;
 
     std::uint8_t IsDone();
 

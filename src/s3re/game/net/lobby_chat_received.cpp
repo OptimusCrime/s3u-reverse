@@ -7,7 +7,6 @@
 #include "game/net/lobby_message_fields.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -49,7 +48,7 @@ void OnGroupMessage(LobbySession* session, framework::CLMGeneric* message, const
         DebugLog(texts::kLogDroppingChat, playerId);
         return;
     }
-    String text = h.readText(message);
+    std::string text = h.readText(message);
     lobby::ChatMessage line(groupId, playerId, &text, h.readLast(message));
     session->AddChatMessage(&line);
 }
@@ -67,7 +66,7 @@ void OnPrivateMessage(LobbySession* session, const lobby::SocketAddress* sender,
     if (chat->partner.id != playerId) {
         FailWithDataError(texts::kChatPartnerIsSender, h.firstLine + 16);
     }
-    String text = h.readText(message);
+    std::string text = h.readText(message);
     lobby::ChatMessage line(chat->partner.id, playerId, &text, kPrivateLine);
     session->AddChatMessage(&line);
 }

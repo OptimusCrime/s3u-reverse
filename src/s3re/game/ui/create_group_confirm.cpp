@@ -42,17 +42,15 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
@@ -73,7 +71,7 @@ void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
         return;
     }
     const char* text = (dialog->graphics)->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
-    String message;
+    std::string message;
     if (text != nullptr) {
         message = text;
     }
@@ -96,7 +94,7 @@ const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
 // _Tidy(false), shown, erase(0, npos), _Tidy(true).
 void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
-    String message;
+    std::string message;
     if (text != nullptr) {
         message = text;
     }
@@ -105,7 +103,7 @@ void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
 
 // Whether the password and its repetition differ (repetition read first).
 bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
-    const String repeat = dialog->repeat_edit.GetText();
+    const std::string repeat = dialog->repeat_edit.GetText();
     return dialog->password_edit.GetText() != repeat;
 }
 
@@ -129,7 +127,7 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
         return;
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
-    String message;
+    std::string message;
     if (text != nullptr) {
         message = text;
     }

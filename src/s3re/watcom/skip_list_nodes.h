@@ -4,11 +4,11 @@
 // (skiplist_nodes.cpp, skiplist_nodes2.cpp, skiplist_dicts.cpp).
 
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <string>
 #include <type_traits>
 
 namespace s3re::watcom {
@@ -24,7 +24,7 @@ struct SkipListDict : SkipNonTempBase {
 // WCSkipListDictKeyVal<unsigned int, String> or <int, String>: the pair of
 // the menus' and the lobby's string dictionaries (destructors 0x459440,
 // 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
-struct StringKeyVal : KeyValue<msvc6::String> {};
+struct StringKeyVal : KeyValue<std::string> {};
 static_assert(sizeof(void*) != 4 || sizeof(StringKeyVal) == 0x14);
 
 // WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>: the pair

@@ -9,10 +9,10 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::lobby {
 
@@ -51,8 +51,8 @@ struct CLMGetLobbyServerList : framework::CLMGeneric {
 };
 // Lobby::CLMLogon: the logon request.
 struct CLMLogon : framework::CLMGeneric {
-    CLMLogon(const msvc6::String* user, const msvc6::String* password, std::uint32_t version,
-             const msvc6::String* serial);  // 0x5e1d50
+    CLMLogon(const std::string* user, const std::string* password, std::uint32_t version,
+             const std::string* serial);  // 0x5e1d50
 };
 // Lobby::CLMResult: a "result" (two values).
 struct CLMResult : framework::CLMGeneric {
@@ -60,11 +60,11 @@ struct CLMResult : framework::CLMGeneric {
 };
 // Lobby::CLMChatMessage2: a chat message.
 struct CLMChatMessage2 : framework::CLMGeneric {
-    CLMChatMessage2(std::uint32_t a, std::uint32_t b, const msvc6::String* text, std::uint32_t d);  // 0x5e2ad0
+    CLMChatMessage2(std::uint32_t a, std::uint32_t b, const std::string* text, std::uint32_t d);  // 0x5e2ad0
 };
 // Lobby::CLMChatCommand: a chat command.
 struct CLMChatCommand : framework::CLMGeneric {
-    CLMChatCommand(std::uint32_t a, const msvc6::String* text, std::uint32_t c);  // 0x5e2c80
+    CLMChatCommand(std::uint32_t a, const std::string* text, std::uint32_t c);  // 0x5e2c80
 };
 // Lobby::CLMRemoveGroupFromGroup: removes a group from another.
 struct CLMRemoveGroupFromGroup : framework::CLMGeneric {
@@ -80,18 +80,18 @@ struct CLMCheckFileVersion : framework::CLMGeneric {
 };
 // Lobby::CLMAddPlayerToGroup: adds a player to a group.
 struct CLMAddPlayerToGroup : framework::CLMGeneric {
-    CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const SocketAddress* address,
-                        const msvc6::String* text2);  // 0x5e4e10
+    CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const std::string* text1, const SocketAddress* address,
+                        const std::string* text2);  // 0x5e4e10
 };
 // Lobby::CLMUpdateGroup: updates a group.
 struct CLMUpdateGroup : framework::CLMGeneric {
-    CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2,
-                   const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const GroupRecord* group,
+    CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const std::string* text1, const std::string* text2,
+                   const std::string* text3, std::uint32_t c, std::uint32_t d, const GroupRecord* group,
                    const void* data, std::uint32_t size);  // 0x5ea320
 };
 // Lobby::CLMGameStatus: a game's status with its players.
 struct CLMGameStatus : framework::CLMGeneric {
-    CLMGameStatus(std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b,
+    CLMGameStatus(std::uint32_t a, const std::string* text, watcom::VectorBase* players, std::uint32_t b,
                   std::uint32_t c, std::uint32_t d);  // 0x5ec280
 };
 // Lobby::CLMGetTextMessage: asks for a text message.
@@ -108,14 +108,14 @@ struct CLMLogout : framework::CLMGeneric {
 };
 // Lobby::CLMAddGroupToGroup: adds a group.
 struct CLMAddGroupToGroup : framework::CLMGeneric {
-    CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2,
-                       const msvc6::String* text3, std::uint32_t flags, std::uint32_t d,
+    CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, const std::string* text1, const std::string* text2,
+                       const std::string* text3, std::uint32_t flags, std::uint32_t d,
                        const GroupRecord* group);  // 0x5e2d60
 };
 // Lobby::CLMAddGroupToGroup2: the same with the larger group record.
 struct CLMAddGroupToGroup2 : framework::CLMGeneric {
-    CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2,
-                        const msvc6::String* text3, std::uint32_t flags, std::uint32_t d,
+    CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b, const std::string* text1, const std::string* text2,
+                        const std::string* text3, std::uint32_t flags, std::uint32_t d,
                         const GroupRecord* group);  // 0x5e3b40
 };
 
@@ -123,14 +123,14 @@ struct CLMAddGroupToGroup2 : framework::CLMGeneric {
 
 // Menus::priv::CLMGameDescription: a game on offer (its name, three values).
 struct CLMGameDescription : framework::CLMGeneric {
-    CLMGameDescription(const msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
-    CLMGameDescription(const void* data, std::uint32_t size);                                          // 0x450560
+    CLMGameDescription(const std::string* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
+    CLMGameDescription(const void* data, std::uint32_t size);                                        // 0x450560
 };
 // Dirk::priv::CLMPlayerdata: a player's data (seven values and a text).
 struct CLMPlayerdata : framework::CLMGeneric {
     CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                  std::uint32_t v5, std::uint32_t clanPack, const msvc6::String* text);  // 0x49ca80
-    CLMPlayerdata(const void* data, std::uint32_t size);                                 // 0x49cb70
+                  std::uint32_t v5, std::uint32_t clanPack, const std::string* text);  // 0x49ca80
+    CLMPlayerdata(const void* data, std::uint32_t size);                               // 0x49cb70
 };
 
 static_assert(sizeof(CLMLogon) == sizeof(framework::CLMGeneric));

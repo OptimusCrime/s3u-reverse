@@ -32,12 +32,12 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -45,7 +45,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
@@ -98,7 +98,7 @@ void CUpDown::UpdateText() {
     msvc6::Sprintf(buffer, texts::kIntFormat, value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
-    const msvc6::String argument = buffer;
+    const std::string argument = buffer;
     CStaticText_SetText(&this->text, argument);
 }
 

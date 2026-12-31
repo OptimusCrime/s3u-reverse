@@ -14,7 +14,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "watcom/vector_base.h"
@@ -23,12 +22,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
     return std::memcmp(shortcut->GetServiceProvider(), g_dpspGuidTcpip.get(), sizeof(framework::Guid)) == 0;
@@ -43,7 +41,7 @@ S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 // Purpose: Asks the menu net thread to open the connection the player
 // picked in the connection dialog (for TCP/IP with the typed address),
 // forgetting any chosen session.
-std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex, const String* address) {
+std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex, const std::string* address) {
     Lock();
     framework::CConnectionShortcut chosen = shortcuts.Nearest(static_cast<std::int32_t>(providerIndex));
     if (IsTcpIp(&chosen)) {
@@ -60,7 +58,7 @@ std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex,
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
-void MenuSharedData::RequestCreateSession(const String* gameName, const String* newPassword) {
+void MenuSharedData::RequestCreateSession(const std::string* gameName, const std::string* newPassword) {
     Lock();
     requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
     if (IsTcpIp(&shortcut)) {
@@ -75,12 +73,12 @@ void MenuSharedData::RequestCreateSession(const String* gameName, const String* 
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const String* gamePassword) {
+void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const std::string* gamePassword) {
     Lock();
     if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||
         net_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-        String host = game->GetAddressText();
+        std::string host = game->GetAddressText();
         shortcut = framework::CTCPConnectionShortcut(host);
         framework::Guid guid;
         session = framework::CRunningSession(*game->GetGuid(&guid));

@@ -19,10 +19,10 @@
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::gfx {
 
@@ -92,7 +92,7 @@ struct CGraphicsData : framework::CObject {
     // vptr +0x000 (CObject's; vtable 0x65d3e4)
     // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
     ddraw::PixelFormat pixelFormat;
-    msvc6::String name;  // +0x024 probably the GFX folder or file name
+    std::string name;  // +0x024 probably the GFX folder or file name
     // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
     std::uint32_t fileSizes[kGroups];
     framework::CFileMapping* mappings[kGroups];   // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
@@ -120,7 +120,7 @@ struct CGraphicsData : framework::CObject {
     GfxDword* GuiImagePointerAt(GfxDword* out, std::uint32_t id, std::uint32_t add);
     GfxDword* LandscapeTexturePointer(GfxDword* out, std::uint32_t id);
     std::uint32_t LanguageCount();
-    void Open(const void* format, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
+    void Open(const void* format, const std::string* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint16_t SequenceFrameCount(std::uint32_t id);
     void SetLanguage(std::uint32_t language);
@@ -128,7 +128,7 @@ struct CGraphicsData : framework::CObject {
 
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 
-    msvc6::String FindDirectoryContainingFile(watcom::StringVector* folders, const msvc6::String* file);
+    std::string FindDirectoryContainingFile(watcom::StringVector* folders, const std::string* file);
     void SetShadowMethod(std::uint32_t method);
 
     // <generated methods: python tools/class_methods.py gen>

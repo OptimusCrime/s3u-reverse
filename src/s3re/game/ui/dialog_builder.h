@@ -10,7 +10,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 

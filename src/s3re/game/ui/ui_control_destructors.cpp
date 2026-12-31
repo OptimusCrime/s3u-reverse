@@ -36,13 +36,13 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 #include <vector>
 
 namespace s3re::game {

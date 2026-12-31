@@ -100,7 +100,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message.h"
-#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"

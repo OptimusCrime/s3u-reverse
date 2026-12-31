@@ -28,8 +28,6 @@
 #include "game/ui/controls_layout.h"
 #include "watcom/value_vectors.h"
 #include "game/call.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -39,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::watcom {
 // watcom/string_vector.cpp
@@ -75,8 +74,8 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 }  // namespace
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
-    const msvc6::WString wide = NarrowToWideString(*text);
+std::uint32_t ui::CEditControl::SetText(const std::string* text) {
+    const std::u16string wide = NarrowToWideString(*text);
     return SetTextW(&wide);
 }
 
@@ -86,7 +85,7 @@ std::uint32_t CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_
     RemoveChild(list.Element());
     open = 0;
     auto& items = *this->list.GetItems();
-    const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
+    const std::string* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t result = edit.SetText(item);
     ui::IndexCallback* listener = this->listener;
     if (listener == nullptr) {

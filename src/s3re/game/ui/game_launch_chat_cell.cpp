@@ -40,7 +40,6 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/wstring.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -51,7 +50,6 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::WString;
 using namespace ui::dialog;
 
 constexpr std::uint32_t kNetStateLaunch = 4;
@@ -89,8 +87,8 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t r
         return 0;
     }
     auto* const edit = player_list.GetCellEdit(row, cell);
-    WString typed = edit->GetTextW();
-    WString line = LocalSetup()->ChatLine();
+    std::u16string typed = edit->GetTextW();
+    std::u16string line = LocalSetup()->ChatLine();
     if (line == typed) {
         return 0;
     }

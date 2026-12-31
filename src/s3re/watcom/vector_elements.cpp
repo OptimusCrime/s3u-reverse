@@ -19,18 +19,18 @@
 #include "game/net/socket_address.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <new>
+#include <string>
 #include <type_traits>
 
 // The comparisons the original compiled per element type.
 namespace s3re::game {
 // game/framework/console_thread_small.cpp
-std::uint32_t WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);
+std::uint32_t WCValOrderedVector_String_Equals(const std::string* a, const std::string* b);
 // game/ui/ui_control_members.cpp
 std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b);
 // game/net/lobby_client.cpp
@@ -39,7 +39,7 @@ std::uint32_t Lobby_CallCompare_5ddb60(const lobby::ServerData* a, const lobby::
 
 namespace s3re::watcom {
 // watcom/vector_callbacks.cpp
-std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);
+std::uint32_t StringVectorLessThan(const std::string* left, const std::string* right);
 // watcom/lobby_record_vectors.cpp
 std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a,
                                            const s3re::game::lobby::StatusMessage* b);
@@ -121,7 +121,6 @@ namespace s3re::game {
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 // net/protocol_messages.cpp
 // framework/framework_helpers.cpp
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
@@ -145,7 +144,7 @@ std::uint32_t Compare(std::uint32_t (*slot)(A, B), const Element* a, const Eleme
 // flags 0: destroy, don't free.
 void DestroyThroughVtable(void* element) { game::framework::DestructorOf(element).DeletingDestructor(0); }
 
-void DestroyStrings(msvc6::String& first, msvc6::String& second) {
+void DestroyStrings(std::string& first, std::string& second) {
     std::destroy_at(&first);
     std::destroy_at(&second);
 }
@@ -451,8 +450,8 @@ std::uint32_t ClassElement<game::framework::CLobbyServer>::Less(const game::fram
 // Lobby::CLMLobbyServerList::CServerData
 template <>
 void ClassElement<game::lobby::ServerData>::Construct(game::lobby::ServerData* element, std::int32_t /*last*/) {
-    ::new (&element->name) msvc6::String;
-    ::new (&element->address) msvc6::String;
+    ::new (&element->name) std::string;
+    ::new (&element->address) std::string;
 }
 template <>
 void ClassElement<game::lobby::ServerData>::Destroy(game::lobby::ServerData* element) {
@@ -482,7 +481,7 @@ std::uint32_t ClassElement<game::lobby::SocketAddress>::Equal(const game::lobby:
 // Lobby::CImageDescription
 template <>
 void ClassElement<game::lobby::ImageDescription>::Construct(game::lobby::ImageDescription* element, std::int32_t) {
-    game::Lobby_CImageDescription_Construct(element);
+    ::new (element) game::lobby::ImageDescription{};
 }
 template <>
 void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDescription* element) {
@@ -566,24 +565,24 @@ std::uint32_t ClassElement<game::lobby_protocol::PlayerIndex>::Equal(const game:
 
 // String
 template <>
-void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t /*last*/) {
-    ::new (element) msvc6::String;
+void ClassElement<std::string>::Construct(std::string* element, std::int32_t /*last*/) {
+    ::new (element) std::string;
 }
 //
 template <>
-void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
-    ::new (to) msvc6::String(from);
+void ClassElement<std::string>::Copy(std::string* to, const std::string& from) {
+    ::new (to) std::string(from);
 }
 template <>
-void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {
+void ClassElement<std::string>::Destroy(std::string* element) {
     std::destroy_at(element);
 }
 template <>
-std::uint32_t ClassElement<msvc6::String>::Equal(const msvc6::String* a, const msvc6::String* b) {
+std::uint32_t ClassElement<std::string>::Equal(const std::string* a, const std::string* b) {
     return Compare(&game::WCValOrderedVector_String_Equals, a, b);
 }
 template <>
-std::uint32_t ClassElement<msvc6::String>::Less(const msvc6::String* a, const msvc6::String* b) {
+std::uint32_t ClassElement<std::string>::Less(const std::string* a, const std::string* b) {
     return Compare(&StringVectorLessThan, a, b);
 }
 

@@ -34,7 +34,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "msvc6/virtual_class.h"
@@ -42,6 +41,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -49,11 +49,9 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
+                           const std::string* location);
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLineSetEvent = 271;  // Win32\synchronize.ipp
 
@@ -69,8 +67,8 @@ void SetEventVerified(const framework::CEvent* event) {
     if (RaiseSignal(event->handle) != 0) {
         return;
     }
-    String location;
-    String fromText;
+    std::string location;
+    std::string fromText;
     const char* empty = texts::kEmpty.c_str();
     fromText = empty;
     location = fromText;

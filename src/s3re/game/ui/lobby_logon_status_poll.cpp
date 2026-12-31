@@ -70,7 +70,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_lifetime.h"
@@ -78,6 +77,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // framework/wait_times.cpp
@@ -85,7 +85,7 @@ std::uint32_t App_WaitTime(std::uint32_t kind);
 // ui/ui_list_vectors.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -95,7 +95,6 @@ void Lobby_ClearSerial(CLogonStatusDialog*);
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 namespace poll {
@@ -142,7 +141,7 @@ const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
 
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    const String message = OrEmpty(Text(self, id));
+    const std::string message = OrEmpty(Text(self, id));
     return self->draw_thread->ShowMessageBox(&message, kind);
 }
 
@@ -187,7 +186,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
 void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     MenuSharedData* const shared = self->shared;
     shared->patch_servers.Clear();
-    for (const String& server : infos.servers) {
+    for (const std::string& server : infos.servers) {
         shared->patch_servers.Append(server);
     }
     shared->patch_files = infos.files;
@@ -265,7 +264,7 @@ void TryListServers(CLogonStatusDialog* self) {
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::uint32_t index = WCValOrderedVector_String_IndexCheck(self->servers.Plain(), 0);
-    const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
+    const std::string* const server = static_cast<const std::string*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = Client(self)->LogonToServer(server, newPlayer, self->remember);
     std::uint32_t id = 0;

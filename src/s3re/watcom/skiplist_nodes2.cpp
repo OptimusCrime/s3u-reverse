@@ -53,7 +53,6 @@
 
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/vector_lifetime.h"
@@ -70,17 +69,17 @@ namespace s3re::watcom {
 
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h).
-using StringList = WCValOrderedVector<msvc6::String>;
+using StringList = WCValOrderedVector<std::string>;
 template <>
-void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
-    ::new (value) msvc6::String;
+void ClassValue<std::string>::Construct(std::string* value) {
+    ::new (value) std::string;
 }
 template <>
-void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* /*node*/) {
-    ::new (to) msvc6::String(from);
+void ClassValue<std::string>::CopyIntoNode(std::string* to, const std::string& from, const void* /*node*/) {
+    ::new (to) std::string(from);
 }
 template <>
-void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {
+void ClassValue<std::string>::Destroy(std::string* value) {
     std::destroy_at(value);
 }
 template <>
@@ -90,10 +89,10 @@ void ClassValue<StringList>::Construct(StringList* value) {
 template <>
 void ClassValue<StringList>::CopyIntoNode(StringList* to, const StringList& from, const void* node) {
     ::new (static_cast<void*>(to)) StringList(from, [node](VectorBase* self, const VectorBase* source) {
-        CopyVector(self, source, self->vtable, sizeof(msvc6::String),
+        CopyVector(self, source, self->vtable, sizeof(std::string),
                    [node](std::int32_t, void* element, const void* value) {
-                       ClassValue<msvc6::String>::CopyIntoNode(static_cast<msvc6::String*>(element),
-                                                               *static_cast<const msvc6::String*>(value), node);
+                       ClassValue<std::string>::CopyIntoNode(static_cast<std::string*>(element),
+                                                             *static_cast<const std::string*>(value), node);
                    });
     });
 }

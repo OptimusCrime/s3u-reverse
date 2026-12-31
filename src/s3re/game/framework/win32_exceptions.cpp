@@ -52,7 +52,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -62,6 +61,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -74,8 +74,6 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::int32_t kDecimal = 10;             // _itoa's radix
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
@@ -83,29 +81,30 @@ using framework::CException;
 
 }  // namespace
 
-void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
-void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line, const char* format, ...);
-void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
+void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
+                                   const char* format, ...);
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CException::CException(const String& text) : CObject(), message(text) {}
+framework::CException::CException(const std::string& text) : CObject(), message(text) {}
 
-framework::CRunTimeError::CRunTimeError(const String& text) : CException(text) {}
+framework::CRunTimeError::CRunTimeError(const std::string& text) : CException(text) {}
 
-lobby::CDataError::CDataError(const String& text) : CRunTimeError(text) {}
+lobby::CDataError::CDataError(const std::string& text) : CRunTimeError(text) {}
 
-lobby::CSyncError::CSyncError(const String& text) : CRunTimeError(text) {}
+lobby::CSyncError::CSyncError(const std::string& text) : CRunTimeError(text) {}
 
 S3RE_METHOD(0x00600a90, lobby::CReparseError::CReparseError);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError::CReparseError(const String& text) : CRunTimeError(text) {}
+lobby::CReparseError::CReparseError(const std::string& text) : CRunTimeError(text) {}
 
 namespace {
 
 // text + ", file " + file + ", line " + line.
-String PlaceMessage(const String& text, const String& file, std::int32_t line) {
+std::string PlaceMessage(const std::string& text, const std::string& file, std::int32_t line) {
     char digits[16];
     return text + texts::kCommaFile.c_str() + file + texts::kCommaLine.c_str() +
            msvc6::Crt_itoa(line, digits, kDecimal);
@@ -113,7 +112,7 @@ String PlaceMessage(const String& text, const String& file, std::int32_t line) {
 
 // Both throwers: a new Exception with the place in its message.
 template <class Exception>
-[[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line) {
+[[noreturn]] void ThrowWithLocation(const std::string* text, const std::string* file, std::int32_t line) {
     throw new Exception(PlaceMessage(*text, *file, line));
 }
 
@@ -123,7 +122,7 @@ S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
-void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line) {
     ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
@@ -131,7 +130,7 @@ S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
-void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line) {
     ThrowWithLocation<lobby::CSyncError>(text, file, line);
 }
 
@@ -139,7 +138,8 @@ S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
 
 // Purpose: Throws the lobby's data error after logging a printf-style
 // description (the lobby message parser's checks of message fields).
-void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line, const char* format, ...) {
+void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
+                                   const char* format, ...) {
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);

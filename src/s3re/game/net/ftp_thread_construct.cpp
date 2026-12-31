@@ -37,7 +37,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -46,6 +45,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -55,14 +55,13 @@ std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* s
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
-                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+                                    const std::string* value);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kSchemeLength = 6;  // "ftp://"
@@ -71,10 +70,10 @@ constexpr std::uint32_t kVectorGrow = 5;
 
 using menus::CFTPThread;
 
-std::size_t FindSlash(const String* s, std::size_t from) { return s->find(texts::kSlash.c_str(), from); }
+std::size_t FindSlash(const std::string* s, std::size_t from) { return s->find(texts::kSlash.c_str(), from); }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
-void SplitUrl(CFTPThread* ftp, const String* url) {
+void SplitUrl(CFTPThread* ftp, const std::string* url) {
     const std::size_t slash = FindSlash(url, kSchemeLength);
     ftp->host = url->substr(kSchemeLength, slash - kSchemeLength);
     ftp->path = url->substr(slash);
@@ -93,7 +92,7 @@ namespace menus {
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const VectorBase* sizes,
+CFTPThread::CFTPThread(const std::string* url, const VectorBase* filesToLoad, const VectorBase* sizes,
                        std::uint32_t threadOwner)
     : CThread(0, 0),
       CMessageQueue(0u),
@@ -114,11 +113,11 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
         const std::uint32_t index = WCValOrderedVector_String_IndexCheck(const_cast<VectorBase*>(filesToLoad), i);
         watcom::StringVector_InsertAt(files.Plain(), files.length,
-                                      static_cast<const String*>(filesToLoad->data) + index);
+                                      static_cast<const std::string*>(filesToLoad->data) + index);
     }
 }
 
-CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t threadOwner)
+CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner)
     : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
@@ -133,8 +132,8 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
       error(0),
       status() {
     status = texts::kFtpNoProblems.c_str();
-    String directory;
-    String file;
+    std::string directory;
+    std::string file;
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
     SplitUrl(this, url);
     // The file: what follows the path's last slash.

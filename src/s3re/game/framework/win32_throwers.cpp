@@ -88,7 +88,6 @@
 #include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 #include "game/net/lobby_errors_layout.h"
@@ -97,6 +96,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -107,12 +107,11 @@ char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../
 namespace s3re::game {
 
 // win32_errors.cpp
-msvc6::String Win32_PlaceMessage(const char* text, const char* file, std::int32_t line);
+std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line);
 
 namespace {
 
 using framework::CHResult;
-using msvc6::String;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
@@ -141,9 +140,9 @@ char* Number(std::uint32_t value, char* digits) { return msvc6::Crt_ultoa(value,
 }  // namespace
 
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const String* location);
+                           const std::string* location);
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const String* location);
+                        const std::string* location);
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
@@ -157,14 +156,14 @@ S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-framework::CHResult::CHResult(const String& text, std::uint32_t code_, const String& place)
+framework::CHResult::CHResult(const std::string& text, std::uint32_t code_, const std::string& place)
     : CRunTimeError(text), code(code_), location(place) {}
 
 namespace {
 
 // The system's text without the CR LF at its end.
-String WithoutLineEnd(const char* text) {
-    return text != nullptr ? String(text).substr(0, std::strlen(text) - kLineEndLength) : String();
+std::string WithoutLineEnd(const char* text) {
+    return text != nullptr ? std::string(text).substr(0, std::strlen(text) - kLineEndLength) : std::string();
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
@@ -178,7 +177,7 @@ S3RE_METHOD(0x006134d0, framework::CHResult::Describe);
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
-String framework::CHResult::Describe() {
+std::string framework::CHResult::Describe() {
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     if ((code & kFacilityMask) == kFacilityWin32) {
@@ -200,7 +199,7 @@ framework::CHResult::~CHResult() noexcept(false) {}
 namespace {
 
 void ThrowHResultObject(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const String* location) {
+                        const std::string* location) {
     throw new framework::CHResult(Win32_PlaceMessage(text, file, line), hr, *location);
 }
 
@@ -211,7 +210,7 @@ S3RE_FUNCTION(0x00610de0, Win32_ThrowWin32Error);
 // Purpose: the framework's check of a Windows call: throws CHResult with the
 // GetLastError code (as an HRESULT) and the place of the call.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const String* location) {
+                           const std::string* location) {
     const std::uint32_t hr = error == 0 ? 0 : (error & kWin32CodeMask) | kWin32ErrorBase;
     ThrowHResultObject(text, file, line, hr, location);
 }
@@ -220,7 +219,7 @@ S3RE_FUNCTION(0x00611050, Win32_ThrowHResult);
 
 // Purpose: the same for a call that returns an HRESULT itself.
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const String* location) {
+                        const std::string* location) {
     ThrowHResultObject(text, file, line, hr, location);
 }
 
@@ -232,7 +231,7 @@ S3RE_METHOD(0x00615120, framework::CTimeout::CTimeout);
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-framework::CTimeout::CTimeout(const String& text) : CRunTimeError(text) {}
+framework::CTimeout::CTimeout(const std::string& text) : CRunTimeError(text) {}
 
 S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
@@ -249,15 +248,16 @@ S3RE_METHOD(0x00613a40, framework::CMMException::CMMException);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
-framework::CMMException::CMMException(const String& text, std::uint32_t code_) : CRunTimeError(text), code(code_) {}
+framework::CMMException::CMMException(const std::string& text, std::uint32_t code_)
+    : CRunTimeError(text), code(code_) {}
 
 S3RE_METHOD(0x00613cd0, framework::CMMException::Describe);
 
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
-String framework::CMMException::Describe() {
+std::string framework::CMMException::Describe() {
     char digits[16];
-    return String(texts::kMultimediaError.c_str()) + Number(code, digits) + texts::kSpaceAt.c_str() + message;
+    return std::string(texts::kMultimediaError.c_str()) + Number(code, digits) + texts::kSpaceAt.c_str() + message;
 }
 
 S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
@@ -271,17 +271,18 @@ S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
-framework::CMCIException::CMCIException(const String& text, std::uint32_t code_) : CRunTimeError(text), code(code_) {}
+framework::CMCIException::CMCIException(const std::string& text, std::uint32_t code_)
+    : CRunTimeError(text), code(code_) {}
 
 S3RE_METHOD(0x00614250, framework::CMCIException::Describe);
 
 // Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
 // at <where>".
-String framework::CMCIException::Describe() {
+std::string framework::CMCIException::Describe() {
     char mciText[kMciTextBytes] = {};
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
     char digits[16];
-    return String(texts::kMciError.c_str()) + Number(code, digits) + texts::kOpenParenthesis.c_str() + mciText +
+    return std::string(texts::kMciError.c_str()) + Number(code, digits) + texts::kOpenParenthesis.c_str() + mciText +
            texts::kCloseParenthesisAt.c_str() + message;
 }
 

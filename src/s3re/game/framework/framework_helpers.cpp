@@ -19,8 +19,6 @@
 //   ECX (the original stores an uninitialized local that shares its stack
 //   slot with the saved ECX: an empty allocator object), +0x54, +0x58,
 //   +0x5c = 0, +0 = 0; EAX = this.
-// Lobby_CImageDescription_Construct (0x005ebfb0): () +0, +4 = 0, byte +8 = the top byte of
-//   ECX, +0xc, +0x10, +0x14 = 0; EAX = this.
 // Lobby_FreeBlock_601250 (0x00601250): () operator delete(+4), then +4,
 //   +0xc, +8 = 0; EAX = 0. Dirk\protocol.cpp.
 // DirectX::CPlayer::vf01 (0x005c0ef0), our DirectX_CPlayer_Clear: () +4,
@@ -41,7 +39,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
@@ -51,7 +48,6 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,7 +71,6 @@ using lobby_protocol::PlayerIndex;
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers);
 credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);
@@ -144,16 +139,6 @@ S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {}
-
-S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
-
-// Purpose: Constructor of an empty Lobby::CImageDescription.
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self) {
-    self->id = 0;
-    self->second = 0;
-    self->name.clear();
-    return self;
-}
 
 S3RE_FUNCTION(0x00601250, Lobby_FreeBlock_601250);
 

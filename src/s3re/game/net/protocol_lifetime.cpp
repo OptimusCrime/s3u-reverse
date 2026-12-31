@@ -110,7 +110,6 @@
 #include "game/net/protocol.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
 #include "watcom/ptr_vector.h"
@@ -122,6 +121,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -133,7 +133,7 @@ namespace s3re::game {
 // game/net/protocol_messages.cpp
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
 // game/framework/win32_exceptions.cpp
-void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game {

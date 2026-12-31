@@ -36,7 +36,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <array>
 #include <cstddef>
@@ -48,7 +47,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which races can change
 constexpr std::int32_t kStateSetupToo = 5;

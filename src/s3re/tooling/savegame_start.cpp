@@ -41,7 +41,6 @@
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "log.h"
-#include "msvc6/string.h"
 #include "system/c_library.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
@@ -75,7 +74,7 @@ std::string SaveToLoad() {
 bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
-    const msvc6::String name = path;
+    const std::string name = path;
     const int result = g_gameSettings->LoadSaveGame(&name, 0);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game", path.c_str(), result);

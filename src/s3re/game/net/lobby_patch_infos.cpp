@@ -8,10 +8,10 @@
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -40,7 +40,7 @@ void ResolveAddresses(LobbySession* session) {
     std::uint32_t code = 0;
     try {
         for (lobby::SocketAddress& address : session->indexServerAddresses) {
-            msvc6::String text = address.GetText(kWithPort);
+            std::string text = address.GetText(kWithPort);
         }
         return;
     } catch (lobby::CSocketError* exception) {

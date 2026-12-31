@@ -72,7 +72,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/windowing.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
@@ -80,6 +79,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -136,7 +136,7 @@ S3RE_METHOD(0x005b5d30, framework::CGameMainWindow::~CGameMainWindow);
 
 // Purpose: creates an ordinary overlapped window with the given title
 // (default position and size).
-void framework::CWindow::Create(const msvc6::String* title) {
+void framework::CWindow::Create(const std::string* title) {
     WindowCreation cs{};
     cs.height = cs.width = cs.y = cs.x = kUseDefault;
     cs.style = kOverlappedWindow;
@@ -237,7 +237,7 @@ std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std
 }
 
 // Purpose: creates the game's window: a topmost popup covering the screen.
-void framework::CGameMainWindow::Create(const msvc6::String* title) {
+void framework::CGameMainWindow::Create(const std::string* title) {
     WindowCreation cs{};
     cs.extended_style = kExTopmost;
     cs.title = title->c_str();

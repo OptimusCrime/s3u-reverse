@@ -7,7 +7,6 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "msvc6/format.h"
-#include "msvc6/string.h"
 #include "registration.h"
 
 #include <cstdint>
@@ -43,8 +42,8 @@ void OpenIfClosed(GameFile& log) {
 // Who said a line, and where; a group or player not known (any more) keeps
 // the names of the line before.
 struct LineNames {
-    String group = texts::kChatNone.c_str();
-    String sender = texts::kChatNone.c_str();
+    std::string group = texts::kChatNone.c_str();
+    std::string sender = texts::kChatNone.c_str();
 
     void Resolve(LobbySession* session, const lobby::ChatMessage& line, bool showUnknownIds) {
         lobby::Group* const known = FindGroup(session, line.unk04);
@@ -66,7 +65,7 @@ struct LineNames {
 };
 
 void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
-    const String stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
+    const std::string stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
     const bool whispered = (line.unk1c & kWhispered) != 0;
     log << stamp.substr(0, kStampChars).c_str() << texts::kSpaceBracket << names.group.c_str() << texts::kBracketSpace
         << names.sender.c_str() << (whispered ? texts::kWhispered : texts::kColonSpace) << line.text.c_str();
@@ -89,7 +88,7 @@ void FlushBacklog(LobbySession* session, LineNames& names) {
 }
 
 void AddStatusLine(LobbySession* session, const lobby::Group* group, const GameText& text) {
-    const String line = text.c_str();
+    const std::string line = text.c_str();
     lobby::ChatMessage chat(group->id, session->ownPlayer->id, &line, 0);
     session->AddChatMessage(&chat);
 }

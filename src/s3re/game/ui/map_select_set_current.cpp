@@ -31,12 +31,12 @@
 #include "game/texts.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
@@ -45,19 +45,17 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
 
 namespace {
 
-using msvc6::String;
-
 constexpr std::uint32_t kChunkId = 5;
 constexpr std::uint32_t kChunkABase = 0x180;
 constexpr int kChunkAShift = 6;
 constexpr std::uint32_t kInvalidDirectoryLine = 2140;
 
-std::uint32_t MapType(const String& directory) {
+std::uint32_t MapType(const std::string& directory) {
     if (directory.empty()) {
         return 0;
     }
-    const String* const types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),
-                                   &g_mapDirSavedMulti.get()};
+    const std::string* const types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),
+                                        &g_mapDirSavedMulti.get()};
     for (std::uint32_t i = 0; i < 4; ++i) {
         if (directory == *types[i]) {
             return i + 1;
@@ -74,7 +72,7 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-void CMapSelectDialog::SetCurrentMap(const String* directory, const String* name,
+void CMapSelectDialog::SetCurrentMap(const std::string* directory, const std::string* name,
                                      s3re::game::fileformats::CMapFile* map) {
     unk263c = 1;
     map_type = MapType(*directory);
@@ -91,7 +89,7 @@ void CMapSelectDialog::SetCurrentMap(const String* directory, const String* name
     detail_dropdown.SetSelection(random_chunk.field0c);
     symmetry_dropdown.SetSelection(random_chunk.symmetry);
 
-    const String seed(number);
+    const std::string seed(number);
     seed_edit.SetText(&seed);
     FillMapList();
     UpdateMapTypeTabs();

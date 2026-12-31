@@ -69,7 +69,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"

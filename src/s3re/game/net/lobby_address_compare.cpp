@@ -27,17 +27,15 @@
 #include "game/texts.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kLessLowByte = 0xFFFFFF01;  // EAX after "less" in the host-name branch
 

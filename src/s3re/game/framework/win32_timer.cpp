@@ -55,7 +55,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/clock.h"
 #include "system/program.h"
 #include "system/windowing.h"
@@ -69,13 +68,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                         std::uint32_t code);               // framework/win32_throwers.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
@@ -86,7 +86,6 @@ std::uint32_t Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std
 namespace {
 
 using framework::CTimer;
-using msvc6::String;
 
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
@@ -107,7 +106,7 @@ constexpr std::uint32_t kLineGetMessage = 567;
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
-    String location = texts::kEmpty.c_str();
+    std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
 }

@@ -75,7 +75,6 @@
 #include "game/ui/game_settings_new_game.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -83,12 +82,13 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 // framework/win32_throwers.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const msvc6::String* location);
+                        const std::string* location);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -125,7 +125,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
     }
-    const msvc6::String location(texts::kEmpty.c_str());
+    const std::string location(texts::kEmpty.c_str());
     const std::int32_t result = NewUniqueNumber(&self->game_guid);
     Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line, result, &location);
 }
@@ -256,7 +256,7 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),
 // so that the game can then be started from it.
-std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path, std::uint32_t multiplayer) {
+std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t multiplayer) {
     is_savegame = 1;
     map_file = new CMapFile(0);
     map_file->Open(path, fileformats::kOpenRead);

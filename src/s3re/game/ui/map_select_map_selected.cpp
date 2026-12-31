@@ -25,7 +25,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,7 +35,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using msvc6::String;
 
 constexpr std::uint32_t kNoMap = 0xffffffffu;
 constexpr std::uint32_t kOpenUnreadable = 1;

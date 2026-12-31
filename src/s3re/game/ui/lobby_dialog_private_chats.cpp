@@ -5,6 +5,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -13,7 +14,6 @@ namespace s3re::game {
 
 using namespace ui;
 using namespace ui::lobby_pages;
-using msvc6::String;
 
 namespace {
 
@@ -73,7 +73,8 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     }
     const std::uint32_t partner = messages[0].id;
     messages.RemoveAt(0);
-    const String question = players.Nearest(PlayerIndex(*this, partner)).name + String(texts::kLobbyWantsToChat);
+    const std::string question =
+        players.Nearest(PlayerIndex(*this, partner)).name + std::string(texts::kLobbyWantsToChat);
     const bool accepted = ShowMessage(*this, question, kBoxYesNo) == kAnswerYes;
     {
         const GameLock locked(shared->GetLock());
@@ -91,7 +92,7 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting)
     for (int k = 0; k < kSlots; ++k) {
         if (slot_ids[k] == kNone) {
             slot_ids[k] = partner;
-            const String text = waiting != 0 ? texts::kWaitingForAnswer.c_str() : "";
+            const std::string text = waiting != 0 ? texts::kWaitingForAnswer.c_str() : "";
             View(*this, k).SetText(&text);
             slot_flags[k] = waiting == 0 ? 1 : 0;
             return;
@@ -109,8 +110,8 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     if (slot == kSlots) {
         Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile, kInvalidSenderLine);
     }
-    const String text = TextOf(private_edits[slot]);
-    const String empty;
+    const std::string text = TextOf(private_edits[slot]);
+    const std::string empty;
     private_edits[slot].SetText(&empty);
     if (!text.empty()) {
         const GameLock locked(shared->GetLock());
@@ -128,14 +129,14 @@ void CLobbyDialog::UpdatePrivateChatSlots() {
         if (index != -1) {
             if (private_chats[index].flag174 != 0 && slot_flags[k] != 0) {
                 slot_flags[k] = 0;
-                const String empty;
+                const std::string empty;
                 View(*this, k).SetText(&empty);
             }
         } else if (k + 1 < kSlots) {
             slot_ids[k] = slot_ids[k + 1];
-            const String text = View(*this, k + 1).GetText();
+            const std::string text = View(*this, k + 1).GetText();
             View(*this, k).SetText(&text);
-            const String typed = TextOf(private_edits[k + 1]);
+            const std::string typed = TextOf(private_edits[k + 1]);
             private_edits[k].SetText(&typed);
             slot_ids[k + 1] = kNone;
         }

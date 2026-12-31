@@ -123,8 +123,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
 #include "msvc6/format.h"
 #include "watcom/error_hook.h"
@@ -142,9 +140,6 @@ namespace s3re::watcom {
 struct VectorBase;
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-struct WString;
-}  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
 }  // namespace s3re::watcom
@@ -160,19 +155,14 @@ struct DirkPlayer;
 
 namespace s3re::msvc6 {
 // Types of the declarations below.
-struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
-
-using msvc6::String;
-
-using msvc6::WString;
 
 constexpr std::uint32_t kTextLadderConnectionsLost = 0x90147;  // raw-ok: text id, not an offset
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
@@ -190,8 +180,8 @@ bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings->Option2A(
 void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     char buffer[kMessageBytes];
     msvc6::Sprintf(buffer, GfxText(id));
-    const String text(buffer);
-    const WString wide = NarrowToWideString(text);
+    const std::string text(buffer);
+    const std::u16string wide = NarrowToWideString(text);
     CLogicThread_ShowMessage(thread, wide, g_playerColourIndex[thread->world->local_player]);
 }
 
@@ -202,8 +192,8 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
 constexpr std::uint32_t kServerSender = 0;
 
 void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
-    const WString wide = NarrowToWideString(message.text);
-    const WString line = texts::kWideServerPrefix.c_str() + wide;
+    const std::u16string wide = NarrowToWideString(message.text);
+    const std::u16string line = texts::kWideServerPrefix.c_str() + wide;
     CLogicThread_ShowMessage(self, line, g_playerColourIndex[self->world->local_player]);
 }
 
@@ -286,7 +276,7 @@ std::int32_t FindWinner(CGameData* world) {
 
 void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    WString text(texts::kWideInvalidLadderId.c_str());
+    std::u16string text(texts::kWideInvalidLadderId.c_str());
     CLogicThread_ShowMessage(self, text, colour);
 }
 

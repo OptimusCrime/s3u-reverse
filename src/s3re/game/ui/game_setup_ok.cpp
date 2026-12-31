@@ -53,19 +53,17 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kPromptSinglePlayer = 10;
 constexpr std::uint32_t kPromptFreeGame = 11;
@@ -74,7 +72,7 @@ constexpr std::uint32_t kCommandClose = 2;
 
 // "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
 bool LoadSavedGame(const CGameSetupDialog& dialog) {
-    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
+    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
     return g_gameSettings.get().LoadSaveGame(&path, 1u) != 0;
 }
 
@@ -82,7 +80,7 @@ void StartNewGame(CGameSetupDialog& dialog) {
     const std::int32_t setup = (dialog.team_setup == 0 && dialog.team_setups.count != 0)
                                    ? static_cast<std::int32_t>(dialog.team_variant)
                                    : kNoTeamValue;
-    const String path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
+    const std::string path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan,
         dialog.humans_per_team.Plain(), dialog.computers_per_team.Plain(), dialog.map_file, &path, setup,
@@ -91,7 +89,7 @@ void StartNewGame(CGameSetupDialog& dialog) {
 
 // The network session of a multiplayer game (without a password).
 void CreateSession(const CGameSetupDialog& dialog) {
-    const String noPassword;
+    const std::string noPassword;
     if (dialog.shared->online != 0) {
         dialog.shared->RequestCreateSessionTCP(&dialog.game_name, &noPassword);
     } else {

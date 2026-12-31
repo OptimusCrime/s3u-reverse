@@ -5,13 +5,12 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/graphics/gfx_records.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
@@ -32,7 +31,7 @@ struct CTextSurface : framework::CObject {
     std::uint32_t pitch;  // +0x8c bytes per row
     std::uint8_t busy;    // +0x90 set while drawing or locked
 
-    void AddFont(std::int32_t font, const msvc6::String* face, std::int32_t height, std::uint32_t bold,
+    void AddFont(std::int32_t font, const std::string* face, std::int32_t height, std::uint32_t bold,
                  std::uint32_t italic);
     void Create(std::int32_t width, std::int32_t height);
     void DestroyBitmapAndFonts();
@@ -50,9 +49,9 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const msvc6::String* text);
+                                std::uint32_t flags, const std::string* text);
 TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                    std::uint32_t flags, const msvc6::WString* text);
+                                    std::uint32_t flags, const std::u16string* text);
 TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                  std::uint32_t flags, const char* format, ...);
 

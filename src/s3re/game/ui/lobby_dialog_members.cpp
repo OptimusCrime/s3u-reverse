@@ -56,23 +56,21 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, std::string text);
 }  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;
 
 namespace {
-
-using msvc6::String;
 
 namespace logon_status {
 constexpr std::uint32_t kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
@@ -82,7 +80,7 @@ constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
 // result = the edit control's text (a local copy, assigned, destroyed).
-void CopyEditText(ui::CEditControl& edit, String* result) { *result = edit.GetText(); }
+void CopyEditText(ui::CEditControl& edit, std::string* result) { *result = edit.GetText(); }
 
 }  // namespace
 
@@ -94,7 +92,7 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
     DebugLog(texts::kSurvived);
     Element()->PostCommand(command, 0u);
     const auto text = graphics->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
-    String argument;
+    std::string argument;
     if (text != nullptr) {
         argument = text;
     }
@@ -115,7 +113,7 @@ void CLogonStatusDialog::RunDownloadDialog() {
 
 // Purpose: Reads the player name and password typed into the dialog that
 // creates a lobby player account.
-std::uint32_t CCreatePlayerDialog::GetTexts(String* name, String* password) {
+std::uint32_t CCreatePlayerDialog::GetTexts(std::string* name, std::string* password) {
     CopyEditText(name_edit, name);
     // (The original inlines this assign; the same steps.)
     CopyEditText(password_edit, password);
@@ -125,13 +123,13 @@ std::uint32_t CCreatePlayerDialog::GetTexts(String* name, String* password) {
 // Purpose: Forgets the serial number stored in the game's configuration
 // (probably after the lobby server rejected it).
 void Lobby_ClearSerial(CLogonStatusDialog*) {
-    String serial;
+    std::string serial;
     g_config->SetSerial(&serial);
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
 // group: its name, description and password.
-std::uint32_t CCreateGroupDialog::GetTexts(String* name, String* description, String* password) {
+std::uint32_t CCreateGroupDialog::GetTexts(std::string* name, std::string* description, std::string* password) {
     CopyEditText(name_edit, name);
     CopyEditText(description_edit, description);
     CopyEditText(password_edit, password);
@@ -142,7 +140,7 @@ S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);
 S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) { name_edit.SetText(text); }
+void CCreatePlayerDialog::SetNameText(const std::string* text) { name_edit.SetText(text); }
 
 S3RE_METHOD(0x0043e2c0, CCreateGroupDialog::GetTexts);
 S3RE_METHOD(0x0043aa30, CLogonStatusDialog::Close);

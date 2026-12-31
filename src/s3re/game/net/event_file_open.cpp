@@ -39,11 +39,11 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -65,13 +65,13 @@ constexpr std::int32_t kWrongModeLine = 289;
 using framework::GameFile;
 
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
-void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
-    const msvc6::String joined = g_gameFolder.get() + *path;
+void OpenInGameFolder(CEventFile* file, const std::string* path) {
+    const std::string joined = g_gameFolder.get() + *path;
     file->stream.Open(joined.c_str(), GameFile::Mode::kRead, false);
 }
 
 // 0x49dc56..0x49dca0
-[[noreturn]] void ThrowFileNotFound(const msvc6::String* path) { throw new framework::CFileNotFound(path->c_str()); }
+[[noreturn]] void ThrowFileNotFound(const std::string* path) { throw new framework::CFileNotFound(path->c_str()); }
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
@@ -94,7 +94,7 @@ void ReadWholeFile(CEventFile* file) {
 // Purpose: Opens the event file of a recorded game: for -play the whole
 // file is read into memory (from the game folder if not found as given),
 // for -record a new file is started with its header.
-std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mode) {
+std::uint32_t net::CEventFile::Open(const std::string* path, std::uint32_t mode) {
     CEventFile* const file = this;
     if (mode == kReadMode) {
         if (!file->stream.Open(path->c_str(), GameFile::Mode::kRead, false)) {

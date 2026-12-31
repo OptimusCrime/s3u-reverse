@@ -116,22 +116,22 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // The functions called here.
 namespace s3re::game {
 // 0x600e00
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* block);
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block);                             // 0x601250
-void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // 0x5ffcc0
-void Lobby_ThrowDataErrorFormatted(const msvc6::String* text, const msvc6::String* file, std::int32_t line,
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block);                         // 0x601250
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);  // 0x5ffcc0
+void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
                                    const char* format, ...);  // 0x5fff00
 }  // namespace s3re::game
 namespace s3re::game::framework {
@@ -145,7 +145,6 @@ namespace {
 using framework::CLMGeneric;
 using framework::CLMMessageBlock;
 using framework::CMemoryBlock;
-using msvc6::String;
 
 // Message ids (header byte 0) of the message classes here.
 enum class MessageId : std::uint8_t {
@@ -184,8 +183,8 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 namespace protocol {
 
 void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::int32_t line) {
-    const String file(texts::kProtocolFile.c_str());
-    const String message(text.c_str());
+    const std::string file(texts::kProtocolFile.c_str());
+    const std::string message(text.c_str());
     thrower(&message, &file, line);
     S3RE_UNREACHABLE();  // the thrower never returns
 }
@@ -193,16 +192,16 @@ void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::in
 void CheckFailed(const GameText& text, std::int32_t line) { CheckFailedThrowing(&Lobby_ThrowDataError, text, line); }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
-    const String file(texts::kProtocolFile.c_str());
-    const String message(text.c_str());
+    const std::string file(texts::kProtocolFile.c_str());
+    const std::string message(text.c_str());
     Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a);
     S3RE_UNREACHABLE();
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
                           std::uint32_t b) {
-    const String file(texts::kProtocolFile.c_str());
-    const String message(text.c_str());
+    const std::string file(texts::kProtocolFile.c_str());
+    const std::string message(text.c_str());
     Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a, b);
     S3RE_UNREACHABLE();
 }
@@ -317,7 +316,7 @@ std::uint32_t framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
 S3RE_METHOD(0x00602830, framework::CLMGeneric::WriteString);
 
 // Purpose: Appends a text with its terminating zero to a protocol message.
-std::uint32_t framework::CLMGeneric::WriteString(const String* s) {
+std::uint32_t framework::CLMGeneric::WriteString(const std::string* s) {
     const char* text = s->c_str();
     return Write(text, static_cast<std::uint32_t>(s->size() + 1));
 }
@@ -351,9 +350,9 @@ S3RE_METHOD(0x00602af0, framework::CLMGeneric::ReadString);
 
 // Purpose: Reads a zero-terminated text of a protocol message's payload at
 // *offset into a string.
-String framework::CLMGeneric::ReadString(std::int32_t* offset) {
+std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
-    const String text(MessageAs<char>(CheckedAt(Data(this), pos)));
+    const std::string text(MessageAs<char>(CheckedAt(Data(this), pos)));
     const std::uint32_t length = static_cast<std::uint32_t>(text.size());
     if (MessageSize(this) < pos + length + 1) {
         protocol::CheckFailed(texts::kSizeCoversString, kLineReadString);

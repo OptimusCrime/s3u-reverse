@@ -75,7 +75,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
@@ -83,6 +82,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -92,7 +92,7 @@ void MenuCNetThread_OpenConnection(
 void MenuCNetThread_SelectSession(menus::CNetThread* self,
                                   const framework::CRunningSession& session);  // menu_net_thread_requests.cpp
 void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession& session,
-                                const msvc6::String* playerName, const msvc6::String* password,
+                                const std::string* playerName, const std::string* password,
                                 std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 // game/framework/directx_play_players.cpp
 std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);
@@ -102,8 +102,6 @@ void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/n
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kWaitMs = 500;
 constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
@@ -141,9 +139,9 @@ struct Snapshot {
 struct Locals {
     framework::CConnectionShortcut shortcut;
     framework::CRunningSession session;
-    String game_name;    // shared +0x12c
-    String player_name;  // shared +0x13c
-    String password;     // shared +0x14c
+    std::string game_name;    // shared +0x12c
+    std::string player_name;  // shared +0x13c
+    std::string password;     // shared +0x14c
 };
 
 // 0x45f56a..0x45f618: the setup messages that arrived for the local player.

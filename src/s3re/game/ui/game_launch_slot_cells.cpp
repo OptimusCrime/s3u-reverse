@@ -55,17 +55,16 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/inline_message_kit.h"
 #include "registration.h"
-#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::int32_t kNetStateLaunch = 4;
@@ -117,7 +116,7 @@ void UpdateLobby(CGameLaunchDialog* self, bool inLobby) {
     const GameLock locked(self->shared->GetLock());
     if (inLobby) {
         GameSettings& settings = g_gameSettings.get();
-        String name = settings.MapName();
+        std::string name = settings.MapName();
         self->shared->lobby_manager->UpdateGameGroup(&name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
                                                      settings.TeamCount(), settings.Option2A());
     }

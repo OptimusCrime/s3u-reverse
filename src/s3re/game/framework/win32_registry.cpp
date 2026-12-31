@@ -93,7 +93,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "game/call.h"
 #include "system/compiler.h"
 #include "system/handles.h"
@@ -101,18 +100,18 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using framework::CRegistryKey;
-using msvc6::String;
 
 constexpr std::int32_t kErrorFileNotFound = 2;    // ERROR_FILE_NOT_FOUND
 constexpr std::int32_t kErrorNoMoreItems = 259;   // ERROR_NO_MORE_ITEMS
@@ -138,7 +137,7 @@ constexpr std::uint32_t kLineValueExists = 418;
 
 // The check failed: ThrowWin32Error with the registry call's result.
 void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
-    String location = texts::kEmpty.c_str();
+    std::string location = texts::kEmpty.c_str();
     Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line,
                           static_cast<std::uint32_t>(result), &location);
 }
@@ -315,7 +314,7 @@ std::uint32_t framework::CRegistryKey::GetValueCount() {
 S3RE_METHOD(0x00617c40, framework::CRegistryKey::QueryDword);
 
 // Purpose: reads a number setting.
-std::uint32_t framework::CRegistryKey::QueryDword(const s3re::msvc6::String* name) {
+std::uint32_t framework::CRegistryKey::QueryDword(const std::string* name) {
     const auto* text = name;
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
@@ -327,7 +326,7 @@ std::uint32_t framework::CRegistryKey::QueryDword(const s3re::msvc6::String* nam
 S3RE_METHOD(0x00618000, framework::CRegistryKey::SetDword);
 
 // Purpose: writes a number setting.
-std::uint32_t framework::CRegistryKey::SetDword(const s3re::msvc6::String* name, std::uint32_t value) {
+std::uint32_t framework::CRegistryKey::SetDword(const std::string* name, std::uint32_t value) {
     const auto* text = name;
     return SetValue(text->c_str(), kRegDword, &value, kDwordSize);
 }
@@ -354,18 +353,17 @@ framework::CRegistryKey& framework::CRegistryKey::operator=(const CRegistryKey& 
 S3RE_METHOD(0x00617a40, framework::CRegistryKey::QueryString);
 
 // Purpose: reads a text setting.
-s3re::msvc6::String framework::CRegistryKey::QueryString(const s3re::msvc6::String* name) {
+std::string framework::CRegistryKey::QueryString(const std::string* name) {
     std::uint32_t size = 0;
     std::uint32_t type;  // not read
     QueryValue(name->c_str(), &type, nullptr, &size);
     std::vector<char> text(size + std::size_t{1});
     QueryValue(name->c_str(), nullptr, text.data(), &size);
-    return String(text.data());
+    return std::string(text.data());
 }
 
 // Purpose: writes a text setting.
-void framework::CRegistryKey::SetString(const s3re::msvc6::String* name, const s3re::msvc6::String& value,
-                                        bool expand) {
+void framework::CRegistryKey::SetString(const std::string* name, const std::string& value, bool expand) {
     SetValue(name->c_str(), expand ? kRegExpandSz : kRegSz, value.c_str(),
              static_cast<std::uint32_t>(value.size() + 1));
 }
@@ -395,7 +393,7 @@ framework::CRegistryValueInfo framework::CRegistryKey::GetValueInfo(std::uint32_
     std::vector<char> name(length);
     std::uint32_t type = 0;  // uninitialized in the original; written by a successful EnumValue
     EnumValue(index, name.data(), &length, &type, nullptr, nullptr);
-    return CRegistryValueInfo(String(name.data()), type);
+    return CRegistryValueInfo(std::string(name.data()), type);
 }
 
 framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) {}

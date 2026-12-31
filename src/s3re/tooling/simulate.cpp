@@ -35,7 +35,6 @@
 #include "game/ui/menus_layout.h"
 #include "log.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/c_library.h"
 #include "system/environment_variables.h"
 #include "system/files.h"
@@ -133,12 +132,12 @@ framework::CEvent* NewEvent(std::uint32_t signalled) {
 bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
-        const msvc6::String name = save;
+        const std::string name = save;
         const std::uint32_t failed = g_gameSettings->LoadSaveGame(&name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }
-    const msvc6::String line = commandLine;
+    const std::string line = commandLine;
     g_config->ParseCommandLine(&line);
     auto* const events = new MessageQueue(kConsoleQueueDwords);
     auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);

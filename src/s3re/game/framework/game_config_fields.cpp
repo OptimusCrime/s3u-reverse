@@ -46,6 +46,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace s3re::game {
@@ -160,10 +161,10 @@ void GameConfig::SetByte24(std::uint32_t value) { clan_flag = static_cast<std::u
 void GameConfig::SetByte189(std::uint32_t value) { unk189 = static_cast<std::uint8_t>(value); }
 
 // Purpose: The addresses of the lobby's index servers.
-const watcom::WCValOrderedVector<msvc6::String>& GameConfig::IndexServers() const { return index_servers; }
+const watcom::WCValOrderedVector<std::string>& GameConfig::IndexServers() const { return index_servers; }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
-const msvc6::String* GameConfig::String14() const { return &player_name; }
+const std::string* GameConfig::String14() const { return &player_name; }
 
 // Purpose: Whether DirectPlay (needed for multiplayer) was found at startup.
 std::uint32_t GameConfig::HasDirectPlay() const { return directplay != 0 ? 1 : 0; }

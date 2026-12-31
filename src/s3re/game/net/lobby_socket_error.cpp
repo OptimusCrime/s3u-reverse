@@ -48,7 +48,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -56,6 +55,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -72,7 +72,6 @@ namespace s3re::game {
 namespace {
 
 using lobby::CSocketError;
-using msvc6::String;
 
 constexpr std::int32_t kDecimal = 10;
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
@@ -92,21 +91,21 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError::CSocketError(const String& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
+lobby::CSocketError::CSocketError(const std::string& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String lobby::CSocketError::Describe() {
+std::string lobby::CSocketError::Describe() {
     char digits[16];
-    return String(texts::kWinsockError.c_str()) + msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal) +
-           texts::kSpaceAt.c_str() + message;
+    return std::string(texts::kWinsockError.c_str()) +
+           msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal) + texts::kSpaceAt.c_str() + message;
 }
 
 // Purpose: Throws the lobby's WinSock exception with a message naming the
 // failed condition, the source file and line, and the WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
     char digits[16];
-    throw new lobby::CSocketError(String(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
+    throw new lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
                                       texts::kCommaLine.c_str() + msvc6::Crt_itoa(line, digits, kDecimal),
                                   code);
 }

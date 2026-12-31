@@ -5,15 +5,13 @@
 #include <gtest/gtest.h>
 
 #include <cstring>
+#include <string>
 
 namespace s3re {
 namespace {
 
-using msvc6::String;
-using msvc6::WString;
-
-String Trimmed(const char* text) {
-    String trimmed = text;
+std::string Trimmed(const char* text) {
+    std::string trimmed = text;
     game::TrimSpaces(trimmed);
     return trimmed;
 }
@@ -40,7 +38,7 @@ TEST(Text, TrimSpaces) {
 }
 
 TEST(Text, ShortenSpaceRuns) {
-    String line = "a      b  c     ";
+    std::string line = "a      b  c     ";
     game::ShortenSpaceRuns(line);
     EXPECT_EQ("a    b  c    ", line);
     line = "a    b";

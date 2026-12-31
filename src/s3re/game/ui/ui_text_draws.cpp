@@ -73,8 +73,7 @@
 #include "registration.h"
 
 #include <cstdint>
-
-#include "msvc6/string.h"
+#include <string>
 
 namespace s3re::game {
 
@@ -320,7 +319,7 @@ constexpr std::uint32_t kFontButtonShadow = 8;
 constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn without a shadow
 constexpr std::int32_t kPressedShift = 2;         // the text moves this far while pressed or checked
 
-void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const msvc6::String& text, std::uint32_t line) {
+void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const std::string& text, std::uint32_t line) {
     if (DrawTextAt(dc, x, y, Chars(text), static_cast<std::int32_t>(text.size())) == 0) {
         ThrowVerify(texts::kVerifyRetval, line);
     }

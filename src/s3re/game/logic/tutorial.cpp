@@ -43,8 +43,6 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/wstring.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,12 +53,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
-
-using msvc6::String;
-using msvc6::WString;
 
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kLineCharacters = 75;
@@ -197,7 +192,7 @@ void CLogicThread::UpdateTutorial() {
 
 // Purpose: Shows a tutorial text in the message area: cut into lines of at
 // most 75 characters at spaces, the first four lines shown.
-void CLogicThread::ShowTutorialText(const WString* text, std::int32_t kind) {
+void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kind) {
     ClearMessages();
     auto length = static_cast<std::uint32_t>(text->size());
     std::int32_t line = 0;
@@ -215,7 +210,7 @@ void CLogicThread::ShowTutorialText(const WString* text, std::int32_t kind) {
             if (kind == kKindTutorial && end >= length) {
                 lineKind = kKindLastLine;
             }
-            const WString part = text->substr(pos, end - pos);
+            const std::u16string part = text->substr(pos, end - pos);
             CLogicThread_ShowMessage(this, part, lineKind);
         }
         length = static_cast<std::uint32_t>(text->size());
@@ -234,11 +229,11 @@ void CLogicThread::AdvanceTutorialStep() {
     world->tutorial_step = entry.next;
     this->world->StartTutorialWait();
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
-    String narrow;
+    std::string narrow;
     if (textChars != nullptr) {
         narrow = textChars;
     }
-    const WString wide = NarrowToWideString(narrow);
+    const std::u16string wide = NarrowToWideString(narrow);
     ShowTutorialText(&wide, entry.kind);
 }
 

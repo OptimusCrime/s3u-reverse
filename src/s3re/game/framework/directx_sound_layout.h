@@ -9,12 +9,12 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/wave_format.h"
-#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace s3re::game::framework {
 
@@ -22,7 +22,7 @@ namespace s3re::game::framework {
 // 1..4 pure: Open, Close, GetFormat, Read): an abstract sound source with
 // a name.
 struct CSoundFile {
-    explicit CSoundFile(const msvc6::String& fileName);  // 0x5c2270
+    explicit CSoundFile(const std::string& fileName);  // 0x5c2270
     CSoundFile(const CSoundFile&) = delete;
     CSoundFile& operator=(const CSoundFile&) = delete;
     virtual ~CSoundFile() noexcept(false);                                 // slot 0 (0x5c23b0); 0x5c23d0
@@ -32,7 +32,7 @@ struct CSoundFile {
     virtual void* Read(std::uint32_t count, void* dest) = 0;               // slot 4
 
     // (the vptr)          // +0x00
-    msvc6::String name;  // +0x04
+    std::string name;  // +0x04
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundFile, name) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CSoundFile) == 0x14);
@@ -115,7 +115,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CSoundEffect) == 0xc0);
 // the vbtable 0x65ceac).
 struct CDirectSoundException : CRunTimeError {
     CDirectSoundException(std::int32_t result, const char* where);  // 0x5c15d0
-    msvc6::String Describe() override;                              // 0x5c1930
+    std::string Describe() override;                                // 0x5c1930
 
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)

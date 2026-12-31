@@ -88,6 +88,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Our replacements called here.
@@ -299,7 +300,7 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
         Win32_ThrowOutOfMemory(texts::kLpDrawThread.c_str(), texts::kGamebaseFile.c_str(), kLineDrawThread);
     }
     if (app->ownsWindow != 0) {
-        msvc6::String title = texts::kGameWindowTitle.c_str();
+        std::string title = texts::kGameWindowTitle.c_str();
         app->mainWindow->Create(&title);
     }
     app->mainWindow->Show();

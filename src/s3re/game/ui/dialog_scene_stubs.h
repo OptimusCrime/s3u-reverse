@@ -10,7 +10,6 @@
 // heap). A test installs the stubs it needs with test::ScopedJump.
 
 #include "game/call.h"
-#include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>

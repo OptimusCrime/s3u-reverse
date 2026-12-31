@@ -24,7 +24,6 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/string.h"
 #include "system/media.h"
 #include "system/text_format.h"
 #include "system/windowing.h"
@@ -32,12 +31,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kCommandBytes = 0x100;  // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
@@ -54,7 +52,7 @@ constexpr std::int32_t kDefaultCursor = 0;
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
 void menus::CDrawer::StopVideo() {
-    const String alias = texts::kVideoAlias.c_str();
+    const std::string alias = texts::kVideoAlias.c_str();
     DebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];

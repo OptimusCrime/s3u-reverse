@@ -87,7 +87,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -115,11 +114,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);  // framework/win32_throwers.cpp
+                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
-
-using msvc6::String;
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
@@ -177,7 +174,7 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     message.type = type;
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error,
                               &location);
@@ -198,7 +195,7 @@ void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint3
 }
 
 // A failed VERIFY: ThrowWin32Error with GetLastError() and the location.
-void ThrowVerify(const GameText& expression, std::uint32_t line, const String* location) {
+void ThrowVerify(const GameText& expression, std::uint32_t line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
@@ -393,7 +390,7 @@ std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::ga
 void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
     }
     if (mouse_surface != nullptr) {
@@ -417,12 +414,12 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     unk30 = 1;
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyGetCursorPos, kLineGetCursorPos, &location);
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
-        const String location;
+        const std::string location;
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
     }
     mouse_dx = 0;
@@ -436,7 +433,7 @@ void CSiedlerMainWindow::ReleaseCursorClip() {
         return;
     }
     if (KeepPointerInside(nullptr) == 0) {
-        String location = texts::kEmpty.c_str();
+        std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
     }
     unk30 = 0;
