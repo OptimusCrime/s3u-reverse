@@ -301,13 +301,27 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
         UpdateWhileOpen(this);
     }
     // 0x471404: the status.
-    if (complete != 0) return kStatusComplete;
-    if (killed_reason2 != 0) return kStatusKilledReason2;
-    if (killed_reason0 != 0) return kStatusKilledReason0;
-    if (killed != 0) return kStatusKilled;
-    if (became_host != 0) return kStatusOpponentKilled;
-    if (setup_refused != 0) return kStatusSetupRefused;
-    if (save_refused != 0) return kStatusSaveRefused;
+    if (complete != 0) {
+        return kStatusComplete;
+    }
+    if (killed_reason2 != 0) {
+        return kStatusKilledReason2;
+    }
+    if (killed_reason0 != 0) {
+        return kStatusKilledReason0;
+    }
+    if (killed != 0) {
+        return kStatusKilled;
+    }
+    if (became_host != 0) {
+        return kStatusOpponentKilled;
+    }
+    if (setup_refused != 0) {
+        return kStatusSetupRefused;
+    }
+    if (save_refused != 0) {
+        return kStatusSaveRefused;
+    }
     return result;
 }
 

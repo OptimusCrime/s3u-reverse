@@ -29,7 +29,9 @@ public:
         U16(value >> 16);
     }
     void Raw(const void* data, std::size_t size) {
-        if (size == 0) return;
+        if (size == 0) {
+            return;
+        }
         const auto* const first = static_cast<const std::uint8_t*>(data);
         bytes_.insert(bytes_.end(), first, first + size);
     }

@@ -98,37 +98,81 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
     if (type(BuildingType::Castle)) {
         sum = static_cast<std::int16_t>(sum + kCastleProtection);
     }
-    if (type(BuildingType::CoalMine)) add(setup.coal_mine_weight);
-    if (type(BuildingType::IronMine)) add(setup.iron_mine_weight);
-    if (type(BuildingType::GoldMine)) add(setup.gold_mine_weight);
-    if (type(BuildingType::IronSmelter)) add(setup.iron_smelter_weight);
-    if (type(BuildingType::GoldSmelter)) add(setup.gold_smelter_weight);
-    if (type(BuildingType::Toolsmith)) add(setup.toolsmith_weight);
-    if (type(BuildingType::Weaponsmith)) add(setup.weaponsmith_weight);
-    if (type(BuildingType::Storehouse)) add(setup.storehouse_weight);
-    if (type(BuildingType::Harbour)) add(setup.harbour_weight);
+    if (type(BuildingType::CoalMine)) {
+        add(setup.coal_mine_weight);
+    }
+    if (type(BuildingType::IronMine)) {
+        add(setup.iron_mine_weight);
+    }
+    if (type(BuildingType::GoldMine)) {
+        add(setup.gold_mine_weight);
+    }
+    if (type(BuildingType::IronSmelter)) {
+        add(setup.iron_smelter_weight);
+    }
+    if (type(BuildingType::GoldSmelter)) {
+        add(setup.gold_smelter_weight);
+    }
+    if (type(BuildingType::Toolsmith)) {
+        add(setup.toolsmith_weight);
+    }
+    if (type(BuildingType::Weaponsmith)) {
+        add(setup.weaponsmith_weight);
+    }
+    if (type(BuildingType::Storehouse)) {
+        add(setup.storehouse_weight);
+    }
+    if (type(BuildingType::Harbour)) {
+        add(setup.harbour_weight);
+    }
     // jump table 0x586cc0: the race's own buildings
     switch (race) {
     case Value(Race::Roman):
-        if (type(BuildingType::CatapultWorkshop)) add(setup.war_workshop_weight);
-        if (type(BuildingType::SmallTemple)) add(setup.small_temple_weight);
-        if (type(BuildingType::LargeTemple)) add(setup.large_temple_weight);
+        if (type(BuildingType::CatapultWorkshop)) {
+            add(setup.war_workshop_weight);
+        }
+        if (type(BuildingType::SmallTemple)) {
+            add(setup.small_temple_weight);
+        }
+        if (type(BuildingType::LargeTemple)) {
+            add(setup.large_temple_weight);
+        }
         break;
     case Value(Race::Egyptian):
-        if (type(BuildingType::BallistaWorkshop)) add(setup.war_workshop_weight);
-        if (type(BuildingType::Sphinx)) add(setup.small_temple_weight);
-        if (type(BuildingType::Pyramid)) add(setup.large_temple_weight);
+        if (type(BuildingType::BallistaWorkshop)) {
+            add(setup.war_workshop_weight);
+        }
+        if (type(BuildingType::Sphinx)) {
+            add(setup.small_temple_weight);
+        }
+        if (type(BuildingType::Pyramid)) {
+            add(setup.large_temple_weight);
+        }
         break;
     case Value(Race::Asian):
-        if (type(BuildingType::CannonWorkshop)) add(setup.war_workshop_weight);
-        if (type(BuildingType::SmallPagoda)) add(setup.small_temple_weight);
-        if (type(BuildingType::LargePagoda)) add(setup.large_temple_weight);
-        if (type(BuildingType::RiceFarm)) add(setup.rice_farm_weight);
+        if (type(BuildingType::CannonWorkshop)) {
+            add(setup.war_workshop_weight);
+        }
+        if (type(BuildingType::SmallPagoda)) {
+            add(setup.small_temple_weight);
+        }
+        if (type(BuildingType::LargePagoda)) {
+            add(setup.large_temple_weight);
+        }
+        if (type(BuildingType::RiceFarm)) {
+            add(setup.rice_farm_weight);
+        }
         break;
     case Value(Race::Amazon):
-        if (type(BuildingType::LargeGong)) add(setup.war_workshop_weight);
-        if (type(BuildingType::AmazonSmallTemple)) add(setup.small_temple_weight);
-        if (type(BuildingType::AmazonLargeTemple)) add(setup.large_temple_weight);
+        if (type(BuildingType::LargeGong)) {
+            add(setup.war_workshop_weight);
+        }
+        if (type(BuildingType::AmazonSmallTemple)) {
+            add(setup.small_temple_weight);
+        }
+        if (type(BuildingType::AmazonLargeTemple)) {
+            add(setup.large_temple_weight);
+        }
         break;
     default: break;
     }
