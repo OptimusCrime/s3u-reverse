@@ -195,5 +195,3 @@ inline constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_
 }
 
 }  // namespace s3re::game::fileformats
-
-

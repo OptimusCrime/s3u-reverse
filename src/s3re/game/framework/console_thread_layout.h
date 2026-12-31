@@ -131,4 +131,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mutex_c0) == 0xc0);
 static_assert(sizeof(void*) != 4 || sizeof(CConsoleThread) == 0x10c);
 
 }  // namespace s3re::game
-

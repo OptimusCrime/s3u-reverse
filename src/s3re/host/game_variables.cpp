@@ -259,7 +259,6 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e7ccc{0x7e7ccc};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};  // raw-ok
 constinit const GameVariable<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};  // raw-ok
-constinit const GameVariable<credits::TextStyle*> g_creditsFontCache{0x7e8630};  // raw-ok
 constinit const GameVariable<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};  // raw-ok
 constinit const GameVariable<char*> g_paintlibTraceFile{0x7e8bbc};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
@@ -287,8 +286,6 @@ constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok
 constinit const GameVariable<framework::CWindow*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
-constinit const GameVariable<msvc6::ObjectBytes<watcom::SkipNonTempBase>> g_cdAudioWindows{0x7e9180};  // raw-ok
-constinit const GameVariable<void*> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetSetStatusCallback{0x7e9208};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetOpenA{0x7e920c};  // raw-ok
@@ -559,8 +556,7 @@ static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryR
 static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bb8, "g_creditsFontCache overlaps g_paintlibTraceLevel");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8bb8, "g_aiFieldMapNilRefs overlaps g_paintlibTraceLevel");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
@@ -587,9 +583,7 @@ static_assert(sizeof(void*) != 4 || 0x7e9168 + sizeof(decltype(g_app.get())) <= 
 static_assert(sizeof(void*) != 4 || 0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9170 + sizeof(decltype(g_windowObjectOffset.get())) <= 0x7e9174, "g_windowObjectOffset overlaps g_windowBeingCreated");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9180, "g_emptyTextWord overlaps g_cdAudioWindows");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9180 + sizeof(decltype(g_cdAudioWindows.get())) <= 0x7e91f8, "g_cdAudioWindows overlaps g_cdAudioWindowKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e91f8 + sizeof(decltype(g_cdAudioWindowKey.get())) <= 0x7e9204, "g_cdAudioWindowKey overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9204, "g_emptyTextWord overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
@@ -733,7 +727,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) == 320);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_creditsFontCache.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_paintlibTraceFile.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
@@ -997,7 +990,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiUnk7e7cd0", g_aiUnk7e7cd0.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7cd0.address()), sizeof(decltype(g_aiUnk7e7cd0.get())), sizeof(decltype(g_aiUnk7e7cd0.get())), nullptr},
         {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
         {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
-        {"g_creditsFontCache", g_creditsFontCache.original(), reinterpret_cast<std::uint8_t*>(g_creditsFontCache.address()), sizeof(decltype(g_creditsFontCache.get())), 4, WidenOf<decltype(g_creditsFontCache.get())>()},
         {"g_paintlibTraceLevel", g_paintlibTraceLevel.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceLevel.address()), sizeof(decltype(g_paintlibTraceLevel.get())), sizeof(decltype(g_paintlibTraceLevel.get())), nullptr},
         {"g_paintlibTraceFile", g_paintlibTraceFile.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceFile.address()), sizeof(decltype(g_paintlibTraceFile.get())), 4, WidenOf<decltype(g_paintlibTraceFile.get())>()},
         {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
@@ -1025,8 +1017,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_windowObjectOffset", g_windowObjectOffset.original(), reinterpret_cast<std::uint8_t*>(g_windowObjectOffset.address()), sizeof(decltype(g_windowObjectOffset.get())), sizeof(decltype(g_windowObjectOffset.get())), nullptr},
         {"g_windowBeingCreated", g_windowBeingCreated.original(), reinterpret_cast<std::uint8_t*>(g_windowBeingCreated.address()), sizeof(decltype(g_windowBeingCreated.get())), 4, WidenOf<decltype(g_windowBeingCreated.get())>()},
         {"g_emptyTextWord", g_emptyTextWord.original(), reinterpret_cast<std::uint8_t*>(g_emptyTextWord.address()), sizeof(decltype(g_emptyTextWord.get())), sizeof(decltype(g_emptyTextWord.get())), nullptr},
-        {"g_cdAudioWindows", g_cdAudioWindows.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindows.address()), sizeof(decltype(g_cdAudioWindows.get())), sizeof(decltype(g_cdAudioWindows.get())), nullptr},
-        {"g_cdAudioWindowKey", g_cdAudioWindowKey.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindowKey.address()), sizeof(decltype(g_cdAudioWindowKey.get())), sizeof(decltype(g_cdAudioWindowKey.get())), nullptr},
         {"g_wininetInternetGetLastResponseInfoA", g_wininetInternetGetLastResponseInfoA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetGetLastResponseInfoA.address()), sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())), 4, WidenOf<decltype(g_wininetInternetGetLastResponseInfoA.get())>()},
         {"g_wininetInternetSetStatusCallback", g_wininetInternetSetStatusCallback.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetSetStatusCallback.address()), sizeof(decltype(g_wininetInternetSetStatusCallback.get())), 4, WidenOf<decltype(g_wininetInternetSetStatusCallback.get())>()},
         {"g_wininetInternetOpenA", g_wininetInternetOpenA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetOpenA.address()), sizeof(decltype(g_wininetInternetOpenA.get())), 4, WidenOf<decltype(g_wininetInternetOpenA.get())>()},

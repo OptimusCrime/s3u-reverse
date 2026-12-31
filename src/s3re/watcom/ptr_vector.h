@@ -81,4 +81,3 @@ using PtrVectorResizeFn = std::uint32_t (PtrVector::*)(std::uint32_t n);
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index);
 
 }  // namespace s3re::watcom
-

@@ -102,7 +102,6 @@ static_assert(sizeof(void*) != 4 || offsetof(NetSession, sync_list) + offsetof(S
 
 }  // namespace s3re::game::net
 
-
 namespace s3re::game {
 
 // Two queries of the game settings (the game calls them with the session in

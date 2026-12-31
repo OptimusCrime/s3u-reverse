@@ -62,4 +62,3 @@ struct CFTPSession : CInternetHandle {
 static_assert(sizeof(void*) != 4 || offsetof(CFTPSession, bytesReceived) == 0x10);
 
 }  // namespace s3re::game::framework
-

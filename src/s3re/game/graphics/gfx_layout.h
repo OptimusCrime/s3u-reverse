@@ -155,4 +155,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, language) == 0xc40);
 static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
 
 }  // namespace s3re::game::gfx
-

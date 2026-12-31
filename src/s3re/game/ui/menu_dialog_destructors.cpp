@@ -82,12 +82,6 @@
 #include <cstdint>
 #include <utility>
 
-namespace s3re::game::credits {
-// ui/credits_layout.cpp
-void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
-void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
-}  // namespace s3re::game::credits
-
 namespace s3re::game {
 
 using namespace ui;
@@ -107,21 +101,7 @@ CMessageBox::~CMessageBox() noexcept(false) {
     delete ok_button;
 }
 
-CCreditsDialog::~CCreditsDialog() noexcept(false) {
-    g_cdAudio.get().Stop();
-    game::credits::Credits_CreditsView_ClearSurface(&view);
-}
-
-credits::CreditsView::~CreditsView() noexcept(false) {
-    if (text.scroller != nullptr) {
-        watcom::ErrorHook(&text.scroller->timer);
-        GameDelete(text.scroller);
-    }
-    if (TextPiece* const piece = text.layout.head; piece != nullptr) {
-        Credits_TextStueck_Destroy(piece);
-        GameDelete(piece);
-    }
-}
+CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.get().Stop(); }
 
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {}
 

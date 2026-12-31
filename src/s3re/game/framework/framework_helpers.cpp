@@ -11,8 +11,6 @@
 // Lobby::CMemoryBlock::CMemoryBlock (0x00600e00): () +4, +8, +0xc = 0,
 //   vtable 0x65d4f4; EAX = this.
 // Lobby_CGamePlayerStatus_Construct (0x005ec1e0): () +0..+0x14 = 0; EAX = this.
-// Credits_TextStyle_Construct (0x005a0960): () +0x10, +0x14, +4 = 0, +0 =
-//   0x69fff0 (the face "Times New Roman"), +8 = 0xc, +0xc = 0xff; EAX = this. Credits\cpp_exo_text.cpp.
 // Win32::CFile::CFile (0x006195c0): () CWin32Handle(0, 0), vtable
 //   0x65d9b8; EAX = this.
 // CRunningSession::ConstructEmpty (0x005bb040): () byte +0x50 = the top byte of
@@ -34,7 +32,6 @@
 //   +0x1c = a, +0x18 = 1, +0x20 = b, +0x24 = 0, vtables +0 = 0x65d710 and
 //   +4 = 0x65d704; EAX = this. ret 8.
 
-#include "game/ui/credits_text.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
@@ -74,7 +71,6 @@ using lobby_protocol::PlayerIndex;
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers);
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 
@@ -121,20 +117,6 @@ std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers) {
         numbers[k] = 0;
     }
     return numbers;
-}
-
-S3RE_FUNCTION(0x005a0960, Credits_TextStyle_Construct);
-
-// Purpose: Sets up a text record of the credits screen with its defaults
-// (face "Times New Roman", height 12, colour 255).
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self) {
-    self->font = nullptr;
-    self->next = nullptr;
-    self->face = texts::kTimesNewRoman.c_str();
-    self->flags = 0;
-    self->height = 12;
-    self->color = 255;
-    return self;
 }
 
 S3RE_METHOD(0x006195c0, framework::CFile::CFile);

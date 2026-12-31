@@ -38,4 +38,3 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
 static_assert(sizeof(void*) != 4 || sizeof(CUDPSession) == 0x48);
 
 }  // namespace s3re::game::lobby
-

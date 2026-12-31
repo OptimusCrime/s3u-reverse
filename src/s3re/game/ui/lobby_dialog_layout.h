@@ -191,4 +191,3 @@ struct CLobbyDialog : ui::CDialog {
 static_assert(sizeof(void*) != 4 || sizeof(CLobbyDialog) == 0x60dc);
 
 }  // namespace s3re::game
-

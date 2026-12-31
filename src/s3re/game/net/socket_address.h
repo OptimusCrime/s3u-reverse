@@ -82,4 +82,3 @@ static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(ms
 static_assert(sizeof(void*) != 4 || sizeof(SocketAddress) == 0x24);
 
 }  // namespace s3re::game::lobby
-

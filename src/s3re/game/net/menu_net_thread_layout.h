@@ -73,4 +73,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CNetThread, poll_countdown) == 0xf4
 static_assert(sizeof(void*) != 4 || sizeof(CNetThread) == 0xfc);
 
 }  // namespace s3re::game::menus
-

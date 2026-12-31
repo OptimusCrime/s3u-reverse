@@ -161,4 +161,3 @@ static_assert(sizeof(InputMessage) == 0x14);
 static_assert(offsetof(InputMessage, x) == 0x08);
 
 }  // namespace s3re::game
-

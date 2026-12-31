@@ -122,10 +122,8 @@ std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
                                             // game/net/protocol_index.cpp
                                             s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(
-    const s3re::watcom::SkipListIterBase* self,
-    // game/net/protocol_index.cpp
-    s3re::game::framework::CLMMessageBlock* result);
+// game/net/protocol_index.cpp
+framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator);
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
@@ -395,28 +393,22 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t 
 // (probably) and naming the next id expected.
 void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     PlayerProtocol* const p = this;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;   // Lobby::CLMMessageBlock
-    msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;  // Lobby::CLMAcknowledgeMessages
-    msvc6::ObjectBytes<framework::CLMGeneric> minMissing;   // Lobby::CLMMinMissingAcknowledge
-    ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
-    ::new (acknowledge.get()) lobby::CLMAcknowledgeMessages();
-    ::new (minMissing.get()) lobby::CLMMinMissingAcknowledge(0);
-    block->AppendMessageId(p->unk274);
+    framework::CLMMessageBlock block(p->key, 0);
+    lobby::CLMAcknowledgeMessages acknowledge;
+    lobby::CLMMinMissingAcknowledge minMissing(0);
+    block.AppendMessageId(p->unk274);
     lobby_protocol::IdVector* const pending = &p->pending;
     if (pending->length != 0) {
         for (std::uint32_t i = 0; i < pending->length; ++i) {
             const std::uint32_t at = watcom::CheckedIndex(pending->Plain(), static_cast<std::int32_t>(i),
                                                           [pending] { return pending->Plain()->Resize(1); });
-            acknowledge->WriteDword((*pending)[at]);
+            acknowledge.WriteDword((*pending)[at]);
         }
-        block->AppendMessage(acknowledge.get());
+        block.AppendMessage(&acknowledge);
     }
-    minMissing->WriteDword(p->acknowledgedInOrder + 1);
-    block->AppendMessage(minMissing.get());
-    p->connection->Send(block.get());
-    minMissing->Destroy();
-    acknowledge->Destroy();
-    block->Destroy();
+    minMissing.WriteDword(p->acknowledgedInOrder + 1);
+    block.AppendMessage(&minMissing);
+    p->connection->Send(&block);
 }
 
 // Purpose: Packs the queued messages into one numbered block, keeps the
@@ -501,9 +493,8 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
         key = it.Entry().key;
     }
     if (p->nextReceived >= key) {
-        msvc6::ObjectBytes<framework::CLMMessageBlock> value;
-        out->Assign(Lobby_MessageBlockIterator_Value(it.Plain(), value.get()));
-        value->Destroy();
+        framework::CLMMessageBlock value = Lobby_MessageBlockIterator_Value(it.Plain());
+        out->Assign(&value);
         taken = 1;
         std::uint32_t* const removeKey = &p->blocks.last.key;
         *removeKey = out->FirstMessageId();

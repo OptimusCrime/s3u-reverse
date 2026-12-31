@@ -112,4 +112,3 @@ static_assert(sizeof(void*) != 4 || sizeof(SkipListIterBase) == 0x14);
 inline SkipNonTempBase* SkipListOf(void* dictionary) { return static_cast<SkipNonTempBase*>(dictionary); }
 
 }  // namespace s3re::watcom
-

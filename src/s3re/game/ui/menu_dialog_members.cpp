@@ -53,11 +53,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game::credits {
-// ui/credits_view.cpp
-void Credits_CreditsView_Draw(CreditsView* self);
-}  // namespace s3re::game::credits
-
 namespace s3re::game {
 
 namespace {
@@ -101,7 +96,7 @@ std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
 // drawn again.
 std::uint32_t CCreditsDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     CScreenGroup::Draw(surface, a, b);
-    game::credits::Credits_CreditsView_Draw(&view);
+    view.Draw();
     return Element()->Invalidate();
 }
 

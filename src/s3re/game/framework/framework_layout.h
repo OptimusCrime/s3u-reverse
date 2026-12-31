@@ -781,4 +781,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CTimer, resolution) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
 }  // namespace s3re::game::framework
-

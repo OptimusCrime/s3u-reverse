@@ -260,4 +260,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_blit) == 0x5f6fc
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
 
 }  // namespace s3re::game
-

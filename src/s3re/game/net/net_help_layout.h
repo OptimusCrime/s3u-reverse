@@ -86,4 +86,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);
 static_assert(sizeof(void*) != 4 || sizeof(CAnnounceType) == 0x30);
 
 }  // namespace s3re::game::net
-

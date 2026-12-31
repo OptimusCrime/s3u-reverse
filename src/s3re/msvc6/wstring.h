@@ -121,4 +121,3 @@ WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t*
 WString* WString_Concat(WString* result, const WString* left, const WString* right);
 
 }  // namespace s3re::msvc6
-

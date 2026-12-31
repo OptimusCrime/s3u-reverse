@@ -129,4 +129,3 @@ struct CAppNotActiveException : CRunTimeError {
 static_assert(sizeof(void*) != 4 || sizeof(CAppNotActiveException) == 0x18);
 
 }  // namespace s3re::game::framework
-

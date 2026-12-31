@@ -1,411 +1,236 @@
-// The credits screen's text layout (Blue Byte's Credits\cmy_scanning.cpp,
-// cpp_exo_text.cpp and cpp_exo_text__diverses.h; libs-r11). Structures in
-// ui/credits_text.h.
-//
-// Scanner (cmy_scanning.cpp):
-//   0x0059fee0 Scanner(FileData** source) ret 4: takes the data (*source =
-//              0), cursor = its bytes, end = bytes + size; EAX = this.
-//   0x0059fe00 NextToken() -> AL: the blank run (bytes <= ' ' except '\n')
-//              from the cursor, then one token: "\n", "&...;", "<...>" or a
-//              word up to a blank, '<' or '&' (a missing ';' / '>' ends it at
-//              the end of the data); AL = not at the end (the upper bytes of
-//              EAX are the end pointer's, as in the original; callers test AL).
-// Layout (cpp_exo_text.cpp):
-//   0x005a0b40 DecodeEntity(token, length) stdcall -> AL: &lt; '<', &uuml;
-//              0xfc, &auml; 0xe4, &ouml; 0xf6, &Uuml; 0xdc, &Auml; 0xc4,
-//              &Ouml; 0xd6, anything else (&nbsp; too) ' '.
-//   0x005a0990 TextLayout::AppendPiece(TextPiece** owned) ret 4: unless
-//              noMerge, a piece on the tail's line (same y) with the tail's
-//              face, flags and height is merged into the tail (texts
-//              joined in a 160-byte buffer: more throws "Formatter
-//              bufferueberlauf"; widths and heights added) and stays the
-//              caller's; otherwise it is linked after the tail (*owned = 0).
-//              noMerge = 0 either way.
-//   0x005a0ce0 TextLayout::NewLine(): unless centering: AlignBaseline, y +=
-//              lineHeight, x = indent, lineHeight = lineAscent = 0, the
-//              line starts after the tail.
-//   0x005a0d20 TextLayout::AddToken(token, length, HDC, width, height) ret
-//              0x14: a new piece (0x34 bytes) is made first; <BODY> starts
-//              the text, nothing before it counts; then "\n" becomes a
-//              space, the tags change the style or position, "\r..." is
-//              dropped, "&..." becomes the entity's character, <LEFT=n>
-//              (sscanf "%d") sets the indent, anything else is a word. A
-//              text piece gets the current style and the pen position, is
-//              measured (TextStueck::Measure 0x5a1cc0) and appended; the pen
-//              moves by its width, the line height and ascent grow. Pieces
-//              that are not used are deleted (~TextStueck + delete).
-//   (cpp_exo_text__diverses.h)
-//   0x005a1dc0 TextStyle::SameFont(other) ret 4: face, flags and height equal.
-//   0x005a19a0 TextStueck::~TextStueck(): deletes the rest of the chain
-//              (iteratively, inside a catch (...) that reports "~TextStueck"
-//              and rethrows), then the text (operator delete, also of null).
-//   0x005a1910 TextStueck scalar deleting destructor (flags) ret 4.
-//   0x005a1a50 CharOwner::~CharOwner(): operator delete(*this).
-//   0x005a1a60 FontCache::~FontCache() (on the list head 0x7e8630; a start
-//              missing from the function lists, reached by the atexit stub
-//              0x5a0950): every entry's HFONT (DeleteObject), its holder and
-//              the entry are freed; the head is left as it is.
-//   0x005a1e80 TextLayout::TextLayout(): an empty head piece, pen at (0,
-//              480), the current style with height 24 copied to the
-//              defaults, frame limit 25; EAX = this.
-//   0x005a1f40 TextLayout::AlignBaseline(): every piece of the current line
-//              gets y = line y + line ascent - its ascent.
-//   0x005a2140 FileData::~FileData(): free(bytes) (the CRT's free 0x621b7e).
-//   0x005a2120 FileDataOwner::~FileDataOwner(): if set, ~FileData + delete.
-//   0x005a2150 Scanner::~Scanner(): if it owns data, free(bytes) + delete.
-//   0x005a1b70 _t_Scroller(TextLayout*, interval) ret 8: speed -1.0, offset
-//              0, the timer (cmy::impuls::Timer 0x59f210) with this as owner;
-//              EAX = this.
-//   0x005a1bb0 _t_Scroller::Tick(now) ret 4 (its only virtual, called by the
-//              timer): offset += speed while -offset is not past the last
-//              piece's bottom (y + height), then back to 0 (x87 compare; a
-//              NaN offset keeps moving, as in the original).
-//   0x005a3fa0 CreditsView::CreditsView(): text not loaded, the layout, no
-//              scroller; EAX = this.
-//   0x005a4220 CreditsView::ClearSurface(): surface = 0.
-//   0x00492600 TextLayout::~TextLayout(): if the head (+0) is set,
-//              ~TextStueck + delete (also the piece owner of AddToken's
-//              unwinding).
-// EAX is not used by the callers of the void ones (asm_tools eax-use).
+// The credits screen's text layout (Blue Byte's Credits\cmy_scanning.cpp, cpp_exo_text.cpp); classes in
+// ui/credits_text.h. No drawing here: sizes come from the caller (src/tests/credits_tests.cpp).
 
-#include "game/call.h"
-#include "game/layout.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "game/globals.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/virtual_class.h"
-#include "system/compiler.h"
-#include "system/drawing.h"
 
-#include <cstddef>
-#include <cstdint>
+#include <algorithm>
+#include <cstdio>
 #include <cstring>
-#include <new>
-
-namespace s3re::game {
-// framework/framework_helpers.cpp
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
-// ui/credits_debug.cpp
-cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, credits::Taktbar* owner);
-void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
-void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
-}  // namespace s3re::game
-
-namespace s3re::game::credits {
-// ui/credits_fonts.cpp
-void Credits_TextStueck_Measure(TextPiece* self, void* dc);
-// ui/credits_layout.cpp
-char Credits_DecodeEntity(const char* token, std::uint32_t length);
-void Credits_TextLayout_AlignBaseline(TextLayout* self);
-void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned);
-void Credits_TextLayout_NewLine(TextLayout* self);
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
-void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
-}  // namespace s3re::game::credits
-
-namespace s3re::msvc6 {
-// msvc6/crt_format.cpp
-std::int32_t Crt_sscanf(const char* text, const char* format, ...);
-}  // namespace s3re::msvc6
+#include <utility>
 
 namespace s3re::game::credits {
 
 namespace {
 
-constexpr std::size_t kMergeBuffer = 160;   // AppendPiece's buffer
-constexpr std::size_t kLeftBuffer = 80;     // <LEFT=n>'s formatter buffer
-constexpr std::size_t kLeftMaxDigits = 77;  // more throws "Sring zu lang"
+constexpr std::size_t kLongestJoined = 159;  // (the original joins them in a buffer of 160 bytes)
+constexpr std::size_t kLongestNumber = 77;   // <LEFT=n>
 constexpr std::int32_t kStartY = 480;
-constexpr std::int32_t kStartFrameLimit = 25;
+constexpr std::int32_t kStartFrameTime = 25;
 constexpr double kSpeed = -1.0;  // pixels per tick (up)
 
 // The source lines of the original's reports.
 constexpr std::uint32_t kLineMergeOverflow = 0x2c;
 constexpr std::uint32_t kLineLeftOverflow = 0x51;
-constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
-// The credits code's VERIFY: the report, then a cmy::exceptions::Exception
-// thrown by value (an empty class: its one byte is never initialized).
-[[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
-    Credits_ReportCreatingException(message, file, line);
-    throw CreditsError{};
-}
+bool Is(std::string_view token, const GameText& tag) { return token == tag.c_str(); }
 
-// A piece that is not kept: its chain (none) and text go, then the piece.
-void DeletePiece(TextPiece* piece) {
-    Credits_TextStueck_Destroy(piece);
-    msvc6::GameOperatorDelete(piece);
-}
+bool IsBlank(char c) { return static_cast<std::uint8_t>(c) <= ' ' && c != '\n'; }
 
-// The length comparison then strncmp of the original: an exact match.
-bool Is(const char* token, std::uint32_t length, const GameText& tag) {
-    const char* text = tag.c_str();
-    return length == std::strlen(text) && std::strncmp(token, text, length) == 0;
+std::string_view Cut(std::string_view& text, std::size_t length) {
+    const std::string_view cut = text.substr(0, length);
+    text.remove_prefix(cut.size());
+    return cut;
 }
 
 }  // namespace
 
-Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source);
-std::uint32_t Credits_Scanner_NextToken(Scanner* self);
-char Credits_DecodeEntity(const char* token, std::uint32_t length);
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
-void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned);
-void Credits_TextLayout_NewLine(TextLayout* self);
-void Credits_TextLayout_AlignBaseline(TextLayout* self);
-void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
-                                 std::int32_t width, std::int32_t height);
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
-void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
-void* Credits_FontCache_Destroy(TextStyle** self);
-void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
-
-S3RE_FUNCTION(0x0059fee0, Credits_Scanner_Construct);
-S3RE_FUNCTION(0x0059fe00, Credits_Scanner_NextToken);
-S3RE_FUNCTION(0x005a0b40, Credits_DecodeEntity);
-S3RE_FUNCTION(0x005a1dc0, Credits_TextStyle_SameFont);
-S3RE_FUNCTION(0x005a0990, Credits_TextLayout_AppendPiece);
-S3RE_FUNCTION(0x005a0ce0, Credits_TextLayout_NewLine);
-S3RE_FUNCTION(0x005a1f40, Credits_TextLayout_AlignBaseline);
-S3RE_FUNCTION(0x005a0d20, Credits_TextLayout_AddToken);
-S3RE_FUNCTION(0x005a1e80, Credits_TextLayout_Construct);
-S3RE_FUNCTION(0x005a19a0, Credits_TextStueck_Destroy);
-S3RE_FUNCTION(0x005a1910, Credits_TextStueck_DeletingDestroy);
-S3RE_FUNCTION(0x005a1a60, Credits_FontCache_Destroy);
+S3RE_METHOD(0x0059fe00, Scanner::Next);
+S3RE_FUNCTION(0x005a0b40, DecodeEntity);
+S3RE_METHOD(0x005a0960, TextStyle::TextStyle);
+S3RE_METHOD(0x005a1dc0, TextStyle::SameFont);
+S3RE_METHOD(0x005a1e80, TextLayout::TextLayout);
+S3RE_METHOD(0x005a0990, TextLayout::Append);
+S3RE_METHOD(0x005a0ce0, TextLayout::NewLine);
+S3RE_METHOD(0x005a1f40, TextLayout::AlignBaseline);
+S3RE_METHOD(0x005a0d20, TextLayout::AddToken);
 S3RE_METHOD(0x005a1b70, Scroller::Scroller);
 S3RE_METHOD(0x005a1bb0, Scroller::Tick);
-S3RE_FUNCTION(0x005a4220, Credits_CreditsView_ClearSurface);
+S3RE_METHOD(0x0059f250, Scroller::Update);
 
-// ---------------------------------------------------------------- scanner
-
-// Purpose: Starts reading the credits text: the scanner takes over the
-// loaded file.
-Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source) {
-    self->data = *source;
-    *source = nullptr;
-    self->cursor = self->data->bytes;
-    self->end = self->data->bytes + self->data->size;
-    return self;
+// Purpose: Cuts the next blank run and token (word, tag, entity or line break) out of the credits text.
+bool Scanner::Next() {
+    std::size_t length = 0;
+    while (length < rest_.size() && IsBlank(rest_[length])) {
+        ++length;
+    }
+    blank_ = Cut(rest_, length);
+    if (rest_.empty()) {
+        token_ = {};
+        return false;
+    }
+    const char first = rest_.front();
+    if (first == '\n') {
+        token_ = Cut(rest_, 1);
+        return true;
+    }
+    if (first == '&' || first == '<') {
+        const std::size_t last = rest_.find(first == '&' ? ';' : '>');
+        token_ = Cut(rest_, last == std::string_view::npos ? last : last + 1);
+    } else {
+        length = 1;
+        while (length < rest_.size() && static_cast<std::uint8_t>(rest_[length]) > ' ' && rest_[length] != '<' &&
+               rest_[length] != '&') {
+            ++length;
+        }
+        token_ = Cut(rest_, length);
+    }
+    return !rest_.empty();
 }
 
-// Purpose: Cuts the next blank run and token (word, tag, entity or line
-// break) out of the credits text.
-std::uint32_t Credits_Scanner_NextToken(Scanner* self) {
-    const char* const end = self->end;
-    self->blank = self->cursor;
-    while (self->cursor != end && static_cast<std::uint8_t>(*self->cursor) <= ' ' && *self->cursor != '\n') {
-        ++self->cursor;
-    }
-    self->token = self->cursor;
-    self->blankLength = static_cast<std::int32_t>(self->cursor - self->blank);
-    if (self->cursor != end) {
-        const char first = *self->cursor;
-        if (first == '\n') {
-            ++self->cursor;
-            self->tokenLength = 1;
-            return 1;
-        }
-        if (first == '&' || first == '<') {
-            const char last = first == '&' ? ';' : '>';
-            do {
-                if (*self->cursor == last) {
-                    break;
-                }
-                ++self->cursor;
-            } while (self->cursor != end);
-            if (self->cursor != end) {
-                ++self->cursor;
-            }
-        } else {
-            do {
-                const char c = *self->cursor;
-                if (static_cast<std::uint8_t>(c) <= ' ' || c == '<' || c == '&') {
-                    break;
-                }
-                ++self->cursor;
-            } while (self->cursor != end);
-        }
-    }
-    self->tokenLength = static_cast<std::int32_t>(self->cursor - self->token);
-    return self->cursor != end ? 1 : 0;
-}
-
-// ---------------------------------------------------------------- layout
-
-// Purpose: The character of an HTML entity of the credits text (German
-// umlauts, '<'; anything unknown is a space).
-char Credits_DecodeEntity(const char* token, std::uint32_t length) {
-    struct Entity {
-        const GameText& text;
-        char character;
-    };
-    const Entity entities[] = {
+// Purpose: The character of an HTML entity of the credits text (German umlauts, '<'; anything unknown is a space).
+char DecodeEntity(std::string_view entity) {
+    const std::pair<const GameText&, char> entities[] = {
         {texts::kEntityLt, '<'},           {texts::kEntityUumlSmall, '\xfc'}, {texts::kEntityAumlSmall, '\xe4'},
         {texts::kEntityOumlSmall, '\xf6'}, {texts::kEntityUuml, '\xdc'},      {texts::kEntityAuml, '\xc4'},
         {texts::kEntityOuml, '\xd6'},
     };
-    for (const Entity& entity : entities) {
-        if (Is(token, length, entity.text)) {
-            return entity.character;
+    for (const auto& [text, character] : entities) {
+        if (Is(entity, text)) {
+            return character;
         }
     }
     return ' ';  // &nbsp; and everything else
 }
 
-// Purpose: Whether two text styles need the same font (face, flags, height).
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other) {
-    return self->face == other->face && self->flags == other->flags && self->height == other->height ? 1 : 0;
+TextStyle::TextStyle() : face(texts::kTimesNewRoman.c_str()) {}
+
+// Purpose: Whether two text styles need the same font.
+bool TextStyle::SameFont(const TextStyle& other) const {
+    return std::strcmp(face, other.face) == 0 && flags == other.flags && height == other.height;
 }
 
-// Purpose: Adds a measured piece to the text: joined to the last piece if
-// it continues it in the same font, otherwise linked after it.
-void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned) {
-    TextPiece* const tail = self->tail;
-    TextPiece* const piece = *owned;
-    if (self->noMerge == 0 && tail->y == piece->y && tail->style.face == piece->style.face &&
-        tail->style.flags == piece->style.flags && tail->style.height == piece->style.height) {
-        const char* const added = piece->text;
-        if (std::strlen(added) + 1 + std::strlen(tail->text) > kMergeBuffer) {
-            ThrowCmyException(texts::kFormatterOverflow.c_str(), texts::kCreditsTextSource.c_str(), kLineMergeOverflow);
+// Purpose: An empty text, the pen at the bottom of a screen of 480 lines, letters 24 high.
+TextLayout::TextLayout() : y_(kStartY), frameTime_(kStartFrameTime) {
+    current_.height *= 2;
+    defaults_ = current_;
+}
+
+// Purpose: Adds a measured piece to the text: joined to the last piece if it continues it in the same font, otherwise
+// after it. (A joined piece's height is added as well, as in the original.)
+void TextLayout::Append(TextPiece piece) {
+    const bool separate = std::exchange(separate_, false);
+    if (!separate && !pieces_.empty()) {
+        TextPiece& last = pieces_.back();
+        if (last.y == piece.y && last.style.SameFont(piece.style)) {
+            if (last.text.size() + piece.text.size() > kLongestJoined) {
+                ThrowCreditsError(texts::kFormatterOverflow.c_str(), texts::kCreditsTextSource.c_str(),
+                                  kLineMergeOverflow);
+            }
+            last.text += piece.text;
+            last.width += piece.width;
+            last.height += piece.height;
+            return;
         }
-        char joined[kMergeBuffer];
-        std::strcpy(joined, tail->text);
-        std::strcat(joined, added);
-        msvc6::GameOperatorDelete(tail->text);
-        tail->text = nullptr;
-        self->tail->text =
-            static_cast<char*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(std::strlen(joined) + 1)));
-        std::strcpy(self->tail->text, joined);
-        self->tail->width += (*owned)->width;
-        self->tail->height += (*owned)->height;
-        self->noMerge = 0;
-        return;
     }
-    tail->next = piece;
-    *owned = nullptr;
-    self->tail = piece;
-    self->noMerge = 0;
+    pieces_.push_back(std::move(piece));
 }
 
-// Purpose: Ends the current line of the credits text (unless centering):
-// aligns it on its baseline and moves the pen to the next line.
-void Credits_TextLayout_NewLine(TextLayout* self) {
-    if (self->centering != 0) {
+// Purpose: Ends the current line of the credits text (unless centering): aligns it on its baseline and moves the pen to
+// the next line.
+void TextLayout::NewLine() {
+    if (centering_) {
         return;
     }
-    Credits_TextLayout_AlignBaseline(self);
-    self->y += self->lineHeight;
-    self->x = self->indent;
-    self->lineHeight = 0;
-    self->lineAscent = 0;
-    self->lineStart = self->tail;
+    AlignBaseline();
+    y_ += lineHeight_;
+    x_ = indent_;
+    lineHeight_ = 0;
+    lineAscent_ = 0;
+    lineStart_ = pieces_.size();
 }
 
 // Purpose: Puts the pieces of the current line on a common baseline.
-void Credits_TextLayout_AlignBaseline(TextLayout* self) {
-    for (TextPiece* piece = self->lineStart->next; piece != nullptr; piece = piece->next) {
-        piece->y = self->lineAscent - piece->ascent + self->y;
+void TextLayout::AlignBaseline() {
+    for (std::size_t k = lineStart_; k < pieces_.size(); ++k) {
+        pieces_[k].y = lineAscent_ - pieces_[k].ascent + y_;
     }
 }
 
-namespace {
+void TextLayout::EndCentering(std::int32_t width) {
+    for (std::size_t k = lineStart_; k < pieces_.size(); ++k) {
+        pieces_[k].x += (width - x_) / 2;
+    }
+    centering_ = false;
+    NewLine();
+}
 
-void NewLine(TextLayout* layout) { Credits_TextLayout_NewLine(layout); }
-
-// The style and position tags of AddToken (0x5a0e21..0x5a17a0); false if
-// the token is none of them.
-bool ApplyTag(TextLayout* layout, const char* token, std::uint32_t length, std::int32_t width) {
-    TextStyle& current = layout->current;
-    const TextStyle& defaults = layout->defaults;
-    auto is = [&](const GameText& tag) { return Is(token, length, tag); };
-    struct Colour {
-        const GameText& tag;
-        std::uint32_t colour;
-    };
-    const Colour colours[] = {
-        {texts::kTagRed, 0xff},        {texts::kTagGreen, 0xff00},    {texts::kTagBlue, 0xff0000},
-        {texts::kTagYellow, 0x13a6e3}, {texts::kTagOrange, 0x1b53d4}, {texts::kTagWhite, 0xffffff},
-        {texts::kTagBlack, 0},
-    };
-    struct Frames {
-        const GameText& tag;
-        std::int32_t limit;
-    };
-    const Frames frames[] = {
-        {texts::kTagMax10Frames, 100}, {texts::kTagMax15Frames, 66}, {texts::kTagMax20Frames, 50},
-        {texts::kTagMax30Frames, 33},  {texts::kTagMax40Frames, 25}, {texts::kTagMax60Frames, 16},
-        {texts::kTagMax80Frames, 12},  {texts::kTagMaxFrames, 0},
-    };
+// The tags that change the style or the position (0x5a0e21..0x5a17a0); false: none of them.
+bool TextLayout::ApplyTag(std::string_view tag, std::int32_t width) {
+    const auto is = [tag](const GameText& text) { return Is(tag, text); };
     if (is(texts::kTagBr)) {
-        NewLine(layout);
+        NewLine();
     } else if (is(texts::kTagP)) {
-        NewLine(layout);
-        layout->y += current.height;
+        NewLine();
+        y_ += current_.height;
     } else if (is(texts::kTagB)) {
-        current.flags |= kBold;
+        current_.flags |= kBold;
     } else if (is(texts::kTagBEnd)) {
-        current.flags &= ~kBold;
+        current_.flags &= ~kBold;
     } else if (is(texts::kTagI)) {
-        current.flags |= kItalic;
+        current_.flags |= kItalic;
     } else if (is(texts::kTagIEnd)) {
-        current.flags &= ~kItalic;
+        current_.flags &= ~kItalic;
     } else if (is(texts::kTagU)) {
-        current.flags |= kUnderline;
+        current_.flags |= kUnderline;
     } else if (is(texts::kTagUEnd)) {
-        current.flags &= ~kUnderline;
+        current_.flags &= ~kUnderline;
     } else if (is(texts::kTagSub)) {
-        current.height = defaults.height / 2;
+        current_.height = defaults_.height / 2;
     } else if (is(texts::kTagSubEnd)) {
-        current.height = defaults.height;
+        current_.height = defaults_.height;
     } else if (is(texts::kTagH1) || is(texts::kTagH2) || is(texts::kTagH3)) {
-        NewLine(layout);
-        current.height = is(texts::kTagH1)   ? defaults.height * 3
-                         : is(texts::kTagH2) ? defaults.height * 2
-                                             : defaults.height * 3 / 2;
-        current.flags |= kBold;
+        NewLine();
+        current_.height = is(texts::kTagH1)   ? defaults_.height * 3
+                          : is(texts::kTagH2) ? defaults_.height * 2
+                                              : defaults_.height * 3 / 2;
+        current_.flags |= kBold;
     } else if (is(texts::kTagH1End) || is(texts::kTagH2End) || is(texts::kTagH3End)) {
-        current.height = defaults.height;
-        current.flags = defaults.flags;
-        NewLine(layout);
+        current_.height = defaults_.height;
+        current_.flags = defaults_.flags;
+        NewLine();
     } else if (is(texts::kTagHandwriting)) {
-        current.face = texts::kArial.c_str();
+        current_.face = texts::kArial.c_str();
     } else if (is(texts::kTagPrint)) {
-        current.face = texts::kTimesNewRoman.c_str();
+        current_.face = texts::kTimesNewRoman.c_str();
     } else if (is(texts::kTagBodyEnd)) {
-        NewLine(layout);
-        layout->inBody = 0;
+        NewLine();
+        inBody_ = false;
     } else if (is(texts::kTagMiddle)) {
-        if (layout->x < width / 2) {
-            layout->x = width / 2;
+        if (x_ < width / 2) {
+            x_ = width / 2;
         }
     } else if (is(texts::kTagLeftMiddle)) {
-        if (layout->x < width / 4) {
-            layout->x = width / 4;
+        if (x_ < width / 4) {
+            x_ = width / 4;
         }
-        layout->noMerge = 1;
+        separate_ = true;
     } else if (is(texts::kTagCenter)) {
-        NewLine(layout);
-        layout->centering = 1;
+        NewLine();
+        centering_ = true;
     } else if (is(texts::kTagCenterEnd)) {
-        const std::int32_t lineWidth = layout->x;
-        for (TextPiece* piece = layout->lineStart->next; piece != nullptr; piece = piece->next) {
-            piece->x += (width - lineWidth) / 2;
-        }
-        layout->centering = 0;
-        NewLine(layout);
+        EndCentering(width);
     } else {
-        for (const Colour& colour : colours) {
-            if (is(colour.tag)) {
-                current.color = colour.colour;
+        const std::pair<const GameText&, std::uint32_t> colors[] = {
+            {texts::kTagRed, 0xff},        {texts::kTagGreen, 0xff00},    {texts::kTagBlue, 0xff0000},
+            {texts::kTagYellow, 0x13a6e3}, {texts::kTagOrange, 0x1b53d4}, {texts::kTagWhite, 0xffffff},
+            {texts::kTagBlack, 0},
+        };
+        for (const auto& [text, color] : colors) {
+            if (is(text)) {
+                current_.color = color;
                 return true;
             }
         }
-        for (const Frames& limit : frames) {
-            if (is(limit.tag)) {
-                layout->frameLimit = limit.limit;
+        const std::pair<const GameText&, std::int32_t> frameTimes[] = {
+            {texts::kTagMax10Frames, 100}, {texts::kTagMax15Frames, 66}, {texts::kTagMax20Frames, 50},
+            {texts::kTagMax30Frames, 33},  {texts::kTagMax40Frames, 25}, {texts::kTagMax60Frames, 16},
+            {texts::kTagMax80Frames, 12},  {texts::kTagMaxFrames, 0},
+        };
+        for (const auto& [text, time] : frameTimes) {
+            if (is(text)) {
+                frameTime_ = time;
                 return true;
             }
         }
@@ -414,240 +239,77 @@ bool ApplyTag(TextLayout* layout, const char* token, std::uint32_t length, std::
     return true;
 }
 
-// <LEFT=n> (0x5a17a6..0x5a1858): n through sscanf "%d" from a copy of the
-// rest of the token ('>' included), indent and pen at least n.
-void ApplyLeftIndent(TextLayout* layout, const char* token, std::uint32_t length, std::uint32_t prefix) {
-    const std::uint32_t rest = length - prefix;
-    if (rest > kLeftMaxDigits) {
-        ThrowCmyException(texts::kStringTooLong.c_str(), texts::kCreditsDiversesSource.c_str(), kLineLeftOverflow);
+// <LEFT=n> (0x5a17a6..0x5a1858), from the n on: where lines begin, and the pen at least there.
+void TextLayout::SetIndent(std::string_view number) {
+    if (number.size() > kLongestNumber) {
+        ThrowCreditsError(texts::kStringTooLong.c_str(), texts::kCreditsDiversesSource.c_str(), kLineLeftOverflow);
     }
-    char buffer[kLeftBuffer];
-    std::strncpy(buffer, token + prefix, rest);
-    buffer[rest] = 0;
-    msvc6::Crt_sscanf(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
-    if (layout->x < layout->indent) {
-        layout->x = layout->indent;
-        layout->noMerge = 1;
+    std::sscanf(std::string(number).c_str(), "%d", &indent_);
+    if (x_ < indent_) {
+        x_ = indent_;
+        separate_ = true;
     }
 }
 
-// The rest of AddToken once the piece has its text (0x5a1863..0x5a18e9).
-void PlacePiece(TextLayout* layout, TextPiece** owned, void* dc) {
-    TextPiece* const piece = *owned;
-    piece->style = layout->current;
-    piece->x = layout->x;
-    piece->y = layout->y;
-    Credits_TextStueck_Measure(piece, dc);
-    Credits_TextLayout_AppendPiece(layout, owned);
-    layout->x += piece->width;
-    if (layout->lineHeight <= piece->height) {
-        layout->lineHeight = piece->height;
-    }
-    if (layout->lineAscent <= piece->ascent) {
-        layout->lineAscent = piece->ascent;
-    }
+// A piece of text at the pen (0x5a1863..0x5a18e9).
+void TextLayout::AddText(std::string text, const Measure& measure) {
+    TextPiece piece;
+    piece.text = std::move(text);
+    piece.style = current_;
+    piece.x = x_;
+    piece.y = y_;
+    measure(piece);
+    x_ += piece.width;
+    lineHeight_ = std::max(lineHeight_, piece.height);
+    lineAscent_ = std::max(lineAscent_, piece.ascent);
+    Append(std::move(piece));
 }
 
-char* NewText(std::uint32_t size) { return static_cast<char*>(msvc6::GameOperatorNew(size)); }
-
-// AddToken's work while the new piece is owned (EH state 0).
-void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std::uint32_t length, void* dc,
-                   std::int32_t width) {
-    TextPiece* const piece = *owned;
-    if (Is(token, length, texts::kTagBody)) {
-        layout->inBody = 1;
-    } else if (layout->inBody == 0) {
-        // nothing before <BODY> counts
-    } else if (*token == '\n') {
-        piece->text = NewText(2);
-        piece->text[0] = ' ';
-        piece->text[1] = 0;
-        PlacePiece(layout, owned, dc);
-        return;
-    } else if (ApplyTag(layout, token, length, width)) {
-        // style or position changed
-    } else if (*token == '\r') {
-        // dropped
-    } else if (*token == '&') {
-        piece->text = NewText(2);
-        piece->text[0] = Credits_DecodeEntity(token, length);
-        piece->text[1] = 0;
-        PlacePiece(layout, owned, dc);
-        return;
+// Purpose: Interprets one token of the credits text: a word becomes a measured piece at the pen, a tag changes the style
+// or the position. Nothing before <BODY> counts.
+void TextLayout::AddToken(std::string_view token, std::int32_t width, const Measure& measure) {
+    const std::string_view left = texts::kTagLeft.c_str();
+    if (Is(token, texts::kTagBody)) {
+        inBody_ = true;
+    } else if (!inBody_) {
+        // (nothing)
+    } else if (token.front() == '\n') {
+        AddText(" ", measure);
+    } else if (ApplyTag(token, width)) {
+        // (done)
+    } else if (token.front() == '\r') {
+        // (dropped)
+    } else if (token.front() == '&') {
+        AddText(std::string(1, DecodeEntity(token)), measure);
+    } else if (token.starts_with(left)) {
+        SetIndent(token.substr(left.size()));
     } else {
-        const std::uint32_t prefix = static_cast<std::uint32_t>(std::strlen(texts::kTagLeft.c_str()));
-        if (static_cast<std::int32_t>(prefix) <= static_cast<std::int32_t>(length) &&
-            std::strncmp(token, texts::kTagLeft.c_str(), prefix) == 0) {
-            ApplyLeftIndent(layout, token, length, prefix);
-            // The piece is freed by its owner (~TextStueck + delete), if any.
-            TextPiece* const unused = *owned;
-            *owned = nullptr;
-            if (unused != nullptr) {
-                DeletePiece(unused);
-            }
-            return;
-        }
-        piece->text = NewText(length + 1);
-        std::strncpy(piece->text, token, length);
-        piece->text[length] = 0;
-        PlacePiece(layout, owned, dc);
+        AddText(std::string(token.substr(0, token.find('\0'))), measure);
+    }
+}
+
+// Purpose: The credits' scrolling, from the start of the text.
+Scroller::Scroller(std::unique_ptr<const TextLayout> layout, std::int32_t now)
+    : layout_(std::move(layout)), next_(now + layout_->FrameTime()) {}
+
+// Purpose: Lets the scroller tick when its time has come: once, missed ticks are skipped.
+void Scroller::Update(std::int32_t now) {
+    if (next_ > now) {
         return;
     }
-    // A tag or a dropped token: the scalar deleting destructor.
-    TextPiece* const unused = *owned;
-    *owned = nullptr;
-    if (unused != nullptr) {
-        Credits_TextStueck_DeletingDestroy(unused, 1);
-    }
+    Tick();
+    next_ = std::max(next_ + layout_->FrameTime(), now);
 }
 
-}  // namespace
-
-// Purpose: Interprets one token of the credits text: a word becomes a
-// measured piece at the pen, a tag changes the style or the position.
-void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
-                                 std::int32_t width, std::int32_t /*height*/) {
-    TextPiece* piece = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
-    if (piece != nullptr) {
-        piece->next = nullptr;
-        piece->text = nullptr;
-        Credits_TextStyle_Construct(&piece->style);
-    }
-    TextPiece* owned = piece;
-    try {
-        AddTokenOwned(self, &owned, token, length, dc, width);
-    } catch (...) {
-        if (owned != nullptr) {
-            DeletePiece(owned);
-        }
-        throw;
-    }
-    // A merged piece stays the caller's (AppendPiece): freed here.
-    if (owned != nullptr) {
-        DeletePiece(owned);
-    }
-}
-
-// Purpose: Sets up the credits text layout: an empty chain, the pen at
-// the bottom of a 480-line screen, the default style.
-void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self) {
-    TextLayout* const layout = self;
-    layout->head = nullptr;
-    Credits_TextStyle_Construct(&layout->current);
-    Credits_TextStyle_Construct(&layout->defaults);
-    layout->inBody = 0;
-    TextPiece* head = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
-    if (head != nullptr) {
-        head->next = nullptr;
-        head->text = nullptr;
-        Credits_TextStyle_Construct(&head->style);
-    }
-    layout->head = head;
-    layout->tail = head;
-    layout->lineStart = head;
-    layout->x = 0;
-    layout->y = kStartY;
-    layout->lineHeight = 0;
-    layout->lineAscent = 0;
-    layout->current.height *= 2;
-    layout->defaults = layout->current;
-    layout->indent = 0;
-    layout->centering = 0;
-    layout->frameLimit = kStartFrameLimit;
-    layout->noMerge = 0;
-    return self;
-}
-
-namespace {
-
-void DeleteFollowing(TextPiece* piece) {
-    while (TextPiece* following = piece->next) {
-        piece->next = following->next;
-        following->next = nullptr;
-        Credits_TextStueck_Destroy(following);
-        msvc6::GameOperatorDelete(following);
-    }
-}
-
-}  // namespace
-
-// Purpose: Destroys a text piece and every piece after it in the chain.
-// The deletion loop sits in a catch (...) that reports "~TextStueck" and
-// rethrows (0x5a19f8).
-void* Credits_TextStueck_Destroy(TextPiece* piece) {
-    if (piece->next != nullptr) {
-        try {
-            DeleteFollowing(piece);
-        } catch (...) {
-            Credits_ReportCaughtUnknown(texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(),
-                                        kLineTextStueckCatch);
-            throw;
-        }
-    }
-    msvc6::GameOperatorDelete(piece->text);
-    return nullptr;  // EAX is not used
-}
-
-// Purpose: Destroys a text piece and frees it if asked (delete).
-TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags) {
-    Credits_TextStueck_Destroy(self);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: Frees the credits' font cache at the program's end: every font,
-// its holder and its entry.
-void* Credits_FontCache_Destroy(TextStyle** self) {
-    TextStyle* entry = *self;
-    while (entry != nullptr) {
-        TextStyle* const next = entry->next;
-        if (void** const holder = entry->font) {
-            if (*holder != nullptr) {
-                DropDrawingObject(*holder);
-            }
-            msvc6::GameOperatorDelete(holder);
-        }
-        msvc6::GameOperatorDelete(entry);
-        entry = next;
-    }
-    return nullptr;
-}
-
-// ---------------------------------------------------------------- scroller and view
-
-Taktbar::Taktbar() {}
-
-// Purpose: Sets up the credits scroller: it moves the text up by one pixel
-// per tick of its timer.
-Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
-    cmy_impuls_Timer_Construct(&timer, this);
-    timer.interval = interval;
-}
-
-// Purpose: One step of the credits' scrolling: up by the speed until the
-// whole text has passed, then back to the start.
-void Scroller::Tick(std::int32_t /*now*/) {
-    const TextPiece* const last = layout->tail;
-    const std::int32_t bottom = last->height + last->y;
-    if (-offset > static_cast<double>(bottom)) {
-        offset = 0.0;
+// Purpose: One step of the credits' scrolling: up by the speed until the whole text has passed, then back to the start.
+void Scroller::Tick() {
+    const std::vector<TextPiece>& pieces = layout_->Pieces();
+    const std::int32_t bottom = pieces.empty() ? 0 : pieces.back().height + pieces.back().y;
+    if (-offset_ > static_cast<double>(bottom)) {
+        offset_ = 0.0;
     } else {
-        offset = speed + offset;
+        offset_ += kSpeed;
     }
-}
-
-CreditsView::CreditsView() {
-    text.notLoaded = 1;
-    Credits_TextLayout_Construct(&text.layout);  // TextLayout::TextLayout
-    text.scroller = nullptr;
-}
-
-// Purpose: Forgets the credits view's surface (the dialog's destructor).
-void* Credits_CreditsView_ClearSurface(CreditsView* self) {
-    self->surface = nullptr;
-    return nullptr;
 }
 
 }  // namespace s3re::game::credits

@@ -45,4 +45,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, overlay_fx) == 0x8c)
 static_assert(sizeof(void*) != 4 || sizeof(CMouseSurface) == 0xc4);
 
 }  // namespace s3re::game::gfx
-

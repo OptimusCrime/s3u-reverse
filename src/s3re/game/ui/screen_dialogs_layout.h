@@ -245,4 +245,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);
 static_assert(sizeof(void*) != 4 || sizeof(CMessageBox) == 0x114);
 
 }  // namespace s3re::game
-

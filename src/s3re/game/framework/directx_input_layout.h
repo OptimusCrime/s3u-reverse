@@ -93,4 +93,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDIMouse, event) == 0x20);
 static_assert(sizeof(void*) != 4 || sizeof(CDIMouse) == 0x24);
 
 }  // namespace s3re::game::framework
-

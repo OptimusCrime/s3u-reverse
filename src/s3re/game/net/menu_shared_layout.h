@@ -100,4 +100,3 @@ struct MenuSharedData {
 };
 
 }  // namespace s3re::game
-

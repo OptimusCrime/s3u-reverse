@@ -484,8 +484,6 @@ S3RE_TEXT(kBuildLargeTowerGo, 0x732798, "ooo RAINER Baue BigTower !!!\n");  // +
 S3RE_TEXT(kBuildCastleQ, 0x73277c, "ooo RAINER Baue Castle ?\??\n");        // + newline
 S3RE_TEXT(kBuildCastleGo, 0x732760, "ooo RAINER Baue Castle !!!\n");        // + newline
 // The credits code's debug reports (ui/credits_debug.cpp; OutputDebugStringA).
-S3RE_TEXT(kFileLineFormat, 0x7330e0, "%s %d");
-S3RE_TEXT(kCaughtUnknown, 0x7330e8, "catched (...?): ");
 S3RE_TEXT(kCaughtCmy, 0x7330fc, "catched cmy: ");
 S3RE_TEXT(kColonSpace, 0x69a240, ": ");
 S3RE_TEXT(kCreatingException, 0x73310c, "creating exception: ");
@@ -1376,17 +1374,12 @@ S3RE_TEXT(kEntityAuml, 0x73322c, "&Auml;");
 S3RE_TEXT(kEntityOuml, 0x733224, "&Ouml;");
 S3RE_TEXT(kCreditsTextSource, 0x7331f4, "E:\\Siedler3\\Credits\\cpp_exo_text.cpp");
 S3RE_TEXT(kCreditsScanningSource, 0x7331ac, "E:\\Siedler3\\Credits\\cmy_scanning.cpp");
-S3RE_TEXT(kCreditsOwnersSource, 0x733174, "E:\\Siedler3\\Credits\\cmy_owners.h");
 S3RE_TEXT(kFormatterOverflow, 0x7331d8, "Formatter buffer\374berlauf");
 S3RE_TEXT(kFileStuckMissing, 0x733198, "file klemmt(fehlt?)");
-S3RE_TEXT(kOutOfMemoryText, 0x733168, "OutOfMemory");
 S3RE_TEXT(kFileStuckReadError, 0x733150, "file klemmt, lesefehler");
 S3RE_TEXT(kReadMode, 0x7331d4, "r");
 S3RE_TEXT(kNoFont, 0x733448, "kein font?!");
-S3RE_TEXT(kFontTakenTwice, 0x733454, "font nicht nochmal belegbar!");
 S3RE_TEXT(kTokenize, 0x7334d8, "tokenize");
-S3RE_TEXT(kDecimalFormat, 0x73325c, "%d");
-S3RE_TEXT(kTextStueckName, 0x73343c, "~TextStueck");      // its catch report
 S3RE_TEXT(kWindowsRefuses, 0x7334c8, "windows streikt");  // a GDI call failed
 S3RE_TEXT(kStringTooLong, 0x733260, "Sring zu lang");     // sic
 S3RE_TEXT(kCreditsDiversesSource, 0x733270, "E:\\Siedler3\\Credits\\cpp_exo_text__diverses.h");

@@ -90,12 +90,6 @@ struct SiteTree;
 struct SiteTreeNode;
 struct WrappedPos;
 }  // namespace ai
-namespace credits {
-struct CreditsView;
-struct FileData;
-struct TextLayout;
-struct TextStyle;
-}  // namespace credits
 namespace ddraw {
 struct Surface;
 struct SurfaceDesc;

@@ -1,26 +1,5 @@
-// The window procedure of Win32::CCDAudio's hidden callback window
-// (Win32\cdaudio.cpp; registered by CreateCallbackWindow 0x6157c0).
-//
-// Win32::CCDAudio::CallbackWindowProc (0x00615bd0): stdcall (hwnd, message,
-//   wParam, lParam) ret 10h. The CCDAudio of a window is kept in the
-//   skip-list dictionary 0x7e9180 (WCValSkipListDict<HWND, CCDAudio*>); its
-//   operator[] is inlined: the key goes to the global 0x7e91f8, then
-//   base_find 0x60bab0, else base_insert 0x60bbe0 (a default entry); the
-//   entry's value lies 4 bytes before the pointer they return (a null result
-//   of both is dereferenced as it is: an access violation, as in ours).
-//   - WM_CREATE: insert(hwnd, CREATESTRUCT::lpCreateParams) (0x6160b0,
-//     key and value from the procedure's own argument slots); 0.
-//   - WM_DESTROY: the key = hwnd, base_remove 0x60be20; 0.
-//   - MM_MCINOTIFY (0x3b9): audio = [hwnd]; audio->+0x14 = wParam; then
-//     [hwnd] again and, when its +0x10 (the notify window) is set, a third
-//     time and PostMessageA(notify window, MM_MCINOTIFY, lParam, wParam)
-//     (wParam and lParam swapped, as in the original); 0.
-//   - 0x600 (CCDAudio::Play): DoPlay(lParam & 0xffff, lParam >> 16)
-//     (0x615ee0); 0. 0x601 (Stop): DoStop 0x615f90; 0. 0x602:
-//     GetTrackCount 0x615fc0, its EAX.
-//   - Other messages: DefWindowProcA.
-//   No function start in Ghidra's list (re/extra_functions.tsv, manual,
-//   console-r12).
+// The window procedure of Win32::CCDAudio's hidden callback window (Win32\cdaudio.cpp; registered by
+// CreateCallbackWindow 0x6157c0).
 
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/win32_api_idioms.h"
@@ -28,18 +7,10 @@
 #include "registration.h"
 #include "system/windowing.h"
 #include "game/call.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <string>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* const* key,
-                                    void* const* value);  // ../watcom/skiplist_base.cpp
-}  // namespace s3re::watcom
+#include <map>
 
 namespace s3re::game {
 
@@ -50,13 +21,8 @@ constexpr std::uint32_t kPlayMessage = 0x600;
 constexpr std::uint32_t kStopMessage = 0x601;
 constexpr std::uint32_t kTrackCountMessage = 0x602;
 
-// The player of a window: the dictionary's operator[], inlined (an entry is
-// made for an unknown window).
-framework::CCDAudio* AudioOf(WindowHandle hwnd) {
-    g_cdAudioWindowKey = hwnd;
-    return *watcom::ValueOfNode<framework::CCDAudio*>(
-        watcom::SkipListOf(&g_cdAudioWindows.get())->FindOrInsert(&g_cdAudioWindowKey));
-}
+// The player of each window. (Its messages come one after the other, on the window's thread.)
+std::map<WindowHandle, framework::CCDAudio*> g_players;
 
 }  // namespace
 
@@ -66,29 +32,26 @@ framework::CCDAudio* AudioOf(WindowHandle hwnd) {
 std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                 std::intptr_t lParam) {
     switch (message) {
-    case kWindowCreated: {
-        void* const key = hwnd;
-        void* const audio = *framework::MessagePointer<void* const>(static_cast<std::uintptr_t>(lParam));
-        watcom::SkipDictInsert_6160b0(watcom::SkipListOf(&g_cdAudioWindows.get()), &key, &audio);
+    case kWindowCreated:
+        g_players.emplace(hwnd,
+                          *framework::MessagePointer<framework::CCDAudio* const>(static_cast<std::uintptr_t>(lParam)));
         return 0;
-    }
-    case kWindowDestroyed:
-        g_cdAudioWindowKey = hwnd;
-        watcom::SkipListOf(&g_cdAudioWindows.get())->BaseRemove(&g_cdAudioWindowKey);
-        return 0;
-    case kMciNotify:
-        AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
-        if (AudioOf(hwnd)->notifyWindow != nullptr) {
-            PostToWindow(static_cast<WindowHandle>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
+    case kWindowDestroyed: g_players.erase(hwnd); return 0;
+    case kMciNotify: {
+        framework::CCDAudio* const audio = g_players[hwnd];
+        audio->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
+        if (audio->notifyWindow != nullptr) {
+            PostToWindow(static_cast<WindowHandle>(audio->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
+    }
     case kPlayMessage: {
         // x64-ok: a number, no address
-        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);
+        g_players[hwnd]->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);
         return 0;
     }
-    case kStopMessage: AudioOf(hwnd)->DoStop(); return 0;
-    case kTrackCountMessage: return AudioOf(hwnd)->GetTrackCount();
+    case kStopMessage: g_players[hwnd]->DoStop(); return 0;
+    case kTrackCountMessage: return g_players[hwnd]->GetTrackCount();
     default: return AnswerAsUsual(hwnd, message, wParam, lParam);
     }
 }

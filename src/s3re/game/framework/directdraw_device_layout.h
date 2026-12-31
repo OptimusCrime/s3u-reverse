@@ -25,4 +25,3 @@ static_assert(offsetof(DirectDrawDevice, description) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(DirectDrawDevice, name) == 0x20);
 
 }  // namespace s3re::game::framework
-

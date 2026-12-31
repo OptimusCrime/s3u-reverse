@@ -388,4 +388,3 @@ CScreenElement& CompleteElement(Object& object) {
 }
 
 }  // namespace s3re::game::ui
-

@@ -493,4 +493,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
 }  // namespace s3re::game
-

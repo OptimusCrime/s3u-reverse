@@ -134,8 +134,7 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) { return 
 
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
                                             s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(
-    const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result);
+framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator);
 
 S3RE_METHOD(0x00608ee0, lobby_protocol::LobbyProtocol::HasPlayer);
 S3RE_METHOD(0x00608f80, lobby_protocol::LobbyProtocol::GetPlayerKeyAt);
@@ -247,15 +246,11 @@ std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* se
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(
-    const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result) {
-    if (self->current == nullptr) {
-        framework::CLMMessageBlock empty(nullptr, 0);
-        result->Copy(&empty);
-    } else {
-        result->Copy(watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(self->current)->pair.Value());
+framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator) {
+    if (iterator->current == nullptr) {
+        return framework::CLMMessageBlock(nullptr, 0);
     }
-    return result;
+    return *watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(iterator->current)->pair.Value();
 }
 
 }  // namespace s3re::game

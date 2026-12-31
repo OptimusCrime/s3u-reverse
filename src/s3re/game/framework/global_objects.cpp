@@ -21,20 +21,11 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t probability,
-                                            std::uint32_t levels);  // watcom/skiplist_base.cpp
-std::uint32_t SkipListDestructor_616050(SkipNonTempBase* self);     // watcom/skiplist_dicts.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 ai::AiAgentData* AI_Census_Construct(ai::AiAgentData* self);     // ai/ai_census.cpp
 ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);        // ai/ai_army_groups.cpp
 ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // ai/ai_army_groups.cpp
-namespace credits {
-void* Credits_FontCache_Destroy(TextStyle** self);  // ui/credits_layout.cpp
-}  // namespace credits
 
 namespace {
 
@@ -236,15 +227,11 @@ void CreateGlobalObjects() {
         player.name.Default();
     }
     CreateComputerPlayersObjects();
-    g_creditsFontCache = nullptr;
     g_skipListRandomBits = msvc6::Crt_rand();
-    watcom::SkipDictConstructor_616020(g_cdAudioWindows->get(), 3, 8);
 }
 
 // Purpose: Destroys the game's global objects at the end of the program.
 void DestroyGlobalObjects() {
-    watcom::SkipListDestructor_616050(g_cdAudioWindows->get());
-    credits::Credits_FontCache_Destroy(&g_creditsFontCache);
     DestroyComputerPlayersObjects();
     for (PlayerInfo& player : g_playerInfo.get()) {
         player.name.Destroy();

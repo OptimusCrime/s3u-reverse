@@ -1229,4 +1229,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CentrumCheckAgent, forester_steps) 
 static_assert(sizeof(void*) != 4 || sizeof(CentrumCheckAgent) == 0x28);
 
 }  // namespace s3re::game::ai
-

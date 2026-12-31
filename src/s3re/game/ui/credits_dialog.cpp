@@ -36,11 +36,6 @@
 
 #include <cstdint>
 
-namespace s3re::game::credits {
-// Our replacement called here.
-void Credits_CreditsView_Init(CreditsView* self, game::framework::CSurface* surface);  // ui/credits_view.cpp
-}  // namespace s3re::game::credits
-
 namespace s3re::game {
 framework::CSurface* Dialog_Surface();  // ui/screen_element.cpp
 
@@ -59,7 +54,7 @@ constexpr std::uint32_t kTrackDefault = 12;
 // closes it, and starts the credits music on the CD audio.
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)), close_button(kScreen, 0) {
-    credits::Credits_CreditsView_Init(&view, Dialog_Surface());
+    view.Init(Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);
     SetCancelButton(&close_button);

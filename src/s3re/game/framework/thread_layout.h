@@ -387,7 +387,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CGameAppDraw) == 0x7c);
 
 }  // namespace s3re::game::framework
 
-
 namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).
 template <>

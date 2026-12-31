@@ -44,4 +44,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, start_wparam) == 0x6c)
 static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x74);
 
 }  // namespace s3re::game::gfx
-

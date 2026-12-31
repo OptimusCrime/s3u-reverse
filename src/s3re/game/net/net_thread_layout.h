@@ -270,4 +270,3 @@ union BundlePacket {
 static_assert(offsetof(NetMessageHead, players) == 8);
 
 }  // namespace s3re::game::net
-

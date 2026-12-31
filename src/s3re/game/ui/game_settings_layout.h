@@ -125,7 +125,6 @@ struct DirkPlayer {
 
     std::uint32_t GetRequestStamp() const;
 
-
 private:
     void CopyFields(const DirkPlayer& from);
 };
@@ -300,9 +299,7 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 }  // namespace s3re::game
 
-
 namespace s3re::game {}  // namespace s3re::game
-
 
 namespace s3re::game {
 
@@ -323,4 +320,3 @@ inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword7
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; }
 
 }  // namespace s3re::game
-

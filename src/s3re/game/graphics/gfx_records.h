@@ -87,4 +87,3 @@ struct SequenceFrame {
 static_assert(sizeof(void*) != 4 || sizeof(SequenceFrame) == 0x14);
 
 }  // namespace s3re::game::gfx
-

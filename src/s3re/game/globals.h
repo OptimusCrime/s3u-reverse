@@ -555,9 +555,6 @@ namespace s3re::game::credits {
 struct TextStyle;
 }  // namespace s3re::game::credits
 namespace s3re::game {
-// The credits text's font cache (libs-r11): a list of TextStyles with their
-// HFONTs (ui/credits_text.h; FontCache::Add 0x5a1df0, ~FontCache 0x5a1a60).
-S3RE_GLOBAL(g_creditsFontCache, 0x7e8630, credits::TextStyle*);
 
 // ------------------------------------------------------------ computer players
 // The AI code reaches the game through globals set before each player's
@@ -1287,12 +1284,6 @@ S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, msvc6::String);          // "Language
 S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
 // The index server used when that key lists none.
 S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.bluebyte.de:3344"
-// The key the CD callback window's procedure looks its CCDAudio up with
-// (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
-S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, void*);
-// The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
-// (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
-S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBase>);
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
@@ -1505,4 +1496,3 @@ S3RE_GLOBAL(g_crtTimezone, 0x7a618c, std::int32_t);
 S3RE_GLOBAL(g_crtDaylight, 0x7a6190, std::int32_t);
 S3RE_GLOBAL(g_crtDstBias, 0x7a6194, std::int32_t);
 }  // namespace s3re::game
-

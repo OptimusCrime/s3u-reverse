@@ -28,4 +28,3 @@ struct CObject {
 static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);
 
 }  // namespace s3re::game::framework
-

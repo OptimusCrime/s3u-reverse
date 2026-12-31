@@ -271,4 +271,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, chart_shown) == 0x230
 static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, unk668) == 0x668);
 
 }  // namespace s3re::game
-

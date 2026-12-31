@@ -40,4 +40,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CEventFile, header) == 0x6c);
 static_assert(sizeof(void*) != 4 || offsetof(CEventFile, position) == 0x7c);
 
 }  // namespace s3re::game::net
-

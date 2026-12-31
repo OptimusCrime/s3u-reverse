@@ -99,4 +99,3 @@ using LineVector = watcom::WCValOrderedVector<ListLine>;
 
 // ui/ui_button_scroll.cpp
 }  // namespace s3re::game
-

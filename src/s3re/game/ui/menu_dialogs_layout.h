@@ -406,4 +406,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, select_functor) ==
 static_assert(sizeof(void*) != 4 || sizeof(CLoadGameDialog) == 0x934);
 
 }  // namespace s3re::game
-
