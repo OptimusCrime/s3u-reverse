@@ -1,3 +1,5 @@
 # git config blame.ignoreRevsFile .git-blame-ignore-revs (GitHub reads it by itself)
 # clang-format for all of src/, 2026-12-31
 bfa70a8ea88f45bcac52803345771b1f3c8b809a
+# braces around every body, 2026-12-31
+47789e1ab7422e1c1bb48e7baeff45dfbcdfe999

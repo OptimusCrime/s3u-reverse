@@ -66,3 +66,8 @@ The libpng and zlib licenses permit use and modification provided that
 the origin is not misrepresented and altered versions are plainly marked
 as such: the code in `src/s3re/thirdparty/` is an altered,
 independent reimplementation and is not the original software.
+
+## GoogleTest
+
+Copyright 2008, Google Inc. BSD 3-clause licence (<https://github.com/google/googletest/blob/main/LICENSE>).
+Downloaded when the unit tests (`src/tests`) are built; nothing of it is in the game.

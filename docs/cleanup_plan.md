@@ -76,8 +76,9 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 - **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. It was to stay until the user's first long game on the
   Mac is over; on 2026-12-29 the user asked for the merge before it. The tag `last-32bit` still builds it, should that game find something to compare.
 - **Enhancements are a switch in the one program, off by default**, not a second build (`docs/enhancements_plan.md`).
-- Which protocol direct network games use by default is decided later (`docs/original_network_plan.md`, stage 7).
+- Network games use our own protocol only (user, 2026-12-31); the packets of Windows' DirectPlay go, later also the interface shaped like it.
 
 ## Open question for the user
 
-- Are savegames and network games of the original to stay readable for good? (Assumed: savegames and maps yes.)
+- Decided 2026-12-31 (user): the original's savegames and maps stay readable for good (a new savegame of ours needn't open in the original);
+  no network games with the original; the second Windows program, with Windows' own functions, goes.

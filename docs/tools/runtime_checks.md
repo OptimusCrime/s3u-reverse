@@ -11,7 +11,7 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 | When | Check | Time | Screen |
 |---|---|---|---|
 | Every change | `python tools/format.py`, `python tools/inventory.py check` | seconds | no |
-| | `build/portable/bin/s3re_tests.exe`: unit tests (`src/tests`) | a second | no |
+| | `build/portable/bin/s3re_tests.exe`: unit tests (`src/tests`, GoogleTest; `--gtest_filter=Random*`) | a second | no |
 | | `python tools/simulate.py --program P`: 46 games of the original, tick by tick | 1 to 2 minutes | no |
 | What is drawn | `python tools/check_all_screens.py --portable [NAME...]` (`--list`): pictures, pixel by pixel | half a minute a set | yes |
 | Menus, clicks | `python tools/check_menus.py --portable [--scripts ...]` | minutes | yes |

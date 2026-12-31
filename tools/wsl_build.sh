@@ -29,7 +29,7 @@ mkdir -p "$copy"
 rsync -a --delete "$root/src" "$root/cmake" "$root/CMakeLists.txt" "$root/CMakePresets.json" "$copy/"
 cd "$copy"
 # Libraries another build folder has downloaded already are not downloaded again.
-for library in sdl freetype stb; do
+for library in sdl freetype stb googletest; do
     for source in "$copy" "$HOME/s3re"; do
         have=$source/build/linux/_deps/$library-src
         if [ -d "$have" ] && [ "$have" != "$copy/build/$name/_deps/$library-src" ]; then

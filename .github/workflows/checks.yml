@@ -65,6 +65,6 @@ jobs:
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - name: Unit tests
-        run: build/${{ matrix.preset }}/bin/s3re_tests
+        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure -j 4
       - name: DirectPlay's messages
         run: build/${{ matrix.preset }}/bin/portable_directplay_check

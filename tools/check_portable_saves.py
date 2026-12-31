@@ -41,6 +41,9 @@ SLOT = "slot 3.sav"
 
 def newest_original(game):
     """The start of the paths of the original's files of a game ("...-original" is the folder)."""
+    for_good = os.path.join(build_dirs.main_checkout(), "evidence", "saves", game)  # tools/evidence.py
+    if os.path.exists(for_good + "-loadback-original.tsv"):
+        return for_good
     found = [path for checkout in build_dirs.checkouts()
              for path in glob.glob(os.path.join(checkout, "build", "*", "bin", "*", "save-during-run",
                                                 game + "-loadback-original.tsv"))]
