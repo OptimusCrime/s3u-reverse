@@ -1,5 +1,4 @@
-"""Generates src/s3re/host/game_variables.cpp and game_imports.cpp (the
-Windows functions, S3RE_IMPORT): the definitions of the
+"""Generates src/s3re/host/game_variables.cpp: the definitions of the
 variables that game/globals.h declares with S3RE_GLOBAL
 (direct build; game/global_access.h, standalone stage 3 step 8).
 
@@ -22,7 +21,6 @@ OUT = os.path.join(ROOT, "src", "s3re", "host", "game_variables.cpp")
 DECLARATION = re.compile(r"^S3RE_GLOBAL\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
 OPEN_NAMESPACE = re.compile(r"^namespace ([\w:]+) \{", re.M)
 PART = re.compile(r"^S3RE_GLOBAL_PART\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*(\w+),\s*([^;]+)\);", re.M)
-IMPORT = re.compile(r"^S3RE_IMPORT\(g_import(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
 CONSTANT = re.compile(r"^S3RE_CONSTANT\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
 # Any other declaration with an address: where the object before it ends.
 OTHER = re.compile(r"^S3RE_(?:\w*TEXT\w*|VTABLE|DATA_CONSTANT|CLASS_RECORD)\((?:[\w:]+, )?(\w+),\s*(0x[0-9a-fA-F]+)", re.M)

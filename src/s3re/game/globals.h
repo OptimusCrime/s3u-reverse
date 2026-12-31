@@ -1,6 +1,6 @@
 #pragma once
 
-// Global variables of S3.EXE (its .data section, plus a few import slots).
+// Global variables of S3.EXE (its .data section).
 // One typed declaration per global, the only place its address appears
 // (see game/global_access.h for the mechanism; tables are in game/tables.h,
 // strings in game/texts.h). re/globals.csv records what is known about each
@@ -669,174 +669,15 @@ S3RE_GLOBAL_PART(g_aiGarrisonedBuildings, 0x7e77dc, g_aiCensus, std::uint32_t[12
 S3RE_GLOBAL(g_skipListRandomBits, 0x7e8e24, std::uint32_t);
 S3RE_GLOBAL(g_skipListRandomBitsLeft, 0x7a4030, std::int32_t);
 
-// ------------------------------------------------------------ imports
-// S3.EXE's import address table slots (called through by the original;
-// in-process tests may point one at a fake).
-using SleepImport = void (*)(std::uint32_t milliseconds);
-using CloseHandleImport = int (*)(void* handle);
-using TimeGetTimeImport = std::uint32_t (*)();
-using OutputDebugStringAImport = void (*)(const char* text);
-using GetDriveTypeAImport = std::uint32_t (*)(const char* root);
-S3RE_IMPORT(g_importSleep, 0x6550dc, SleepImport);
-S3RE_IMPORT(g_importCloseHandle, 0x655180, CloseHandleImport);
-S3RE_IMPORT(g_importTimeGetTime, 0x655358, TimeGetTimeImport);  // from _INMM.dll
-S3RE_IMPORT(g_importOutputDebugStringA, 0x6550b0, OutputDebugStringAImport);
-S3RE_IMPORT(g_importGetDriveTypeA, 0x6550a4, GetDriveTypeAImport);
-using UuidToStringAImport = std::int32_t (*)(const void* uuid, char** text);
-using RpcStringFreeAImport = std::int32_t (*)(char** text);
-S3RE_IMPORT(g_importUuidToStringA, 0x655298, UuidToStringAImport);    // RPCRT4.dll
-S3RE_IMPORT(g_importRpcStringFreeA, 0x65529c, RpcStringFreeAImport);  // RPCRT4.dll
-// ---- wip/settings-load (session 58): GameSettings::LoadSaveGame's GUID for a savegame without chunk 0x1a.
-using CoCreateGuidImport = std::int32_t (*)(void* guid);
-S3RE_IMPORT(g_importCoCreateGuid, 0x655378, CoCreateGuidImport);  // ole32.dll
-// The C runtime's _heap_alloc 0x6217c2 allocates blocks above the small-block
-// heap's threshold with it (tooling: --fault heap-alloc).
-using HeapAllocImport = void* (*)(void* heap, std::uint32_t flags, std::uintptr_t bytes);
-S3RE_IMPORT(g_importHeapAlloc, 0x655254, HeapAllocImport);  // KERNEL32.dll
-using MciSendCommandAImport = std::uint32_t (*)(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
-                                                void* parameters);
-using PostMessageAImport = int (*)(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-S3RE_IMPORT(g_importMciSendCommandA, 0x65536c, MciSendCommandAImport);  // from _INMM.dll
-S3RE_IMPORT(g_importPostMessageA, 0x6552f0, PostMessageAImport);        // USER32.dll
-using InterlockedExchangeImport = std::int32_t (*)(volatile std::int32_t* target, std::int32_t value);
-S3RE_IMPORT(g_importInterlockedExchange, 0x6550e4, InterlockedExchangeImport);  // KERNEL32.dll
-using DeleteCriticalSectionImport = void (*)(void* section);
-S3RE_IMPORT(g_importDeleteCriticalSection, 0x6550f8, DeleteCriticalSectionImport);  // KERNEL32.dll
 // session 58 (wip/framework-errors): the exception descriptions
 // (CHResult::Describe 0x6134d0, CMCIException::Describe 0x614250).
-using FormatMessageAImport = std::uint32_t (*)(std::uint32_t flags, const void* source, std::uint32_t id,
-                                               std::uint32_t language, char* buffer, std::uint32_t size,
-                                               void* arguments);
-using LocalFreeImport = void* (*)(void* memory);
-using MciGetErrorStringAImport = int (*)(std::uint32_t error, char* text, std::uint32_t size);
-S3RE_IMPORT(g_importFormatMessageA, 0x6551ec, FormatMessageAImport);
-S3RE_IMPORT(g_importLocalFree, 0x6551e8, LocalFreeImport);
-S3RE_IMPORT(g_importMciGetErrorStringA, 0x655354, MciGetErrorStringAImport);  // from _INMM.dll
 // CMCIException::Describe copies this word (zero) to the start of its
 // 1024-byte text buffer (the compiler's `char text[1024] = ""`).
 S3RE_GLOBAL(g_emptyTextWord, 0x7e9178, std::uint16_t);
-// The synchronization objects and windows of the framework
-// (win32_synchronize.cpp).
-using HandleCallImport = int (*)(void* handle);  // SetEvent, ResetEvent, PulseEvent, DestroyWindow
-using ReleaseSemaphoreImport = int (*)(void* semaphore, std::int32_t count, std::int32_t* previous);
-using CreateEventAImport = void* (*)(void* security, std::uint32_t manualReset, std::uint32_t initialState,
-                                     const char* name);
-using CreateSemaphoreAImport = void* (*)(void* security, std::int32_t initial, std::int32_t maximum, const char* name);
-using CreateMutexAImport = void* (*)(void* security, std::uint32_t initialOwner, const char* name);
-using SetThreadPriorityImport = int (*)(void* thread, std::int32_t priority);
-using PostThreadMessageAImport = int (*)(std::uint32_t thread, std::uint32_t message, std::uintptr_t wParam,
-                                         std::uintptr_t lParam);
-using WaitForSingleObjectImport = std::uint32_t (*)(void* handle, std::uint32_t milliseconds);
-S3RE_IMPORT(g_importSetEvent, 0x6550e0, HandleCallImport);
-S3RE_IMPORT(g_importResetEvent, 0x6550bc, HandleCallImport);
-S3RE_IMPORT(g_importPulseEvent, 0x6550d4, HandleCallImport);
-S3RE_IMPORT(g_importReleaseSemaphore, 0x6550d0, ReleaseSemaphoreImport);
-S3RE_IMPORT(g_importCreateEventA, 0x6551c4, CreateEventAImport);
-S3RE_IMPORT(g_importCreateSemaphoreA, 0x6550f0, CreateSemaphoreAImport);
-S3RE_IMPORT(g_importCreateMutexA, 0x6551cc, CreateMutexAImport);
-S3RE_IMPORT(g_importSetThreadPriority, 0x6551e0, SetThreadPriorityImport);
-S3RE_IMPORT(g_importDestroyWindow, 0x655348, HandleCallImport);               // USER32.dll
-S3RE_IMPORT(g_importPostThreadMessageA, 0x6552e0, PostThreadMessageAImport);  // USER32.dll
-// wip/menus-r5 (win32_synchronize.cpp): threads, windows, the message queue.
-using InitializeCriticalSectionImport = void (*)(void* section);
-using ShowWindowImport = int (*)(void* window, std::int32_t show);
-using PeekMessageAImport = int (*)(void* msg, void* window, std::uint32_t first, std::uint32_t last,
-                                   std::uint32_t remove);
-using CoUninitializeImport = void (*)();
-using ResumeThreadImport = std::uint32_t (*)(void* thread);
-S3RE_IMPORT(g_importInitializeCriticalSection, 0x6551d0, InitializeCriticalSectionImport);
-S3RE_IMPORT(g_importShowWindow, 0x655344, ShowWindowImport);          // USER32.dll
-S3RE_IMPORT(g_importPeekMessageA, 0x655334, PeekMessageAImport);      // USER32.dll
-S3RE_IMPORT(g_importCoUninitialize, 0x655380, CoUninitializeImport);  // ole32.dll
-S3RE_IMPORT(g_importResumeThread, 0x65512c, ResumeThreadImport);
-S3RE_IMPORT(g_importWaitForSingleObject, 0x6551c0, WaitForSingleObjectImport);
-// The registry functions of Win32::CRegistryKey (win32_registry.cpp;
-// ADVAPI32.dll). Keys are HKEYs (struct HKEY__ of <windows.h>); results are
-// Windows error codes (0 = ERROR_SUCCESS).
-using RegOpenKeyExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* subKey, std::uint32_t options,
-                                             std::uint32_t sam, SystemRegistryKey** result);
-using RegCreateKeyExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* subKey, std::uint32_t reserved,
-                                               const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                               const void* security, SystemRegistryKey** result,
-                                               std::uint32_t* disposition);
-using RegCloseKeyImport = std::int32_t (*)(SystemRegistryKey* key);
-using RegDeleteKeyAImport = std::int32_t (*)(SystemRegistryKey* key, const char* subKey);
-using RegQueryInfoKeyAImport = std::int32_t (*)(SystemRegistryKey* key, char* keyClass, std::uint32_t* classLength,
-                                                std::uint32_t* reserved, std::uint32_t* subKeys,
-                                                std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength,
-                                                std::uint32_t* values, std::uint32_t* maxValueNameLength,
-                                                std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize,
-                                                void* lastWrite);
-using RegEnumKeyExAImport = std::int32_t (*)(SystemRegistryKey* key, std::uint32_t index, char* name,
-                                             std::uint32_t* nameLength, std::uint32_t* reserved, char* keyClass,
-                                             std::uint32_t* classLength, void* lastWrite);
-using RegEnumValueAImport = std::int32_t (*)(SystemRegistryKey* key, std::uint32_t index, char* name,
-                                             std::uint32_t* nameLength, std::uint32_t* reserved, std::uint32_t* type,
-                                             void* data, std::uint32_t* dataSize);
-using RegQueryValueExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* name, std::uint32_t* reserved,
-                                                std::uint32_t* type, void* data, std::uint32_t* dataSize);
-using RegSetValueExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* name, std::uint32_t reserved,
-                                              std::uint32_t type, const void* data, std::uint32_t size);
-S3RE_IMPORT(g_importRegQueryInfoKeyA, 0x655000, RegQueryInfoKeyAImport);
-S3RE_IMPORT(g_importRegSetValueExA, 0x655004, RegSetValueExAImport);
-S3RE_IMPORT(g_importRegCloseKey, 0x655008, RegCloseKeyImport);
-S3RE_IMPORT(g_importRegCreateKeyExA, 0x655010, RegCreateKeyExAImport);
-S3RE_IMPORT(g_importRegDeleteKeyA, 0x655014, RegDeleteKeyAImport);
-S3RE_IMPORT(g_importRegOpenKeyExA, 0x655018, RegOpenKeyExAImport);
-S3RE_IMPORT(g_importRegEnumKeyExA, 0x65501c, RegEnumKeyExAImport);
-S3RE_IMPORT(g_importRegEnumValueA, 0x655020, RegEnumValueAImport);
-S3RE_IMPORT(g_importRegQueryValueExA, 0x655024, RegQueryValueExAImport);
-
-// Win32\Mapping.cpp, Win32\Detach.cpp and the graphics loader.
-using CreateFileAImport = void* (*)(const char* name, std::uint32_t access, std::uint32_t share, void* security,
-                                    std::uint32_t disposition, std::uint32_t flags, void* templateFile);
-using ReadFileImport = int (*)(void* file, void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
-using WriteFileImport = int (*)(void* file, const void* buffer, std::uint32_t size, std::uint32_t* done,
-                                void* overlapped);
-using SetFilePointerImport = std::uint32_t (*)(void* file, std::int32_t low, std::int32_t* high, std::uint32_t method);
-using GetFileSizeImport = std::uint32_t (*)(void* file, std::uint32_t* high);
-using CreateFileMappingAImport = void* (*)(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
-                                           std::uint32_t sizeLow, const char* name);
-using MapViewOfFileImport = void* (*)(void* mapping, std::uint32_t access, std::uint32_t offsetHigh,
-                                      std::uint32_t offsetLow, std::uintptr_t size);
-using UnmapViewOfFileImport = int (*)(const void* view);
-using GetLastErrorImport = std::uint32_t (*)();
-using GetSystemInfoImport = void (*)(void* info);
-using VirtualQueryImport = std::uint32_t (*)(const void* address, void* info, std::uintptr_t size);
-using VirtualProtectImport = int (*)(void* address, std::uintptr_t size, std::uint32_t protect, std::uint32_t* old);
-using GetCurrentDirectoryAImport = std::uint32_t (*)(std::uint32_t size, char* buffer);
-using SetCurrentDirectoryAImport = int (*)(const char* path);
-using FindFirstFileAImport = void* (*)(const char* name, void* data);
-using FindCloseImport = int (*)(void* find);
-S3RE_IMPORT(g_importCreateFileA, 0x655194, CreateFileAImport);
-S3RE_IMPORT(g_importReadFile, 0x6551f4, ReadFileImport);
-S3RE_IMPORT(g_importWriteFile, 0x6551a0, WriteFileImport);
-S3RE_IMPORT(g_importSetFilePointer, 0x6551f8, SetFilePointerImport);
-S3RE_IMPORT(g_importGetFileSize, 0x655190, GetFileSizeImport);
-S3RE_IMPORT(g_importCreateFileMappingA, 0x65518c, CreateFileMappingAImport);
-S3RE_IMPORT(g_importMapViewOfFile, 0x655188, MapViewOfFileImport);
-S3RE_IMPORT(g_importUnmapViewOfFile, 0x655184, UnmapViewOfFileImport);
-S3RE_IMPORT(g_importGetLastError, 0x6550e8, GetLastErrorImport);
-using SetErrorModeImport = std::uint32_t (*)(std::uint32_t mode);
-S3RE_IMPORT(g_importSetErrorMode, 0x65517c, SetErrorModeImport);  // (libs-r7: CTextException's constructor)
-S3RE_IMPORT(g_importGetSystemInfo, 0x655200, GetSystemInfoImport);
-S3RE_IMPORT(g_importVirtualQuery, 0x6551fc, VirtualQueryImport);
-S3RE_IMPORT(g_importVirtualProtect, 0x6550a8, VirtualProtectImport);
-S3RE_IMPORT(g_importGetCurrentDirectoryA, 0x6550b8, GetCurrentDirectoryAImport);
-S3RE_IMPORT(g_importSetCurrentDirectoryA, 0x6550c8, SetCurrentDirectoryAImport);
-using CreateDirectoryAImport = int (*)(const char* path, void* security);
-S3RE_IMPORT(g_importCreateDirectoryA, 0x6550cc, CreateDirectoryAImport);  // (r21-part1: CFTPThread::Main)
-S3RE_IMPORT(g_importFindFirstFileA, 0x65508c, FindFirstFileAImport);
-S3RE_IMPORT(g_importFindClose, 0x655098, FindCloseImport);
-
 // DirectX::CDirectSound (DirectX\*.cpp): LoadLibraryA / GetProcAddress
 // load dsound.dll in CDirectSound::Connect; the DirectSound object
 // registers itself in g_directSound (constructor 0x5c1cc0, cleared by the
 // destructor), where the buffers find it.
-using LoadLibraryAImport = void* (*)(const char* name);
-using GetProcAddressImport = void* (*)(void* module, const char* name);
-S3RE_IMPORT(g_importLoadLibraryA, 0x65519c, LoadLibraryAImport);
-S3RE_IMPORT(g_importGetProcAddress, 0x6551b4, GetProcAddressImport);
 S3RE_GLOBAL(g_directSound, 0x7e8c0c, framework::CDirectSound*);
 // Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp): loaded
 // once per process (first constructor), failed when a step was missing; the
@@ -849,10 +690,6 @@ S3RE_GLOBAL(g_wininetInternetOpenA, 0x7e920c, void*);
 S3RE_GLOBAL(g_wininetInternetConnectA, 0x7e9214, void*);
 S3RE_GLOBAL(g_wininetInternetGetLastResponseInfoA, 0x7e9204, void*);
 S3RE_GLOBAL(g_wininetFtpGetFileA, 0x7e9210, void*);
-// The wrappers of those entry points (framework/win32_internet.cpp) set
-// ERROR_MOD_NOT_FOUND (126) when wininet.dll is missing.
-using SetLastErrorImport = void (*)(std::uint32_t error);
-S3RE_IMPORT(g_importSetLastError, 0x6551f0, SetLastErrorImport);
 // Lobby::CWinsockLoader (net/lobby_winsock.cpp, wip/lobby-r14): wsock32.dll
 // is loaded once per process (first constructor); failed when it or one of
 // its entry points is missing. The 17 entry points, in load order (socket,
@@ -870,108 +707,12 @@ S3RE_GLOBAL(g_soundDuplicateCounter, 0x7a0c00, std::uint32_t);
 S3RE_GLOBAL(g_detachPageSize, 0x7e9220, std::uint32_t);
 
 // ---- wip/ddraw-render: the DirectDraw wrappers (game/framework/directx_draw*.cpp)
-using SetRectImport = int (*)(void* rect, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-using SendMessageAImport = std::int32_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                            std::uintptr_t lParam);
-using CoCreateInstanceImport = std::int32_t (*)(const void* clsid, void* outer, std::uint32_t context, const void* iid,
-                                                void** out);
-S3RE_IMPORT(g_importSetRect, 0x655330, SetRectImport);                    // USER32.dll
-S3RE_IMPORT(g_importSendMessageA, 0x6552f4, SendMessageAImport);          // USER32.dll
-S3RE_IMPORT(g_importCoCreateInstance, 0x655384, CoCreateInstanceImport);  // ole32.dll
 // The DirectX::CGameDrawer (in the game the CDrawer); set by its
 // constructor 0x5b6c80, cleared by the destructor.
 S3RE_GLOBAL(g_drawer, 0x7e8bf0, void*);
 // The primary surface's RECT (0, 0, width, height), copied by
 // CGameDrawer::SetPrimarySurface 0x5b7040, zeroed when it goes.
 S3RE_GLOBAL(g_primarySurfaceRect, 0x7e8bf8, std::int32_t[4]);
-// wip/ui-gdi batch: GDI32 imports of the UI text code (CControl::ShowTooltip
-// 0x418550 measures the tooltip text; test/fake_gdi.h fakes them).
-using SelectObjectImport = void* (*)(void* dc, void* object);
-using GetTextExtentPoint32AImport = int (*)(void* dc, const char* text, std::int32_t length, void* size);
-using SetBkModeImport = std::int32_t (*)(void* dc, std::int32_t mode);
-using SetTextColorImport = std::uint32_t (*)(void* dc, std::uint32_t colour);
-using SetBkColorImport = std::uint32_t (*)(void* dc, std::uint32_t colour);
-using TextOutAImport = int (*)(void* dc, std::int32_t x, std::int32_t y, const char* text, std::int32_t length);
-S3RE_IMPORT(g_importSelectObject, 0x655030, SelectObjectImport);
-S3RE_IMPORT(g_importGetTextExtentPoint32A, 0x655038, GetTextExtentPoint32AImport);
-S3RE_IMPORT(g_importSetBkMode, 0x655054, SetBkModeImport);
-S3RE_IMPORT(g_importSetTextColor, 0x655058, SetTextColorImport);
-S3RE_IMPORT(g_importSetBkColor, 0x655078, SetBkColorImport);
-S3RE_IMPORT(g_importTextOutA, 0x655068, TextOutAImport);
-using DeleteObjectImport = int (*)(void* object);  // wip/dialog-r9 (Dialog::Shutdown)
-S3RE_IMPORT(g_importDeleteObject, 0x65505c, DeleteObjectImport);
-// wip/text-r6 batch: the text surface (Dirk\Text.cpp: CTextSurface::DrawText
-// 0x4a8090, Lock 0x4a8bd0; test/fake_gdi.h fakes them).
-using CreateCompatibleDCImport = void* (*)(void* dc);
-using DeleteDCImport = int (*)(void* dc);
-using GdiFlushImport = int (*)();
-using DrawTextAImport = std::int32_t (*)(void* dc, const char* text, std::int32_t length, void* rect,
-                                         std::uint32_t format);
-S3RE_IMPORT(g_importCreateCompatibleDC, 0x65506c, CreateCompatibleDCImport);
-S3RE_IMPORT(g_importDeleteDC, 0x655064, DeleteDCImport);
-S3RE_IMPORT(g_importGdiFlush, 0x655080, GdiFlushImport);
-S3RE_IMPORT(g_importDrawTextA, 0x6552ec, DrawTextAImport);  // USER32.dll
-using GetStockObjectImport = void* (*)(std::int32_t object);
-using CreateFontIndirectAImport = void* (*)(const void* logFont);
-S3RE_IMPORT(g_importGetStockObject, 0x65503c, GetStockObjectImport);
-S3RE_IMPORT(g_importCreateFontIndirectA, 0x655040, CreateFontIndirectAImport);
-using GetDCImport = void* (*)(void* window);
-using ReleaseDCImport = int (*)(void* window, void* dc);
-using CreateDIBSectionImport = void* (*)(void* dc, const void* info, std::uint32_t usage, void** bits, void* section,
-                                         std::uint32_t offset);
-S3RE_IMPORT(g_importGetDC, 0x6552b4, GetDCImport);          // USER32.dll
-S3RE_IMPORT(g_importReleaseDC, 0x6552d8, ReleaseDCImport);  // USER32.dll
-S3RE_IMPORT(g_importCreateDIBSection, 0x655060, CreateDIBSectionImport);
-// wip/drawer-r9: CMouseSurface::SetPosition 0x4691e0 (USER32) and
-// CTextSurface::Destroy 0x4a7d30 (GDI32).
-using IntersectRectImport = int (*)(void* out, const void* a, const void* b);
-S3RE_IMPORT(g_importIntersectRect, 0x6552fc, IntersectRectImport);  // USER32.dll
-using IsRectEmptyImport = int (*)(const void* rect);
-using PtInRectImport = int (*)(const void* rect, PixelPoint point);
-S3RE_IMPORT(g_importIsRectEmpty, 0x655300, IsRectEmptyImport);  // USER32.dll
-S3RE_IMPORT(g_importPtInRect, 0x655304, PtInRectImport);        // USER32.dll
-// (DeleteObject: g_importDeleteObject above.)
-// wip/dialog-r10: the GDI text code of Dirk\dialog.cpp (ui_text_draws.cpp,
-// ui_dialog_fonts.cpp, ui_edit_text.cpp; test/fake_gdi.h fakes them).
-using CreateRectRgnImport = void* (*)(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-using SelectClipRgnImport = std::int32_t (*)(void* dc, void* region);
-using GetTextMetricsAImport = int (*)(void* dc, void* metrics);
-using GetTextExtentExPointAImport = int (*)(void* dc, const char* text, std::int32_t length, std::int32_t maxExtent,
-                                            std::int32_t* fit, std::int32_t* dx, void* size);
-using MoveToExImport = int (*)(void* dc, std::int32_t x, std::int32_t y, void* point);
-using LineToImport = int (*)(void* dc, std::int32_t x, std::int32_t y);
-using CreatePenImport = void* (*)(std::int32_t style, std::int32_t width, std::uint32_t colour);
-using GetDeviceCapsImport = std::int32_t (*)(void* dc, std::int32_t index);
-S3RE_IMPORT(g_importCreateRectRgn, 0x655048, CreateRectRgnImport);
-S3RE_IMPORT(g_importSelectClipRgn, 0x65504c, SelectClipRgnImport);
-S3RE_IMPORT(g_importGetTextMetricsA, 0x655034, GetTextMetricsAImport);
-// libs-r11: the credits text's fonts (ui/credits_fonts.cpp).
-using GetCurrentObjectImport = void* (*)(void* dc, std::uint32_t type);
-using CreateFontAImport = void* (*)(std::int32_t height, std::int32_t width, std::int32_t escapement,
-                                    std::int32_t orientation, std::int32_t weight, std::uint32_t italic,
-                                    std::uint32_t underline, std::uint32_t strikeOut, std::uint32_t charSet,
-                                    std::uint32_t outPrecision, std::uint32_t clipPrecision, std::uint32_t quality,
-                                    std::uint32_t pitchAndFamily, const char* face);
-S3RE_IMPORT(g_importGetCurrentObject, 0x655084, GetCurrentObjectImport);
-S3RE_IMPORT(g_importCreateFontA, 0x65507c, CreateFontAImport);
-S3RE_IMPORT(g_importGetTextExtentExPointA, 0x655074, GetTextExtentExPointAImport);
-S3RE_IMPORT(g_importMoveToEx, 0x655070, MoveToExImport);
-S3RE_IMPORT(g_importLineTo, 0x65502c, LineToImport);
-S3RE_IMPORT(g_importCreatePen, 0x655050, CreatePenImport);
-S3RE_IMPORT(g_importGetDeviceCaps, 0x655044, GetDeviceCapsImport);
-// DirectX::CGameMainWindow's handlers (Gamebase.cpp 0x5b5dc0..0x5b5e50; USER32).
-using DefWindowProcAImport = std::uintptr_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                                std::uintptr_t lParam);
-using BeginPaintImport = void* (*)(void* window, void* paint);
-using PaintImport = std::uint32_t (*)(void* window, void* paint);
-S3RE_IMPORT(g_importDefWindowProcA, 0x655324, DefWindowProcAImport);  // USER32.dll
-S3RE_IMPORT(g_importBeginPaint, 0x65532c, BeginPaintImport);          // USER32.dll
-S3RE_IMPORT(g_importEndPaint, 0x655328, PaintImport);                 // USER32.dll
-// The critical-section imports (Win32::CCriticalSection::Enter / Leave
-// 0x60d670 / 0x60d680; they return void, EAX is passed on).
-using CriticalSectionImport = std::uint32_t (*)(void* section);
-S3RE_IMPORT(g_importEnterCriticalSection, 0x6550fc, CriticalSectionImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importLeaveCriticalSection, 0x655128, CriticalSectionImport);  // KERNEL32.dll
 // wip/ui-gdi batch: the dropdown whose list is open (CDropdown::OnArrowClicked
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
 S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
@@ -1030,10 +771,6 @@ S3RE_GLOBAL(g_windowProcMessage, 0x7a8dd4, std::uint32_t);
 
 // --- logic-r9 ---
 // CLogicThread::CommitMultiplayerSave / DiscardMultiplayerTempSave (0x50af70, 0x50b3c0).
-using DeleteFileAImport = int (*)(const char* path);
-using MoveFileAImport = int (*)(const char* existing, const char* target);
-S3RE_IMPORT(g_importDeleteFileA, 0x6550a0, DeleteFileAImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importMoveFileA, 0x6550c0, MoveFileAImport);      // KERNEL32.dll
 // CLogicThread::OnStart (0x53c9e0).
 S3RE_GLOBAL(g_buildHelp, 0x7acf80,
             std::int32_t);  // GameConfig::BuildHelp at game start (read by PrepareDrawData 0x52233d)
@@ -1051,49 +788,10 @@ S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, 
 // (end of logic-r9)
 
 // --- libs-r10 ---
-// Win32::RecordExceptionInfo and its helpers (Dawson's crash report,
-// thirdparty/exception_handler.cpp).
-using GetModuleFileNameAImport = std::uint32_t (*)(const void* module, char* buffer, std::uint32_t size);
-using WvsprintfAImport = int (*)(char* buffer, const char* format, char* arguments);
-using WsprintfAImport = int (*)(char* buffer, const char* format, ...);
-using LstrlenAImport = int (*)(const char* text);
-using LstrcpyAImport = char* (*)(char* to, const char* from);
-using GetFileTimeImport = int (*)(void* file, void* creation, void* access, void* write);
-using FileTimeToLocalFileTimeImport = int (*)(const void* time, void* local);
-using FileTimeToDosDateTimeImport = int (*)(const void* time, std::uint16_t* date, std::uint16_t* timeOfDay);
-using GetSystemTimeAsFileTimeImport = void (*)(void* time);
-using GetUserNameAImport = int (*)(char* buffer, std::uint32_t* size);
-using GlobalMemoryStatusImport = void (*)(void* status);
-S3RE_IMPORT(g_importGetModuleFileNameA, 0x6550ac, GetModuleFileNameAImport);            // KERNEL32.dll
-S3RE_IMPORT(g_importWvsprintfA, 0x655310, WvsprintfAImport);                            // USER32.dll
-S3RE_IMPORT(g_importWsprintfA, 0x6552d0, WsprintfAImport);                              // USER32.dll
-S3RE_IMPORT(g_importLstrlenA, 0x655208, LstrlenAImport);                                // KERNEL32.dll
-S3RE_IMPORT(g_importLstrcpyA, 0x655204, LstrcpyAImport);                                // KERNEL32.dll
-S3RE_IMPORT(g_importGetFileTime, 0x65520c, GetFileTimeImport);                          // KERNEL32.dll
-S3RE_IMPORT(g_importFileTimeToLocalFileTime, 0x655214, FileTimeToLocalFileTimeImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importFileTimeToDosDateTime, 0x655210, FileTimeToDosDateTimeImport);      // KERNEL32.dll
-S3RE_IMPORT(g_importGetSystemTimeAsFileTime, 0x65521c, GetSystemTimeAsFileTimeImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importGetUserNameA, 0x65500c, GetUserNameAImport);                        // ADVAPI32.dll
-S3RE_IMPORT(g_importGlobalMemoryStatus, 0x655218, GlobalMemoryStatusImport);            // KERNEL32.dll
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
 S3RE_GLOBAL(g_crashReportWritten, 0x7e9224, std::uint32_t);
 // (end of libs-r10)
 // --- drawer-r10 ---
-// DirectX::CGameThread::OnStart / CApplication::OnStart (0x5b6160 / 0x5b8d40):
-// CoInitializeEx through GetProcAddress(GetModuleHandleA("ole32")), else CoInitialize.
-using GetModuleHandleAImport = void* (*)(const char* name);
-using CoInitializeImport = std::int32_t (*)(void* reserved);
-S3RE_IMPORT(g_importGetModuleHandleA, 0x6551ac, GetModuleHandleAImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importCoInitialize, 0x65537c, CoInitializeImport);          // ole32.dll
-// SurfaceCopy_MeasureTime (0x5c4140): the timers.
-using QueryPerformanceImport = int (*)(std::int64_t* value);  // (LARGE_INTEGER*)
-using GetTickCountImport = std::uint32_t (*)();
-S3RE_IMPORT(g_importQueryPerformanceCounter, 0x6551b8, QueryPerformanceImport);    // KERNEL32.dll
-S3RE_IMPORT(g_importQueryPerformanceFrequency, 0x6551bc, QueryPerformanceImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importGetTickCount, 0x6550b4, GetTickCountImport);                   // KERNEL32.dll
-// ImportThunk_622a41 (msvc6/import_thunks.cpp): jmp [GetCurrentThreadId].
-using GetCurrentThreadIdImport = std::uint32_t (*)();
-S3RE_IMPORT(g_importGetCurrentThreadId, 0x65526c, GetCurrentThreadIdImport);  // KERNEL32.dll
 // Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
 // CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
 S3RE_GLOBAL(g_cpuSignature, 0x7e8c10, std::uint32_t);     // cpuid(1) EAX & 0x3fff, 0 without cpuid
@@ -1112,81 +810,21 @@ S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);  // CGraphicsData::Open's g
 // --- console-r10 ---
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
 // CreateCallbackWindow, DetachModule.
-using TimePeriodImport = std::uint32_t (*)(std::uint32_t period);
 // timeSetEvent's callback (LPTIMECALLBACK).
 using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
                                          std::uintptr_t reserved1, std::uintptr_t reserved2);
-using TimeSetEventImport = std::uint32_t (*)(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc,
-                                             std::uintptr_t user, std::uint32_t flags);
-using TimeKillEventImport = std::uint32_t (*)(std::uint32_t id);
-using GetMessageAImport = int (*)(void* message, void* window, std::uint32_t first, std::uint32_t last);
-using MessageCallImport = std::int32_t (*)(const void* message);  // TranslateMessage / DispatchMessageA (MSG*)
-using RegisterClassExAImport = std::uint16_t (*)(const void* windowClass);  // WNDCLASSEXA*
-using CreateWindowExAImport = void* (*)(std::uint32_t exStyle, const char* className, const char* title,
-                                        std::uint32_t style, std::int32_t x, std::int32_t y, std::int32_t width,
-                                        std::int32_t height, void* parent, void* menu, void* instance, void* param);
-S3RE_IMPORT(g_importTimeBeginPeriod, 0x65535c, TimePeriodImport);         // _INMM.dll
-S3RE_IMPORT(g_importTimeEndPeriod, 0x655360, TimePeriodImport);           // _INMM.dll
-S3RE_IMPORT(g_importTimeSetEvent, 0x655364, TimeSetEventImport);          // _INMM.dll
-S3RE_IMPORT(g_importTimeKillEvent, 0x655368, TimeKillEventImport);        // _INMM.dll
-S3RE_IMPORT(g_importGetMessageA, 0x65533c, GetMessageAImport);            // USER32.dll
-S3RE_IMPORT(g_importTranslateMessage, 0x6552e8, MessageCallImport);       // USER32.dll
-S3RE_IMPORT(g_importDispatchMessageA, 0x6552e4, MessageCallImport);       // USER32.dll
-S3RE_IMPORT(g_importRegisterClassExA, 0x655314, RegisterClassExAImport);  // USER32.dll
-S3RE_IMPORT(g_importCreateWindowExA, 0x655340, CreateWindowExAImport);    // USER32.dll
 // CSiedlerMainWindow's input members (main_window_input.cpp).
-using GetMessagePosImport = std::uint32_t (*)();
-using ShowCursorImport = std::int32_t (*)(std::int32_t show);
-using SetCursorImport = void* (*)(void* cursor);
-using ClientToScreenImport = std::int32_t (*)(void* window, void* point);  // POINT*
-S3RE_IMPORT(g_importGetMessagePos, 0x6552b0, GetMessagePosImport);         // USER32.dll
-S3RE_IMPORT(g_importShowCursor, 0x6552f8, ShowCursorImport);               // USER32.dll
-S3RE_IMPORT(g_importSetCursor, 0x6552ac, SetCursorImport);                 // USER32.dll
-S3RE_IMPORT(g_importClientToScreen, 0x6552bc, ClientToScreenImport);       // USER32.dll
 // Menus::priv::CDrawer::PlayVideo (menu_drawer_video.cpp, b3-part6).
-using GetClientRectImport = std::int32_t (*)(void* window, void* rect);  // RECT*
-using MoveWindowImport = std::int32_t (*)(void* window, std::int32_t x, std::int32_t y, std::int32_t width,
-                                          std::int32_t height, std::int32_t repaint);
-S3RE_IMPORT(g_importGetClientRect, 0x6552cc, GetClientRectImport);  // USER32.dll
-S3RE_IMPORT(g_importMoveWindow, 0x6552c8, MoveWindowImport);        // USER32.dll
 // CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
-using LoadCursorAImport = void* (*)(void* instance, const char* name);
-S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);    // USER32.dll
-using GetCursorPosImport = std::int32_t (*)(void* point);         // POINT*
-using ClipCursorImport = std::int32_t (*)(const void* rect);      // const RECT* or null
-S3RE_IMPORT(g_importGetCursorPos, 0x6552c4, GetCursorPosImport);  // USER32.dll
-S3RE_IMPORT(g_importClipCursor, 0x6552c0, ClipCursorImport);      // USER32.dll
 // (end of console-r10)
 
 // framework-r11: the Win32 window classes (framework/win32_windows.cpp).
-using RegisterClassAImport = std::uint16_t (*)(const void* windowClass);      // const WNDCLASSA*
-using LoadResourceIdImport = void* (*)(void* instance, std::uintptr_t name);  // LoadIconA / LoadCursorA
-using GetSystemMetricsImport = std::int32_t (*)(std::int32_t index);
-using PostQuitMessageImport = void (*)(std::int32_t exitCode);
-using GetWindowLongAImport = std::intptr_t (*)(void* window, std::int32_t index);
-using SetWindowLongAImport = std::intptr_t (*)(void* window, std::int32_t index, std::intptr_t value);
-S3RE_IMPORT(g_importRegisterClassA, 0x65534c, RegisterClassAImport);  // USER32.dll
-S3RE_IMPORT(g_importLoadIconA, 0x65530c, LoadResourceIdImport);       // USER32.dll
-// g_importLoadCursorA (0x6552b8) is declared above (console-r11, a const char* name).
-S3RE_IMPORT(g_importGetSystemMetrics, 0x655308, GetSystemMetricsImport);  // USER32.dll
-S3RE_IMPORT(g_importPostQuitMessage, 0x65531c, PostQuitMessageImport);    // USER32.dll
-using MsgWaitForMultipleObjectsImport = std::uint32_t (*)(std::uint32_t count, const void* handles,
-                                                          std::int32_t waitAll, std::uint32_t timeout,
-                                                          std::uint32_t wakeMask);
-S3RE_IMPORT(g_importMsgWaitForMultipleObjects, 0x6552dc, MsgWaitForMultipleObjectsImport);  // USER32
-using WaitForMultipleObjectsImport = std::uint32_t (*)(std::uint32_t count, const void* handles, std::int32_t waitAll,
-                                                       std::uint32_t timeout);
-S3RE_IMPORT(g_importWaitForMultipleObjects, 0x6550c4, WaitForMultipleObjectsImport);  // KERNEL32 (s5)
-S3RE_IMPORT(g_importGetWindowLongA, 0x655318, GetWindowLongAImport);                  // USER32.dll
-S3RE_IMPORT(g_importSetWindowLongA, 0x655338, SetWindowLongAImport);                  // USER32.dll
 // Where a Win32::CWindow keeps its object pointer in the window's extra
 // bytes (the class's own cbWndExtra, set by CWindow::CreateEx), and the
 // window being created (attached by the window procedure on its first
 // message, then cleared).
 S3RE_GLOBAL(g_windowObjectOffset, 0x7e9170, std::int32_t);
 S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, framework::CWindow*);
-using GetCurrentThreadImport = void* (*)();
-S3RE_IMPORT(g_importGetCurrentThread, 0x6551e4, GetCurrentThreadImport);  // KERNEL32.dll
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
 S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
 // (end of framework-r11)
@@ -1267,20 +905,7 @@ S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBa
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
-using MessageBoxAImport = int (*)(void* window, const char* text, const char* caption, std::uint32_t type);
-S3RE_IMPORT(g_importMessageBoxA, 0x655320, MessageBoxAImport);      // USER32.dll (the error boxes)
-using GetSystemTimeImport = void (*)(void* systemTime);             // SYSTEMTIME*
-S3RE_IMPORT(g_importGetSystemTime, 0x6550d8, GetSystemTimeImport);  // KERNEL32 (WinMain's year check, s5)
 // s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
-using GetVersionExAImport = int (*)(void* info);  // OSVERSIONINFOA*
-using GetTempPathAImport = std::uint32_t (*)(std::uint32_t size, char* buffer);
-using GetTempFileNameAImport = std::uint32_t (*)(const char* folder, const char* prefix, std::uint32_t unique,
-                                                 char* name);
-using FreeLibraryImport = int (*)(void* module);
-S3RE_IMPORT(g_importGetVersionExA, 0x6551b0, GetVersionExAImport);        // KERNEL32
-S3RE_IMPORT(g_importGetTempPathA, 0x6551a8, GetTempPathAImport);          // KERNEL32
-S3RE_IMPORT(g_importGetTempFileNameA, 0x6551a4, GetTempFileNameAImport);  // KERNEL32
-S3RE_IMPORT(g_importFreeLibrary, 0x655198, FreeLibraryImport);            // KERNEL32
 // Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
 S3RE_GLOBAL(g_isWindowsNT, 0x7e8bc0, std::uint8_t);
 // The copy protection's cookie: -1 until the first check, then (day of the
@@ -1297,17 +922,8 @@ S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
-using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString, std::uint32_t returnLength,
-                                               void* callbackWindow);
-S3RE_IMPORT(g_importMciSendStringA, 0x655370, MciSendStringAImport);  // from _INMM.dll
 // Menus::priv::CDrawer::StopVideo's wait for the window thread.
-using SendMessageTimeoutAImport = std::uint32_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                                    std::uintptr_t lParam, std::uint32_t flags, std::uint32_t timeout,
-                                                    std::uintptr_t* result);
-S3RE_IMPORT(g_importSendMessageTimeoutA, 0x6552d4, SendMessageTimeoutAImport);  // USER32.dll
 // CMainMenu::OnHelpButton's viewer start.
-using ShellExecuteExAImport = int (*)(void* info);
-S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL32.dll
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
@@ -1331,7 +947,7 @@ S3RE_GLOBAL(g_randomMapName, 0x7a8680, msvc6::String);  // "Random" (StaticInit_
 // r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
-// 0x4040c0..0x4042f0), and KERNEL32 imports.
+// 0x4040c0..0x4042f0).
 S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, msvc6::String);     // "gfx" (FileConvert's mode argument)
 S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, msvc6::String);     // "fileconvert.exe"
 S3RE_GLOBAL(g_s3ExeName, 0x7a7728, msvc6::String);              // "s3.exe"
@@ -1347,15 +963,6 @@ S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, msvc6::String);    // "PatchId" (a 
 S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, msvc6::String);   // "FileName" (a string value)
 S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, msvc6::String);  // "Installed" (a dword value)
 S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, msvc6::String);    // "Version" (a dword value)
-using CopyFileAImport = int (*)(const char* existing, const char* target, int failIfExists);
-using SetFileAttributesAImport = int (*)(const char* name, std::uint32_t attributes);
-using GetCurrentProcessImport = void* (*)();
-using DuplicateHandleImport = int (*)(void* sourceProcess, void* source, void* targetProcess, void** target,
-                                      std::uint32_t access, int inherit, std::uint32_t options);
-S3RE_IMPORT(g_importCopyFileA, 0x6550ec, CopyFileAImport);
-S3RE_IMPORT(g_importSetFileAttributesA, 0x655094, SetFileAttributesAImport);
-S3RE_IMPORT(g_importGetCurrentProcess, 0x655090, GetCurrentProcessImport);
-S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
 }  // namespace s3re::game
 
 #include "game/framework/game_config_methods.h"
