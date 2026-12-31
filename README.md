@@ -115,7 +115,7 @@ Where the project stands and what comes next (updated 2026-12-31).
 | 12 | Cross-platform layer | done | All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md). |
 | 13 | Linux | done | The first build outside Windows, and the whole game with its window: simulations, menus, films, savegames and 990 pictures identical to the original's, also a network game with Windows. Built with two compilers and for ARM, checked for memory and thread errors (docs/portable_plan.md). |
 | 14 | macOS port | done | The game builds and runs natively on a Mac with Apple's processor: all 46 kept simulations identical to the original's, and the first games played by hand went well. It can be packed as an application. A long game by hand is still to come (docs/todo/macos.md). |
-| 15 | Network games with the original | **in progress** | Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/original_network_plan.md). The original and our program play one game on one computer, tick for tick the same; two computers are next. |
+| 15 | Network games with the original | done | Our network layer spoke DirectPlay's format too, and S3.EXE and our program played one game, tick for tick the same: the proof that our network code is right. Taken out again on 2026-12-31, as nobody needs to play across versions. |
 
 **Phase 3: a modern program**
 

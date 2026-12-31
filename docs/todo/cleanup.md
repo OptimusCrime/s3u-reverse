@@ -11,7 +11,8 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
 - **Strings by hand:** `git grep "Tidy(\|EraseAndFree\|MakeEmpty\|FromSubstr("`; functions that return a text through a parameter.
 - **Credits** (`ui/credits_*.cpp`): text pieces and styles as classes.
 - **Start-up objects** (`framework/global_objects.cpp`): real global objects.
-- **The C runtime** (`msvc6/host_crt_*`, `crt_*`): the standard library where nothing depends on 1998's behaviour.
 - **Comments:** heads of files that tell of allocator bytes, EH states, `__finally`, traps and stack slots.
-- **Documents:** `docs/reimplementation_notes.md` (casts, exception records, the test rules), `docs/history/virtual_classes_plan.md`,
-  `docs/history/standalone_plan.md` and most of `docs/tools/` describe the 32-bit build: into the archive (step 13).
+- **Documents:** what still describes the deleted builds and tests in `docs/tools/` (step 13).
+- **What the 32-bit build left:** `static_assert(sizeof(void*) != 4 || ...)` (1,795 of them, always true) and a few choices by pointer size.
+- **clang-tidy:** the full run of 2026-12-31 has 1,004 findings, none alarming (`use-nullptr`, repeated declarations, unused usings, `= default`, `override`).
+- **Structured exceptions** (`framework/win32_structured_exception.cpp`): nothing throws them any more.
