@@ -234,6 +234,8 @@ C++ code.
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).
+  - `src/tests/`: unit tests (`s3re_tests`; `tests/unit_test.h`), without the game's files, run after every push. New code that can be
+    tested alone gets one; expected values come from the original or are worked out apart from our code.
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and
     `tooling/replay/` (command recorder and replay).
@@ -374,7 +376,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
 ## Workflow: changing the code
 
 1. One kind of change at a time, in the style of `docs/coding_style.md`.
-2. Build the portable program; `python tools/format.py` (clang-format); `python tools/inventory.py check`.
+2. Build the portable program; `python tools/format.py` (clang-format); `python tools/inventory.py check`;
+   `build/portable/bin/s3re_tests.exe` (the unit tests, a second).
 3. `python tools/simulate.py --program build/portable/bin/s3re.exe` (46 games, two minutes); for what is drawn or clicked also
    `check_all_screens.py --portable [names]` and `check_menus.py --portable`; everything before a milestone.
 4. Commit and push; `.github/workflows/checks.yml` then checks the formatting and builds on Linux and macOS (look at its result).

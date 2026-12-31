@@ -64,3 +64,7 @@ jobs:
         run: brew list ninja >/dev/null 2>&1 || brew install ninja
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
+      - name: Unit tests
+        run: build/${{ matrix.preset }}/bin/s3re_tests
+      - name: DirectPlay's messages
+        run: build/${{ matrix.preset }}/bin/portable_directplay_check

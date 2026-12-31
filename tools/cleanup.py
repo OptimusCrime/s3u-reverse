@@ -56,6 +56,8 @@ SCAFFOLDING = {
 
 
 def kind_of(path, game, group):
+    if path.startswith("tests/"):  # (the unit tests: they stay)
+        return "kept"
     if group == "tests":
         return "tests"
     if GENERATED.match(path):
@@ -82,7 +84,7 @@ def measure():
             game, group = windows_code.group_of(path, excluded)
             text = open(full, encoding="utf-8").read()
             total, kind = text.count("\n"), kind_of(path, game, group)
-            if kind:
+            if kind:  # ("kept" is not counted anywhere)
                 lines[kind] += total
                 continue
             if game is None:  # (src/platform, src/portable: new code)
