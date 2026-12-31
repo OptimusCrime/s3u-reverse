@@ -255,9 +255,6 @@ struct GameConfig {
     std::uint32_t GetByte60() const;
 
     std::uint32_t GetSoundFormat() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // A colour as three uint32 channels (g_playerColours).
@@ -1509,4 +1506,3 @@ S3RE_GLOBAL(g_crtDaylight, 0x7a6190, std::int32_t);
 S3RE_GLOBAL(g_crtDstBias, 0x7a6194, std::int32_t);
 }  // namespace s3re::game
 
-#include "game/framework/game_config_methods.h"

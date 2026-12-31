@@ -54,9 +54,6 @@ struct CFTPThread : framework::CMessagedThread {
     std::uint8_t IsDone();
 
     std::uint32_t GetError() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, session) == 0x18);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, owner) == 0x2c);
@@ -76,4 +73,3 @@ namespace s3re::game {
 // virtual bases too.
 
 }  // namespace s3re::game
-#include "game/net/ftp_thread_methods.h"

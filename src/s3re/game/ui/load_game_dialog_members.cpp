@@ -17,7 +17,6 @@
 //   SetChecked argument with `sete dl`, the rest of EDX left over from
 //   IsChecked; SetChecked reads only the low byte (a bool).
 
-#include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"

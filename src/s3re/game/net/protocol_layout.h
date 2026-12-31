@@ -122,9 +122,6 @@ struct PlayerProtocol {
     std::uint32_t TakeInSequence(std::uint32_t msgid);
     std::uint32_t TakeNextBlock(framework::CLMMessageBlock* out);
     void Update(std::uint32_t now);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sendQueue) == 0x4);
 static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sentBlocks) == 0x20);
@@ -160,9 +157,6 @@ struct PlayerIndex {
 
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(PlayerIndex) == 12);
 
@@ -210,9 +204,6 @@ struct LobbyProtocol : framework::CObject {
     void UpdatePlayers();
     void Update_608ea0(lobby::SocketAddress* key);
     void Update_608ec0(lobby::SocketAddress* key);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, players) == 0x20);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, listener) == 0x3c);
@@ -222,7 +213,4 @@ static_assert(sizeof(void*) != 4 || sizeof(LobbyProtocol) == 0x854);
 
 }  // namespace s3re::game::lobby_protocol
 
-#include "game/net/player_protocol_methods.h"
-#include "game/net/lobby_protocol_methods.h"
-#include "game/net/player_index_methods.h"
 #include "msvc6/virtual_class.h"

@@ -67,9 +67,6 @@ struct CMainMenu : ui::CDialog {
     void OnOptionButton(ui::CScreenElement* sender);
     std::uint32_t OnSinglePlayerButton(ui::CScreenElement* sender);
     void OnTutorialButton(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, campaign_button) == 0x15c);
 static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, mission_cd_button) == 0x1f0);
@@ -121,9 +118,6 @@ struct CNationSelectDialog : ui::CDialog {
     ui::CStaticText caption1;           // 0x0ae4 mode 1
     ui::CStaticText caption2;           // 0x0b28 mode 2
     CButton close_button;               // 0x0b6c the whole screen
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_picture1) == 0x134);
 static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_picture2) == 0x1a4);
@@ -163,9 +157,6 @@ struct CCampaignDialog : ui::CDialog {
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
     std::uint32_t OnStartMission(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, briefing_view) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, goals_view) == 0x528);
@@ -190,9 +181,6 @@ struct CBriefingDialog : ui::CDialog {
     ui::CTextButton ok_button;    // 0x0974
     ui::CTextButton back_button;  // 0x0a08
     std::uint8_t unk0a9c[0x4];
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, title_view) == 0x520);
 static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, ok_button) == 0x974);
@@ -209,9 +197,6 @@ struct CGameStatsDialog : ui::CDialog {
     ui::CListView list;                        // 0x0108
     CButton close_button;                      // 0x06c4 the whole screen
     std::uint8_t unk0734[0x4];
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameStatsDialog, close_button) == 0x6c4);
 static_assert(sizeof(void*) != 4 || sizeof(CGameStatsDialog) == 0x75c);
@@ -224,9 +209,6 @@ struct CCampaignEndDialog : ui::CDialog {
 
     ui::CStaticImage picture;  // 0x00c0
     CButton close_button;      // 0x00e4 the whole screen
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CCampaignEndDialog) == 0x178);
 
@@ -240,9 +222,6 @@ struct CCreditsDialog : ui::CDialog {
 
     credits::CreditsView view;  // 0x00c0
     CButton close_button;       // 0x0134 the whole screen
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CCreditsDialog) == 0x1c8);
 
@@ -261,20 +240,9 @@ struct CMessageBox : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
     void OnOk(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);
 static_assert(sizeof(void*) != 4 || sizeof(CMessageBox) == 0x114);
 
 }  // namespace s3re::game
 
-#include "game/ui/main_menu_methods.h"
-#include "game/ui/nation_select_dialog_methods.h"
-#include "game/ui/campaign_dialog_methods.h"
-#include "game/ui/briefing_dialog_methods.h"
-#include "game/ui/game_stats_dialog_methods.h"
-#include "game/ui/campaign_end_dialog_methods.h"
-#include "game/ui/credits_dialog_methods.h"
-#include "game/ui/message_box_methods.h"

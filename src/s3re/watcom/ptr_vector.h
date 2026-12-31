@@ -69,9 +69,6 @@ struct PtrVector {
     std::uint32_t Index(std::int32_t index);
     std::uint32_t Resize(std::uint32_t n);
     std::uint32_t ResizeClampLength(std::uint32_t n);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(PtrVector) == 0x18, "must match the game's layout");
@@ -85,4 +82,3 @@ std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index);
 
 }  // namespace s3re::watcom
 
-#include "watcom/ptr_vector_methods.h"

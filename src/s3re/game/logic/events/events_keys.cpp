@@ -32,7 +32,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
-#include "game/net/event_file_methods.h"
 #include "system/program.h"
 #include "system/threads.h"
 

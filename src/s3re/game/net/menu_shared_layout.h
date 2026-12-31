@@ -97,11 +97,7 @@ struct MenuSharedData {
     std::uint32_t Unlock();
 
     std::uint32_t Lock();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 }  // namespace s3re::game
 
-#include "game/net/menu_shared_methods.h"

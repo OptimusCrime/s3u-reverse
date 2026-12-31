@@ -134,9 +134,6 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
                                   std::uint32_t m4);
     std::uint32_t OnSkipVideoMessage(ui::Message message);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, event_queue) == 0xe8);
@@ -180,9 +177,6 @@ struct CDrawer : framework::CGameDrawer {
     void StopVideo();
 
     framework::CSurface* GetBackSurface() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, width) == 0x80);
@@ -190,5 +184,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, graphics) == 0x98);
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0xa4);
 
 }  // namespace s3re::game::menus
-#include "game/ui/menu_draw_thread_methods.h"
-#include "game/ui/menu_drawer_methods.h"

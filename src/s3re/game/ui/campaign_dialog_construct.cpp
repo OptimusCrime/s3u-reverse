@@ -41,7 +41,6 @@
 // order, the CDialog part and (most derived) the element, as the C++ compiler
 // does for ours.
 
-#include "game/ui/campaign_dialog_methods.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"

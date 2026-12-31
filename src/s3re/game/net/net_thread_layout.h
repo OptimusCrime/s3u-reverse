@@ -166,9 +166,6 @@ struct NetThread : NetThreadBase {
     void UpdatePlayerPresence();
 
     std::uint32_t MinActivePlayerStep();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, packets_received) == 0x54);
@@ -274,4 +271,3 @@ static_assert(offsetof(NetMessageHead, players) == 8);
 
 }  // namespace s3re::game::net
 
-#include "game/net/net_thread_methods.h"

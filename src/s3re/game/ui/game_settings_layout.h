@@ -125,8 +125,6 @@ struct DirkPlayer {
 
     std::uint32_t GetRequestStamp() const;
 
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 
 private:
     void CopyFields(const DirkPlayer& from);
@@ -154,9 +152,6 @@ struct CTeam {
                           std::int32_t maxComputers);
     std::int32_t MissingFreeSlots();
     void PlaceWaitingPlayers();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(CTeam, player_ids) == 0x08);
 
@@ -281,9 +276,6 @@ struct GameSettings {
     fileformats::CMapFile* GetMapFile() const;
 
     std::uint8_t AreSlotInfosRequested() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // The slot message's data as the caller copies it onto the stack: the
@@ -308,11 +300,9 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 }  // namespace s3re::game
 
-#include "game/ui/game_settings_methods.h"
 
 namespace s3re::game {}  // namespace s3re::game
 
-#include "game/ui/dirk_player_methods.h"
 
 namespace s3re::game {
 
@@ -334,4 +324,3 @@ inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; 
 
 }  // namespace s3re::game
 
-#include "game/ui/team_methods.h"

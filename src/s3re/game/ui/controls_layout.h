@@ -3,10 +3,7 @@
 // The controls built from a CControl and a CScreenGroup part (CGroupControl
 // and what derives from it) and the image and text buttons, each up to its
 // CScreenElement virtual base. The fields are the ones our code or
-// re/ui_classes.md knows; the methods are the functions the original calls
-// on the start of the object. Functions entered at the element (destructors,
-// Draw, message handlers) stay functions (NOT_METHODS in
-// tools/class_methods.py).
+// re/ui_classes.md knows.
 
 #include "game/graphics/gfx_records.h"
 #include "game/ui/functors.h"
@@ -45,9 +42,6 @@ struct CDialog : CGroupControl {
 
     void SetCancelButton(CButton* button);
     CButton* SetDefaultButton(CButton* button);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDialog, default_button) == 0xb8);
 static_assert(sizeof(void*) != 4 || sizeof(CDialog) == 0xe4);
@@ -69,9 +63,6 @@ struct CImageButton : CButton {
 
     void SetGfxFile(std::uint32_t file);
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CImageButton) == 0x80);
 
@@ -87,9 +78,6 @@ struct CAnimatedButton : CButton {
     std::int32_t state;          // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
     std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CAnimatedButton) == 0x88);
 
@@ -102,9 +90,6 @@ struct CStaticImage : CStaticControl {
     std::uint32_t image;  // 0x20
 
     void SetImage(std::uint32_t image);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 struct CStaticSurface : CStaticControl {
     explicit CStaticSurface(const PixelRect* place);  // 0x41dd60
@@ -115,9 +100,6 @@ struct CStaticSurface : CStaticControl {
     framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
     framework::CSurface* GetSurface();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 struct CStaticFrame : CStaticControl {
     CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
@@ -128,9 +110,6 @@ struct CStaticFrame : CStaticControl {
     std::uint32_t frame;  // 0x24
 
     void SetFrame(std::uint32_t file, std::uint32_t frame);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 struct CStaticColorIndexedFrame : CStaticControl {
     CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
@@ -143,9 +122,6 @@ struct CStaticColorIndexedFrame : CStaticControl {
     std::uint32_t colour;  // 0x28 probably which palette
 
     void SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 }  // namespace s3re::game::ui
@@ -183,9 +159,6 @@ struct CVScrollBar : ui::CGroupControl {
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);
 
     void OnButtonClicked(const ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, scroll_functor) == 0xb4);
 static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, buttons[1]) == 0x138);
@@ -211,9 +184,6 @@ struct CProgressBar : CGroupControl {
     std::uint32_t maximum;      // 0x104
 
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CProgressBar, bar_colour) == 0xf8);
 static_assert(sizeof(void*) != 4 || sizeof(CProgressBar) == 0x12c);
@@ -261,9 +231,6 @@ struct CListBox : CGroupControl {
     std::uint32_t UpdateLayout();
 
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, selection) == 0x418);
@@ -307,9 +274,6 @@ struct CTextView : CGroupControl {
 
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
     std::uint32_t ScrollTo(std::uint32_t line);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CListBox) == 0x464);
 static_assert(sizeof(void*) != 4 || sizeof(CTextView) == 0x454);
@@ -393,9 +357,6 @@ struct CListView : CGroupControl {
     void OnCellClicked(CScreenElement* cell);
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t top);
     std::uint32_t ScrollTo(std::uint32_t line);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
 static_assert(sizeof(void*) != 4 || offsetof(CListView, lines) + offsetof(LineVector, length) == 0xf8);
@@ -439,9 +400,6 @@ struct CEditControl : CControl {
     void SetMaxLength(std::uint32_t n);
     std::uint32_t SetText(const msvc6::String* text);
     std::uint32_t SetTextW(const msvc6::WString* text);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CEditControl, text) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(CEditControl, max_length) == 0x68);
@@ -463,9 +421,6 @@ struct CTextButton : CImageButton {
 
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const msvc6::String* text);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CTextButton, style) == 0x6c);
 static_assert(sizeof(void*) != 4 || sizeof(CTextButton) == 0x94);
@@ -495,9 +450,6 @@ struct CUpDown : ui::CGroupControl {
     void UpdateText();
 
     void OnButtonClicked(ui::CScreenElement* button);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CUpDown, up) == 0xfc);
 static_assert(sizeof(void*) != 4 || offsetof(CUpDown, down) == 0x17c);
@@ -533,9 +485,6 @@ struct CDropdown : ui::CGroupControl {
 
     void OnArrowClicked(ui::CScreenElement* arg1);
     std::uint32_t OnListSelect(ui::CScreenElement* list, std::uint32_t index);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, edit) == 0xb8);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, arrow) == 0x148);
@@ -545,19 +494,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
 }  // namespace s3re::game
 
-#include "game/ui/dialog_methods.h"
-#include "game/ui/list_box_methods.h"
-#include "game/ui/text_view_methods.h"
-#include "game/ui/list_view_methods.h"
-#include "game/ui/edit_control_methods.h"
-#include "game/ui/image_button_methods.h"
-#include "game/ui/text_button_methods.h"
-#include "game/ui/dropdown_methods.h"
-#include "game/ui/up_down_methods.h"
-#include "game/ui/animated_button_methods.h"
-#include "game/ui/static_frame_methods.h"
-#include "game/ui/static_image_methods.h"
-#include "game/ui/static_indexed_frame_methods.h"
-#include "game/ui/static_surface_methods.h"
-#include "game/ui/progress_bar_methods.h"
-#include "game/ui/scroll_bar_methods.h"

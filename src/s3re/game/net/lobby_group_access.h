@@ -2,7 +2,7 @@
 
 // The small members of the lobby client's records and vectors that the
 // original shares between classes (functions with the same code folded into
-// one): written by hand, the rest is generated (tools/class_methods.py).
+// one).
 // Included by game/net/lobby_client_layout.h.
 
 #include "game/call.h"

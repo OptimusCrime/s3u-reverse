@@ -32,9 +32,6 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     void WriteEvent(const std::uint8_t* packet);
 
     std::uint32_t GetLastStep() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CEventFile, stream) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CEventFile, buffer) == 0x74);
@@ -44,4 +41,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CEventFile, position) == 0x7c);
 
 }  // namespace s3re::game::net
 
-#include "game/net/event_file_methods.h"

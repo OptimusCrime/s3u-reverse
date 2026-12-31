@@ -86,9 +86,6 @@
 //   elements added to the group.
 
 #include "game/graphics/direct_draw.h"
-#include "game/ui/dropdown_methods.h"
-#include "game/ui/list_box_methods.h"
-#include "game/ui/text_view_methods.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"

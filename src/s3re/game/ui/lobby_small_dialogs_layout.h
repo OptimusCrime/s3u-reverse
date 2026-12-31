@@ -61,9 +61,6 @@ struct CLogonDialog : ui::CDialog {
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, title) == 0xf0);
@@ -103,9 +100,6 @@ struct CLogonStatusDialog : ui::CDialog {
     void OnCancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, servers) == 0xd4);
 static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, name) == 0xf4);
@@ -131,9 +125,6 @@ struct CDownloadDialog : ui::CDialog {
 
     std::uint32_t Cancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
 static_assert(sizeof(void*) != 4 || sizeof(CDownloadDialog) == 0x12c);
@@ -159,9 +150,6 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const msvc6::String* text);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, password_edit) == 0x158);
 static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
@@ -192,9 +180,6 @@ struct CCreateGroupDialog : ui::CDialog {
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* description, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
@@ -206,9 +191,4 @@ static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
 
 }  // namespace s3re::game
 
-#include "game/ui/logon_dialog_methods.h"
-#include "game/ui/logon_status_dialog_methods.h"
-#include "game/ui/download_dialog_methods.h"
-#include "game/ui/create_player_dialog_methods.h"
-#include "game/ui/create_group_dialog_methods.h"
 #include "watcom/value_vector.h"

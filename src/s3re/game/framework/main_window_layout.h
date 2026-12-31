@@ -127,9 +127,6 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
 
     std::uint32_t IsRightButtonHeld() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, console_queue) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, modifiers) == 0x14);
@@ -165,4 +162,3 @@ static_assert(offsetof(InputMessage, x) == 0x08);
 
 }  // namespace s3re::game
 
-#include "game/framework/main_window_methods.h"

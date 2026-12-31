@@ -213,9 +213,6 @@ struct CLogicThread : framework::CGameThread {
     CGameData* UpdateGroupMenu(std::uint32_t group);
 
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, group_selection_changed) == 0x4c);
@@ -275,4 +272,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, unk668) == 0x668);
 
 }  // namespace s3re::game
 
-#include "game/logic/logic_thread_methods.h"

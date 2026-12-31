@@ -97,9 +97,6 @@ struct CSoundData : framework::CDirectSound {
 
     msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
                                               const msvc6::String& file);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, format) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, enabled) == 0x0c);
@@ -115,4 +112,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CSoundData, unk148) == 0x148);
 static_assert(sizeof(void*) != 4 || sizeof(CSoundData) == 0x14c);
 
 }  // namespace s3re::game::sound
-#include "game/sound/sound_data_methods.h"

@@ -49,9 +49,6 @@ struct CButton : ui::CControl {
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     void SetChecked(std::uint32_t checked);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CButton, press_functor) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(CButton, command_id) == 0x44);
@@ -78,9 +75,6 @@ struct ListColumn {                          // CListView::CColumn
     ListColumn* Assign(ListColumn* other);
 
     ListColumn* CopyConstruct(ListColumn* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
 
@@ -97,9 +91,6 @@ struct ListLine {         // CListView::CLine
 
     ListLine* Assign(ListLine* other);
     ListLine* CopyConstruct(ListLine* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
 
@@ -109,6 +100,3 @@ using LineVector = watcom::WCValOrderedVector<ListLine>;
 // ui/ui_button_scroll.cpp
 }  // namespace s3re::game
 
-#include "game/ui/list_column_methods.h"
-#include "game/ui/list_line_methods.h"
-#include "game/ui/button_methods.h"

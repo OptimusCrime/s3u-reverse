@@ -106,9 +106,6 @@ struct String {
     String* FromText(const char* s);
     void Tidy(std::uint32_t built);
     void TidyFree();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6.0 layout");
 
@@ -250,4 +247,3 @@ inline bool operator==(const String& a, const String& b) { return a.Compare(&b) 
 
 }  // namespace s3re::msvc6
 
-#include "msvc6/string_methods.h"

@@ -91,9 +91,6 @@ struct NetSession : framework::CGameNetSession {
     void SyncPlayerList(const std::uint8_t* records);
 
     std::uint32_t IsTimeServer();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, closed) == 0x100);
@@ -105,7 +102,6 @@ static_assert(sizeof(void*) != 4 || offsetof(NetSession, sync_list) + offsetof(S
 
 }  // namespace s3re::game::net
 
-#include "game/net/net_session_methods.h"
 
 namespace s3re::game {
 

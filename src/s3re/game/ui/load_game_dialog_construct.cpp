@@ -40,7 +40,6 @@
 // whose block's allocation throws: its bare base), the CDialog part and
 // (most derived) the element, as the C++ compiler does for ours.
 
-#include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"

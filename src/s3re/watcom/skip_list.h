@@ -93,9 +93,6 @@ struct SkipNonTempBase {
     SkipNonTempBase* Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates);
 
     std::uint32_t Clear();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // WCSkipListDictIter and the like: a position in a skip list.
@@ -116,4 +113,3 @@ inline SkipNonTempBase* SkipListOf(void* dictionary) { return static_cast<SkipNo
 
 }  // namespace s3re::watcom
 
-#include "watcom/skip_list_methods.h"

@@ -20,13 +20,9 @@ struct DirectDrawDevice {
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts
 
     std::uint32_t IsEqual(const DirectDrawDevice* other) const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(DirectDrawDevice, name) == 0x20);
 
 }  // namespace s3re::game::framework
 
-#include "game/framework/directdraw_device_methods.h"

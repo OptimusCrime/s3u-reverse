@@ -46,7 +46,6 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The controls already on the heap stay there.
 
-#include "game/ui/connection_dialog_methods.h"
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/thread_layout.h"

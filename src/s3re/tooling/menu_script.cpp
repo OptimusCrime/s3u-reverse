@@ -96,11 +96,7 @@
 #include "system/environment_variables.h"
 #include "tooling/menu_script.h"
 
-#include "game/ui/list_box_methods.h"
-#include "game/ui/load_game_dialog_methods.h"
-#include "game/ui/map_select_dialog_methods.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "log.h"

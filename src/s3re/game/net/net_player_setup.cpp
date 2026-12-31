@@ -279,7 +279,7 @@ S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
 
 // Getters of other classes that the linker folded with DirkPlayer's offsets,
 // under DirkPlayer's type (the methods
-// DirkPlayer::IsLocal / GetRequestStamp of class_methods.py's SHARED_GETTERS):
+// DirkPlayer::IsLocal / GetRequestStamp):
 // Purpose: Whether the setup is this computer's player (+0x0c; the code of
 // CSoundData::IsEnabled 0x5ff4d0).
 std::uint8_t DirkPlayer::IsLocal() const { return is_local; }

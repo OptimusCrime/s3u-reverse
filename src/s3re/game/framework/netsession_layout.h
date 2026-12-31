@@ -73,10 +73,6 @@ struct CGameNetSession : CDirectPlay {
     bool Startup();
 
     void DPClose();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 }  // namespace s3re::game::framework
-#include "game/framework/game_net_session_methods.h"

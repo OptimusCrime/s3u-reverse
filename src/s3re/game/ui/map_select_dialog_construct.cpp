@@ -67,7 +67,6 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The map file itself stays.
 
-#include "game/ui/map_select_dialog_methods.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/tables.h"

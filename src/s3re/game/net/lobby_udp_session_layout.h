@@ -34,12 +34,8 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     std::uint32_t Receive(char* buffer, std::uint32_t length, SocketAddress** lplpFrom);
     void RemoveSender(SocketAddress* address);
     std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CUDPSession) == 0x48);
 
 }  // namespace s3re::game::lobby
 
-#include "game/net/lobby_udp_session_methods.h"

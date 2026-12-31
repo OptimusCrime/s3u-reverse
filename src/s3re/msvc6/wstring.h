@@ -81,9 +81,6 @@ struct WString {
     WString* SubstrConstruct(const WString* x, std::uint32_t pos, std::uint32_t n);
     void Tidy(std::uint32_t built);
     void TidyFree() { Tidy(1); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(WString) == 16);
 static_assert(sizeof(WString) == sizeof(String) && offsetof(WString, ptr) == offsetof(String, ptr));
@@ -125,4 +122,3 @@ WString* WString_Concat(WString* result, const WString* left, const WString* rig
 
 }  // namespace s3re::msvc6
 
-#include "msvc6/wstring_methods.h"

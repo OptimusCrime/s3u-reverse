@@ -105,9 +105,6 @@ struct CConsoleThread : framework::CGameAppDraw {
     void DeleteDonePatchKeys(framework::CRegistryKey* key);
     void InstallMissionCDGraphics();
     void RenameOldMultiplayerMaps();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, game_state) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, console_queue) == 0x48);
@@ -135,4 +132,3 @@ static_assert(sizeof(void*) != 4 || sizeof(CConsoleThread) == 0x10c);
 
 }  // namespace s3re::game
 
-#include "game/framework/console_thread_methods.h"

@@ -1,7 +1,7 @@
 #pragma once
 
 // Forward declarations of the structs that the methods of our classes take
-// (tools/class_methods.py, TYPES there), for the headers that declare them.
+// for the headers that declare them.
 
 #include "system/geometry.h"
 #include "system/handles.h"

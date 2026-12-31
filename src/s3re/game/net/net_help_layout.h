@@ -24,9 +24,6 @@ struct CRequestType {
     std::uint32_t value;   // +0x10
 
     std::uint32_t Equal(CRequestType* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRequestType) == 0x14);
 
@@ -60,9 +57,6 @@ struct CExecuteType : OwnedBlock {
 
     std::uint32_t Equal(CExecuteType* other);
     std::uint32_t Less(CExecuteType* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
 
@@ -87,15 +81,9 @@ struct CAnnounceType {
     std::uint32_t Resends(std::uint32_t player);
 
     std::uint32_t GetSentTime() const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);
 static_assert(sizeof(void*) != 4 || sizeof(CAnnounceType) == 0x30);
 
 }  // namespace s3re::game::net
 
-#include "game/net/announce_type_methods.h"
-#include "game/net/request_type_methods.h"
-#include "game/net/execute_type_methods.h"

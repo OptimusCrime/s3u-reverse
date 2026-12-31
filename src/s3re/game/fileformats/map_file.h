@@ -42,9 +42,6 @@ struct CMapFileStream {
     std::int32_t Read(void* buffer, std::uint32_t size);
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, file) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, error) == 0x10);
@@ -85,9 +82,6 @@ struct CMapFile {
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, stream) == 0x08);
@@ -202,6 +196,4 @@ inline constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_
 
 }  // namespace s3re::game::fileformats
 
-#include "game/fileformats/map_file_methods.h"
 
-#include "game/fileformats/map_file_stream_methods.h"

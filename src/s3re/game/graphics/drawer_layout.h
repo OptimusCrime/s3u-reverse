@@ -209,9 +209,6 @@ struct CDrawer : framework::CGameDrawer {
                                  std::uint32_t arg5);
     std::uint32_t SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0xc);
@@ -264,4 +261,3 @@ static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
 
 }  // namespace s3re::game
 
-#include "game/graphics/drawer_methods.h"

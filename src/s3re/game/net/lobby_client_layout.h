@@ -112,9 +112,6 @@ struct Player {
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Player(); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(Player) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(Player, address) == 0x2c);
@@ -229,9 +226,6 @@ struct Group {
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Group(); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(Group) == 0x11c);
 static_assert(sizeof(void*) != 4 || offsetof(Group, entry) == 0x30);
@@ -268,9 +262,6 @@ struct ChatMessage {
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
@@ -304,9 +295,6 @@ struct PrivateChat {
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = PrivateChat(); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(PrivateChat) == 0x17c);
 static_assert(sizeof(void*) != 4 || offsetof(PrivateChat, partner) == 0x120);
@@ -369,9 +357,6 @@ struct LobbyClient : framework::CObject {
     std::uint32_t LogonToServer(const msvc6::String* server, bool a, bool b);
     watcom::WCValSortedVector<msvc6::String> GetLobbyServerNames();
     void RemoveGroup(const Group* group, const Group* parent);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, indexServerAddresses) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, servers) == 0x24);
@@ -499,9 +484,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
                      const msvc6::String* a5, std::uint32_t a6, std::uint32_t a7, const GroupRecord* a8, const void* a9,
                      std::uint32_t a10);
 
-    // <generated methods: python tools/class_methods.py gen>
     void SetVector60(const s3re::watcom::VectorBase* other);
-    // </generated methods>
 };
 inline LobbySession* CLMMessageHandler::Session() { return static_cast<LobbySession*>(this); }
 // Where a session's message handler part lies.
@@ -556,10 +539,5 @@ static_assert(sizeof(void*) != 4 || sizeof(CHelperThread) == 0x4c);
 }  // namespace s3re::game::lobby
 
 #include "game/net/lobby_session_methods.h"
-#include "game/net/lobby_group_methods.h"
-#include "game/net/lobby_player_methods.h"
-#include "game/net/lobby_private_chat_methods.h"
-#include "game/net/lobby_client_methods.h"
-#include "game/net/chat_message_methods.h"
 #include "game/net/lobby_group_access.h"
 #include "watcom/value_slist.h"

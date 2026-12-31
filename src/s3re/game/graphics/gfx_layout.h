@@ -131,9 +131,6 @@ struct CGraphicsData : framework::CObject {
     msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
                                                const msvc6::String* file);
     void SetShadowMethod(std::uint32_t method);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // The image or list `offset` bytes into a mapped file, as GfxDword::image
@@ -159,4 +156,3 @@ static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
 
 }  // namespace s3re::game::gfx
 
-#include "game/graphics/graphics_data_methods.h"

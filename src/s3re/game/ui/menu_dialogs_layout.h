@@ -145,9 +145,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t OnTeamCountChanged(ui::CScreenElement* arg1);
     std::uint32_t OnTeamListChanged(ui::CScreenElement* arg1, std::uint32_t arg2, std::uint32_t arg3);
     std::uint32_t OnTeamSetupSelected(ui::CScreenElement* element, std::uint32_t arg2);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, map_label) == 0x1e4);
 static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, folder_label) == 0x2a8);
@@ -241,9 +238,6 @@ struct CMapSelectDialog : ui::CDialog {
     void OnMapSelected(ui::CScreenElement* arg1, std::uint32_t index);
     void OnOk(ui::CScreenElement* arg1);
     std::uint32_t OnTabButton(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_single) == 0x15c);
 static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_multi) == 0x1f0);
@@ -322,9 +316,6 @@ struct CGameLaunchDialog : ui::CDialog {
     void OnStartGame(ui::CScreenElement* arg1);
     void OnTeamCell(ui::CScreenElement* column, std::uint32_t row, std::uint32_t c);
     void OnWarp(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, player_list) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button0) == 0x68c);
@@ -376,9 +367,6 @@ struct CConnectionDialog : ui::CDialog {
     void OnNewGame(ui::CScreenElement* arg1);
     void OnProviderSelected(ui::CScreenElement* sender, std::int32_t index);
     void OnSearchGames(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CConnectionDialog) == 0x244);
 
@@ -409,9 +397,6 @@ struct CLoadGameDialog : ui::CDialog {
 
     std::uint32_t OnEntryChosen(ui::CScreenElement* arg1, std::int32_t index);
     void OnTabButton(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, list) == 0x120);
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, load_button) == 0x6dc);
@@ -422,8 +407,3 @@ static_assert(sizeof(void*) != 4 || sizeof(CLoadGameDialog) == 0x934);
 
 }  // namespace s3re::game
 
-#include "game/ui/game_setup_dialog_methods.h"
-#include "game/ui/map_select_dialog_methods.h"
-#include "game/ui/game_launch_dialog_methods.h"
-#include "game/ui/connection_dialog_methods.h"
-#include "game/ui/load_game_dialog_methods.h"

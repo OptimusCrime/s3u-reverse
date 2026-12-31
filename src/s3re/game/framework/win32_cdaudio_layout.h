@@ -36,13 +36,9 @@ struct CCDAudio {
 
     void* Construct();
     void Destroy();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CCDAudio) == 0x18);
 
 }  // namespace s3re::game::framework
 
-#include "game/framework/cd_audio_methods.h"

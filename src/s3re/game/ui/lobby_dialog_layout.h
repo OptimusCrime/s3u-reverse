@@ -187,12 +187,8 @@ struct CLobbyDialog : ui::CDialog {
     void SetZone(std::uint32_t zone);
     void ShowLobbyMessage(ui::CScreenElement* unused);
     void UpdatePrivateChatSlots();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLobbyDialog) == 0x60dc);
 
 }  // namespace s3re::game
 
-#include "game/ui/lobby_dialog_methods.h"
