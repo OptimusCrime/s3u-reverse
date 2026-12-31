@@ -30,6 +30,16 @@ def is_link(path):
     return bool(attrs & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
 
 
+def folder_links(folder):
+    """Every link to a folder below `folder`, without following any."""
+    for path, names, _ in os.walk(folder):
+        for name in list(names):
+            full = os.path.join(path, name)
+            if is_link(full):
+                names.remove(name)
+                yield full
+
+
 def remove(worktree):
     worktree = os.path.abspath(worktree)
     if os.path.normcase(worktree) == os.path.normcase(ROOT):
@@ -41,6 +51,12 @@ def remove(worktree):
         os.rmdir(game)  # removes only the link of a junction
         if os.path.lexists(game):
             sys.exit(f"could not remove the junction {game}; nothing else done")
+    # Also the links check_lobby.py makes (build/game-links): nothing may lead out of the worktree any more.
+    for link in list(folder_links(worktree)):
+        os.rmdir(link)
+    left = list(folder_links(worktree))
+    if left:
+        sys.exit(f"could not remove the links {left}; stopping before git worktree remove")
     if not os.path.exists(MAIN_EXE):
         sys.exit(f"{MAIN_EXE} is missing; stopping before git worktree remove")
     subprocess.run(["git", "-C", ROOT, "worktree", "remove", worktree], check=True)

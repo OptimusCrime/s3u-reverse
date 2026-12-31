@@ -73,26 +73,26 @@
     },
     {
       "date": "2026-12-31",
-      "gameLines": 196722,
+      "gameLines": 186619,
       "scaffolding": {
-        "tests": 37,
-        "hooks": 39,
+        "tests": 35,
+        "hooks": 250,
         "generated": 2678,
-        "tooling": 9397,
+        "tooling": 9246,
         "emulator": 0,
-        "libraries": 9183
+        "libraries": 2906
       },
       "habits": {
         "conventions": 0,
-        "casts": 336,
-        "addresses": 2792,
+        "casts": 323,
+        "addresses": 2746,
         "hooks": 0,
-        "unknown": 689,
-        "ownership": 265,
-        "layout": 1212
+        "unknown": 683,
+        "ownership": 206,
+        "layout": 1190
       },
-      "files": 982,
-      "filesLeft": 676
+      "files": 827,
+      "filesLeft": 669
     }
   ],
   "steps": [
@@ -157,7 +157,7 @@
       "what": "The C++ standard library instead of Watcom's and Microsoft's.",
       "when": "now",
       "status": "in progress",
-      "result": null
+      "result": "2026-12-31: vectors and texts done (std::vector, std::string); lists and dictionaries left"
     },
     {
       "name": "Picture libraries of 1998",
@@ -171,7 +171,7 @@
       "what": "Nothing freed by hand.",
       "when": "now",
       "status": "in progress",
-      "result": null
+      "result": "2026-12-31: application thread, drawer, sound data, connection dialog, map files; the rest by hand"
     },
     {
       "name": "Records free of the original's bytes",
@@ -198,45 +198,45 @@
   "folders": [
     {
       "name": "game/ui",
-      "files": 259,
-      "left": 186,
-      "places": 1017
+      "files": 203,
+      "left": 181,
+      "places": 937
     },
     {
       "name": "game/net",
-      "files": 180,
+      "files": 156,
       "left": 143,
-      "places": 931
+      "places": 916
     },
     {
       "name": "game/framework",
-      "files": 179,
-      "left": 101,
-      "places": 883
+      "files": 128,
+      "left": 100,
+      "places": 852
     },
     {
       "name": "game/ai",
-      "files": 68,
+      "files": 59,
       "left": 58,
       "places": 627
     },
     {
       "name": "game/graphics",
-      "files": 60,
+      "files": 52,
       "left": 49,
-      "places": 562
+      "places": 551
     },
     {
       "name": "host",
       "files": 37,
       "left": 10,
-      "places": 305
+      "places": 300
     },
     {
       "name": "game/logic",
-      "files": 57,
-      "left": 38,
-      "places": 245
+      "files": 55,
+      "left": 37,
+      "places": 244
     },
     {
       "name": "game",
@@ -246,9 +246,9 @@
     },
     {
       "name": "game/fileformats",
-      "files": 8,
+      "files": 6,
       "left": 6,
-      "places": 93
+      "places": 92
     },
     {
       "name": "game/map",
@@ -264,15 +264,15 @@
     },
     {
       "name": "game/environment",
-      "files": 7,
+      "files": 5,
       "left": 5,
       "places": 49
     },
     {
       "name": "game/sound",
-      "files": 4,
+      "files": 3,
       "left": 3,
-      "places": 48
+      "places": 46
     },
     {
       "name": "game/settlers",

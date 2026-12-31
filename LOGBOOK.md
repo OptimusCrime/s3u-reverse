@@ -43,7 +43,15 @@ Linux) in their documents and the archive.
 - **libpng, zlib, PaintLib and the C runtime of 1998 are gone** (155 files): stb_image and the standard library; the few places where 1998 shows are small functions in `msvc6/`.
   37.4 million calls of old and new compared before the deletion, 3 differences (`docs/known_differences.md`).
 - **All 158 declarations of Windows' import table are gone**: nothing used them.
-- **Faults found:** the old PNG decoder wrote over the heap with 16-bit grey pictures; the end of an unattended game let the simulation run on while the computer was busy.
+- **Watcom's vectors are `containers::Vector` and `SortedVector`** (`src/s3re/containers/`, small classes over `std::vector`; 5,600 lines less), **texts are `std::string` and
+  `std::u16string`** (`msvc6::String` and the old exception classes are gone), credits, lobby messages, sound buffers and CD windows are ordinary objects, 115 forwarders folded,
+  `unique_ptr` or values in the application thread, drawer, sound data and dialogs.
+- **Checks need the PC's screen no longer:** `tools/wsl_checks.sh` runs every menu, all 38 sets of pictures and a network game on Linux in 20 minutes, several at once.
+- **Checked on the final state:** all 46 games (also with the memory checker), 66 unit tests on Windows and Linux, all 12 menu scripts (Linux; also with the memory checker), all 38 sets of pictures (1,585, Linux), a network game (Linux), a lobby game and the lobby scripts features and coverage against S3.EXE (Windows). Three players through the relay: on the state before containers, strings and objects. Not run: pictures and all menus of the final state on Windows (single menus on the way there), a Mac.
+- **Next:** `docs/todo/cleanup.md` (lists and dictionaries of Watcom, with the random draws of the dictionaries; clang-tidy's findings; the always-true pointer size checks;
+  what frees by hand), then `docs/todo/network.md` (a number for the simulation's version, a session class instead of DirectPlay's interface).
+- **Faults found:** the old PNG decoder wrote over the heap with 16-bit grey pictures; the end of an unattended game let the simulation run on while the computer was busy;
+  conversion scripts that appended only the first character of a text (own fault, seen only by the menu check: a list without savegames).
 
 ### 2026-12-29 (110): the 32-bit build and the Mac's branch are on `main`
 - **Merged by the user's word:** `cleanup/drop-32bit` with `mac/play-test-fixes` in it (dragging the view, the kept log before, gaps in the sound logged). **`last-32bit`** is the tag

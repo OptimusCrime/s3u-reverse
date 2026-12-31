@@ -2,8 +2,8 @@
 
 What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
 
-- **Raw storage** (`git grep "ObjectBytes<"`): lobby messages (`net/protocol_player_state.cpp`, `net/protocol_layout.h`), sound effect buffers
-  (`framework/directx_sound_effect.cpp`), `g_cdAudioWindows`, the skip lists' nodes.
+- **Raw storage** (`git grep "ObjectBytes<"`): the skip lists' nodes.
+- **New objects over old ones:** `SocketAddress::Copy` and the constructors of `GroupRecord` build one over an existing one, whose long text would leak: assignments instead.
 - **Lists** (`watcom/value_slist.h`, `isv_slist.*`, `list_iterators.cpp`, `lobby_containers.cpp`; about 25 files use them): `WCPtrSList`
   (surfaces, palettes, threads, waits), `WCStack` (`saved_captured`, `saved_focus`, `saved_added` of `CScreenGroup`), `WCQueue` (console
   messages, the lobby's status messages). To `std::deque`, `std::vector` or `std::list`; first a test of the visible behaviour with the old
@@ -14,9 +14,10 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
   `PlayerIndex` clones its protocol with its dictionaries, so the number of copies matters too.
 - **Protocol functions without unit tests** (`net/protocol_*.cpp`): acknowledgements, taking messages in sequence.
 - **Comments that name Watcom's vectors:** `git grep "WCVal\(Ordered\|Sorted\)Vector\|WCPtr"`.
-- **Strings by hand:** `git grep "Tidy(\|EraseAndFree\|MakeEmpty\|FromSubstr("`; functions that return a text through a parameter.
-- **Credits** (`ui/credits_*.cpp`): text pieces and styles as classes.
-- **Start-up objects** (`framework/global_objects.cpp`): real global objects.
+- **Start-up objects** (`framework/global_objects.cpp`): `g_config` and `g_gameSettings` are left, whose constructors read the game's data.
+- **Freed by hand** (`python tools/cleanup.py --list ownership`): `object60` and the threads of `CConsoleThread`, `GameSettings::map_file`, the dictionary of the sound effects,
+  exceptions thrown by pointer, `net_thread_destroy`, `directx_netsession_game`, `game_config_*`, `directx_surface`, `map_file_io`.
+- **Stubs:** `NoOp` (`ai/ai_constant_slots.cpp`, `watcom/error_hook.h`), one-line helpers, `isv_slist_methods.h`; `tools/build_clang.py --check unused` on the newest state.
 - **Comments:** heads of files that tell of allocator bytes, EH states, `__finally`, traps and stack slots.
 - **Documents:** what still describes the deleted builds and tests in `docs/tools/` (step 13).
 - **What the 32-bit build left:** `static_assert(sizeof(void*) != 4 || ...)` (1,795 of them, always true) and a few choices by pointer size.
