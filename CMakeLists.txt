@@ -55,6 +55,8 @@ include(cmake/Stb.cmake)
 if(S3RE_PORTABLE)
     include(cmake/Sdl.cmake)
     include(cmake/FreeType.cmake)
+    include(cmake/GoogleTest.cmake)
+    enable_testing()
 endif()
 
 add_subdirectory(src/s3re)

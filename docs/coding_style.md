@@ -131,8 +131,8 @@ The category fields of `layout.h` have their enum types: `settler.art`
   released by hand: its destructor would do it twice.
 - No calling conventions (`__fastcall`, ...) and no unused second argument (the original's EDX): everything is
   64-bit, where they mean nothing (removed 2026-12-29).
-- Formatting: 4 spaces, braces on the same line, ~110 columns (as the
-  existing code).
+- Formatting: clang-format's (`.clang-format`: 4 spaces, 120 columns; the body of every `if`, `else` and loop in braces, also a single line), by
+  `python tools/format.py`; `--check` runs after every push. A comment too long to stand behind its line goes above it.
 
 **Calling a member function of the game** (2026-12-15): as a method,
 `world->AddTileTraffic(x, y)`, `g_gameSettings->IsHost()`, for the classes

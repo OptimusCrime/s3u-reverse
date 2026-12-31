@@ -44,3 +44,8 @@ Project (<https://freetype.org>). All rights reserved.
 
 - <https://freetype.org>
 - FreeType License (FTL), one of the two licenses it is offered under.
+
+## GoogleTest
+
+Copyright 2008, Google Inc. BSD 3-clause licence (<https://github.com/google/googletest/blob/main/LICENSE>).
+Downloaded when the unit tests (`src/tests`) are built; nothing of it is in the game.

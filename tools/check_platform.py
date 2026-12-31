@@ -36,7 +36,8 @@ PROGRAMS = ROOT / "build/portable/bin" if WINDOWS else Path(os.environ.get("S3RE
 def kept(name):
     """What an earlier run on Windows wrote."""
     files = [Path(checkout, "build/platform-check", name) for checkout in build_dirs.checkouts()]
-    files = [f for f in files if f.exists()]
+    files = [f for f in files if f.exists()] or [
+        f for f in [Path(build_dirs.main_checkout(), "evidence/system/platform-check", name)] if f.exists()]
     if not files:
         sys.exit(f"no {name} of a run on Windows (python tools/check_platform.py there)")
     return max(files, key=os.path.getmtime)

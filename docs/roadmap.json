@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, cleanup, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -57,15 +57,15 @@
         },
         {
           "title": "Ordinary C++",
-          "status": "current",
+          "status": "done",
           "tab": "ordinary",
-          "summary": "Typed fields, calls and real C++ classes instead of casts and numbers (docs/history/virtual_classes_plan.md). Nearly finished: the last functions are handled along with the 64-bit work."
+          "summary": "Typed fields, calls and real C++ classes instead of casts and numbers. What is left is part of the clean-up."
         },
         {
           "title": "64-bit build",
-          "status": "current",
+          "status": "done",
           "tab": "x64",
-          "summary": "The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/history/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md)."
+          "summary": "A 64-bit program, checked against the original with the same whole-game checks. Multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md)."
         }
       ]
     },
@@ -86,15 +86,15 @@
         },
         {
           "title": "macOS port",
-          "status": "current",
+          "status": "done",
           "tab": "overview",
-          "summary": "The game builds and runs natively on a Mac with Apple's processor: all 46 kept simulations identical to the original's. It can be packed as an application. Left: a longer game by hand, the comparison of films and savegames and network games with other systems (docs/todo/macos.md)."
+          "summary": "The game builds and runs natively on a Mac with Apple's processor: all 46 kept simulations identical to the original's, and the first games played by hand went well. It can be packed as an application. A long game by hand is still to come (docs/todo/macos.md)."
         },
         {
           "title": "Network games with the original",
-          "status": "planned",
+          "status": "current",
           "tab": "overview",
-          "summary": "Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/original_network_plan.md). The original and our program play one game on one computer, tick for tick the same; two computers are next. Before the clean-up, as it needs the original to compare with."
+          "summary": "Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/original_network_plan.md). The original and our program play one game on one computer, tick for tick the same; two computers are next."
         }
       ]
     },
@@ -111,7 +111,13 @@
           "title": "Clean-up",
           "status": "current",
           "tab": "cleanup",
-          "summary": "Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step."
+          "summary": "Everything that only served the comparison is deleted (done: 290,000 lines), and the code rewritten as C++ of today, with the frozen checks after every step."
+        },
+        {
+          "title": "Enhancements",
+          "status": "planned",
+          "tab": "overview",
+          "summary": "Widescreen, zoom and other comforts, as a switch that is off by default (docs/enhancements_plan.md)."
         }
       ]
     }

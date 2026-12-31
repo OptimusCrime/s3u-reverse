@@ -1,7 +1,8 @@
 // The lobby's banner: PNG files of every colour type and depth, and files that can't be read.
 
 #include "game/ui/banner_picture.h"
-#include "tests/unit_test.h"
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <string>
@@ -190,27 +191,27 @@ Result ResultOf(const Bytes& file) {
     return picture.Decode(file);
 }
 
-TEST(BannerPicture_ReadsEveryColourTypeAndDepth) {
+TEST(BannerPicture, ReadsEveryColourTypeAndDepth) {
     for (const Sample& sample : kSamples) {
         BannerPicture picture;
-        const bool isRead = picture.Decode(FromHex(sample.file)) == Result::kRead;
-        const bool isSame = isRead && picture.width == kWidth && picture.height == kHeight &&
-                            PixelsOf(picture) == FromHex(sample.pixels);
-        CHECK_EQUAL(std::string(sample.name) + ": 1", std::string(sample.name) + ": " + std::to_string(isSame));
+        ASSERT_EQ(Result::kRead, picture.Decode(FromHex(sample.file))) << sample.name;
+        EXPECT_EQ(kWidth, picture.width) << sample.name;
+        EXPECT_EQ(kHeight, picture.height) << sample.name;
+        EXPECT_EQ(FromHex(sample.pixels), PixelsOf(picture)) << sample.name;
     }
 }
 
-TEST(BannerPicture_EmptyFileCountsAsNone) { CHECK(ResultOf({}) == Result::kNoFile); }
+TEST(BannerPicture, EmptyFileCountsAsNone) { EXPECT_EQ(Result::kNoFile, ResultOf({})); }
 
-TEST(BannerPicture_CutOrChangedFileIsBroken) {
+TEST(BannerPicture, CutOrChangedFileIsBroken) {
     const Bytes file = FromHex(kSamples[0].file);
     for (std::size_t size = 1; size < file.size(); ++size) {
-        CHECK(ResultOf(Bytes(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(size))) == Result::kBroken);
+        EXPECT_EQ(Result::kBroken, ResultOf(Bytes(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(size))));
     }
     for (std::size_t i = 0; i < file.size(); ++i) {
         Bytes changed = file;
         changed[i] ^= 1;
-        CHECK(ResultOf(changed) == Result::kBroken);
+        EXPECT_EQ(Result::kBroken, ResultOf(changed));
     }
 }
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "The clean-up phase (docs/cleanup_plan.md), shown on the Clean-up tab of docs/progress.html. points, folders, names: written by `python tools/cleanup.py --record` (seconds, no build). steps: edited by hand; when: now, after macOS; status: todo, in progress or done; result: date and a short result once done, else null.",
+  "_comment": "The clean-up phase (docs/cleanup_plan.md), shown on the Clean-up tab of docs/progress.html. points, folders, names: written by `python tools/cleanup.py --record` (seconds, no build). steps: edited by hand; when: now or later; status: todo, in progress or done; result: date and a short result once done, else null.",
   "points": [
     {
       "date": "2026-12-27",
@@ -97,70 +97,77 @@
     {
       "name": "Freeze the evidence",
       "what": "Keep the original's results, so that the whole-game checks need nothing of the original's code.",
-      "when": "after macOS",
+      "when": "done",
       "status": "done",
       "result": "2026-12-28: traces of 46 games, 12 menu scripts and 38 sets of pictures (1,585) of the original in one place (tools/evidence.py); our program gives the same in all of them"
     },
     {
+      "name": "One formatting",
+      "what": "clang-format for all C++, checked after every push.",
+      "when": "now",
+      "status": "done",
+      "result": "2026-12-31: 1,046 files; the program is byte for byte the same"
+    },
+    {
       "name": "The build inside S3.EXE",
       "what": "Hooks, launcher, function-level tests and emulator specs.",
-      "when": "after macOS",
+      "when": "done",
       "status": "done",
       "result": "2026-12-29: 291,000 lines; the programs' machine code is the same before and after"
     },
     {
       "name": "The original compiler's stubs and tables",
       "what": "Ordinary C++ objects instead.",
-      "when": "after macOS",
-      "status": "todo",
-      "result": null
+      "when": "now",
+      "status": "in progress",
+      "result": "2026-12-29: 11,386 stubs deleted; constructors, destructors and exceptions are C++'s own"
     },
     {
       "name": "Calling conventions and addresses",
       "what": "Plain member functions.",
-      "when": "after macOS",
-      "status": "todo",
-      "result": null
+      "when": "now",
+      "status": "in progress",
+      "result": "2026-12-29: no calling conventions and no calls by address left; 1,670 functions are members of their classes"
     },
     {
       "name": "Containers and texts of 1998",
       "what": "The C++ standard library instead of Watcom's and Microsoft's.",
-      "when": "after macOS",
-      "status": "todo",
+      "when": "now",
+      "status": "in progress",
       "result": null
     },
     {
       "name": "Picture libraries of 1998",
       "what": "One current library instead of libpng 1.0.2, zlib 1.1.3 and PaintLib.",
-      "when": "after macOS",
-      "status": "todo",
+      "when": "now",
+      "status": "in progress",
       "result": null
     },
     {
       "name": "Memory with owners",
       "what": "Nothing freed by hand.",
-      "when": "after macOS",
-      "status": "todo",
+      "when": "now",
+      "status": "in progress",
       "result": null
     },
     {
       "name": "Records free of the original's bytes",
       "what": "Reading and writing files as code of its own; the formats stay.",
-      "when": "after macOS",
+      "when": "now",
       "status": "todo",
       "result": null
     },
     {
       "name": "Unnamed fields",
       "what": "Named, or removed when nothing reads them.",
-      "when": "after macOS",
+      "when": "now",
       "status": "todo",
       "result": null
     },
     {
       "name": "Documents",
       "what": "One for playing and building, one for the code; the rest archived.",
-      "when": "after macOS",
+      "when": "now",
       "status": "todo",
       "result": null
     }

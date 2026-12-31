@@ -65,7 +65,8 @@ def main():
                 text = "" if same else result.stdout[-3000:]
                 shutil.copy(os.path.join(folder, "results.txt"), os.path.join(ROOT, KEPT, name + ".txt"))
             else:
-                kept = [path for path in (os.path.join(c, KEPT, name + ".txt") for c in build_dirs.checkouts())
+                kept = [path for path in ([os.path.join(c, KEPT, name + ".txt") for c in build_dirs.checkouts()] +
+                                        [os.path.join(build_dirs.main_checkout(), "evidence", "system", "portable-checks", name + ".txt")])
                         if os.path.exists(path)]
                 if not kept:
                     print(f"{name}: no results kept on Windows")
