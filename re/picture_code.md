@@ -256,7 +256,7 @@ format code is in 0x5a8f20..0x5b50ad.
   only, so it doesn't matter for the simulation work.
 - Whole-run evidence (2026-12-11): `tools/check_lobby.py --banner FILE`
   has our lobby server's FTP role serve a banner that the game downloads
-  and decodes (docs/tools/runtime_checks.md "FTP runs"); the test
+  and decodes (docs/history/runtime_checks_until_2026-12.md "FTP runs"); the test
   pictures are ours (`tools/lobby_server/testdata/make_banners.py`),
   one server page visit each in one run (`--all-banners`).
 - What the game's decoder can reach: CPNGDecoder::DoDecode 0x5a4680 asks
