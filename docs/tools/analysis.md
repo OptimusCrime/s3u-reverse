@@ -32,7 +32,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   left alone) with a note starting "Trivial, proven by its bytes (...)",
   which quotes the instructions (the initializer-table `jmp init` entries
   and the import thunks were hooked and verified later, stubs-s1:
-  "too short to hook" isn't a hard limit, docs/reimplementation_notes.md).
+  short bodies can be hooked too).
   `frontier.py` counts them as done, a
   forwarder only once its target is done (`--no-trivial` turns this off).
   Run `trivial.py check` after regenerating the function list.

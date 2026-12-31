@@ -2,8 +2,8 @@
 
 // Places on the screen and in pictures, in pixels. The game's records contain
 // them and the original hands them to Windows and DirectDraw, so the layout is
-// that of Windows' RECT, POINT and SIZE (game/framework/windows_layouts.cpp
-// compares them). `right` and `bottom` are just outside.
+// that of Windows' RECT, POINT and SIZE.
+// `right` and `bottom` are just outside.
 
 #include <cstdint>
 
