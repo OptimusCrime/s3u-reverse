@@ -74,10 +74,6 @@ constexpr std::int32_t kHiddenKinds = 20;  // kinds below this don't keep the ne
 constexpr std::uint32_t kKeyBackspace = 8;
 constexpr std::uint32_t kKeyEnter = 13;
 
-WString* TextOf(MessageLine& line) { return &line.text; }
-
-void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) { self->AssignSubstr(x, pos, n); }
-
 }  // namespace
 
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
@@ -85,7 +81,7 @@ void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n)
 void CLogicThread_ShowMessage(CLogicThread* self, WString text, std::int32_t kind) {
     self->PushUiFeedback(kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
-    Assign(TextOf(line), &text, 0, g_wstringNpos);
+    line.text = text;
     MessageLine& current = self->messages[self->message_index];
     current.kind = kind;
     current.lifetime = kLifetime;
@@ -107,10 +103,8 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     if (key == kKeyEnter) {
         return 0;
     }
-    if (key == kKeyBackspace && chat_text.len > chat_prompt_length) {
-        WString shorter;
-        Assign(&shorter, &chat_text, 0, chat_text.len - 1);
-        Assign(&chat_text, &shorter, 0, g_wstringNpos);
+    if (key == kKeyBackspace && chat_text.size() > chat_prompt_length) {
+        chat_text.pop_back();
     }
     chat_dirty = 1;
     return 1;
@@ -126,14 +120,10 @@ std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
     if (msvc6::HostCrt_Iswctype(character, kPrintable) == 0 || msvc6::HostCrt_Iswctype(character, kControl) != 0) {
         return 0;
     }
-    if (chat_text.len >= kChatCharacters) {
+    if (chat_text.size() >= kChatCharacters) {
         return 1;
     }
-    WString typed;
-    typed.AssignRepeat(1, character);
-    WString joined;
-    const WString* sum = msvc6::WString_Concat(&joined, &chat_text, &typed);
-    Assign(&chat_text, sum, 0, g_wstringNpos);
+    chat_text += static_cast<char16_t>(character);
     chat_dirty = 1;
     return 1;
 }
@@ -141,7 +131,7 @@ std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
 // Purpose: Copies a message line (text, time left, kind, redraw flag), e.g.
 // into the draw data.
 MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x) {
-    Assign(TextOf(*self), &x->text, 0, g_wstringNpos);
+    self->text = x->text;
     self->lifetime = x->lifetime;
     self->kind = x->kind;
     self->dirty = x->dirty;

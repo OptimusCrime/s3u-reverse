@@ -48,10 +48,7 @@ namespace s3re::game {
 GameConfig::GameConfig() { font_name = texts::kMsSansSerif.c_str(); }
 
 // Purpose: The name of the dialogs' font.
-msvc6::String* GameConfig::FontName(msvc6::String* out) const {
-    *out = font_name;
-    return out;
-}
+const msvc6::String& GameConfig::FontName() const { return font_name; }
 
 // Purpose: Whether a campaign's mission was won.
 std::uint32_t GameConfig::HasCampaignId(std::int32_t id) { return campaign_ids.Contains(id) ? 1 : 0; }

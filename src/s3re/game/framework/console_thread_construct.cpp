@@ -27,7 +27,7 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 
@@ -76,7 +76,7 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       steps_b4(kStateB4),
       step_key_b8(0) {
     value_bc = kValueBc;
-    g_gameFolder->AssignChars("", 0);
+    g_gameFolder->clear();
 }
 
 }  // namespace s3re::game

@@ -12,8 +12,8 @@
 #include <cstdint>
 
 namespace s3re::game {
-std::uint32_t Lobby_CLMMessage14_GetDword4(framework::CLMGeneric* self);                        // 0x5e8000
-msvc6::String* Lobby_CLMMessage36_GetText(framework::CLMGeneric* self, msvc6::String* result);  // 0x5e8250
+std::uint32_t Lobby_CLMMessage14_GetDword4(framework::CLMGeneric* self);  // 0x5e8000
+msvc6::String Lobby_CLMMessage36_GetText(framework::CLMGeneric* self);    // 0x5e8250
 
 namespace {
 
@@ -56,10 +56,9 @@ void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, lobby
                                            framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(self);
     CheckNoPlayerYet(session, sender, kClanLogon);
-    String text;
-    Lobby_CLMMessage36_GetText(message, &text);
+    String text = Lobby_CLMMessage36_GetText(message);
     const std::uint32_t clan = message->DwordAt4();
-    DebugLog(texts::kLogClanLogon, clan, msvc6::detail::CStr(&text));
+    DebugLog(texts::kLogClanLogon, clan, text.c_str());
     SetOwnPlayer(session, message->FirstDword(), clan, text, kClanLogon);
 }
 

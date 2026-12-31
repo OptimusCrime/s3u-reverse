@@ -54,13 +54,9 @@ lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t si
 
 // Purpose: Reads the name of the game a received game description message
 // describes.
-String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, String* result) {
-    String text;
+String CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self) {
     std::int32_t cursor = kNameCursor;
-    self->ReadString(&text, &cursor);
-    result->Tidy(0);
-    *result = text;
-    return result;
+    return self->ReadString(&cursor);
 }
 
 S3RE_METHOD(0x004504e0, lobby::CLMGameDescription::CLMGameDescription);

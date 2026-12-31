@@ -28,6 +28,7 @@
 // Status: verified (in-process test; emulator spec with the setups, lobby
 // names and texts probed, wip/logic-r4).
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -58,57 +59,25 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-std::uint32_t Npos() { return g_stringNpos; }
-
-void AssignString(String* name, const String* from) { *name = *from; }
-
-// std::string::operator=(const char*) as inlined here: a null text assigns
-// "" directly, any other through a local copy.
-void AssignText(String* name, const char* text) {
-    if (text == nullptr) {
-        name->AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
-        return;
-    }
-    String local = text;
-    AssignString(name, &local);
-}
-
-// ~std::string as compiled here: erase(0, npos), then _Tidy(true).
-void DestroyString(String* s) {
-    s->Erase(0, Npos());
-    s->Tidy(1);
-}
-
 const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings->PlayerSetup(player); }
 
 const char* Text(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
-// The lobby's name of setup `player` into `out`; the returned string.
-String* LobbyName(std::uint32_t player, String* out) { return SetupOf(player)->Name(out); }
+// The lobby's name of setup `player`.
+String LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
 
 void SetName(String* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)
     if (type == kTypeLocalPlayer) {
         if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
-            String lobby;
-            AssignString(name, LobbyName(player, &lobby));
-            DestroyString(&lobby);
+            *name = LobbyName(player);
         } else {
-            AssignText(name, Text(kTextLocalPlayer));
+            *name = OrEmpty(Text(kTextLocalPlayer));
         }
     } else if (type == kType3) {
-        String lobby;
-        String* got = LobbyName(player, &lobby);
-        String open;
-        msvc6::Join(&open, texts::kOpenParenthesisOnly.c_str(), got);
-        String closed;
-        msvc6::Join(&closed, &open, texts::kCloseParenthesis.c_str());
-        AssignString(name, &closed);
-        DestroyString(&closed);
-        DestroyString(&open);  // (its _Tidy inlined in the original)
-        DestroyString(&lobby);
+        *name = texts::kOpenParenthesisOnly.c_str() + LobbyName(player) + texts::kCloseParenthesis.c_str();
     } else if (type == kTypeComputer) {
-        AssignText(name, Text(kTextComputer));
+        *name = OrEmpty(Text(kTextComputer));
     }
 }
 
@@ -125,7 +94,7 @@ void CGameData::InitPlayerInfo() {
         PlayerInfo& info = g_playerInfo[p];
         info.unk00 = 0;
         info.rank = 0;
-        AssignText(&info.name, texts::kEmpty.c_str());
+        info.name.clear();
         SetName(&info.name, p);
         layout::Player& player = players[p];
         info.stats.team = player.team;

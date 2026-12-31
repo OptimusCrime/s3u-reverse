@@ -108,7 +108,7 @@ String FilePattern(const CMapSelectDialog* self) {
 watcom::WCValSortedVector<String> FindFiles(const String& pattern) {
     watcom::WCValSortedVector<String> found;
     msvc6::Msvc6FindData find;
-    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern.CStr(), &find);
+    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern.c_str(), &find);
     if (handle == kFindFailed) {
         return found;
     }
@@ -122,8 +122,7 @@ watcom::WCValSortedVector<String> FindFiles(const String& pattern) {
 // Maps are shown by their file name without ".map".
 void AddMap(CMapSelectDialog* self, const String& file) {
     self->file_names.Append(file);
-    String shown;
-    shown.AssignSubstr(&file, 0u, file.len - kExtensionLength);
+    String shown = file.substr(0, file.size() - kExtensionLength);
     self->shown_names.Append(shown);
 }
 

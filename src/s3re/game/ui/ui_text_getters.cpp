@@ -15,6 +15,7 @@
 //   = a copy of it (allocator byte: the result address's low byte; assign
 //   (local, 0, 0xFFFFFFFF)), then the local's ~string inlined. EAX = result.
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
@@ -28,42 +29,20 @@
 
 namespace s3re::game {
 
-// framework/wide_strings.cpp
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-
-namespace {
-
-constexpr std::uint32_t kAll = 0xFFFFFFFFu;  // GetText's literal length limit
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x00420760, ui::CTextView::GetText);
 S3RE_METHOD(0x00418bc0, ui::CEditControl::GetTextW);
 S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
-msvc6::String* ui::CTextView::GetText(msvc6::String* result) {
-    msvc6::detail::Clear(result);
-    return result->String::AssignSubstr(&text, 0, kAll);
-}
+msvc6::String ui::CTextView::GetText() { return text; }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
-msvc6::WString* ui::CEditControl::GetTextW(msvc6::WString* result) {
-    const msvc6::WString* text = &this->text;
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    return result->AssignSubstr(text, 0, g_wstringNpos);
-}
+msvc6::WString ui::CEditControl::GetTextW() { return text; }
 
 // Purpose: Returns an edit field's text as an 8-bit string (player names,
 // chat lines, savegame names).
-msvc6::String* ui::CEditControl::GetText(msvc6::String* result) {
-    msvc6::String text;
-    WideToNarrowString(&text, &this->text);  // WideToNarrowString (ours)
-    msvc6::detail::Clear(result);
-    *result = text;
-    return result;
-}
+msvc6::String ui::CEditControl::GetText() { return WideToNarrowString(text); }
 
 }  // namespace s3re::game

@@ -37,8 +37,8 @@
 //   message as above, a message box with it and
 //   exit(-1). Never returns.
 
+#include "game/strings.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -75,13 +75,7 @@ constexpr std::uint32_t kMessageUnhandledException = 0x600;             // poste
 constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
-// exception->Describe(&result) (slot 1); returns the string it filled.
-const String* Describe(void* exception, String* result) {
-    return static_cast<framework::CException*>(exception)->Describe(result);
-}
-
-// A string's text, the static empty string for none.
-const char* TextOf(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
+String Describe(void* exception) { return static_cast<framework::CException*>(exception)->Describe(); }
 
 [[noreturn]] void ExitProcessNow() {
     host::HostExit(kExitCode);
@@ -90,15 +84,6 @@ const char* TextOf(const String* s) { return s->ptr != nullptr ? s->ptr : g_stri
 }
 
 void ShowErrorBox(const char* text) { AskUser(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle); }
-
-// 0x60e636: "CThread::HandleUnhandledException: " + the description, built
-// and freed without being used (its log call was compiled out).
-void BuildUnusedLogLine(void* exception) {
-    String described;
-    const String* const description = Describe(exception, &described);
-    String line;
-    msvc6::Join(&line, texts::kThreadUnhandledPrefix.c_str(), description);
-}
 
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
 // messaged thread, else the application's messaged-thread part, else none.
@@ -127,9 +112,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
     switch (kind) {
     case kKindException:
     case kKindStructured: {
-        String described;
-        const String* const description = Describe(exception, &described);
-        *message = *description;
+        *message = Describe(exception);
         if (kind == kKindException && exception != nullptr) {
             delete static_cast<framework::CException*>(exception);
         }
@@ -139,8 +122,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
     case kKindUnknown: {
         const char* const text = kind == kKindOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
                                                           : texts::kUnknownExceptionShouldnt.c_str();
-        String temporary = text;
-        *message = temporary;
+        *message = text;
         break;
     }
     default: break;
@@ -162,9 +144,7 @@ S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 // game.
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
-    if (kind == kKindException || kind == kKindStructured) {
-        BuildUnusedLogLine(exception);
-    } else {
+    if (kind != kKindException && kind != kKindStructured) {
         DebugLog(texts::kThreadUnknownException);
     }
 
@@ -174,13 +154,12 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
                          static_cast<std::uintptr_t>(framework::MessageParameterOf(exception)));
             return;
         }
-        String described;
-        ShowErrorBox(TextOf(Describe(exception, &described)));
+        ShowErrorBox(Describe(exception).c_str());
         ExitProcessNow();
     }
 
     DescribeForReport(&message, kind, exception);
-    std::cerr << TextOf(&message) << std::endl;
+    std::cerr << message.c_str() << std::endl;
 }
 
 // Purpose: the application's last resort for an exception nobody caught:
@@ -190,7 +169,7 @@ void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<f
     String message;
     DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);
-    ShowErrorBox(TextOf(&message));
+    ShowErrorBox(message.c_str());
     ExitProcessNow();
 }
 

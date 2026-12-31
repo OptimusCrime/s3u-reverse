@@ -80,7 +80,7 @@ std::uint32_t MissionCd(std::int32_t mission) { return g_config->CampaignMission
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
-    return dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).len != 0;
+    return !dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).empty();
 }
 
 fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }

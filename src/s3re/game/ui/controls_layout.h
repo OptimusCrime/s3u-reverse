@@ -299,7 +299,7 @@ struct CTextView : CGroupControl {
 
     void AppendLine(const msvc6::String* line, std::uint32_t scroll);
     std::uint32_t Clear();
-    msvc6::String* GetText(msvc6::String* result);
+    msvc6::String GetText();
     std::int32_t Reflow();
     void SetMaxLines(std::uint32_t maxLines);
     std::uint32_t SetText(const msvc6::String* text);
@@ -432,8 +432,8 @@ struct CEditControl : CControl {
     std::uint32_t unk64;
     std::uint32_t max_length;  // 0x68
 
-    msvc6::String* GetText(msvc6::String* result);
-    msvc6::WString* GetTextW(msvc6::WString* result);
+    msvc6::String GetText();
+    msvc6::WString GetTextW();
     void NotifyRejectedChar();
     void ScrollToCursor();
     void SetMaxLength(std::uint32_t n);

@@ -44,8 +44,8 @@
 // differs; the allocator of MSVC 6.0's string is an empty class that is
 // never read, so it has no effect (see CLAUDE.md, "Allocator bytes").
 
+#include "game/strings.h"
 #include "game/framework/exceptions.h"
-#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -78,58 +78,22 @@ constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 using framework::CAssertmentFailed;
 using framework::CException;
 
-// `target` = string(text) as the original inlines it into an existing,
-// empty string: a constructed temporary, a copy of it, assign, free both.
-void AssignThroughTemporaries(String* target, const char* text) {
-    String fromText;
-    String copy;
-    fromText.FromText(text);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    *target = copy;
-}
-
 }  // namespace
 
-String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CProgrammingError::CProgrammingError(const String* text) : CException(text) {}
+framework::CProgrammingError::CProgrammingError(const String& text) : CException(text) {}
 
-S3RE_FUNCTION(0x00612e80, Win32_CAssertmentFailed_Describe);
+S3RE_METHOD(0x00612e80, framework::CAssertmentFailed::Describe);
 
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
-String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, String* result) {
-    return self->CAssertmentFailed::Describe(result);
-}
-
-String* framework::CAssertmentFailed::Describe(String* result) {
-    String newline;
-    AssignThroughTemporaries(&newline, texts::kNewline.c_str());
-    String lineText;
-    AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str());
-    String head;
-    AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str());
-
-    String withExpression, withFileText, withFile, withLineText, withNumber, whole;
-    msvc6::String_ConcatChars2(&withExpression, &head, expression);
-    msvc6::String_ConcatChars(&withFileText, &withExpression, texts::kCommaFile.c_str());
-    msvc6::String_ConcatChars2(&withFile, &withFileText, file);
-    msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
+String framework::CAssertmentFailed::Describe() {
     char digits[16];
-    const char* number = msvc6::Crt_ultoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&withNumber, &withLineText, number);
-    msvc6::String_ConcatString(&whole, &withNumber, &newline);
-    result->FromSubstrDefault(&whole, 0, 0xFFFFFFFFu);
-    String* const destroyed[] = {&whole,          &withNumber, &withLineText, &withFile, &withFileText,
-                                 &withExpression, &head,       &lineText,     &newline};
-    for (String* s : destroyed) {
-        s->Destroy();
-    }
-    return result;
+    return String(texts::kAssertmentFailed.c_str()) + OrEmpty(expression) + texts::kCommaFile.c_str() + OrEmpty(file) +
+           texts::kCommaLine.c_str() + msvc6::Crt_ultoa(line, digits, kDecimal) + texts::kNewline.c_str();
 }
 
 S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
@@ -137,12 +101,7 @@ S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
-    : CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
-      expression(expression_),
-      file(file_),
-      line(line_) {
-    framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
-}
+    : CProgrammingError(texts::kEmpty.c_str()), expression(expression_), file(file_), line(line_) {}
 
 S3RE_FUNCTION(0x006119b0, Win32_ThrowAssertmentFailed);
 
@@ -156,33 +115,15 @@ S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory::COutOfMemory(const String* text) : CRunTimeError(text) {
-    String fullStop;
-    AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str());
-    String head;
-    AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str());
-    String withMessage, whole;
-    msvc6::String_ConcatString(&withMessage, &head, &message);
-    msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
-}
+framework::COutOfMemory::COutOfMemory(const String& text) : CRunTimeError(text) {}
 
 // The message the throwers build: text + ", file " + file + ", line " +
 // _itoa(line) (0x610960..0x610b23; the same code begins ThrowWin32Error,
 // ThrowHResult, ThrowTimeout and ThrowMMError, win32_throwers.cpp).
-// `message` is constructed here.
-void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line) {
-    message->Tidy(0);
-    if (text != nullptr) {
-        AssignThroughTemporaries(message, text);
-    }
-    String withFileText, withFile, withLineText, whole;
-    msvc6::String_ConcatChars(&withFileText, message, texts::kCommaFile.c_str());
-    msvc6::String_ConcatChars2(&withFile, &withFileText, file);
-    msvc6::String_ConcatChars(&withLineText, &withFile, texts::kCommaLine.c_str());
+String Win32_PlaceMessage(const char* text, const char* file, std::int32_t line) {
     char digits[16];
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&whole, &withLineText, number);
-    *message = whole;
+    return String(OrEmpty(text)) + texts::kCommaFile.c_str() + OrEmpty(file) + texts::kCommaLine.c_str() +
+           msvc6::Crt_itoa(line, digits, kDecimal);
 }
 
 S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);
@@ -190,10 +131,7 @@ S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);
 // Purpose: Throws the out-of-memory exception after operator new returned
 // null, with the place (text, source file, line) in its message.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line) {
-    String message;
-    Win32_BuildPlaceMessage(&message, text, file, line);
-    auto* const exception = new framework::COutOfMemory(&message);
-    throw exception;
+    throw new framework::COutOfMemory(Win32_PlaceMessage(text, file, line));
 }
 
 }  // namespace s3re::game

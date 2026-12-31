@@ -377,10 +377,8 @@ void ReceiveOnce(ReceiveFrame* f) {
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
     lobby::SocketAddress* const address = dynamic_cast<lobby::SocketAddress*>(f->key);
-    String text;
-    const auto* const result = address->GetText(&text, kWithPort);
-    const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
-    DebugLog(texts::kGotDataError, chars, f->index);
+    const String text = address->GetText(kWithPort);
+    DebugLog(texts::kGotDataError, text.c_str(), f->index);
     if (KnowsPlayer(f->self, f->key)) {
         DebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }

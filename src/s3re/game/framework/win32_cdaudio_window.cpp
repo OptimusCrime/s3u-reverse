@@ -16,7 +16,7 @@
 // The code after the throws, which
 // destroys the location, is not reached.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -57,10 +57,6 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
 
 // The second VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor.
-void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText = text;
-    *target = fromText;
-}
 
 }  // namespace
 
@@ -89,8 +85,7 @@ void framework::CCDAudio::CreateCallbackWindow() {
     window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(), 0, kAnyPlace, kAnyPlace,
                        kAnyPlace, kAnyPlace, nullptr, nullptr, instance, this);
     if (window == nullptr) {
-        String location;
-        AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
+        const String location;
         Throw(texts::kVerifyCDWindow, kLineCreateWindow, &location);
     }
 }

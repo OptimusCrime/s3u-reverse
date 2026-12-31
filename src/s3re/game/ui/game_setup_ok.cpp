@@ -113,7 +113,7 @@ void CGameSetupDialog::OnOk(ui::CScreenElement*) {
     ReadControls();
     const GameLock locked(shared->GetLock());
     const std::uint32_t cd = single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (random_amazons != 0 ? 1 : 0);
-    if (draw_thread->PromptForCD(cd, 1u).len == 0) {
+    if (draw_thread->PromptForCD(cd, 1u).empty()) {
         return;
     }
     if (map_folder == g_mapDirSavedMulti.get()) {

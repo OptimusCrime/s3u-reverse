@@ -17,6 +17,7 @@
 //   GameConfig::ReadRegistry (App_sub_40d700), CMainMenu::CheckSerialNumber,
 //   Lobby_sub_439540. Was App_sub_411d10.
 
+#include "game/strings.h"
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/string.h"
@@ -45,26 +46,16 @@ constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
 constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
 
-char SerialChar(const msvc6::String* serial, std::uint32_t pos) { return serial->IndexConst(pos)[0]; }
+char SerialChar(const msvc6::String* serial, std::uint32_t pos) { return (*serial)[pos]; }
 
 // The inlined operator[] const: the buffer + pos, or the static empty
 // string itself (pos ignored) without a buffer.
-char InlineChar(const msvc6::String* serial, std::uint32_t pos) {
-    return serial->ptr != nullptr ? serial->ptr[pos] : g_stringNullBuffer.get()[0];
-}
+char InlineChar(const msvc6::String* serial, std::uint32_t pos) { return (*serial)[pos]; }
 
 bool IsBlacklisted(const msvc6::String* serial) {
     for (std::uint32_t i = 0; i < kBlacklistEntries; ++i) {
         const char* entry = g_serialBlacklist.get()[i];
-        std::int32_t order;
-        if (entry != nullptr) {
-            order = serial->CompareText(entry);
-        } else {
-            // 0x411d8c: the inlined compare("") of a null text.
-            const char* empty = g_stringNullBuffer.get();
-            order = serial->CompareChars(0, serial->len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
-        }
-        if (order == 0) {
+        if (*serial == OrEmpty(entry)) {
             return true;
         }
     }
@@ -84,7 +75,7 @@ void CopyPart(const msvc6::String* serial, const std::uint32_t (&positions)[N], 
 // Purpose: Checks whether a serial number is well formed and not one of the
 // blacklisted ones (at startup, in the main menu and in the lobby).
 std::uint32_t GameConfig::IsValidSerial(const msvc6::String* serial) {
-    if (serial->len != kSerialLength) {
+    if (serial->size() != kSerialLength) {
         return 0;
     }
     for (const std::uint32_t dash : kDashPositions) {

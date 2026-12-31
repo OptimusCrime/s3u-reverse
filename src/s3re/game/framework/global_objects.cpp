@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
@@ -140,25 +141,25 @@ void CreateTexts() {
     std::size_t count = 0;
     const GlobalText* const texts = GlobalTexts(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        texts[i].variable.FromText(texts[i].text);
+        ::new (&texts[i].variable) msvc6::String(texts[i].text);
     }
     const GlobalSubkey* const subkeys = GlobalSubkeys(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        msvc6::String_PlusChars(&subkeys[i].variable, &subkeys[i].parent, subkeys[i].name);
+        ::new (&subkeys[i].variable) msvc6::String(subkeys[i].parent + subkeys[i].name);
     }
-    g_gameFolder->Default();
+    ::new (&g_gameFolder.get()) msvc6::String;
 }
 
 void DestroyTexts() {
-    g_gameFolder->Destroy();
+    std::destroy_at(&g_gameFolder.get());
     std::size_t count = 0;
     const GlobalSubkey* const subkeys = GlobalSubkeys(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        subkeys[i].variable.Destroy();
+        std::destroy_at(&subkeys[i].variable);
     }
     const GlobalText* const texts = GlobalTexts(&count);
     for (std::size_t i = 0; i < count; ++i) {
-        texts[i].variable.Destroy();
+        std::destroy_at(&texts[i].variable);
     }
 }
 
@@ -233,7 +234,7 @@ void CreateGlobalObjects() {
     g_cdAudio->Construct();
     ::new (&g_dialogFontHandles.get()) FontHandles();
     for (PlayerInfo& player : g_playerInfo.get()) {
-        player.name.Default();
+        ::new (&player.name) msvc6::String;
     }
     CreateComputerPlayersObjects();
     g_creditsFontCache = nullptr;
@@ -247,7 +248,7 @@ void DestroyGlobalObjects() {
     credits::Credits_FontCache_Destroy(&g_creditsFontCache);
     DestroyComputerPlayersObjects();
     for (PlayerInfo& player : g_playerInfo.get()) {
-        player.name.Destroy();
+        std::destroy_at(&player.name);
     }
     g_dialogFontHandles->~FontHandles();
     g_cdAudio->Destroy();

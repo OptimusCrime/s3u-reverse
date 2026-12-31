@@ -131,10 +131,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
         char overflow[256];
     } logFont{};
     FontDescription& font = logFont.font;
-    String name;
-    String* copy = Config()->FontName(&name);
-    const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
-    std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
+    std::strcpy(font.face, Config()->FontName().c_str());
 
     font.height = static_cast<std::int32_t>(Config()->FontSize());
     font.char_set = Config()->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;

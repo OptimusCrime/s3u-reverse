@@ -33,7 +33,7 @@ public:
     bool AtEnd() const { return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize()); }
     msvc6::String Text() {
         msvc6::String text(MessageAs<char>(At()));
-        offset_ += text.len + 1;
+        offset_ += static_cast<std::uint32_t>(text.size()) + 1;
         return text;
     }
     std::uint32_t Dword() {

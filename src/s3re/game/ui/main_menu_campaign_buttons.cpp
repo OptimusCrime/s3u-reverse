@@ -75,7 +75,7 @@ void Post(const CMainMenu* menu, std::uint32_t command) { menu->Element()->PostC
 
 // Asks for the CD, checks the serial number, then goes on.
 void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
-    if (self->draw_thread->PromptForCD(which, kCdPromptFlag).len != 0 && SerialOk(self)) {
+    if (!self->draw_thread->PromptForCD(which, kCdPromptFlag).empty() && SerialOk(self)) {
         Post(self, command);
     }
 }

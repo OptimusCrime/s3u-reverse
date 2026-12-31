@@ -23,8 +23,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kNowhere = 0xFFFFFFFFu;  // String::Find's result without a match
-
 constexpr std::uint32_t kSendDirect = 1;   // SendProtocolMessage's last argument for the whisper
 constexpr std::uint32_t kSendServer = 0;   // and for the command
 constexpr std::uint32_t kWhisperFlag = 1;  // CLMChatMessage2's last argument
@@ -48,7 +46,7 @@ struct Command {
     const String& text;
 
     bool Is(std::uint32_t length, const GameText& command) const {
-        return UpperCase(Substring(text, 0, length)) == command.c_str();
+        return UpperCase(text.substr(0, length)) == command.c_str();
     }
 
     // A line of the client's own in the chat.
@@ -63,24 +61,22 @@ struct Command {
     void Run() const;
 };
 
-std::uint32_t Find(const String& text, const GameText& what) {
-    return text.Find(what.c_str(), 0, static_cast<std::uint32_t>(std::strlen(what.c_str())));
-}
+std::size_t Find(const String& text, const GameText& what) { return text.find(what.c_str()); }
 
 bool Command::ParseWhisper(std::uint32_t nameAt, Whisper& whisper) const {
-    if (text.len <= nameAt) {
+    if (text.size() <= nameAt) {
         return false;
     }
-    whisper.name = Substring(text, nameAt);
-    std::uint32_t end = Find(whisper.name, texts::kColon);
-    if (end == kNowhere) {
+    whisper.name = text.substr(nameAt);
+    std::size_t end = Find(whisper.name, texts::kColon);
+    if (end == String::npos) {
         end = Find(whisper.name, texts::kSpace);
     }
-    if (end == kNowhere || whisper.name.len <= end + 1) {
+    if (end == String::npos || whisper.name.size() <= end + 1) {
         return false;
     }
-    whisper.message = Substring(whisper.name, end + 1);
-    whisper.name = Substring(whisper.name, 0, end);
+    whisper.message = whisper.name.substr(end + 1);
+    whisper.name = whisper.name.substr(0, end);
     TrimSpaces(whisper.name);
     return true;
 }
@@ -98,7 +94,7 @@ void Command::RunWhisper(std::uint32_t nameAt) const {
         AddLine(texts::kWhisperUsage.c_str());
         return;
     }
-    DebugLog(texts::kLogWhispering, msvc6::detail::CStr(&whisper.name), msvc6::detail::CStr(&whisper.message));
+    DebugLog(texts::kLogWhispering, whisper.name.c_str(), whisper.message.c_str());
     const lobby::Group* const found = FindSame(session->groups, *group);
     lobby::Group known = found != nullptr ? *found : lobby::Group();
     const String wanted = UpperCase(whisper.name);
@@ -116,10 +112,10 @@ void Command::RunWhisper(std::uint32_t nameAt) const {
 
 void Command::Run() const {
     if (Is(kIgnoreLength, texts::kIgnoreCommand)) {
-        const String name = Substring(text, kIgnoreLength);
+        const String name = text.substr(kIgnoreLength);
         session->IgnorePlayer(&name, group, true);
     } else if (Is(kUnignoreLength, texts::kUnignoreCommand)) {
-        const String name = Substring(text, kUnignoreLength);
+        const String name = text.substr(kUnignoreLength);
         session->IgnorePlayer(&name, group, false);
     } else if (Is(kChatLogLength, texts::kChatLogCommand)) {
         session->ToggleChatLog(group);

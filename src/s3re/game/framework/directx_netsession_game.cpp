@@ -229,7 +229,7 @@
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_sound.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
@@ -868,8 +868,8 @@ framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& h
     elements[0].dataSize = kGuidBytes;
     elements[0].data = g_dpspGuidTcpip.get();
     std::memcpy(elements[1].guidDataType, g_dpaidINet.get(), kGuidBytes);
-    elements[1].dataSize = host.len + 1;
-    elements[1].data = msvc6::detail::CStr(&host);
+    elements[1].dataSize = static_cast<std::uint32_t>(host.size() + 1);
+    elements[1].data = host.c_str();
     std::uint32_t size = kAddressBufferBytes;
     std::uint8_t buffer[kAddressBufferBytes];
     play.DPLConnect();

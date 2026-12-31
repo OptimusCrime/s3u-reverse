@@ -30,8 +30,7 @@ inline const char* TextOf(const CLobbyDialog& dialog, std::uint32_t id) {
 }
 
 inline msvc6::String TextOf(CEditControl& edit) {
-    msvc6::String text;
-    edit.GetText(&text);
+    msvc6::String text = edit.GetText();
     return text;
 }
 

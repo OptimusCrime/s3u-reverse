@@ -117,14 +117,7 @@ void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
 }
 
 // 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
-bool HasStartupMap() {
-    String map;
-    const auto* const result = (&g_config.get())->StartMap(&map);
-    const char* const empty = texts::kEmpty.c_str();
-    bool differs = false;
-    differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
-    return differs;
-}
+bool HasStartupMap() { return !g_config->StartMap().empty(); }
 
 // 0x4933c3..0x4935bf: the first screen by the menu state.
 ui::CDialog* FirstScreen(CDrawThread* thread) {

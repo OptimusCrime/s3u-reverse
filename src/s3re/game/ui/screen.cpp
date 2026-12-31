@@ -27,7 +27,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "registration.h"
 #include "game/ui/screen_message_link.h"
 #include "game/ui/ui_message.h"

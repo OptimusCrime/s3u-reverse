@@ -74,7 +74,7 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
         Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile, kLineSetBkMode, error,
                               &message);
     }
-    DrawTextInside(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
+    DrawTextInside(dc, text.c_str(), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
     self->DoFlip();
 }

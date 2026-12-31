@@ -134,7 +134,7 @@ void OpenRandom(CMapSelectDialog* self) {
 std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
-    if (self->map_name.len == 0) {
+    if (self->map_name.empty()) {
         return kResultDone;
     }
     const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + self->map_name;
@@ -175,14 +175,14 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
 std::uint32_t OpenMap(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
-    if (self->map_name.len == 0) {
+    if (self->map_name.empty()) {
         return kResultDone;
     }
     const String name = self->directory + texts::kBackslash.c_str() + self->map_name;
     const String path = g_gameFolder.get() + texts::kMapFolder.c_str() + name;
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    DebugLog(texts::kMapLogFormat.c_str(), name.CStr(), checksum);
+    DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);
     const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, &name, checksum, 0u)) != 0;
     if (!accepted) {
         return kResultUnreadable;

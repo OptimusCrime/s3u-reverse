@@ -117,7 +117,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "system/program.h"
@@ -500,9 +500,9 @@ String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrdered
         if (SetWorkingFolder(saved) == 0) {
             ThrowWin32Error(texts::kBResult, kLineRestoreDirectory);
         }
-        if (SetWorkingFolder(folders[index].CStr()) != 0) {
+        if (SetWorkingFolder(folders[index].c_str()) != 0) {
             FoundFile data;
-            void* const search = FindFirst(file.CStr(), &data);
+            void* const search = FindFirst(file.c_str(), &data);
             if (search != NoFile()) {
                 char current[kPathBuffer];
                 if (WorkingFolder(kPathBuffer, current) == 0) {
@@ -515,12 +515,12 @@ String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrdered
             }
         }
         ++index;
-    } while (index < folders.length && found.len == 0);
+    } while (index < folders.length && found.empty());
     if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
-    if (found.len == 0) {
-        throw new framework::CFileNotFound(file.CStr());
+    if (found.empty()) {
+        throw new framework::CFileNotFound(file.c_str());
     }
     return found + "\\";
 }
@@ -562,7 +562,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::u
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         framework::CFile* const fileObject = new framework::CFile();
         const String path = sound->folder + SndFileName(groups[index]);
-        Win32_CFile_Open(fileObject, path.CStr(), static_cast<std::uint32_t>(kFileReadAccess),
+        Win32_CFile_Open(fileObject, path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
         sound->fileSizes[index] = Win32_CFile_GetSize(fileObject, nullptr);

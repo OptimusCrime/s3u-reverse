@@ -73,6 +73,7 @@
 //   narrow text, _Tidy(true) of the wide one (EAX = its leftover EAX). The
 //   two texts are destroyed while unwinding should a VERIFY throw.
 
+#include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -85,12 +86,12 @@
 #include "msvc6/wstring.h"
 #include "system/drawing.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::msvc6 {
 // msvc6/wstring.cpp
-WString* WString_Concat(WString* result, const WString* left, const WString* right);
 // msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Iswascii(std::uint32_t wide);
 std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
@@ -98,8 +99,6 @@ std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 
 namespace s3re::game {
 
-// framework/wide_strings.cpp
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // ui/screen_element.cpp
 void* Dialog_Pen();
 framework::CSurface* Dialog_Surface();
@@ -119,37 +118,18 @@ constexpr std::int32_t kKeyLeft = 0x25;
 constexpr std::int32_t kKeyRight = 0x27;
 constexpr std::int32_t kKeyDelete = 0x2e;
 
-// `count` characters of the text from `position` on.
-WString Part(const WString& text, std::uint32_t position, std::uint32_t count) {
-    WString part;
-    part.AssignSubstr(&text, position, count);
-    return part;
-}
-
-WString operator+(const WString& left, const WString& right) {
-    WString joined;
-    msvc6::WString_Concat(&joined, &left, &right);
-    return joined;
-}
-
-constexpr std::uint32_t kToTheEnd = 0xffffffffu;
-
 // 0x4190e5..0x419202: removes the character at the cursor.
-void RemoveAtCursor(WString* text, std::uint32_t cursor) {
-    *text = Part(*text, 0, cursor) + Part(*text, cursor + 1, kToTheEnd);
-}
+void RemoveAtCursor(WString* text, std::uint32_t cursor) { text->erase(cursor, 1); }
 
 // 0x41933f..0x419475: inserts `c` at the cursor.
 void InsertAtCursor(WString* text, std::uint32_t& cursor, std::uint32_t c) {
-    WString character;
-    character.AssignRepeat(1, c);
-    *text = Part(*text, 0, cursor) + character + Part(*text, cursor, kToTheEnd);
+    text->insert(cursor, WString(1, static_cast<char16_t>(c)));
     ++cursor;
 }
 
 // 0x41949b..0x4195c7: removes the character before the cursor.
 void RemoveBeforeCursor(WString* text, std::uint32_t& cursor) {
-    *text = Part(*text, 0, cursor - 1) + Part(*text, cursor, kToTheEnd);
+    text->erase(cursor - 1, 1);
     cursor = cursor - 1;
 }
 
@@ -173,7 +153,7 @@ constexpr std::uint32_t kLinePen = 0x57a;
 constexpr std::uint32_t kLineSelectPen = 0x57b;
 constexpr std::uint32_t kLineMoveTo = 0x57e;
 constexpr std::uint32_t kLineLineTo = 0x581;
-constexpr std::uint32_t kPasswordChar = '*';
+constexpr char kPasswordChar = '*';
 constexpr std::uint32_t kEditFormat = 0x24;  // DT_VCENTER | DT_SINGLELINE
 constexpr std::int32_t kCursorGap = 2;       // the cursor line is this far right of the text before it
 
@@ -184,15 +164,14 @@ constexpr std::int32_t kScrollStep = 3;  // characters per step
 
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
 std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t width, std::uint32_t first) {
-    const WString visible = Part(text, first, kToTheEnd);
-    msvc6::String draw;
-    WideToNarrowString(&draw, &visible);
-    if (draw.len == 0) {
+    const WString visible = text.substr(first);
+    const msvc6::String draw = WideToNarrowString(visible);
+    if (draw.empty()) {
         return 0;
     }
     std::int32_t fit = 0;
     PixelSize size;
-    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.len), width, &fit, nullptr,
+    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr,
                             &size) == 0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent);
     }
@@ -218,7 +197,7 @@ void ui::CEditControl::ScrollToCursor() {
         const std::int32_t back = cursor() - kScrollStep;
         first = back < 0 ? 0 : back;
     }
-    if (text.len == 0) {
+    if (text.empty()) {
         first = 0;
     } else {
         const PixelRect& rect = Element()->rect;
@@ -246,16 +225,9 @@ void ui::CEditControl::ScrollToCursor() {
 // (as '*' for a password), and the cursor line while it has the focus.
 std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area, const PixelRect* b) {
     using namespace ui::gdi;
-    const WString visible = Part(text, static_cast<std::uint32_t>(first_visible), kToTheEnd);
-    msvc6::String shown;
-    msvc6::String source;
-    if (password == 0) {
-        msvc6::String* narrowed = WideToNarrowString(&source, &visible);
-        shown = *narrowed;
-    } else {
-        source.AssignRepeat(visible.len, kPasswordChar);
-        shown = source;
-    }
+    const WString visible = text.substr(static_cast<std::uint32_t>(first_visible));
+    const msvc6::String shown =
+        password == 0 ? WideToNarrowString(visible) : msvc6::String(visible.size(), kPasswordChar);
 
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
@@ -269,12 +241,12 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area), kEditFormat);
+    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(area),
+                   kEditFormat);
 
     if (Element()->has_focus != 0) {
         const std::uint32_t before = cursor - first_visible;
-        msvc6::String head;
-        head.FromSubstr(&shown, 0, before);
+        msvc6::String head = shown.substr(0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
         const int measured = MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
@@ -313,7 +285,7 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
     switch (key) {
     case kKeyEnd:
         if (cursorKeys) {
-            cursor = text->len;
+            cursor = static_cast<std::uint32_t>(text->size());
         }
         break;
     case kKeyHome:
@@ -329,7 +301,7 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
         break;
     case kKeyRight:
         if (cursorKeys) {
-            cursor = cursor + 1 < text->len ? cursor + 1 : text->len;
+            cursor = std::min(cursor + 1, static_cast<std::uint32_t>(text->size()));
         }
         break;
     case kKeyDelete:
@@ -339,7 +311,7 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
         if (clear_on_delete != 0) {
             cursor = 0;
             *text = WString();
-        } else if (cursor < text->len) {
+        } else if (cursor < text->size()) {
             RemoveAtCursor(text, cursor);
         } else {
             break;
@@ -375,7 +347,7 @@ std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
                 NotifyRejectedChar();
             } else {
                 handled = 1;
-                if (text->len < max_length) {
+                if (text->size() < max_length) {
                     InsertAtCursor(text, cursor, c);
                 }
                 NotifyChange(this);

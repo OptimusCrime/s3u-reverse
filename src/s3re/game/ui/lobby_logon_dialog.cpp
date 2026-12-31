@@ -71,7 +71,7 @@
 
 namespace s3re::game {
 
-msvc6::String* Lobby_AskSerial(CLogonDialog* self, msvc6::String* result);    // ui/lobby_serial_prompt.cpp
+msvc6::String Lobby_AskSerial(CLogonDialog* self);                            // ui/lobby_serial_prompt.cpp
 void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);              // ui/lobby_serial_prompt.cpp
 void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
@@ -108,7 +108,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       title(Place{PixelRect{220, 150, 580, 200}}, 0x900a5, kTextFlags),
       name_caption(Place{PixelRect{220, 200, 340, 224}}, 0x900a3, kTextFlags),
       password_caption(Place{PixelRect{220, 234, 340, 258}}, 0x900a4, kTextFlags),
-      name_edit(PixelRect{348, 200, 472, 224}, StringCopy(StoredLoginName()).get()),
+      name_edit(PixelRect{348, 200, 472, 224}, StoredLoginName()),
       password_edit(PixelRect{348, 234, 580, 258}, &kNoCaption),
       log_on_button(Place{PixelRect{220, 270, 320, 294}}, 0x900a0, 0, kButtonGfx),
       button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
@@ -158,10 +158,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     SetDefaultButton(&button370);
     SetCancelButton(&cancel_button);
 
-    {  // 0x4393b8: a serial asked for and dropped at once.
-        StringResult serial;
-        Lobby_AskSerial(this, serial.out());
-    }
+    Lobby_AskSerial(this);  // 0x4393b8: a serial asked for and dropped at once
     Lobby_ForgetLogin(this, 0);
 }
 

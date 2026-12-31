@@ -148,9 +148,6 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
-String* menus::CFTPThread::ResponseText(String* result) {
-    *result = status;
-    return result;
-}
+const String& menus::CFTPThread::ResponseText() const { return status; }
 
 }  // namespace s3re::game

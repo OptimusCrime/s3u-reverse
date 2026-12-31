@@ -20,7 +20,7 @@
 // per state, nested as the map chains them (c5; states in the comments).
 
 #include "game/net/socket_address.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -51,67 +51,39 @@ using lobby::SocketAddress;
 
 constexpr std::uint32_t kRadix = 10;
 
-void MakeEmpty(String* s) { s->Tidy(0); }
-
-// Erase and free, the string freed with _Tidy_free if the erase throws
-// (states 8, 9, 10).
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
 // The address part of the text (inside state 1).
 void SetAddressText(SocketAddress* a, String* text) {
-    if (a->host.CompareText(texts::kEmpty.c_str()) != 0) {
+    if (!a->host.empty()) {
         *text = a->host;
         return;
     }
     const auto dotted = Lobby_Winsock_inet_ntoa(a->address);
     if (dotted == nullptr) {
-        *text = texts::kEmpty.c_str();
+        text->clear();
         return;
     }
-    String dottedText = dotted;  // (still state 1)
-    *text = dottedText;
+    *text = dotted;
 }
 
 // ":" and the port appended to the text (inside state 1).
 void AppendPort(SocketAddress* a, String* text) {
-    String colon;
-    {
-        String literal(texts::kColon.c_str());
-        String copy = literal;
-        colon = copy;
-    }
-
     char digits[20];
     const char* const port = msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
-    String joined;
-    msvc6::String_ConcatChars(&joined, &colon, port);
-    text->AppendSubstr(&joined, 0, msvc6::detail::Npos());
-}
-
-String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
-    MakeEmpty(text);
-    a->Resolve();
-    SetAddressText(a, text);
-    if (static_cast<std::uint8_t>(withPort) != 0) {
-        AppendPort(a, text);
-    }
-    result->Tidy(0);
-    *result = *text;
-    // State 0 (the result, now built, destroyed) around state 10.
-    EraseAndFree(text);
-    return result;
+    *text += String(texts::kColon.c_str()) + port;
 }
 
 }  // namespace
 
 // Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
 // name), optionally with ":port".
-String* lobby::SocketAddress::GetText(String* result, std::uint32_t withPort) {
+String lobby::SocketAddress::GetText(std::uint32_t withPort) {
     String text;
-    return BuildText(this, result, withPort, &text);
+    Resolve();
+    SetAddressText(this, &text);
+    if (static_cast<std::uint8_t>(withPort) != 0) {
+        AppendPort(this, &text);
+    }
+    return text;
 }
 
 }  // namespace s3re::game

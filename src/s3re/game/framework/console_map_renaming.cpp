@@ -68,11 +68,9 @@ constexpr const GameText* kMapNames[kNames] = {
 // 0x407366..0x4074af: one pair.
 void RenamePair(const String& folder, const char* from, const char* to) {
     DebugLog(texts::kCheckFileLog, from);
-    String oldPath;
-    String newPath;
-    msvc6::Join(&oldPath, &folder, from);
-    msvc6::Join(&newPath, &folder, to);
-    const int result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), msvc6::detail::CStr(&newPath));
+    const String oldPath = folder + from;
+    const String newPath = folder + to;
+    const int result = msvc6::HostCrt_Rename(oldPath.c_str(), newPath.c_str());
     if (result == 0) {
         DebugLog(texts::kRenameOkLog);
     } else {  // (the original has texts for other results, but rename only gives -1)
@@ -86,8 +84,7 @@ void RenamePair(const String& folder, const char* from, const char* to) {
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
 void CConsoleThread::RenameOldMultiplayerMaps() {
-    String folder;
-    msvc6::Join(&folder, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
+    const String folder = g_gameFolder.get() + texts::kMultiMapFolder.c_str();
     DebugLog(texts::kMapRenamingStart);
     for (int pair = 0; pair < kMapPairs; ++pair) {
         RenamePair(folder, kMapNames[2 * pair]->c_str(), kMapNames[2 * pair + 1]->c_str());

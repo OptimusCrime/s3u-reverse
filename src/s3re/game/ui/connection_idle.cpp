@@ -77,7 +77,7 @@ char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 namespace s3re::game {
 
 // framework/directx_input.cpp
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
@@ -98,8 +98,7 @@ constexpr std::uint32_t kSelect = 1;
 // 0x47e2fc: the connection error, then the flag cleared and the thread woken.
 void ReportError(CConnectionDialog* self, std::uint32_t code) {
     if (code != kUserCancelled && code != kSessionLost) {
-        String name;
-        DirectX_CDirectPlayException_ErrorCodeToString(&name, static_cast<std::int32_t>(code));
+        String name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
         const String message = String(texts::kDirectPlayErrorPrefix.c_str()) + name;
         self->draw_thread->ShowMessageBox(&message, kButtonsOk);
     }

@@ -118,7 +118,7 @@ const char* AmazonsVideo(std::int32_t mission) {
 // After a campaign mission: the same one again when it was lost, else the
 // next one, with the campaign's video when one belongs there.
 void ContinueCampaign(menus::CDrawThread* self) {
-    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->unk144), 1).len == 0) {
+    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->unk144), 1).empty()) {
         self->SetActualScreen(kStateMainMenu, 0);
         return;
     }

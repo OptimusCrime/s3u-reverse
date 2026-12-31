@@ -48,7 +48,7 @@
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -125,7 +125,7 @@ String MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(
 // 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
     std::uint8_t data[kFindDataBytes];
-    void* const find = FindFirst(MissionFile().CStr(), data);
+    void* const find = FindFirst(MissionFile().c_str(), data);
     if (find == NoFile()) {
         return false;
     }
@@ -150,7 +150,7 @@ void AskForMissionCD() {
 // 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
     const String source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
-    if (CopyFileTo(source.CStr(), MissionFile().CStr(), 0) == 0) {
+    if (CopyFileTo(source.c_str(), MissionFile().c_str(), 0) == 0) {
         ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
     }
 }
@@ -175,7 +175,7 @@ void TryCopyMissionFile() {
 
 // 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
-    if (SetFileFlags(MissionFile().CStr(), kFileAttributeNormal) == 0) {
+    if (SetFileFlags(MissionFile().c_str(), kFileAttributeNormal) == 0) {
         ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
     }
 }
@@ -197,12 +197,12 @@ String QuotedPath(const String& name) {
     }
     char number[kNumberBytes];
     msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
-    const char* const mode = g_convertGfxArgument.get().CStr();
+    const char* const mode = g_convertGfxArgument.get().c_str();
     const String fileConvert = QuotedPath(g_fileConvertExeName.get());
     const String game = QuotedPath(g_s3ExeName.get());
     const String update = QuotedPath(g_updateExeName.get());
     const String program = g_gameFolder.get() + g_updateExeName.get();
-    msvc6::HostCrt_Execl(program.CStr(), update.CStr(), game.CStr(), fileConvert.CStr(), mode,
+    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                          texts::kConvertMode565to555.c_str(), number, nullptr);
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);

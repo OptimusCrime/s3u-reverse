@@ -87,7 +87,7 @@
 //   ~CRegistryValueInfo 0x616320: vtable = CRegistryValueInfo's, the name
 //     destroyed (erase, then free). EAX is not used by the callers.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -152,7 +152,6 @@ std::uint32_t Check(std::int32_t result, std::uint32_t line) {
 }
 
 // c_str() of a std::string: its text, or "" when it has no buffer.
-const char* CStrOf(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
 // Opens a second handle to `other`'s key into `self` (the copy and the
 // assignment).
@@ -321,7 +320,7 @@ std::uint32_t framework::CRegistryKey::QueryDword(const s3re::msvc6::String* nam
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
     std::uint32_t value = 0;
-    QueryValue(CStrOf(text), &type, &value, &size);
+    QueryValue(text->c_str(), &type, &value, &size);
     return value;
 }
 
@@ -330,7 +329,7 @@ S3RE_METHOD(0x00618000, framework::CRegistryKey::SetDword);
 // Purpose: writes a number setting.
 std::uint32_t framework::CRegistryKey::SetDword(const s3re::msvc6::String* name, std::uint32_t value) {
     const auto* text = name;
-    return SetValue(CStrOf(text), kRegDword, &value, kDwordSize);
+    return SetValue(text->c_str(), kRegDword, &value, kDwordSize);
 }
 
 framework::CRegistryKey::~CRegistryKey() noexcept(false) { Close(); }
@@ -358,16 +357,17 @@ S3RE_METHOD(0x00617a40, framework::CRegistryKey::QueryString);
 s3re::msvc6::String framework::CRegistryKey::QueryString(const s3re::msvc6::String* name) {
     std::uint32_t size = 0;
     std::uint32_t type;  // not read
-    QueryValue(CStrOf(name), &type, nullptr, &size);
+    QueryValue(name->c_str(), &type, nullptr, &size);
     std::vector<char> text(size + std::size_t{1});
-    QueryValue(CStrOf(name), nullptr, text.data(), &size);
+    QueryValue(name->c_str(), nullptr, text.data(), &size);
     return String(text.data());
 }
 
 // Purpose: writes a text setting.
 void framework::CRegistryKey::SetString(const s3re::msvc6::String* name, const s3re::msvc6::String& value,
                                         bool expand) {
-    SetValue(CStrOf(name), expand ? kRegExpandSz : kRegSz, CStrOf(&value), value.len + 1);
+    SetValue(name->c_str(), expand ? kRegExpandSz : kRegSz, value.c_str(),
+             static_cast<std::uint32_t>(value.size() + 1));
 }
 
 S3RE_METHOD(0x00617220, framework::CRegistryKey::GetSubKey);

@@ -85,19 +85,19 @@ struct DirkPlayer {
     // The getters the linker folded with other classes' (GetMemberDwordNN,
     // framework/folded_getters.cpp), and the name's, folded with
     // LobbyClient::CGroup::GetText.
-    std::uint32_t NetPlayerId() const;                 // id04 (0x618250)
-    std::uint32_t PlayerId() const;                    // value10 (0x49f4d0)
-    std::uint32_t Party() const;                       // (0x49f590)
-    std::uint32_t Type() const;                        // (0x49f350)
-    std::uint32_t Race() const;                        // (0x49f510)
-    std::uint8_t RaceLocked() const;                   // race_byte, in AL (0x49f580)
-    std::uint32_t RequestedParty() const;              // party70 (0x49dec0)
-    msvc6::String* Name(msvc6::String* result) const;  // text18 (0x5db260)
+    std::uint32_t NetPlayerId() const;     // id04 (0x618250)
+    std::uint32_t PlayerId() const;        // value10 (0x49f4d0)
+    std::uint32_t Party() const;           // (0x49f590)
+    std::uint32_t Type() const;            // (0x49f350)
+    std::uint32_t Race() const;            // (0x49f510)
+    std::uint8_t RaceLocked() const;       // race_byte, in AL (0x49f580)
+    std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
+    const msvc6::String& Name() const;     // text18 (0x5db260)
 
     void AddPing(std::uint32_t sent);
     void AttachNetPlayer(std::uint32_t id, std::uint32_t b, framework::CPlayer* netPlayer, std::uint32_t flag);
     std::uint32_t Byte60();
-    msvc6::WString* ChatLine(msvc6::WString* result);
+    msvc6::WString ChatLine();
     std::uint32_t Colour() const;
     std::uint32_t Flag54();
     std::uint32_t LogSlot() const;
@@ -228,7 +228,7 @@ struct GameSettings {
     std::uint32_t LocalNetId();
     std::uint32_t LocalPlayerId();
     std::uint32_t LowestFreeNetId();
-    msvc6::String* MapName(msvc6::String* result) const;
+    const msvc6::String& MapName() const;
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
     std::uint8_t Option2A() const;
@@ -320,7 +320,6 @@ std::uint32_t GetMemberDword5C(const DirkPlayer* self);
 std::uint32_t GetMemberDword64(const DirkPlayer* self);
 std::uint8_t GetMemberByte68(const DirkPlayer* self);
 std::uint32_t GetMemberDword70(const DirkPlayer* self);
-msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, msvc6::String* result);  // the folded 0x5db260
 
 inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this); }
 inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this); }
@@ -329,7 +328,7 @@ inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
 inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
 inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
-inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const { return DirkPlayer_GetName(this, result); }
+inline const msvc6::String& DirkPlayer::Name() const { return text18; }
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; }
 
 }  // namespace s3re::game

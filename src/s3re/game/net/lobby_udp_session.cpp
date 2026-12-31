@@ -62,7 +62,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"

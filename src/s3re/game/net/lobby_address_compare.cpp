@@ -44,33 +44,12 @@ constexpr std::uint32_t kLessLowByte = 0xFFFFFF01;  // EAX after "less" in the h
 using lobby::ServerData;
 using lobby::SocketAddress;
 
-// The inlined std::string::compare(other): <0, 0 or >0 (as -1, 0, 1).
-int CompareStrings(const String& self, const String& other) {
-    const char* const otherText = other.ptr != nullptr ? other.ptr : g_stringNullBuffer.get();
-    const std::uint32_t common = std::min(self.len, other.len);
-    if (common != 0) {
-        const int bytes = std::memcmp(self.ptr, otherText, common);
-        if (bytes != 0) {
-            return bytes < 0 ? -1 : 1;
-        }
-    }
-    if (self.len < other.len) {
-        return -1;
-    }
-    return self.len != other.len ? 1 : 0;
-}
-
-bool SameString(const String& self, const String& other) { return CompareStrings(self, other) == 0; }
-
-bool HasHostName(const SocketAddress& address) {
-    const char* const empty = texts::kEmpty.c_str();
-    return address.host.CompareChars(0, address.host.len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
-}
+bool HasHostName(const SocketAddress& address) { return !address.host.empty(); }
 
 // The host-name branch's EAX: "this < other" in the low byte, the
 // comparison's upper bytes above it.
 std::uint32_t HostNameLess(const SocketAddress& self, const SocketAddress& other) {
-    return CompareStrings(self.host, other.host) < 0 ? kLessLowByte : 0;
+    return self.host < other.host ? kLessLowByte : 0;
 }
 
 }  // namespace
@@ -84,7 +63,7 @@ S3RE_METHOD(0x005ed3e0, lobby::SocketAddress::Less);
 // Purpose: Tells whether two entries of the lobby's server list are the
 // same (both strings, probably name and address, equal).
 std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, const lobby::ServerData* other) {
-    return SameString(self->name, other->name) && SameString(self->address, other->address) ? 1 : 0;
+    return self->name == other->name && self->address == other->address ? 1 : 0;
 }
 
 // Purpose: Tells whether two lobby network addresses are the same (used to

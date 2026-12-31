@@ -22,6 +22,7 @@
 // the current string to the original's unwinding (~string), ours too
 // (__finally).
 
+#include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -49,28 +50,6 @@ constexpr std::uint32_t kTextMessageClear = 0x90173;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelClear = 0x90171;    // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;       // TextAddress's second argument
 constexpr std::uint32_t kMessageBoxOk = 1;
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // substr length (a literal, not the npos global)
-
-enum class Build { Assign, Construct };
-
-// target = string(text) through two temporaries (the original's inlined
-// string(const char*) and copy), target empty for a null text.
-void SetFromText(String* target, const char* text, Build build) {
-    target->Tidy(0);
-    if (text == nullptr) {
-        return;
-    }
-    String first;
-    if (build == Build::Assign) {
-        first.Tidy(0);
-        first = text;
-    } else {
-        first.FromText(text);
-    }
-    String second;
-    const String* copy = second.FromSubstr(&first, 0, kWhole);
-    *target = *copy;
-}
 
 const char* Text(const CMainMenu* menu, std::uint32_t id) { return (menu->graphics)->TextAddress(id, kAnyRace); }
 
@@ -85,12 +64,9 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     GameConfig* config = &g_config.get();
     config->SetByte189(button->IsChecked());
     const bool set = config->GetByte189() != 0;
-    String message;
-    SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
-                set ? Build::Assign : Build::Construct);
+    const String message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
     (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
-    String label;
-    SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
+    const String label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));
     button->SetText(&label);
 }
 

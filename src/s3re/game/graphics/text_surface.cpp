@@ -58,6 +58,7 @@
 //   pointer; a failed insert writes to address 0, a crash in the original).
 //   EAX = the dictionary's pointer.
 
+#include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
@@ -99,7 +100,6 @@ namespace s3re::game {
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
 // below
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                 std::uint32_t flags, const msvc6::String* text);
@@ -218,7 +218,6 @@ void* FontHandle(CTextSurface* surface, std::int32_t font) { return *surface->fo
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both
 // (0x4a8835..0x4a88ec).
-void AssignThroughTemporaries(String* target, const char* text) { *target = text; }
 
 }  // namespace
 
@@ -289,10 +288,7 @@ S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
 // Purpose: DrawText for a wide (16-bit) string, e.g. a chat message.
 TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                     std::uint32_t flags, const msvc6::WString* text) {
-    String converted;
-    WideToNarrowString(&converted, text);
-    String narrow = converted;
-    // The temporary's inlined destructor: erase(0, npos) (with the split), free.
+    const String narrow = WideToNarrowString(*text);
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
@@ -344,7 +340,7 @@ void CTextSurface::AddFont(std::int32_t font, const String* face, std::int32_t h
     LogFont logFont;
     std::memset(&logFont, 0, sizeof(logFont));
     // unbounded, as the original
-    std::strcpy(logFont.face, face->ptr != nullptr ? face->ptr : g_stringNullBuffer.get());
+    std::strcpy(logFont.face, face->c_str());
     const std::uint32_t language = g_config->Dword28();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
@@ -411,8 +407,8 @@ TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32
     if (UseForDrawing(dc, fontHandle) == nullptr) {
         ThrowVerify(texts::kSelectFont, kLineSelectFont);
     }
-    const char* const characters = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
-    const std::int32_t height = DrawTextInside(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
+    const char* const characters = text->c_str();
+    const std::int32_t height = DrawTextInside(dc, characters, static_cast<std::int32_t>(text->size()), &area, format);
     if (DropDeviceContext(dc) == 0) {
         ThrowVerify(texts::kDeleteDc, kLineDeleteDc);
     }
@@ -436,8 +432,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     msvc6::Crt_vsprintf(buffer, format, args);
     va_end(args);
 
-    String text;
-    AssignThroughTemporaries(&text, buffer);
+    const String text = buffer;
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &text);
     *result = *area;

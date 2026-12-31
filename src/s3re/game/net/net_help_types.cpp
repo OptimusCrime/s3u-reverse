@@ -157,8 +157,7 @@ lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::u
         WriteDword(value);
     }
     WriteString(text);
-    const char* chars = text->ptr;
-    DebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
+    DebugLog(texts::kClanPackLog, clanPack, text->c_str());
 }
 
 lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
@@ -178,16 +177,9 @@ std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
 }
 
 // Purpose: Reads the player-data message's text.
-String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, String* result) {
-    String text;
+String CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self) {
     std::int32_t offset = kOffsetText;
-    self->ReadString(&text, &offset);
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    *result = text;
-    // The local's destructor, inlined: erase(0, npos), then drop its buffer.
-    return result;
+    return self->ReadString(&offset);
 }
 
 // ---------------------------------------------------------------------------

@@ -42,7 +42,7 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/replacements.h"
 
 #include <cstddef>
@@ -114,17 +114,10 @@ std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
 
 // Purpose: Gives a copy of the configuration's start map name (probably the
 // map given on the command line).
-msvc6::String* GameConfig::StartMap(msvc6::String* out) const {
-    out->ptr = nullptr;
-    out->len = 0;
-    out->res = 0;
-    const std::uint32_t npos = g_stringNpos.get();  // read from its static member, as the original does
-    out->AssignSubstr(&start_map, 0, npos);
-    return out;
-}
+const msvc6::String& GameConfig::StartMap() const { return start_map; }
 
 // Purpose: Forgets the start map name once the menu has used it.
-void GameConfig::ClearStartMap() { start_map.AssignTextOrEmpty(texts::kEmpty); }
+void GameConfig::ClearStartMap() { start_map.clear(); }
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
@@ -141,15 +134,7 @@ std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
 
 // Purpose: Gives a copy of the configuration's serial number (CMainMenu::
 // CheckSerialNumber and the lobby read it).
-msvc6::String* GameConfig::SerialNumber(msvc6::String* out) const {
-    // The same inlined copy constructor as StartMap's.
-    out->ptr = nullptr;
-    out->len = 0;
-    out->res = 0;
-    const std::uint32_t npos = g_stringNpos.get();
-    out->AssignSubstr(&serial, 0, npos);
-    return out;
-}
+const msvc6::String& GameConfig::SerialNumber() const { return serial; }
 
 // Purpose: Gives a copy of one of the configured data paths (the slot
 // PathIndexForFileKind picks; 5 and anything else give the last one).

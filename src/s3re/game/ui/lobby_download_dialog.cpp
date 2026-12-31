@@ -68,6 +68,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <cstring>
 
 namespace s3re::watcom {
@@ -108,10 +109,10 @@ bool ResizeToOne(watcom::VectorBase* v) {
         return false;
     }
     for (std::int32_t k = 0; k < keep; ++k) {
-        block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
+        ::new (block + k) String(Strings(v)[k]);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        Strings(v)[k].Destroy();
+        std::destroy_at(Strings(v) + k);
     }
     msvc6::GameOperatorDelete(Strings(v));
     v->data = block;
@@ -169,8 +170,6 @@ String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
     return &Strings(v)[at];
 }
 
-const char* CStr(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
-
 // The thread that downloads the patch files (operator new; the block is
 // freed when the constructor throws). Null without memory.
 menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
@@ -184,11 +183,11 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;
     for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
         DebugLog(texts::kPatchUsingFtpServer,
-                 CStr(StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)));
+                 StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)->c_str());
     }
     for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
         DebugLog(texts::kPatchDownloadingPatchfile,
-                 CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
+                 StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)->c_str());
     }
     dialog->thread = NewDownloadThread(shared);
     dialog->thread->Start(framework::AppThread());

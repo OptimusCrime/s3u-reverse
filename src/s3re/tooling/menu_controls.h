@@ -18,19 +18,12 @@
 
 namespace s3re::tooling {
 
-inline std::string TextOf(const msvc6::String& s) {
-    return s.ptr != nullptr ? std::string(s.ptr, s.len) : std::string();
-}
+inline std::string TextOf(const msvc6::String& s) { return s.Standard(); }
 
-// A game string holding `text` (the game's _Tidy and assign), freed at the
-// end of its scope.
+// A game string holding `text`.
 class GameText {
 public:
-    explicit GameText(const std::string& text) {
-        text_.Tidy(0);
-        text_.AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
-    }
-    ~GameText() { text_.Tidy(1); }
+    explicit GameText(const std::string& text) : text_(text) {}
     GameText(const GameText&) = delete;
     GameText& operator=(const GameText&) = delete;
     const msvc6::String* get() const { return &text_; }
@@ -47,12 +40,7 @@ inline void SetEditText(game::ui::CEditControl* edit, const std::string& text) {
     }
 }
 
-inline std::string EditText(game::ui::CEditControl* edit) {
-    msvc6::String s;
-    edit->GetText(&s);
-    std::string text = TextOf(s);
-    return text;
-}
+inline std::string EditText(game::ui::CEditControl* edit) { return TextOf(edit->GetText()); }
 
 // `c` typed into an edit control, as the screen hands it a character
 // message (its OnChar); true when the control took it.

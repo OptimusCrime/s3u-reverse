@@ -80,9 +80,8 @@ void CMapSelectDialog::GetSelectedMap(String* directory, String* name, std::uint
         chunk.map_size = static_cast<std::uint32_t>(Selection(&dialog->size_dropdown) + kSizeBase) << kSizeShift;
         chunk.field0c = Selection(&dialog->detail_dropdown);
         chunk.symmetry = Selection(&dialog->symmetry_dropdown);
-        String text;
-        dialog->seed_edit.GetText(&text);
-        chunk.seed = msvc6::Crt_atoi(msvc6::detail::CStr(&text));
+        String text = dialog->seed_edit.GetText();
+        chunk.seed = msvc6::Crt_atoi(text.c_str());
         dialog->map_file->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;

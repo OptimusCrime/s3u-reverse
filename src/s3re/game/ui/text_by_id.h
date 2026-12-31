@@ -23,10 +23,4 @@ inline const char* TextById(std::uint32_t textId) {
     return (graphics)->TextAddress(textId, kAllTextIds);
 }
 
-inline void EmptyString(msvc6::String& text) {
-    text.ptr = nullptr;
-    text.len = 0;
-    text.res = 0;
-}
-
 }  // namespace s3re::game

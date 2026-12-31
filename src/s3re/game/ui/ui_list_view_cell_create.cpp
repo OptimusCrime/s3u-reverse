@@ -54,7 +54,6 @@
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/ui_captions.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -70,8 +69,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
-using ui::DestroyCaption;
-using ui::MakeCaption;
 
 // dialog.cpp lines of the out-of-memory checks.
 
@@ -112,8 +109,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     ui::CScreenElement* cell = nullptr;
     switch (ColumnChecked(this, column).type) {
     case kStaticTextColumn: {
-        String caption;
-        MakeCaption(&caption);
+        const String caption;
         cell = new ui::CStaticText(&rect, &caption, ColumnChecked(this, column).image);
         break;
     }
@@ -134,8 +130,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         break;
     }
     case kTextImageButtonColumn: {
-        String caption;
-        MakeCaption(&caption);
+        const String caption;
         auto* const button = new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;

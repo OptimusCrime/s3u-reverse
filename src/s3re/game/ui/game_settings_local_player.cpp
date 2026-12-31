@@ -255,7 +255,7 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     text18 = *name;
-    DebugLog(texts::kReadingName, id, msvc6::detail::CStr(&text18));
+    DebugLog(texts::kReadingName, id, text18.c_str());
     ReadNetPlayerData();
     if (is_local == 0) {
         return;

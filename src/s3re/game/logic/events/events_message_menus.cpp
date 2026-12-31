@@ -25,6 +25,7 @@
 //     pages 3, 4, 5: no buttons.
 // None of these buttons sets a tooltip on the hover event.
 
+#include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/ui/game_settings_layout.h"
@@ -39,14 +40,6 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
-
-namespace s3re::game {
-// logic/draw_data.cpp
-msvc6::String* String_ConstructEmpty(msvc6::String* self);
-// Our replacements called here.
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -105,8 +98,7 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     const char* format = g_gfxData.get()->TextAddress(textId, kAnyTextVariant);
     msvc6::Sprintf(buffer, format);
     String text(buffer);
-    WString wide;
-    game::NarrowToWideString(&wide, &text);
+    const WString wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
 }
 
@@ -116,23 +108,16 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
 void ReadSaveSlotCaptions(Run& run) {
     CLogicThread* thread = run.thread;
     for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
-        String second;  // [F+0x1b0] (constructed in the original's order)
-        String third;   // [F+0x1a0]
-        String label;   // [F+0x190]
-        String_ConstructEmpty(&second);
-        String_ConstructEmpty(&third);
-        String_ConstructEmpty(&label);
+        String second;
+        String third;
+        String label;
         const auto valid = static_cast<std::uint8_t>(thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
             *SlotCaption(thread, slot, 0) = label;
-            String withSeparator;  // [F+0x260]
-            const String* joined = msvc6::Join(&withSeparator, &third, texts::kSaveSlotSeparator.c_str());
-            String line;  // [F+0x2c0]
-            const String* full = msvc6::Join(&line, joined, &second);
-            *SlotCaption(thread, slot, 1) = *full;
+            *SlotCaption(thread, slot, 1) = third + texts::kSaveSlotSeparator.c_str() + second;
         } else {
-            SlotCaption(thread, slot, 0)->AssignTextOrEmpty(texts::kEmptySaveSlot.c_str());
-            SlotCaption(thread, slot, 1)->AssignTextOrEmpty(texts::kEmpty.c_str());
+            *SlotCaption(thread, slot, 0) = texts::kEmptySaveSlot.c_str();
+            SlotCaption(thread, slot, 1)->clear();
         }
     }
     run.world()->ui_special_menu = kPageSlots;

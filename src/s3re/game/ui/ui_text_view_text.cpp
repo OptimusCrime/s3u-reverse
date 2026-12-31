@@ -79,11 +79,8 @@ std::uint32_t ui::CTextView::SetText(const String* text) {
 void ui::CTextView::AppendLine(const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(line_count, first_line) < visible_lines;
     String& text = this->text;
-    String joined;
-    msvc6::String_ConcatString(&joined, &text, line);
-    String withSeparator;
-    msvc6::String_ConcatChar(&withSeparator, &joined, static_cast<std::uint8_t>(kLineSeparator));
-    text = withSeparator;
+    text += *line;
+    text += static_cast<char>(kLineSeparator);
     ReflowAndRange(this);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
         if (WrappedSub(line_count, first_line) < kEndMargin || PastShownLines(this)) {

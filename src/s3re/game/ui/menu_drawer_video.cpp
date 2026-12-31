@@ -33,7 +33,7 @@
 #include "game/framework/virtuals.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
@@ -81,19 +81,9 @@ constexpr std::uint32_t kLineClientToScreen = 6626;  // netdialogs.cpp, the VERI
 
 void* WindowOf(const CDrawer* self) { return self->window; }
 
-// The alias: destroyed (erase, _Tidy(true)) when the function ends or a
-// throw unwinds it, like the original's local.
-struct AliasString {
-    String text;
-    AliasString() { framework::MakeEmpty(&text); }
-    ~AliasString() {}
-    AliasString(const AliasString&) = delete;
-    AliasString& operator=(const AliasString&) = delete;
-};
-
 std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window, const String* file) {
     const std::uint32_t result = SendPlayerText(command, answer, length, window);
-    DebugLog(texts::kMciResultLog, result, msvc6::detail::CStr(file));
+    DebugLog(texts::kMciResultLog, result, file->c_str());
     return result;
 }
 
@@ -101,13 +91,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 
 // 0x498aec..0x498bc5: VERIFY(::ClientToScreen (hMainWindow, &p)) failed.
 [[noreturn]] void ThrowClientToScreenFailed() {
-    String location;
-    {
-        String fromText;
-        const char* const text = texts::kEmpty.c_str();
-        fromText = text;
-        location = fromText;
-    }
+    const String location;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(), texts::kNetdialogsFile.c_str(), kLineClientToScreen,
                           error, &location);
@@ -133,8 +117,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // through MCI in a window placed over the menu window and starts it; the
 // window is notified when it ends (then StopVideo runs).
 std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
-    AliasString alias;
-    alias.text = texts::kVideoAlias.c_str();
+    const String alias = texts::kVideoAlias.c_str();
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);
@@ -143,8 +126,8 @@ std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
     char windowCommand[kCommandBytes];
     char statusCommand[kCommandBytes];
     char playCommand[kCommandBytes];
-    const char* const aliasText = msvc6::detail::CStr(&alias.text);
-    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText, window);
+    const char* const aliasText = alias.c_str();
+    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), file->c_str(), aliasText, window);
     FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, window);
     FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
     FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);

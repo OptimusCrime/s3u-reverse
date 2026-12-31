@@ -24,11 +24,11 @@
 // inside the text assignment, is not mirrored: that assignment throws only
 // when an allocation fails).
 
+#include "game/strings.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "registration.h"
 #include "game/ui/text_by_id.h"
 #include "msvc6/string.h"
@@ -51,7 +51,6 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    EmptyString(text);
     text = *label;
     style = kTextButtonStyle;
 }
@@ -59,9 +58,8 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
 ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    EmptyString(text);
     style = kTextButtonStyle;
-    text.AssignTextOrEmpty(TextById(textId));
+    text = OrEmpty(TextById(textId));
 }
 
 ui::CTextButton::~CTextButton() noexcept(false) {}

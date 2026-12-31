@@ -34,7 +34,7 @@
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/settler_types.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
@@ -56,8 +56,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
 namespace {
 
@@ -201,17 +199,15 @@ void CLogicThread::UpdateTutorial() {
 // most 75 characters at spaces, the first four lines shown.
 void CLogicThread::ShowTutorialText(const WString* text, std::int32_t kind) {
     ClearMessages();
-    std::uint32_t length = text->len;
+    auto length = static_cast<std::uint32_t>(text->size());
     std::int32_t line = 0;
     for (std::uint32_t pos = 0; pos < length; ++line) {
         std::uint32_t end = pos + kLineCharacters;
         if (end >= length) {
             end = length;
         } else {
-            const char16_t* at = text->ptr + end - 1;
-            while (*(text->ptr != nullptr ? at : g_wstringNullBuffer.get()) != kSpace) {
+            while ((*text)[end - 1] != kSpace) {
                 --end;
-                --at;
             }
         }
         if (line < kShownLines) {
@@ -219,11 +215,10 @@ void CLogicThread::ShowTutorialText(const WString* text, std::int32_t kind) {
             if (kind == kKindTutorial && end >= length) {
                 lineKind = kKindLastLine;
             }
-            WString part;
-            part.SubstrConstruct(text, pos, end - pos);
+            const WString part = text->substr(pos, end - pos);
             CLogicThread_ShowMessage(this, part, lineKind);
         }
-        length = text->len;
+        length = static_cast<std::uint32_t>(text->size());
         pos = end;
     }
 }
@@ -243,9 +238,8 @@ void CLogicThread::AdvanceTutorialStep() {
     if (textChars != nullptr) {
         narrow = textChars;
     }
-    WString wide;
-    const WString* widened = NarrowToWideString(&wide, &narrow);
-    ShowTutorialText(widened, entry.kind);
+    const WString wide = NarrowToWideString(narrow);
+    ShowTutorialText(&wide, entry.kind);
 }
 
 }  // namespace s3re::game

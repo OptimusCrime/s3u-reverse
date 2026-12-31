@@ -221,16 +221,7 @@ std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a,
 // Purpose: Ordering callback of a sorted vector of strings (byte-wise, the
 // shorter first on a tie).
 std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right) {
-    const char* rightText = msvc6::detail::CStr(right);
-    const std::uint32_t common = left->len < right->len ? left->len : right->len;
-    for (std::uint32_t i = 0; i < common; ++i) {
-        const auto l = static_cast<std::uint8_t>(left->ptr[i]);
-        const auto r = static_cast<std::uint8_t>(rightText[i]);
-        if (l != r) {
-            return l < r ? 1 : 0;
-        }
-    }
-    return left->len < right->len ? 1 : 0;
+    return *left < *right ? 1 : 0;
 }
 
 // Purpose: Equality callback of the map file's vector of chunk descriptions.

@@ -217,11 +217,11 @@ struct Group {
         return this;
     }
     void Clear();
-    msvc6::String* GetAddressText(msvc6::String* result);
+    msvc6::String GetAddressText();
     const framework::Guid* GetGuid(framework::Guid* result);
     std::uint32_t GetPlayerCount();
     std::uint32_t* GetServerNumbers(std::uint32_t* result);
-    msvc6::String* GetText(msvc6::String* result);
+    const msvc6::String& GetText() const { return description; }
     std::uint32_t Less(Group* other);
     void RemovePlayer(Player* player);
     void SetBlock84(const std::uint32_t* source);

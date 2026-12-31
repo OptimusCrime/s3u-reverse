@@ -50,20 +50,13 @@ namespace {
 
 using msvc6::String;
 
-// The inlined string-from-C-string: a temporary with the text, a second
-// temporary copied from it, `target` copied from the second; both
-// temporaries destroyed (each copy shares the buffer, so one buffer is left).
-void AssignThroughTemporaries(String* target, const char* text) { *target = text; }
-
 }  // namespace
 
 // A failed ASSERT(condition) at Dirk\Lobby.cpp `line` (`condition`: the
 // expression's text): throws the lobby's data error.
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
-    String file;
-    AssignThroughTemporaries(&file, texts::kLobbyFile.c_str());
-    String text;
-    AssignThroughTemporaries(&text, condition.c_str());
+    const String file = texts::kLobbyFile.c_str();
+    const String text = condition.c_str();
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();  // ThrowDataError never returns
 }

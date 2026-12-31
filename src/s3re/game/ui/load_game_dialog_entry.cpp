@@ -94,12 +94,12 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
     if (campaign_tab != 0) {
         const std::int32_t mission = indices.Checked(index);
         const std::uint32_t cd = CampaignCD(mission);
-        if (cd != 0 && draw_thread->PromptForCD(cd, 1).len != 0) {
+        if (cd != 0 && !draw_thread->PromptForCD(cd, 1).empty()) {
             Element()->PostCommand(kStartCampaign, mission);
         }
         return 0;
     }
-    if (draw_thread->PromptForCD(kSaveGameCD, 1).len == 0) {
+    if (draw_thread->PromptForCD(kSaveGameCD, 1).empty()) {
         return 0;
     }
     const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);

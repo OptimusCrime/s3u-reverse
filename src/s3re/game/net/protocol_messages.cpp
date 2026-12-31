@@ -318,8 +318,8 @@ S3RE_METHOD(0x00602830, framework::CLMGeneric::WriteString);
 
 // Purpose: Appends a text with its terminating zero to a protocol message.
 std::uint32_t framework::CLMGeneric::WriteString(const String* s) {
-    const char* text = s->ptr != nullptr ? s->ptr : &g_stringNullBuffer[0];
-    return Write(text, s->len + 1);
+    const char* text = s->c_str();
+    return Write(text, static_cast<std::uint32_t>(s->size() + 1));
 }
 
 S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
@@ -351,18 +351,17 @@ S3RE_METHOD(0x00602af0, framework::CLMGeneric::ReadString);
 
 // Purpose: Reads a zero-terminated text of a protocol message's payload at
 // *offset into a string.
-String* framework::CLMGeneric::ReadString(String* result, std::int32_t* offset) {
+String framework::CLMGeneric::ReadString(std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     const String text(MessageAs<char>(CheckedAt(Data(this), pos)));
-    const std::uint32_t length = text.len;
+    const std::uint32_t length = static_cast<std::uint32_t>(text.size());
     if (MessageSize(this) < pos + length + 1) {
         protocol::CheckFailed(texts::kSizeCoversString, kLineReadString);
     }
     if (offset != nullptr) {
         *offset += static_cast<std::int32_t>(length + 1);
     }
-    *result = text;
-    return result;
+    return text;
 }
 
 // --- CLMGeneric: constructors -----------------------------------------------

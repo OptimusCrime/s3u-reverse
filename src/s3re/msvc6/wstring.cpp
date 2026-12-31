@@ -126,7 +126,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);  // framework/framework_small.cpp
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from,
                        std::uint32_t count);  // ui/ui_control_members.cpp
 }  // namespace s3re::game
@@ -193,7 +192,10 @@ void CallTidy(WString* s, std::uint32_t built) { s->Tidy(built); }
 void CallCopy(WString* s, std::uint32_t n) { s->Copy(n); }
 bool CallGrow(WString* s, std::uint32_t n, std::uint32_t trim) { return s->Grow(n, trim); }
 void CallSplit(WString* s) { s->Split(); }
-void CallEos(WString* s, std::uint32_t n) { game::std_wstring_Eos(s, n); }
+void CallEos(WString* s, std::uint32_t n) {
+    s->len = n;
+    s->ptr[n] = 0;
+}
 // UI_MoveWords 0x418cf0 (fastcall: to, from; count on the stack).
 void CallMoveWords(char16_t* to, const char16_t* from, std::uint32_t count) { game::UI_MoveWords(to, from, count); }
 

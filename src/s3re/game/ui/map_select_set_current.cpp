@@ -53,7 +53,7 @@ constexpr int kChunkAShift = 6;
 constexpr std::uint32_t kInvalidDirectoryLine = 2140;
 
 std::uint32_t MapType(const String& directory) {
-    if (directory.len == 0) {
+    if (directory.empty()) {
         return 0;
     }
     const String* const types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),

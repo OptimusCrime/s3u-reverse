@@ -196,7 +196,7 @@ struct GameConfig {
     std::uint32_t Dword28() const;
     std::uint32_t FindCD(std::int32_t* which);
     std::uint32_t FindCDByValue(std::int32_t which);
-    msvc6::String* FontName(msvc6::String* out) const;
+    const msvc6::String& FontName() const;
     std::uint32_t FontSize() const;
     msvc6::String GetCDVideoDirectory(std::int32_t which) const;
     std::uint32_t GetLobbyLogin(msvc6::String* a, msvc6::String* b, std::uint8_t* c) const;
@@ -215,7 +215,7 @@ struct GameConfig {
     std::uint32_t ScrollMode() const;
     std::uint32_t ScrollSpeed() const;
     std::uint32_t SerialCheckDigit(const char* text);
-    msvc6::String* SerialNumber(msvc6::String* out) const;
+    const msvc6::String& SerialNumber() const;
     void SetByte189(std::uint32_t value);
     void SetByte24(std::uint32_t value);
     void SetCDDrive(std::int32_t which, const msvc6::String& path);
@@ -226,7 +226,7 @@ struct GameConfig {
     void SetLobbyPair148(std::uint32_t a, std::uint32_t b);
     void SetLobbyValue68(std::uint32_t value);
     void SetSerial(const msvc6::String* serial);
-    msvc6::String* StartMap(msvc6::String* out) const;
+    const msvc6::String& StartMap() const;
     const msvc6::String* String14() const;
 
     std::uint32_t Byte59() const;

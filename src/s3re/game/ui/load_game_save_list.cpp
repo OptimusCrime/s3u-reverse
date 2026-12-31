@@ -127,8 +127,8 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 // nothing to undo when it throws), then target = string(joined, 0, -1)
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
-    msvc6::Join(joined, left, right);
-    target->FromSubstr(joined, 0, kAllChars);
+    *joined = *left + *right;
+    *target = *joined;
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
@@ -163,8 +163,7 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
-    String path;
-    msvc6::Join(&path, folder, fileName);
+    String path = *folder + *fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
@@ -251,7 +250,7 @@ void CLoadGameDialog::FillSaveGameList() {
     auto* headers = chunks.Plain();
     watcom::ChunkDescriptionBareResize(headers, 0u);
     headers->length = 0;
-    const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
+    const char* patternText = pattern.c_str();
     const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
     if (handle != kNoHandle) {
         do {

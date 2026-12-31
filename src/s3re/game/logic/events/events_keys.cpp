@@ -26,6 +26,7 @@
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
+#include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
@@ -54,8 +55,6 @@ void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
@@ -160,21 +159,13 @@ void ChatEnter(Run& run) {
     if (thread->chat_open == 0) {
         // Open: the prompt is "<player name>: ".
         thread->chat_open = 1;
-        String name;
-        // 0x5254dd: the original pushes &name first, as the argument of
-        // the second call (its result string); PlayerSetupById takes only
-        // the slot (ret 4).
-        const String* const lobbyName = g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name(&name);
-        WString wide;
-        WString* widened = game::NarrowToWideString(&wide, lobbyName);
-        WString prompt;
-        WString* joined = msvc6::WString_ConcatWcs(&prompt, widened, texts::kChatPromptSuffix.c_str());
-        *chat = *joined;
-        thread->chat_prompt_length = chat->len;
+        *chat = game::NarrowToWideString(g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name()) +
+                texts::kChatPromptSuffix.c_str();
+        thread->chat_prompt_length = static_cast<std::uint32_t>(chat->size());
         thread->chat_dirty = 1;
         return;
     }
-    if (chat->len > thread->chat_prompt_length) {
+    if (chat->size() > thread->chat_prompt_length) {
         // 0x5255d6: send the line: {6, 0, size, 0, slot, length, ?, ?,
         // recipients mask, the wide text}; size = (length + 7) * 2 bytes
         // (in a byte) rounded up to dwords.
@@ -182,7 +173,7 @@ void ChatEnter(Run& run) {
         message.type = kChatMessageType;
         message.unk01 = 0;
         message.unk03 = 0;
-        const auto size = static_cast<std::uint8_t>((chat->len + 7) * 2);
+        const auto size = static_cast<std::uint8_t>((chat->size() + 7) * 2);
         message.size = static_cast<std::uint8_t>(((size + 3) / 4) << 2);
         message.sender = thread->setup_3b8;
         std::uint32_t recipients = 0;
@@ -192,8 +183,8 @@ void ChatEnter(Run& run) {
             }
         }
         message.recipients = recipients;
-        message.length = static_cast<std::uint8_t>(chat->len);
-        const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
+        message.length = static_cast<std::uint8_t>(chat->size());
+        const char16_t* const text = chat->c_str();
         msvc6::Crt_wcscpy(message.text, text);
         replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
         // 0x5256bd: show it here too.
@@ -202,8 +193,7 @@ void ChatEnter(Run& run) {
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    const auto length = static_cast<std::uint32_t>(msvc6::Crt_wcslen(g_setupWideText.get()));
-    chat->AssignChars(g_setupWideText.get(), length);
+    *chat = g_setupWideText.get();
     thread->chat_dirty = 1;
 }
 
@@ -277,29 +267,20 @@ void ChatToTeam(Run& run) {
 void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::int32_t first) {
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
-    String text;
-    String fromBuffer;
-    const String* const built = fromBuffer.FromText(buffer);
-    String copy;
-    const String* const substr = copy.FromSubstr(built, 0, kWholeString);
-    text = *substr;
-    WString wide;
-    game::NarrowToWideString(&wide, &text);
+    const String text = buffer;
+    const WString wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
     game::DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
-    String name;
-    String map;
-    const String* const mapName = g_gameSettings->MapName(&map);
-    name = *mapName;
-    auto at = [&](std::uint32_t i) { return *name.At(i); };
+    const String name = g_gameSettings->MapName();
+    auto at = [&](std::uint32_t i) { return name[i]; };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).
     constexpr char kSingle[] = "Single";
-    bool matches = name.len >= 13;
+    bool matches = name.size() >= 13;
     for (std::uint32_t i = 0; matches && i < 6; ++i) {
         matches = at(i) == kSingle[i];
     }

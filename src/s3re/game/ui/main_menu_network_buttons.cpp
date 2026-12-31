@@ -36,6 +36,7 @@
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60).
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -68,7 +69,7 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 void ShowText(const CMainMenu* menu, std::uint32_t textId) {
     String message;
     if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
-        message.FromText(text);
+        message = OrEmpty(text);
     }
     menu->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
 }

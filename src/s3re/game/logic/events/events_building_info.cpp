@@ -30,6 +30,7 @@
 // tooltip on the hover event; the conditions of the hover differ in places
 // (kept as in the original).
 
+#include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -51,8 +52,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -598,8 +597,7 @@ void ShowLastMilitaryBuildingText(Run& run) {
     const char* format = g_gfxData.get()->TextAddress(kTextLastMilitaryBuilding, kCurrentLanguage);
     msvc6::Sprintf(buffer, format);
     String text(buffer);
-    WString wide;
-    game::NarrowToWideString(&wide, &text);
+    const WString wide = game::NarrowToWideString(text);
     ShowWideMessage(run, wide);
 }
 

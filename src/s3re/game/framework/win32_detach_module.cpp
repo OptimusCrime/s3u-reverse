@@ -23,7 +23,7 @@
 //   not initialized, so a path shorter than 3 characters would pass stack
 //   leftovers to GetDriveTypeA (module paths are never that short).
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -84,20 +84,11 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
     return value;
 }
 
-// The empty location, as the original builds it: _Tidy, then string(text)
-// through _Tidy + assign(text, n) and the copy constructor (0x4078a0).
-void MakeLocation(String* location) {
-    framework::MakeEmpty(location);
-    String fromText = texts::kEmpty.c_str();
-    *location = fromText;
-}
-
 // DetachMemory, with a negative result reported as ThrowHResult.
 std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
     const std::int32_t result = static_cast<std::int32_t>(Win32_DetachMemory(start, size));
     if (result < 0) {
-        String location;
-        MakeLocation(&location);
+        const String location;
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
                            static_cast<std::uint32_t>(result), &location);
     }
@@ -128,8 +119,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     }
     char root[kRootSize];
     if (FileOfLibrary(module, root, kRootSize) == 0) {
-        String location;
-        MakeLocation(&location);
+        const String location;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error,
                               &location);

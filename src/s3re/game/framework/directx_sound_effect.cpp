@@ -93,7 +93,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/direct_sound.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/skip_list_values.h"
@@ -269,9 +269,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
 
 // "throw new CAppNotActiveException(string(""), 1)" (also used by the
 // DirectDraw wrappers: app_not_active.h).
-[[noreturn]] void framework::ThrowAppNotActive() {
-    throw new framework::CAppNotActiveException(framework::TextMessage(texts::kEmpty.c_str()).get());
-}
+[[noreturn]] void framework::ThrowAppNotActive() { throw new framework::CAppNotActiveException(texts::kEmpty.c_str()); }
 
 namespace {
 

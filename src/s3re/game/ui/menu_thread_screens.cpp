@@ -134,7 +134,7 @@ ui::CDialog* NewMainMenu(CDrawThread* self) { return NewScreen<CMainMenu>(self->
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 ui::CDialog* NewCampaignScreen(CDrawThread* self) {
     const auto mission = static_cast<std::uint32_t>(self->unk144);
-    if (self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).len != 0) {
+    if (!self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).empty()) {
         return NewScreen<CCampaignDialog>(self->graphics, self, mission);
     }
     self->menuState = kStateMainMenu;

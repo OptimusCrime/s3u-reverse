@@ -18,20 +18,7 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kNowhere = 0xFFFFFFFFu;  // String::Find's result without a match
-constexpr std::uint32_t kSendDirect = 1;         // SendProtocolMessage's last argument
-constexpr std::uint32_t kSpaceRun = 5;           // the length of texts::kChatSpaceRun
-
-// At most four spaces in a row.
-void ShortenSpaceRuns(String& text) {
-    for (;;) {
-        const std::uint32_t at = text.Find(texts::kChatSpaceRun.c_str(), 0, kSpaceRun);
-        if (at == kNowhere) {
-            return;
-        }
-        text = Substring(text, 0, at) + Substring(text, at + 1);
-    }
-}
+constexpr std::uint32_t kSendDirect = 1;  // SendProtocolMessage's last argument
 
 }  // namespace
 
@@ -50,7 +37,7 @@ void lobby::LobbySession::SendChatMessage(const lobby::Group* group, const Strin
         return;
     }
     String line = *text;
-    if (Substring(line, 0, 1) == texts::kSlash.c_str()) {
+    if (line.substr(0, 1) == texts::kSlash.c_str()) {
         RunChatCommand(group, &line);
         return;
     }

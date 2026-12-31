@@ -22,6 +22,7 @@
 // game is about to report a fatal error.
 
 #include "game/call.h"
+#include "msvc6/standard_text.h"
 
 #include <cstdint>
 
@@ -37,7 +38,7 @@ inline StringBlock& StringBlockOf(char* text) {
     return *static_cast<StringBlock*>(block);
 }
 
-struct String {
+struct String : StandardText<String, char> {
     char* ptr = nullptr;    // _Ptr: characters, or null when empty
     std::uint32_t len = 0;  // _Len: length, excluding the terminating zero
     std::uint32_t res = 0;  // _Res: capacity, excluding the terminating zero
@@ -77,7 +78,9 @@ struct String {
     }
 
     String& operator=(const char* text);
-    String& operator+=(const String& other) { return *AppendSubstr(&other, 0, 0xFFFFFFFFu); }
+    String(const std::string& text) : String(text.data(), text.size()) {}
+    String(const char* text, std::size_t count) { AssignChars(text, static_cast<std::uint32_t>(count)); }
+    String(std::size_t count, char character) { assign(count, character); }
 
     String* AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
     String* AssignRepeat(std::uint32_t n, std::uint32_t c);
@@ -241,12 +244,6 @@ inline String Substring(const String& text, std::uint32_t pos, std::uint32_t n =
     part.FromSubstr(&text, pos, n);
     return part;
 }
-inline String operator+(const String& left, const String& right) {
-    String joined;
-    Join(&joined, &left, &right);
-    return joined;
-}
-inline bool operator==(const String& a, const String& b) { return a.Compare(&b) == 0; }
 
 }  // namespace s3re::msvc6
 

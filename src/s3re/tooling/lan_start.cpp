@@ -245,8 +245,7 @@ std::uint32_t PlayerCount() { return Settings().player_setups.length; }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings.get();
-    const std::string map =
-        settings.map_name.ptr != nullptr ? std::string(settings.map_name.ptr, settings.map_name.len) : std::string();
+    const std::string map = settings.map_name.Standard();
     S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role, map.c_str(),
              settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());
 }

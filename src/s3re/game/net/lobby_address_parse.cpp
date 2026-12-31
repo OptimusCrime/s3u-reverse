@@ -21,7 +21,7 @@
 //   unwind action. Ours: one framework::UndoOnUnwind per state, nested as
 //   the map chains them (c5; states in the comments).
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -56,15 +56,13 @@ constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 // either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const String* text) {
     // Without a colon the whole text is the host, and also read as the port (as the original does).
-    const std::uint32_t colon = text->Find(":", 0, 1);
-    String hostText;
-    hostText.AssignSubstr(text, 0, colon);
-    String portText;
-    portText.AssignSubstr(text, colon + 1, msvc6::detail::Npos());
+    const std::size_t colon = text->find(':');
+    String hostText = text->substr(0, colon);
+    String portText = text->substr(colon + 1);
     family = kAfInet;
     port =
-        static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::Crt_atoi(portText.CStr()))));
-    address = Lobby_Winsock_inet_addr(hostText.CStr());
+        static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::Crt_atoi(portText.c_str()))));
+    address = Lobby_Winsock_inet_addr(hostText.c_str());
     if (address == kInaddrNone) {
         host = hostText;  // (resolved when it is needed)
     }

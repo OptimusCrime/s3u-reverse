@@ -727,6 +727,7 @@
 0x004114b0 ios::unlock
 0x004114d0 ios::setf
 0x00411520 ofstream::vbase_destructor
+0x00411980 DestroyStringMember14_411980
 0x004122f0 GameConfig::SetByte5C
 0x00412340 GetMemberDword84
 0x00414180 IntVectorLessThan
@@ -889,6 +890,7 @@
 0x00428380 ScalarDeletingDestructor_428380
 0x004283a0 SkipListDestructor_4283a0
 0x00428730 std::wstring::erase
+0x00428880 std::wstring::_Eos
 0x004289d0 WString_MaxSize
 0x00428bd0 IsvListConstructor_428bd0
 0x00428bf0 IsvListConstructor_428bf0
@@ -3554,6 +3556,7 @@
 0x004a1000 WCValOrderedVector_unsigned_short::insertAt
 0x004a1140 VectorDestructor_4a1140
 0x004a11a0 VectorDestructor_4a11a0
+0x004a1240 WString_PlusChar
 0x004a1350 WCValOrderedVector_unsigned_short::CopyPart
 0x004a13d0 WCBareVectorBase_Dirk_CPlayer::CopyContents
 0x004a14a0 StaticInitEntry_7a9d88
@@ -6147,6 +6150,7 @@
 0x0051f090 StaticDtorReg_7ac300
 0x0051f0a0 StaticDtor_7ac300
 0x00523480 DrawData::DrawData
+0x00523540 std::string::string_empty
 0x00523a40 std::wstring::assign_copy
 0x00523b80 StaticInitEntry_7ac5b0
 0x00523b90 StaticInit_7ac5b0
@@ -13071,6 +13075,7 @@
 0x005b93a0 ScalarDeletingDestructor_5b93a0
 0x005b93c0 Win32_CRunTimeError_Destroy
 0x005b94c0 DirectX_CDirectInputException_Destroy
+0x005b98e0 DirectX::CDirectInputException::ErrorCodeToString
 0x005b9e00 ScalarDeletingDestructor_5b9e00
 0x005b9e20 ScalarDeletingDestructor_5b9e20
 0x005b9e40 DirectX::CDirectInputDevice::~CDirectInputDevice
@@ -13117,6 +13122,7 @@
 0x005be180 DirectX::CDirectDrawException::CDirectDrawException
 0x005be3c0 ScalarDeletingDestructor_5be3c0
 0x005be3e0 DirectX_CDirectDrawException_Destroy
+0x005be800 DirectX::CDirectDrawException::ErrorCodeToString
 0x005beb10 DirectX::CDirectDraw::scalar_deleting_destructor
 0x005beb30 DirectX::CDirectDraw::~CDirectDraw
 0x005befd0 JmpThunk_5befd0
@@ -13562,6 +13568,7 @@
 0x00613320 ScalarDeletingDestructor_613320
 0x00613340 Win32_CHResult_Destroy
 0x00613900 GetMemberDword18
+0x00613910 GetMemberString1c
 0x00613bb0 ScalarDeletingDestructor_613bb0
 0x00613bd0 Win32_CMMException_Destroy
 0x00614130 ScalarDeletingDestructor_614130

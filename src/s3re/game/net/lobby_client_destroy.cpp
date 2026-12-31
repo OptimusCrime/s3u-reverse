@@ -39,14 +39,6 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
             delete session;
         }
     }
-    for (String* text : {&serverName, &logon90}) {
-        text->Erase(0, msvc6::detail::Npos());
-        text->Tidy(1);
-    }
-    for (String* text : {&logon80, &logon6c}) {
-        text->Erase(0, msvc6::detail::Npos());
-        msvc6::detail::TidyFreeReturningEax(text);
-    }
 }
 
 }  // namespace s3re::game

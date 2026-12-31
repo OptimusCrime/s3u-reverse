@@ -91,7 +91,7 @@ void LoadIntoSurface(CLobbyDialog* self) {
     thirdparty::CAnyBmp bitmap;
     thirdparty::CPNGDecoder decoder;
     const String path = g_gameFolder.get() + texts::kBannerFile.c_str();
-    thirdparty::CPicDecoder_MakeBmpFromFile(&decoder, path.CStr(), &bitmap, kBannerBpp);
+    thirdparty::CPicDecoder_MakeBmpFromFile(&decoder, path.c_str(), &bitmap, kBannerBpp);
 
     auto* const surface = self->banner.GetSurface();
     ddraw::SurfaceDesc desc;  // Lock fills it

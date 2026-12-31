@@ -32,7 +32,7 @@
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/replacements.h"
@@ -66,16 +66,12 @@ using framework::GameFile;
 
 // 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
 void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
-    msvc6::String joined;
-    msvc6::Join(&joined, &g_gameFolder.get(), path);
-    file->stream.Open(msvc6::detail::CStr(&joined), GameFile::Mode::kRead, false);
-    msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos());
+    const msvc6::String joined = g_gameFolder.get() + *path;
+    file->stream.Open(joined.c_str(), GameFile::Mode::kRead, false);
 }
 
 // 0x49dc56..0x49dca0
-[[noreturn]] void ThrowFileNotFound(const msvc6::String* path) {
-    throw new framework::CFileNotFound(msvc6::detail::CStr(path));
-}
+[[noreturn]] void ThrowFileNotFound(const msvc6::String* path) { throw new framework::CFileNotFound(path->c_str()); }
 
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
@@ -101,7 +97,7 @@ void ReadWholeFile(CEventFile* file) {
 std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mode) {
     CEventFile* const file = this;
     if (mode == kReadMode) {
-        if (!file->stream.Open(msvc6::detail::CStr(path), GameFile::Mode::kRead, false)) {
+        if (!file->stream.Open(path->c_str(), GameFile::Mode::kRead, false)) {
             OpenInGameFolder(file, path);
         }
         if (!file->stream.IsOpen()) {
@@ -109,7 +105,7 @@ std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mod
         }
         ReadWholeFile(file);
     } else if (mode == kWriteMode) {
-        file->stream.Open(msvc6::detail::CStr(path), GameFile::Mode::kWrite, false);
+        file->stream.Open(path->c_str(), GameFile::Mode::kWrite, false);
         file->stream.Write(file->header, kHeaderBytes);
     } else {
         Win32_ThrowAssertmentFailed(texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(),

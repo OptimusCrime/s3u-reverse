@@ -33,9 +33,9 @@
 //   decrement path is dead). Callers (CUpDown::UpdateText, CProgressBar::
 //   SetProgress, CListView::SetCellText) return it.
 
+#include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/text_by_id.h"
 #include "registration.h"
@@ -73,7 +73,7 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
-    text.FromSubstr(label, 0, msvc6::detail::Npos());
+    text = *label;
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
@@ -82,12 +82,11 @@ ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::u
 
 ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
-    EmptyString(text);
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     flag1f = 1;
-    text.AssignTextOrEmpty(TextById(textId));
+    text = OrEmpty(TextById(textId));
 }
 
 S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);

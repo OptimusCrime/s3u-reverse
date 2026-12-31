@@ -72,8 +72,6 @@ inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface
 
 // A string's characters as the original passes them: its buffer, or the
 // shared empty buffer 0x6553a0 when it has none.
-inline const char* Chars(const msvc6::String& text) {
-    return text.ptr != nullptr ? text.ptr : g_stringNullBuffer.get();
-}
+inline const char* Chars(const msvc6::String& text) { return text.c_str(); }
 
 }  // namespace s3re::game::ui::gdi

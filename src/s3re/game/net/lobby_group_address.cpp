@@ -26,24 +26,8 @@ using msvc6::String;
 
 S3RE_METHOD(0x005db390, Group::GetAddressText);
 
-namespace {
-
-void CopyText(String* result, String* local) {
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    *result = *local;
-}
-
-}  // namespace
-
 // Purpose: the lobby group's host address as text (dotted IP, no port),
 // probably for joining its game.
-String* Group::GetAddressText(String* result) {
-    String local;
-    entry.address.GetText(&local, 0);
-    CopyText(result, &local);
-    return result;
-}
+String Group::GetAddressText() { return entry.address.GetText(0); }
 
 }  // namespace s3re::game::lobby

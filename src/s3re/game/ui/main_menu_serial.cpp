@@ -26,6 +26,7 @@
 // (__finally around the outer string; the temporaries of a step are not
 // destroyed by ours: known difference, unreachable in the game).
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -49,30 +50,13 @@ using msvc6::String;
 constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
 constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // substr length (a literal)
 constexpr std::uint32_t kSerialLength = 15;      // the input box's maximum length
 constexpr std::uint32_t kBoxOk = 1;
 constexpr std::uint32_t kMessageBoxOk = 1;
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-// target = text through string(text) and a copy (target already empty).
-void AssignThroughCopies(String* target, const char* text) {
-    String first;
-    const String* made = first.FromText(text);
-    String second;
-    const String* copy = second.FromSubstr(made, 0, kWhole);
-    *target = *copy;
-}
-
-// A text into an empty string, null text: empty.
-void FromTextId(String* target, const CMainMenu* menu, std::uint32_t id) {
-    const char* text = (menu->graphics)->TextAddress(id, kAnyRace);
-    target->Tidy(0);
-    if (text != nullptr) {
-        AssignThroughCopies(target, text);
-    }
-}
+String TextOf(const CMainMenu* menu, std::uint32_t id) { return OrEmpty(menu->graphics->TextAddress(id, kAnyRace)); }
 
 bool Valid(const String* serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0; }
 
@@ -80,12 +64,10 @@ bool Valid(const String* serial) { return static_cast<std::uint8_t>(Config()->Is
 // box is cancelled (false; an empty serial number is stored).
 bool AskForSerial(const CMainMenu* menu, String* serial) {
     for (;;) {
-        String prompt;
-        FromTextId(&prompt, menu, kTextPrompt);
+        const String prompt = TextOf(menu, kTextPrompt);
         const bool ok = (menu->draw_thread)->ShowMessageBox3(&prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
-            String empty;
-            AssignThroughCopies(&empty, texts::kEmpty.c_str());
+            const String empty;
             Config()->SetSerial(&empty);
             return false;
         }
@@ -93,20 +75,14 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
             Config()->SetSerial(serial);
             return true;
         }
-        String message;
-        FromTextId(&message, menu, kTextInvalid);
+        const String message = TextOf(menu, kTextInvalid);
         (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
     }
 }
 
 bool CheckSerial(const CMainMenu* menu, String* serial) {
-    String configured;
-    const String* got = Config()->SerialNumber(&configured);
-    *serial = *got;
-    const char* empty = texts::kEmpty.c_str();
-    const bool isEmpty =
-        serial->CompareChars(0, serial->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) == 0;
-    if (!isEmpty && Valid(serial)) {
+    *serial = Config()->SerialNumber();
+    if (!serial->empty() && Valid(serial)) {
         return true;
     }
     return AskForSerial(menu, serial);

@@ -72,7 +72,7 @@ static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // size
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 // The CD is there (PromptForCD returned a non-empty string).
-bool CdPresent(const CMainMenu* menu) { return menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).len != 0; }
+bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
 
 fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 

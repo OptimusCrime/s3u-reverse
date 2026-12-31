@@ -66,13 +66,8 @@ void StartDrawing(CDrawThread* self) {
     self->initialized = 1;
 }
 
-// DebugLog("DRAW: Error during Init %s", e->Describe()), the local string
-// destroyed.
-void LogDescription(framework::CException* caught) {
-    msvc6::String text;
-    const msvc6::String* described = caught->Describe(&text);
-    DebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
-}
+// DebugLog("DRAW: Error during Init %s", e->Describe()).
+void LogDescription(framework::CException* caught) { DebugLog(texts::kDrawInitErrorText, caught->Describe().c_str()); }
 
 }  // namespace
 

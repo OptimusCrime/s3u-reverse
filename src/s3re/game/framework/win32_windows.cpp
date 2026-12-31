@@ -112,9 +112,6 @@ constexpr std::uintptr_t kStandardResource = 0x7f00;         // IDI_APPLICATION 
 constexpr std::uintptr_t kWindowBackground = 6;              // COLOR_WINDOW + 1
 constexpr std::int32_t kObjectPointerBytes = sizeof(void*);  // the extra bytes CreateEx adds for the object
 
-// The title's text, or the static empty string's (0x6553a0): c_str().
-const char* TitleText(const msvc6::String* title) { return msvc6::detail::CStr(title); }
-
 void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) { self->CreateEx(cs); }
 
 }  // namespace
@@ -143,7 +140,7 @@ void framework::CWindow::Create(const msvc6::String* title) {
     WindowCreation cs{};
     cs.height = cs.width = cs.y = cs.x = kUseDefault;
     cs.style = kOverlappedWindow;
-    cs.title = TitleText(title);
+    cs.title = title->c_str();
     CallCreateEx(this, &cs);
 }
 
@@ -243,7 +240,7 @@ std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std
 void framework::CGameMainWindow::Create(const msvc6::String* title) {
     WindowCreation cs{};
     cs.extended_style = kExTopmost;
-    cs.title = TitleText(title);
+    cs.title = title->c_str();
     cs.style = kFullScreenPopup;
     cs.width = SystemMeasure(kScreenWidth);
     cs.height = SystemMeasure(kScreenHeight);

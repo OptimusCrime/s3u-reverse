@@ -12,6 +12,7 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/strings.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -51,8 +52,6 @@ struct WString;
 namespace s3re::game {
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::commands {
@@ -112,8 +111,7 @@ void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     String text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
-    WString wide;
-    game::NarrowToWideString(&wide, &text);
+    const WString wide = game::NarrowToWideString(text);
     ShowWide(run, wide, colour);
 }
 
@@ -126,12 +124,9 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
-    void* setup = g_gameSettings->PlayerSetup(player);
-    String name;
-    String* got = static_cast<lobby::Group*>(setup)->GetText(&name);
-    const char* nameText = got->CStr();
+    const String& name = g_gameSettings->PlayerSetup(player)->Name();
     char buffer[2048];
-    Format(buffer, GfxText(id), nameText);
+    Format(buffer, GfxText(id), name.c_str());
     ShowBuffer(run, buffer, colourPlayer);
 }
 

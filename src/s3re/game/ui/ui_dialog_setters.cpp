@@ -92,6 +92,7 @@
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
 
+#include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -268,7 +269,7 @@ void ui::CTextView::SetMaxLines(std::uint32_t maxLines) {
 
 // Purpose: Empties a text view (chat and message windows).
 std::uint32_t ui::CTextView::Clear() {
-    (&text)->AssignTextOrEmpty(texts::kEmpty.c_str());
+    text.clear();
     first_line = 0;
     return Reflow();
 }
@@ -289,7 +290,7 @@ std::uint32_t ui::CListView::ScrollTo(std::uint32_t line) {
 void ui::CStaticText::SetTextId(std::uint32_t textId) {
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
-    (&this->text)->AssignTextOrEmpty(text);
+    this->text = OrEmpty(text);
     Invalidate();
 }
 

@@ -50,7 +50,7 @@
 
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -72,92 +72,40 @@ using framework::CException;
 using framework::CFileNotFound;
 using msvc6::String;
 
-// *result = text (+ message): the shape of the five Describe functions and
-// COutOfMemory's.
-String* DescribeAs(const CException* self, String* result, const char* text, bool withMessage) {
-    String head = text;
-    if (!withMessage) {
-        framework::MakeEmpty(result);
-        *result = head;
-        return result;
-    }
-    String sum;
-    msvc6::String_ConcatString(&sum, &head, &self->message);
-    framework::MakeEmpty(result);
-    *result = sum;
-    return result;
-}
-
 }  // namespace
 
-String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, String* result);
-
 // The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
+S3RE_METHOD(0x006121f0, framework::CFileNotFound::Describe);
 S3RE_METHOD(0x00611db0, framework::CFileNotFound::CFileNotFound);
 
-String* framework::CException::Describe(String* result) {
-    return DescribeAs(this, result, texts::kUnspecifiedExceptionAt.c_str(), true);
-}
+String framework::CException::Describe() { return texts::kUnspecifiedExceptionAt.c_str() + message; }
 
-String* framework::CRunTimeError::Describe(String* result) {
-    return DescribeAs(this, result, texts::kRunTimeErrorAt.c_str(), true);
-}
+String framework::CRunTimeError::Describe() { return texts::kRunTimeErrorAt.c_str() + message; }
 
-String* framework::CProgrammingError::Describe(String* result) {
-    return DescribeAs(this, result, texts::kProgrammingErrorAt.c_str(), true);
-}
+String framework::CProgrammingError::Describe() { return texts::kProgrammingErrorAt.c_str() + message; }
 
-String* framework::CTimeout::Describe(String* result) {
-    return DescribeAs(this, result, texts::kTimeoutAt.c_str(), true);
-}
+String framework::CTimeout::Describe() { return texts::kTimeoutAt.c_str() + message; }
 
-String* framework::CAppNotActiveException::Describe(String* result) {
-    return DescribeAs(this, result, texts::kAppNotActiveAt.c_str(), true);
-}
+String framework::CAppNotActiveException::Describe() { return texts::kAppNotActiveAt.c_str() + message; }
 
-String* lobby::CDataError::Describe(String* result) {
-    return DescribeAs(this, result, texts::kDataErrorAt.c_str(), true);
-}
+String lobby::CDataError::Describe() { return texts::kDataErrorAt.c_str() + message; }
 
-String* lobby::CSyncError::Describe(String* result) {
-    return DescribeAs(this, result, texts::kSyncErrorAt.c_str(), true);
-}
+String lobby::CSyncError::Describe() { return texts::kSyncErrorAt.c_str() + message; }
 
-String* lobby::CReparseError::Describe(String* result) {
-    return DescribeAs(this, result, texts::kReparseErrorAt.c_str(), true);
-}
+String lobby::CReparseError::Describe() { return texts::kReparseErrorAt.c_str() + message; }
 
-String* framework::COutOfMemory::Describe(String* result) {
-    return DescribeAs(this, result, texts::kNotEnoughMemory.c_str(), false);
-}
+String framework::COutOfMemory::Describe() { return texts::kNotEnoughMemory.c_str(); }
 
 // Purpose: the error report's text for a missing file: "File <name> not
 // found!".
-String* Win32_CFileNotFound_Describe(framework::CFileNotFound* self, String* result) {
-    return self->CFileNotFound::Describe(result);
-}
-
-String* framework::CFileNotFound::Describe(String* result) {
-    String tail = texts::kNotFound.c_str();
-    String head = texts::kFileTextHead.c_str();
-    String withName, whole;
-    msvc6::String_ConcatString(&withName, &head, &name);
-    msvc6::String_ConcatString(&whole, &withName, &tail);
-    framework::MakeEmpty(result);
-    *result = whole;
-    return result;
-}
+String framework::CFileNotFound::Describe() { return texts::kFileTextHead.c_str() + name + texts::kNotFound.c_str(); }
 
 // Purpose: constructor of the exception thrown when a file can't be opened
 // (keeps the file name for the report).
-framework::CFileNotFound::CFileNotFound(const char* fileName)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()) {
+framework::CFileNotFound::CFileNotFound(const char* fileName) : CRunTimeError(texts::kEmpty.c_str()) {
     if (fileName != nullptr) {
-        String fromName = fileName;
-        name = fromName;
+        name = fileName;
     }
-    framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 
 framework::CFileNotFound::~CFileNotFound() noexcept(false) {}

@@ -49,7 +49,7 @@ namespace s3re::game {
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
-msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, msvc6::String* result);
+msvc6::String CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 
@@ -62,10 +62,6 @@ constexpr std::uint32_t kDataBytes = 0x400;
 using Member0 = std::uint32_t (*)(void*);
 using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 
-// The inlined std::string::operator= (assign(x, 0, npos)); a throw
-// destroys the local string first.
-void AssignText(String* to, String* local) { *to = *local; }
-
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     setup->flag54 = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
@@ -75,9 +71,7 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     setup->race6c = message->DwordAt8();
     setup->version = CLMPlayerdata_Value5(message);
     setup->clan = CLMPlayerdata_ClanPack(message);
-    String local;
-    AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
-    // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
+    setup->textBC = CLMPlayerdata_Text(message);
 }
 
 void ReadInto(DirkPlayer* setup) {

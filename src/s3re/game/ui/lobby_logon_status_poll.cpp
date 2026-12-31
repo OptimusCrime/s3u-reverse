@@ -49,6 +49,7 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/strings.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/framework/critical_section.h"
@@ -139,38 +140,15 @@ const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
     return self->graphics->TextAddress(id, poll::kAllChars);
 }
 
-// `out` (constructed empty) = the text, through two temporaries.
-void AssignTextViaTemporaries(String* out, const char* text) {
-    out->Tidy(0);
-    if (text == nullptr) {
-        return;
-    }
-    *out = text;
-}
-
-// Shows `message` in a message box of `kind`, then destroys it. Returns
-// the answer.
-std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
-    const std::uint32_t answer = self->draw_thread->ShowMessageBox(message, kind);
-    message->Erase(0, g_stringNpos.get());
-    message->Tidy(1);
-    return answer;
-}
-
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    const char* text = Text(self, id);
-    String message;
-    AssignTextViaTemporaries(&message, text);
-    return ShowAndDestroy(self, &message, kind);
+    const String message = OrEmpty(Text(self, id));
+    return self->draw_thread->ShowMessageBox(&message, kind);
 }
 
 // The status text shows text `id` (a string by value).
 void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
-    const char* text = Text(self, id);
-    String argument;
-    AssignTextViaTemporaries(&argument, text);
-    CStaticText_SetText(&self->status_text, argument);
+    CStaticText_SetText(&self->status_text, OrEmpty(Text(self, id)));
 }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
@@ -266,9 +244,7 @@ void ListServers(CLogonStatusDialog* self) {
         return;
     }
     self->state = poll::kConnecting;
-    String serial;
-    const auto* serialNumber = g_config.get().SerialNumber(&serial);
-    Client(self)->SetTexts(serialNumber, &self->name, &self->password);
+    Client(self)->SetTexts(&g_config->SerialNumber(), &self->name, &self->password);
     SetStatusText(self, poll::kTextServersListed);
 }
 
@@ -315,8 +291,7 @@ void Connect(CLogonStatusDialog* self) {
     case 12: id = poll::kTextResult12; break;
     default: {
         DebugLog(texts::kLogonResult, result);
-        String message(Text(self, poll::kTextOtherResult));
-        ShowAndDestroy(self, &message, poll::kBoxOk);
+        ShowMessage(self, poll::kTextOtherResult, poll::kBoxOk);
         Close(self);
         return;
     }

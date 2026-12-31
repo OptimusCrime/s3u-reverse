@@ -37,32 +37,11 @@ namespace {
 using framework::CException;
 using msvc6::String;
 
-// `target` (not yet constructed) = copy of `source`: the inlined
-// "allocator byte, empty, assign(source, 0, npos)".
-void CopyString(String* target, const String* source) {
-    target->ptr = nullptr;
-    target->len = 0;
-    target->res = 0;
-    *target = *source;
-}
-
 }  // namespace
 
-String* GetMemberString1c(const framework::CHResult* self, String* result);
-
-// The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x00613910, GetMemberString1c);
-
-framework::CException::CException(const CException& other) : CObject(other) { CopyString(&message, &other.message); }
+framework::CException::CException(const CException& other) : CObject(other), message(other.message) {}
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException(other) {}
-
-// Purpose: returns a copy of an object's string member at +0x1c (a getter
-// shared by several classes).
-String* GetMemberString1c(const framework::CHResult* self, String* result) {
-    CopyString(result, &self->location);
-    return result;
-}
 
 // The same function for the callers that hold the exception's base class (the
 // caught object is a CHResult, or another class with its code there).

@@ -218,7 +218,7 @@ void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newByte60, std::uint32
 // Purpose: Writes one player's setup to the debug log ("SLOT: Ids: ...")
 // when the game settings are built or loaded.
 std::uint32_t DirkPlayer::LogSlot() const {
-    DebugLog(texts::kSlotLog, value10, id04, version, party, type, race, clan, msvc6::detail::CStr(&textBC));
+    DebugLog(texts::kSlotLog, value10, id04, version, party, type, race, clan, textBC.c_str());
     return value10;
 }
 

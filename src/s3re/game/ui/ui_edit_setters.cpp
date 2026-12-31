@@ -40,67 +40,20 @@
 
 namespace s3re::game {
 
-// framework/framework_small.cpp
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-
-namespace {
-
-using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 using msvc6::WString;
-
-constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
-
-constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
-
-char16_t* CharsOf(const WString& s) { return s.ptr != nullptr ? s.ptr : g_wstringNullBuffer.get(); }
-
-void AssignSubstr(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    self->AssignSubstr(x, pos, n);
-}
-
-WString EmptyLocal() {
-    WString local;
-    return local;
-}
-
-// text = local, the inlined operator= of SetMaxLength (0x418eb0..0x418f5c).
-void AssignFromLocal(WString& text, WString& local) {
-    std::uint32_t count = local.len;
-    if (g_wstringNpos < count) {
-        count = g_wstringNpos;
-    }
-    if (count > 0 && count == local.len && local.ReferenceCount() < kMaxShared) {
-        text.Tidy(1);
-        text.ptr = CharsOf(local);
-        text.len = local.len;
-        text.res = local.res;
-        ++text.ReferenceCount();
-        return;
-    }
-    if (text.Grow(count, 1)) {
-        UI_CopyWords_418fb0(text.ptr, CharsOf(local), count);
-        text.len = count;
-        text.ptr[count] = 0;
-    }
-}
-
-}  // namespace
 
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
 std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
     WString& current = this->text;
-    if (current.CompareChars(0, current.len, CharsOf(*text), text->len) == 0) {
+    if (current == *text) {
         return 0;
     }
-    AssignSubstr(&current, text, 0, g_wstringNpos);
-    const std::uint32_t maximum = max_length;
-    if (current.len > maximum) {
-        WString tail = EmptyLocal();
-        AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
-        AssignSubstr(&current, &tail, 0, g_wstringNpos);
+    current = *text;
+    if (current.size() > max_length) {
+        current = current.substr(current.size() - max_length);
     }
-    cursor = current.len;
+    cursor = static_cast<std::uint32_t>(current.size());
     first_visible = 0;
     ScrollToCursor();
     ui::CScreenElement* const element = Element();
@@ -116,12 +69,10 @@ void ui::CEditControl::SetMaxLength(std::uint32_t n) {
     }
     maximum = n;
     WString& text = this->text;
-    if (text.len <= n) {
+    if (text.size() <= n) {
         return;
     }
-    WString tail = EmptyLocal();
-    AssignSubstr(&tail, &text, text.len - n, kWholeRest);
-    AssignFromLocal(text, tail);
+    text = text.substr(text.size() - n);
 }
 
 S3RE_METHOD(0x00418d40, ui::CEditControl::SetTextW);

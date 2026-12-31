@@ -745,7 +745,7 @@ struct CLMGeneric {
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
     watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
-    msvc6::String* ReadString(msvc6::String* result, std::int32_t* offset);
+    msvc6::String ReadString(std::int32_t* offset);
     watcom::WCValOrderedVector<msvc6::String> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);

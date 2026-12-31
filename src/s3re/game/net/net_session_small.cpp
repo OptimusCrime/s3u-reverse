@@ -59,6 +59,7 @@
 //   (+0x60; __fastcall(block, level * 4 + 12)) or operator delete. EAX: the
 //   deallocator's or operator delete's; 0 without a node.
 
+#include "game/strings.h"
 #include "game/net/event_file_layout.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
@@ -198,8 +199,8 @@ std::uint32_t net::NetSession::ReadConnectionSettings() {
     DPLGetConnectionSettings(0, buffer.bytes, &size);
     const auto* const settings = &buffer.settings;
     net::NetSession* const session = this;
-    (&session->short_name)->AssignTextOrEmpty(settings->player_name->shortName);
-    (&session->long_name)->AssignTextOrEmpty(settings->player_name->longName);
+    session->short_name = OrEmpty(settings->player_name->shortName);
+    session->long_name = OrEmpty(settings->player_name->longName);
     auto* const desc = settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;

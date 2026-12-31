@@ -64,8 +64,7 @@ void AskLogOn(CLogonDialog* self) {
 
 // Under the lock (0x439df7..0x439ed1).
 void StoreName(CLogonDialog* self) {
-    String text;
-    self->name_edit.GetText(&text);
+    String text = self->name_edit.GetText();
     self->shared->player_name = text;
     self->Element()->PostCommand(kCommandNameChanged, 0u);
 }

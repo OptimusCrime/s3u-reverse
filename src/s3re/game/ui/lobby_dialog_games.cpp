@@ -12,7 +12,7 @@
 namespace s3re::game {
 
 // Our replacement called here.
-msvc6::String* CLMGameDescription_GetName(framework::CLMGeneric* self, msvc6::String* result);  // 0x450590
+msvc6::String CLMGameDescription_GetName(framework::CLMGeneric* self);  // 0x450590
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -44,8 +44,6 @@ bool SameVersion(const game::lobby::GroupRecord& game) {
     return game.build[0] == g_buildInfo[0] && game.build[1] == g_buildInfo[1];
 }
 
-const char* CharsOf(const String& text) { return text.ptr != nullptr ? text.ptr : ""; }
-
 void SetCell(CListView& list, std::uint32_t line, std::uint32_t column, const String& text) {
     list.SetCellText(line, column, &text);
 }
@@ -56,15 +54,14 @@ void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lo
     char buffer[1024];
     if (!SameVersion(game.entry)) {
         const auto version = static_cast<std::int32_t>(game.entry.version);
-        msvc6::Sprintf(buffer, texts::kNameAndVersion.c_str(), CharsOf(game.name), version / 100, version % 100);
+        msvc6::Sprintf(buffer, texts::kNameAndVersion.c_str(), game.name.c_str(), version / 100, version % 100);
     } else if ((game.entry.flags & kAmazonsGame) != 0) {
-        msvc6::Sprintf(buffer, texts::kTwoStrings.c_str(), CharsOf(game.name), TextOf(dialog, kTextAmazons));
+        msvc6::Sprintf(buffer, texts::kTwoStrings.c_str(), game.name.c_str(), TextOf(dialog, kTextAmazons));
     } else {
-        msvc6::Sprintf(buffer, texts::kPercentS.c_str(), CharsOf(game.name));
+        msvc6::Sprintf(buffer, texts::kPercentS.c_str(), game.name.c_str());
     }
     SetCell(list, line, 0, buffer);
-    String map;
-    CLMGameDescription_GetName(&description, &map);
+    String map = CLMGameDescription_GetName(&description);
     SetCell(list, line, 1, map);
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), description.FirstDword());  // the number of teams
     SetCell(list, line, 2, buffer);
@@ -141,7 +138,7 @@ void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
         ShowMessage(*this, TextOf(*this, reason));
         return;
     }
-    if (menu_thread->PromptForCD((game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal, 1).len != 0) {
+    if (!menu_thread->PromptForCD((game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal, 1).empty()) {
         const String noPassword;
         shared->RequestJoinLobbyGame(&game, &noPassword);
         Element()->PostCommand(kCommandJoined, 0);

@@ -31,8 +31,7 @@ constexpr std::uint32_t kErrorUnresolved = 6;
 constexpr std::uint32_t kErrorAnswer = 10;
 
 [[noreturn]] void Fail(const GameText& where, std::uint32_t code) {
-    const msvc6::String text(where.c_str());
-    throw new lobby::CLobbyClientError(&text, code);
+    throw new lobby::CLobbyClientError(where.c_str(), code);
 }
 
 // Looks the servers' addresses up, so that a server that isn't found is an
@@ -41,8 +40,7 @@ void ResolveAddresses(LobbySession* session) {
     std::uint32_t code = 0;
     try {
         for (lobby::SocketAddress& address : session->indexServerAddresses) {
-            msvc6::String text;
-            address.GetText(&text, kWithPort);
+            msvc6::String text = address.GetText(kWithPort);
         }
         return;
     } catch (lobby::CSocketError* exception) {

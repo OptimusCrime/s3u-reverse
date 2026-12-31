@@ -34,7 +34,7 @@
 // which destroys the message and the live temporaries; ours leaks them.
 
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -93,15 +93,6 @@ void ShowCopy(CDrawer* self, void* surface, const String* message) {
     Show(self, surface, copy);
 }
 
-// A text as `line` = string() then, unless null, the text through the two
-// constructed temporaries.
-void TextLine(String* line, const char* text) {
-    line->Default();
-    if (text != nullptr) {
-        *line = text;
-    }
-}
-
 // (Fetches the ids again for each use, as the original's loop condition and
 // body do.)
 bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().length; }
@@ -111,11 +102,9 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     const auto id =
         static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().Checked(static_cast<std::int32_t>(index)));
     const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
-    String name;
-    setup->Name(&name);
-    String line;
-    msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
-    message->AppendSubstr(&line, 0, msvc6::detail::Npos());
+    String name = setup->Name();
+    String line = name + texts::kNewline.c_str();
+    *message += line;
 }
 
 }  // namespace
@@ -129,11 +118,7 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
     String message;
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
-        String line;
-        TextLine(&line, Text(graphics, kTextInitiating));
-        String withNewline;
-        msvc6::String_ConcatChars(&withNewline, &line, texts::kNewline.c_str());
-        message = withNewline;
+        message = OrEmpty(Text(graphics, kTextInitiating)) + String(texts::kNewline.c_str());
         ShowCopy(this, surface, &message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
@@ -146,25 +131,12 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
         if ((g_gameSettings->Option2A() & 0xff) != 0) {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
-            String line;
-            TextLine(&line, text);
-            String withLead, whole;
-            msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
-            msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
-            framework::CallEraseAndFree(&whole);
-            framework::CallEraseAndFree(&withLead);
+            message += String(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
             ShowCopy(this, surface, &message);
         } else {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
-            String line(text);
-            String withLead, whole;
-            msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
-            msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
-            framework::CallEraseAndFree(&whole);
-            withLead.Destroy();
+            message += String(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
             String copy = message;
             Show(this, surface, copy);
         }

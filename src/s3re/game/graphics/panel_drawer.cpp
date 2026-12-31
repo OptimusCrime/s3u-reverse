@@ -267,7 +267,6 @@ constexpr std::uint32_t kPlayerIcons = 0x2000d;   // raw-ok: animation (group 2)
 constexpr std::uint32_t kTicks = 0x40006;         // raw-ok: images 0 and 7 (off / on)
 constexpr std::int32_t kPlayers = 20;
 constexpr std::uint32_t kTickOff = 7;
-constexpr std::uint32_t kWholeString = 0xffffffff;  // the n of a substring, pushed as -1 (not npos)
 
 }  // namespace
 
@@ -290,10 +289,8 @@ void PanelDrawer::DrawPlayers() {
         // The name: a copy of the player's, "no name" for an empty one
         // (0x4c203d..0x4c20e9).
         name_ = g_playerInfo[player].name;
-        if (static_cast<std::uint32_t>(name_.CompareText(texts::kEmpty.c_str())) == 0) {
-            msvc6::String noName;
-            const msvc6::String* const made = noName.FromText(texts::kNoName.c_str());
-            name_ = *made;
+        if (name_.empty()) {
+            name_ = texts::kNoName.c_str();
         }
         // The player's colour (0x4c20f0..0x4c2199).
         const std::uint16_t* const palette =
@@ -306,14 +303,12 @@ void PanelDrawer::DrawPlayers() {
         // The name (0x4c2227..0x4c22eb), passed by value: PanelString frees it.
         msvc6::String text;
         if (entry.shown == 1) {
-            text.FromSubstr(&name_, 0, kWholeString);
+            text = name_;
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
-            msvc6::String opened;
-            msvc6::Join(&opened, texts::kOpenParenthesisOnly, &name_);
-            msvc6::String closed;
-            msvc6::Join(&closed, &opened, texts::kCloseParenthesis);
-            text.FromSubstrDefault(&closed, 0, kWholeString);
+            msvc6::String opened = texts::kOpenParenthesisOnly + name_;
+            msvc6::String closed = opened + texts::kCloseParenthesis;
+            text = closed;
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         }
         SelectSprite(kTicks, static_cast<std::int32_t>(kTickOff - static_cast<std::uint32_t>(entry.ticked) * 7));
@@ -348,8 +343,8 @@ void PanelDrawer::DrawMenu7() {
         PanelText(25, 1, Txt(259));
         for (std::int32_t k = 0; k < 8; ++k) {
             const std::int32_t row = 34 + 7 * k;
-            PanelCaption(row - 3, msvc6::detail::CStr(&data_->panel_captions[k][0]));
-            PanelCaption(row, msvc6::detail::CStr(&data_->panel_captions[k][1]));
+            PanelCaption(row - 3, data_->panel_captions[k][0].c_str());
+            PanelCaption(row, data_->panel_captions[k][1].c_str());
         }
         break;
     case 3: PanelText(25, 1, Txt(285)); break;
@@ -461,7 +456,6 @@ S3RE_METHOD(0x004b4d00, CDrawer::DrawPanel);
 // when the logic thread asked for it.
 void CDrawer::DrawPanel(DrawDataView* data) {
     panel::PanelDrawer drawer(this, data);
-    drawer.name_.Default();
 
     // 0x4b4db7..0x4b4ddd: draw this frame and the next one after a request.
     bool draw = false;
@@ -487,7 +481,6 @@ void CDrawer::DrawPanel(DrawDataView* data) {
         drawer.DrawMenu11();
     }
     drawer.DrawButtonRow();
-    drawer.name_.Destroy();
 }
 
 }  // namespace s3re::game

@@ -87,8 +87,7 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId) {
 
 // The name edit's text.
 String Name(CConnectionDialog* self) {
-    String text;
-    self->name_edit->GetText(&text);
+    String text = self->name_edit->GetText();
     return text;
 }
 
@@ -101,7 +100,7 @@ void TakeSession(CConnectionDialog* self, CRunningSession& session) {
 }
 
 bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
-    return self->draw_thread->PromptForCD(AmazonsGame(session) ? kCdAmazons : kCdNormal, 0u).len != 0;
+    return !self->draw_thread->PromptForCD(AmazonsGame(session) ? kCdAmazons : kCdNormal, 0u).empty();
 }
 
 // The join request (0x47fb6c..0x47fc16), under the lock.
@@ -145,7 +144,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         ShowText(self, kTextNoAmazons);
         return;
     }
-    if (Name(self).CompareText(texts::kEmpty.c_str()) == 0) {
+    if (Name(self) == texts::kEmpty.c_str()) {
         ShowText(self, kTextNoName);
         return;
     }

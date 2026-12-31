@@ -151,10 +151,9 @@ constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the mis
 constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
 
 // The inlined c_str(): the text, or the static empty string.
-const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
-    return (key->ValueExists(CStr(name)) & 0xFF) != 0;
+    return (key->ValueExists(name.c_str()) & 0xFF) != 0;
 }
 
 // The catch clauses of ReadSerial: Win32::CHResult*.
@@ -165,7 +164,7 @@ bool ValueExists(framework::CRegistryKey* key, const String& name) {
 // the caller for other types).
 void TryReadText(framework::CRegistryKey* key, String* raw) {
     try {
-        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
         if (ValueExists(key, g_serialValueName.get())) {
             *raw = key->QueryString(&g_serialValueName.get());
         }
@@ -179,7 +178,7 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
 // Whether the seed was read; `exists` also when reading it failed.
 bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists = nullptr) {
     try {
-        key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+        key->Open(ClassesRootKey(), g_clsidKeyPath.get().c_str(), kKeyAllAccess);
         if (ValueExists(key, g_seedValueName.get())) {
             if (exists != nullptr) {
                 *exists = true;
@@ -215,9 +214,7 @@ void GameConfig::ReadSerial() {
     // S3.EXE goes through the text here without changing it: GOG replaced the
     // step that decodes a character with two `nop`s (CLAUDE.md), so the seed
     // isn't used.
-    String once;
-    once.AssignSubstr(&raw, 0, raw.len / kSerialCopies);
-    serial = once;
+    serial = raw.substr(0, raw.size() / kSerialCopies);
 }
 
 S3RE_METHOD(0x0040fb40, GameConfig::ReadSerial);
@@ -235,16 +232,15 @@ void GameConfig::WriteSerial() {
     }
     const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
     std::uint32_t keystream = seed;
-    for (std::uint32_t i = 0; i < text.len; ++i) {
-        char* const at = text.At(i);
-        *at = static_cast<char>(*at ^ static_cast<std::uint8_t>(keystream));
+    for (char& character : text) {
+        character = static_cast<char>(character ^ static_cast<std::uint8_t>(keystream));
         keystream *= kKeystreamMultiplier;
     }
     framework::CRegistryKey key;
-    key.Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.Create(LocalMachineKey(), g_settingsKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     key.SetString(&g_serialValueName.get(), text);
     key.Close();
-    key.Create(ClassesRootKey(), CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.Create(ClassesRootKey(), g_clsidKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     key.SetDword(&g_seedValueName.get(), seed);
     key.Close();
     serial_unencoded = 0;
@@ -272,13 +268,13 @@ CampaignValue EmptyCampaignValue() {
 // 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     try {
-        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
-            key->QueryValue(CStr(g_campaignsValueName.get()), &campaigns->type, campaigns->bytes, &campaigns->size);
+            key->QueryValue(g_campaignsValueName.get().c_str(), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
         }
         if (ValueExists(key, g_campaignsPlusValueName.get())) {
-            key->QueryValue(CStr(g_campaignsPlusValueName.get()), &plus->type, plus->bytes, &plus->size);
+            key->QueryValue(g_campaignsPlusValueName.get().c_str(), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
     } catch (framework::CHResult* caught) {
@@ -373,9 +369,9 @@ void EncodeMissionBits(const watcom::WCValSortedVector<int>& ids, CampaignValue*
 // 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
     try {
-        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
-        key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
-        key->SetValue(CStr(g_campaignsPlusValueName.get()), kRegBinary, plus->bytes, kCampaignBufferBytes);
+        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
+        key->SetValue(g_campaignsValueName.get().c_str(), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
+        key->SetValue(g_campaignsPlusValueName.get().c_str(), kRegBinary, plus->bytes, kCampaignBufferBytes);
     } catch (framework::CHResult* caught) {
         delete caught;
     }
@@ -422,7 +418,7 @@ namespace {
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
 void GameConfig::WriteSettings() {
     framework::CRegistryKey key;
-    key.Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.Create(LocalMachineKey(), g_settingsKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     WriteSerial();
     key.SetString(&g_playerNameValueName.get(), player_name);
     key.SetDword(&g_clanFlagValueName.get(), clan_flag);

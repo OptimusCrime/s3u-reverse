@@ -81,11 +81,10 @@ void OpenConnection(CConnectionDialog* self, const String* address) {
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        String address;
-        OpenConnection(self, self->address_edit->GetText(&address));
+        const String address = self->address_edit->GetText();
+        OpenConnection(self, &address);
     }
-    String name;
-    self->name_edit->GetText(&name);
+    String name = self->name_edit->GetText();
     g_config->SetPlayerName(&name);
     self->shared->player_name = name;
     self->Element()->PostCommand(kCommandNewGame, 0u);
@@ -109,8 +108,8 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
         ShowText(this, kTextNoConnection);
         return;
     }
-    String address;
-    OpenConnection(this, address_edit->GetText(&address));
+    const String address = address_edit->GetText();
+    OpenConnection(this, &address);
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
@@ -126,9 +125,8 @@ void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
         ShowText(this, kTextNoConnection);
         return;
     }
-    String name;
-    name_edit->GetText(&name);
-    if (name.CompareText(texts::kEmpty.c_str()) == 0) {
+    String name = name_edit->GetText();
+    if (name == texts::kEmpty.c_str()) {
         ShowText(this, kTextNoName);
         return;
     }

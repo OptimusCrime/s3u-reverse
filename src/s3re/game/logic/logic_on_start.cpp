@@ -71,7 +71,7 @@
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
@@ -327,8 +327,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     }
     const lobby::Group group = self->lobby_client->GetStateGroup(0);
     self->player_flags[i] = 1;
-    String name;
-    Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name(&name);
+    String name = Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name();
     for (const lobby::Player& member : group.players) {
         if (member.name == name) {
             self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member.id);
@@ -344,8 +343,8 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         ReadLobbyId(self, i);
         String name;
         DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
-        setup->Name(&name);
-        DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], name.CStr());
+        name = setup->Name();
+        DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], name.c_str());
         if (PlayerOf(self->world, i).active != kActiveComputer) {
             self->computer_players[i] = nullptr;
             continue;

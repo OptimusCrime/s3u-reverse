@@ -31,6 +31,7 @@
 //   patrol; with a unit of type 0x17 on an allied player's tile only a
 //   message) / Mode3 (Ctrl: without heeding the enemy).
 
+#include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/thread_order.h"
 #include "game/world.h"
@@ -52,8 +53,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -685,8 +684,7 @@ void ShowAlliedMessage(Run& run) {
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, text);
     String message(buffer);
-    WString wide;
-    game::NarrowToWideString(&wide, &message);
+    const WString wide = game::NarrowToWideString(message);
     ShowWideMessage(run, wide);
 }
 

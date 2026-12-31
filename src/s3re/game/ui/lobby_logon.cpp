@@ -40,7 +40,7 @@
 // delete of a dialog whose constructor throws.
 
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -61,7 +61,7 @@
 namespace s3re::game {
 
 // ui/lobby_serial_prompt.cpp
-msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, msvc6::String* result);
+msvc6::String Lobby_AskSerial(s3re::game::CLogonDialog* self);
 
 namespace {
 
@@ -70,27 +70,12 @@ using msvc6::String;
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
-// target = edit's text (0x418a10), the temporary freed with `erase`
-// (the name: erase 0x407b10 and _Tidy) or destroyed inline.
-void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
-    String temp;
-    const String* text = edit->GetText(&temp);
-    *target = *text;
-    if (eraseOutOfLine) {
-    } else {
-    }
-}
-
 void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
-    CopyEditText(&d->name_edit, &d->name, true);
-    CopyEditText(&d->password_edit, &d->password, false);
-    {
-        String temp;
-        const auto* text = Lobby_AskSerial(d, &temp);
-        *serial = *text;
-    }
+    d->name = d->name_edit.GetText();
+    d->password = d->password_edit.GetText();
+    *serial = Lobby_AskSerial(d);
     const std::uint32_t remember = d->remember_box.IsChecked();
-    if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
+    if (serial->empty()) {
         return;
     }
     // The original keeps "a new player" in the low byte of the argument's

@@ -94,8 +94,6 @@ std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHan
                                              std::uint32_t flags);  // game/framework/win32_internet.cpp
 // game/framework/folded_getters.cpp
 std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
-::s3re::msvc6::String* GetMemberString1c(const framework::CHResult* self,
-                                         ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -123,8 +121,6 @@ constexpr std::size_t kPathBytes = 0x400;
 // The test fakes see a CFTPSession by value as its five dwords.
 using menus::CFTPThread;
 
-const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
-
 // The original's VERIFY: a Windows function failed.
 [[noreturn]] void VerifyFailed(const GameText& expression, std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
@@ -139,7 +135,7 @@ void MakeFolder(const String& folder) {
     if (WorkingFolder(kPathBytes, saved) == 0) {
         VerifyFailed(texts::kVerifyDwRetval, kLineGetDirectory);
     }
-    if (SetWorkingFolder(CStr(folder)) == 0 && CreateFolder(CStr(folder), nullptr) == 0) {
+    if (SetWorkingFolder(folder.c_str()) == 0 && CreateFolder(folder.c_str(), nullptr) == 0) {
         VerifyFailed(texts::kVerifyBRetval, kLineCreateDirectory);
     }
     if (SetWorkingFolder(saved) == 0) {
@@ -149,7 +145,7 @@ void MakeFolder(const String& folder) {
 
 void Connect(CFTPThread* t, const char* user, const char* password) {
     framework::CFTPSession connected =
-        Win32_CInternetConnection_FTPConnect(&t->connection, CStr(t->host), kFtpPort, user, password, 0);
+        Win32_CInternetConnection_FTPConnect(&t->connection, t->host.c_str(), kFtpPort, user, password, 0);
     t->session.Assign(&connected);
     t->session.bytesReceived = connected.bytesReceived;
 }
@@ -168,7 +164,7 @@ std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
 // (CConsoleThread::RunPatches).
 void RegisterPatch(const String& file, std::uint32_t version) {
     framework::CRegistryKey patches;
-    patches.Create(LocalMachineKey(), CStr(g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    patches.Create(LocalMachineKey(), g_ftpPatchesKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     const std::int32_t id = std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
     patches.SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
@@ -190,8 +186,8 @@ void DownloadFiles(CFTPThread* t) {
     MakeFolder(folder);
     Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
     DebugLog(texts::kFtpConnectionEstablished);
-    DebugLog(texts::kFtpConnecting, CStr(t->host));
-    if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {
+    DebugLog(texts::kFtpConnecting, t->host.c_str());
+    if (t->host == texts::kFtpPatchServer.c_str()) {
         DebugLog(texts::kFtpUsingPassword);
         Connect(t, texts::kFtpPatchUser.c_str(), texts::kFtpPatchPassword.c_str());
     } else {
@@ -203,7 +199,7 @@ void DownloadFiles(CFTPThread* t) {
         const String file = patches ? t->files[i] : String(texts::kBannerFileName.c_str());
         const String local = folder + texts::kBackslash.c_str() + file;
         const String remote = t->path + t->files[i];
-        t->session.GetFile(CStr(remote), CStr(local), 0, kFileAttributesNormal, kGetFileFlags);
+        t->session.GetFile(remote.c_str(), local.c_str(), 0, kFileAttributesNormal, kGetFileFlags);
         DebugLog(texts::kFtpFileReceived);
         if (patches) {
             RegisterPatch(file, t->versions.Checked(static_cast<std::int32_t>(i)));
@@ -223,12 +219,7 @@ std::uint32_t CFTPThread::Main() {
         DownloadFiles(this);
     } catch (framework::CHResult* caught) {
         error = caught->GetCode();
-        String message;
-        GetMemberString1c(caught, &message);
-        if (message.CompareText(texts::kEmpty.c_str()) == 0) {
-            caught->Describe(&message);
-        }
-        status = message;
+        status = caught->location.empty() ? caught->Describe() : caught->location;
         delete caught;
     }
     done = 1;

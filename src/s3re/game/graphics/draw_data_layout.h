@@ -1,8 +1,7 @@
 #pragma once
 
 // The draw-data buffer (DrawData, 0xc7720 bytes, filled by
-// CLogicThread::PrepareDrawData 0x51f110; constructor in
-// logic/draw_data.cpp) as the drawing code reads it: the fields the
+// CLogicThread::PrepareDrawData 0x51f110) as the drawing code reads it: the fields the
 // drawer functions use, and the 130 x 130 grid of 48-byte cells at +0x500
 // (the visible part of the map, [column][row]). Only the fields our code
 // reads are named; meanings without evidence are left as unkXXX with how

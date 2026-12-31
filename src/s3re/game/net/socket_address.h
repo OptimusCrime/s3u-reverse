@@ -69,7 +69,7 @@ struct SocketAddress : CAddress, CWinsockLoader {
     void* CopySockAddr(void* result);
     std::uint32_t Equal(const SocketAddress* other);
     void* GetSockAddr();
-    msvc6::String* GetText(msvc6::String* result, std::uint32_t withPort);
+    msvc6::String GetText(std::uint32_t withPort);
     std::uint32_t Less(const SocketAddress* other);
     void Resolve();
 

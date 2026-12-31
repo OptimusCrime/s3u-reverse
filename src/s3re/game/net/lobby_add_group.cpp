@@ -63,10 +63,8 @@ lobby::Group ReadGroup(framework::CLMGeneric* message, const AddGroupHandler& h,
         const lobby::GroupRecord received = entry;
         Lobby_CGroupEntry_Copy(&entry, &received);
     }
-    String text1;
-    String text2;
-    h.readText2(message, &text2);
-    h.readText1(message, &text1);
+    String text2 = h.readText2(message);
+    String text1 = h.readText1(message);
     return lobby::Group(GroupIdOf(message), joined ? 1 : 0, &text1, &text2, message->DwordAt8(), &entry,
                         h.readData(message), h.readValue(message));
 }

@@ -102,7 +102,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"

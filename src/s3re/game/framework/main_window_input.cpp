@@ -81,7 +81,7 @@
 
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/directx_input_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -207,10 +207,6 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
 
 // The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor (0x4078a0).
-void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText = text;
-    *target = fromText;
-}
 
 // OnKey / OnSysKey's common part: the modifier bits, then the key message.
 void HandleKey(CSiedlerMainWindow* self, std::uint32_t vk, std::uint32_t down) {
@@ -426,8 +422,7 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
-        String location;
-        AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
+        const String location;
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
     }
     mouse_dx = 0;

@@ -40,11 +40,6 @@ using msvc6::String;
 
 constexpr std::int32_t kLineInvalid = 821;
 
-void FromText(String* s, const char* text) {
-    s->Tidy(0);
-    *s = text;
-}
-
 }  // namespace
 
 // Purpose: The lobby message handler's answer to a message of an unknown
@@ -52,21 +47,8 @@ void FromText(String* s, const char* text) {
 void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/, framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
-    // The original reuses the argument's stack slot for the allocators.
-    String file;
-    {
-        String fromText;
-        FromText(&fromText, texts::kProtocolFile.c_str());
-        file = fromText;
-    }
-    String expression;
-    {
-        String fromText;
-        FromText(&fromText, texts::kFalse.c_str());
-        String copy;
-        const String* made = copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-        expression = *made;
-    }
+    const String file = texts::kProtocolFile.c_str();
+    const String expression = texts::kFalse.c_str();
     Lobby_ThrowDataError(&expression, &file, kLineInvalid);
 }
 

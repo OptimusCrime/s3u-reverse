@@ -24,7 +24,7 @@ constexpr std::uint32_t kBlueByteBlue = 0xff3300;  // raw-ok
 // The chat commands that a player's name follows.
 bool IsCommandForPlayer(const String& typed) {
     const auto startsWith = [&typed](const char* command, std::uint32_t length) {
-        return UpperCase(Substring(typed, 0, length)).CompareText(command) == 0;
+        return UpperCase(typed.substr(0, length)) == command;
     };
     return startsWith(texts::kWhisperCommandSpace, 9) || startsWith(texts::kWCommand, 3) ||
            startsWith(texts::kMsgCommand, 5);
@@ -39,7 +39,7 @@ void FillPlayers(CLobbyDialog& dialog) {
         list.SetCellText(line, 0, &player.name);
         list.SetCellText(line, 1, &player.text1c);
         if ((player.unk50 & 1) != 0) {
-            const std::uint32_t colour = player.text1c.CompareText(texts::kBb) == 0 ? kBlueByteBlue : kGreen;
+            const std::uint32_t colour = player.text1c == texts::kBb ? kBlueByteBlue : kGreen;
             list.SetCellTextColor(line, 0, colour);
             list.SetCellTextColor(line, 1, colour);
         }
@@ -97,7 +97,7 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
         return;
     }
     const String text = TextOf(chat_edit);
-    if (text.len != 0) {
+    if (!text.empty()) {
         shared->lobby_manager->SendGroupChat(&text);
     }
     const String empty;

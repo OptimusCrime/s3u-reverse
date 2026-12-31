@@ -143,7 +143,7 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     new_game_button = NewButton(graphics, 0x90006, Scaled(170, 139, 195, 145));
     join_button = NewButton(graphics, 0x90007, Scaled(140, 139, 165, 145));
     cancel_button = NewButton(graphics, 0x90008, Scaled(110, 139, 135, 145));
-    name_edit = new ui::CEditControl(Scaled(114, 30, 180, 36), StringCopy(g_config.get().String14()).get());
+    name_edit = new ui::CEditControl(Scaled(114, 30, 180, 36), g_config.get().String14());
     address_edit = new ui::CEditControl(Scaled(114, 49, 180, 55), &kNoCaption);
     captions[0] = NewLabel(graphics, 0x90009, Scaled(32, 22, 98, 28));
     captions[1] = NewLabel(graphics, 0x9000a, Scaled(32, 71, 98, 77));

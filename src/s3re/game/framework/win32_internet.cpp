@@ -82,16 +82,12 @@
 //     (the bytes received) to +0x10. EAX: the new sum on 0x29, else the
 //     base's (the status).
 //
-// The "" location strings: string(""), through the temporaries the
-// original builds (exception_strings.h); their allocator bytes are
-// uninitialized stack in the original, 0 in ours (never read). The answer
-// texts go through _Tidy + assign(text, n) and the copy constructor
-// (0x4078a0). The throwers never return; the original's clean-up after
+// The throwers never return; the original's clean-up after
 // them is not reached, ours returns.
 
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/win32_internet_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"

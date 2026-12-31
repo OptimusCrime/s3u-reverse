@@ -112,50 +112,35 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
-std::int32_t CompareChars(const String& s, const char* text, std::uint32_t count) {
-    return static_cast<std::int32_t>(s.CompareChars(0u, s.len, text, count));
-}
-
 bool HasNoGameName(CGameSetupDialog* self) {
     const String& name = self->game_name;
-    if (name.CompareText(texts::kEmpty.c_str()) == 0) {
+    if (name == texts::kEmpty.c_str()) {
         return true;
     }
     const char* defaultName = self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
     if (defaultName != nullptr) {
-        return name.CompareText(defaultName) == 0;
+        return name == defaultName;
     }
-    return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
+    return name.empty();
 }
 
-// path = folder + "\" + file into `path` (its first part in `head`).
-String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
-    String* left = msvc6::Join(head, &self->map_folder, texts::kBackslash.c_str());
-    return msvc6::Join(path, left, &self->map_name);
-}
+String MapPath(const CGameSetupDialog* self) { return self->map_folder + texts::kBackslash.c_str() + self->map_name; }
 
 // The chosen map is not the random map and not a known ladder map.
 bool LadderMapRejected(CGameSetupDialog* self) {
-    String first;  // zeroed: freed safely if a concatenation throws before it is built
-    String second;
-    bool notRandom = false;
-    String* path = BuildPath(self, &second, &first);
-    notRandom = path->CompareText(texts::kRandomMapPath.c_str()) != 0;
-    if (!notRandom) {
+    const String path = MapPath(self);
+    if (path == texts::kRandomMapPath.c_str()) {
         return false;
     }
-    bool rejected = false;
-    path = BuildPath(self, &first, &second);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     std::uint32_t unusedThis = 0;
-    rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) & 0xff) == 0;
-    return rejected;
+    return (game::ui::CheckMapChecksum(&unusedThis, &path, checksum, kKnownMapKind) & 0xff) == 0;
 }
 
 // The ladder rules (see the header); false after a message.
 bool CheckLadder(CGameSetupDialog* self) {
     const String& saved = g_mapDirSavedMulti.get();
-    if (CompareChars(self->map_folder, msvc6::detail::CStr(&saved), saved.len) == 0) {
+    if (self->map_folder == saved) {
         return true;
     }
     std::uint32_t text = 0;

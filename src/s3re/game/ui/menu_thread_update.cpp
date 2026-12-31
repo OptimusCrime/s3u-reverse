@@ -160,7 +160,7 @@ void ExitMenus(CDrawThread* self, std::uint32_t code) { self->ExitMenus(code); }
 void ClearStartMap() { g_config.get().ClearStartMap(); }
 
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
-bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return self->PromptForCD(cd, 1).len != 0; }
+bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForCD(cd, 1).empty(); }
 
 using IntVector = watcom::WCValOrderedVector<int>;
 
@@ -171,8 +171,7 @@ fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 // 0x4938ee..0x493bfb with the vectors built.
 void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
     fileformats::CMapFile* const mapFile = NewMapFile();
-    String name;
-    mapFile->Open(g_config.get().StartMap(&name), 1);
+    mapFile->Open(&g_config->StartMap(), 1);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, players.Plain(), computers.Plain(), &hasComputer);
 
@@ -186,7 +185,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         to = from;
     }
 
-    const msvc6::String* const mapName = g_config.get().StartMap(&name);
+    const msvc6::String* const mapName = &g_config->StartMap();
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(),

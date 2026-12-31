@@ -78,12 +78,6 @@ constexpr std::uint32_t kRgb = 0x40;         // DDPF_RGB
 constexpr std::uint32_t kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
 constexpr int kExitNoGame = 4;
 
-msvc6::String* GameString(msvc6::String* s, const std::string& text) {
-    s->Tidy(0);
-    s->AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
-    return s;
-}
-
 std::string ProgramSetting(const char* name) {
     char value[260 * 2] = {};
     const std::uint32_t length = LauncherOption(name, value, sizeof(value));
@@ -97,7 +91,7 @@ void ReadSettings() {
     g_config->bytes58[6] = 0;  // no CD music
     char folder[260] = {};
     WorkingFolder(sizeof(folder), folder);
-    GameString(&g_gameFolder.get(), std::string(folder) + "\\");
+    g_gameFolder.get() = std::string(folder) + "\\";
 }
 
 // What the drawer sets: the layout of the chosen resolution, and the colours'
@@ -139,13 +133,13 @@ framework::CEvent* NewEvent(std::uint32_t signalled) {
 bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
-        msvc6::String name;
-        const std::uint32_t failed = g_gameSettings->LoadSaveGame(GameString(&name, save), 0);
+        const msvc6::String name = save;
+        const std::uint32_t failed = g_gameSettings->LoadSaveGame(&name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }
-    msvc6::String line;
-    g_config->ParseCommandLine(GameString(&line, commandLine));
+    const msvc6::String line = commandLine;
+    g_config->ParseCommandLine(&line);
     auto* const events = new MessageQueue(kConsoleQueueDwords);
     auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);
     const bool started = StartGameFromStartMap(menu);

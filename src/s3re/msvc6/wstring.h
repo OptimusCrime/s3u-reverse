@@ -28,7 +28,7 @@ inline WStringBlock& WStringBlockOf(char16_t* text) {
 }
 
 // (Laid out as String in 32 and 64 bits: some code treats both alike.)
-struct WString {
+struct WString : StandardText<WString, char16_t> {
     char16_t* ptr = nullptr;  // _Ptr: characters, or null when empty
     std::uint32_t len = 0;    // _Len
     std::uint32_t res = 0;    // _Res
@@ -69,6 +69,10 @@ struct WString {
         len = 0;
         res = 0;
     }
+
+    WString(const std::u16string& text) : WString(text.data(), text.size()) {}
+    WString(const char16_t* text, std::size_t count) { AssignChars(text, static_cast<std::uint32_t>(count)); }
+    WString(std::size_t count, char16_t character) { assign(count, character); }
 
     WString* AssignChars(const char16_t* s, std::uint32_t n);
     WString* AssignRepeat(std::uint32_t n, std::uint32_t ch);

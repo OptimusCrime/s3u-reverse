@@ -274,7 +274,7 @@ void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(self->surface, &dc);
     const msvc6::String path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
-    Credits_CreditsText_Load(&self->text, path.CStr(), dc, self->width, self->height);
+    Credits_CreditsText_Load(&self->text, path.c_str(), dc, self->width, self->height);
     ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;

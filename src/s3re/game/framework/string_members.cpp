@@ -71,18 +71,7 @@ void AssignMember(String* member, const String* x) { *member = *x; }
 
 }  // namespace
 
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
-
-// ---------------------------------------------------------------------------
-// Destructors
-// ---------------------------------------------------------------------------
-
-S3RE_FUNCTION(0x00411980, DestroyStringMember14_411980);
-
-// Purpose: Destructor of a lobby socket address (Lobby::CSocketAddress: its
-// host name at +0x14; also run by exception cleanup).
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self) { self->host.Destroy(); }
 
 // ---------------------------------------------------------------------------
 // Setters

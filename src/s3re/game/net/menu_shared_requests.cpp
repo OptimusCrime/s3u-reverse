@@ -80,8 +80,7 @@ void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const String* game
     if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||
         net_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-        String host;
-        game->GetAddressText(&host);
+        String host = game->GetAddressText();
         shortcut = framework::CTCPConnectionShortcut(host);
         framework::Guid guid;
         session = framework::CRunningSession(*game->GetGuid(&guid));

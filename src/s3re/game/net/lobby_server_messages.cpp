@@ -90,10 +90,8 @@ constexpr std::uint32_t kSetsUserData = 0x40;
 void UpdateGroup(lobby::Group& group, framework::CLMGeneric* message, const UpdateHandler& h) {
     lobby::GroupRecord entry;  // (its flags and league stay 0 when the message has none)
     h.readEntry(message, &entry);
-    String description;
-    String name;
-    h.readDescription(message, &description);
-    h.readName(message, &name);
+    String description = h.readDescription(message);
+    String name = h.readName(message);
     const std::uint32_t dataSize = h.readDataSize(message);
     const void* const data = h.readData(message);
 
@@ -162,8 +160,7 @@ void LobbyClient_CLobbySession_OnText(lobby::CLMMessageHandler* self, lobby::Soc
     if (message->FirstDword() != session->textId) {
         return;
     }
-    String text;
-    Lobby_CLMMessage21_GetText(message, &text);
+    String text = Lobby_CLMMessage21_GetText(message);
     session->text = text;
     session->textArguments = Lobby_CLMTextList_GetTextList(message);
 }
@@ -298,7 +295,7 @@ void LobbyClient_CLobbySession_OnChatResponse(lobby::CLMMessageHandler* self, lo
     for (const String& text : Lobby_CLMMessage35_GetTexts(message)) {
         lobby::ChatMessage line(message->FirstDword(), 0, &text, 0);
         session->AddChatMessage(&line);
-        DebugLog(texts::kLogChatResponse, msvc6::detail::CStr(&text));
+        DebugLog(texts::kLogChatResponse, text.c_str());
     }
 }
 

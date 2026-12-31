@@ -30,7 +30,7 @@
 //   "") (its message string built from "" through two temporaries, the
 //   allocator bytes the low byte of `all`). EAX = the result.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

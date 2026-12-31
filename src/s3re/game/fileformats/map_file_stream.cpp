@@ -127,7 +127,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path, std::
             creation = kFileCreateAlways;
             share = 0;
         }
-        const char* name = path->ptr != nullptr ? path->ptr : static_cast<const char*>(g_stringNullBuffer);
+        const char* name = path->c_str();
         KeepError(this, [&] {
             try {
                 Win32_CFile_Open(&file, name, access, share, nullptr, creation, kFileNormal, nullptr);

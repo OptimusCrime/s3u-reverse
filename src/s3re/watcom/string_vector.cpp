@@ -68,6 +68,8 @@
 #include "watcom/vector_lifetime.h"
 
 #include <cstring>
+#include <memory>
+#include <new>
 
 namespace s3re::watcom {
 
@@ -100,14 +102,11 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             String* const to = block + i;
-            if (to != nullptr) {
-                msvc6::detail::Clear(to);
-                *to = Entries(self)[i];
-            }
+            ::new (to) String(Entries(self)[i]);
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        Entries(self)[i].Destroy();
+        std::destroy_at(Entries(self) + i);
     }
     GameDelete(self->Words());
     self->filled = keep;
@@ -121,16 +120,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-namespace {
-
-// The copy constructor as the vector code inlines it.
-void CopyConstruct(String* to, const String* from) {
-    to->Tidy(0);
-    *to = *from;  // (a literal npos here)
-}
-
-}  // namespace
-
 // Purpose: Inserts a copy of a string into a string vector at a position
 // (the console's history, the menus' text lists), growing it when full.
 std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const String* value) {
@@ -155,17 +144,9 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
     const auto at = static_cast<std::uint32_t>(index);
     String* const entries = Entries(self);
     if (at == self->length) {
-        String* const slot = entries + at;
-        if (slot != nullptr) {
-            CopyConstruct(slot, value);  // (index's stack slot)
-        }
+        ::new (entries + at) String(*value);
     } else {
-        String* const last = entries + self->length;
-        if (last != nullptr) {
-            //
-            msvc6::detail::Clear(last);
-            *last = *(last - 1);
-        }
+        ::new (entries + self->length) String(entries[self->length - 1]);
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             Entries(self)[k + 1] = Entries(self)[k];
         }
@@ -182,15 +163,13 @@ std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
         Entries(self)[i] = Entries(self)[i + 1];
     }
-    (&Entries(self)[self->length - 1])->Destroy();
+    std::destroy_at(Entries(self) + self->length - 1);
     --self->length;
     return static_cast<std::uint32_t>(--self->filled);
 }
 
 // Purpose: Copy constructor of a vector of strings (the console's command
 // list, the lobby's chat lines).
-namespace {}  // namespace
-
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).
 void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from) {
@@ -208,12 +187,7 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        String* const to = static_cast<String*>(self->data) + i;
-        if (to == nullptr) {
-            continue;
-        }
-        msvc6::detail::Clear(to);
-        *to = *(static_cast<const String*>(from->data) + i);
+        ::new (static_cast<String*>(self->data) + i) String(static_cast<const String*>(from->data)[i]);
     }
 }
 

@@ -49,8 +49,7 @@ void OnGroupMessage(LobbySession* session, framework::CLMGeneric* message, const
         DebugLog(texts::kLogDroppingChat, playerId);
         return;
     }
-    String text;
-    h.readText(message, &text);
+    String text = h.readText(message);
     lobby::ChatMessage line(groupId, playerId, &text, h.readLast(message));
     session->AddChatMessage(&line);
 }
@@ -68,8 +67,7 @@ void OnPrivateMessage(LobbySession* session, const lobby::SocketAddress* sender,
     if (chat->partner.id != playerId) {
         FailWithDataError(texts::kChatPartnerIsSender, h.firstLine + 16);
     }
-    String text;
-    h.readText(message, &text);
+    String text = h.readText(message);
     lobby::ChatMessage line(chat->partner.id, playerId, &text, kPrivateLine);
     session->AddChatMessage(&line);
 }

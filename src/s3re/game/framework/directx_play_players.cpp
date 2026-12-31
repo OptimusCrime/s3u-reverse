@@ -60,6 +60,7 @@
 //   DestroyPlayer (slot 3) 0x5c1560: DPDestroyPlayer(id) when the player exists,
 //     then slot 1 (Clear). EAX: Clear's.
 
+#include "game/strings.h"
 #include "game/framework/running_session.h"
 #include "game/debug_log.h"
 #include "game/framework/direct_play.h"
@@ -123,9 +124,9 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 void* EventHandle(const CLocalPlayer* local) { return local->messageEvent->GetHandle(); }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
-msvc6::String* AssignNames(CPlayer* player, const DirectPlayName* name) {
-    player->name0c.AssignTextOrEmpty(name->shortName);
-    return player->name1c.AssignTextOrEmpty(name->longName);
+void AssignNames(CPlayer* player, const DirectPlayName* name) {
+    player->name0c = OrEmpty(name->shortName);
+    player->name1c = OrEmpty(name->longName);
 }
 
 void DestroyIfExists(CPlayer* player) {
@@ -268,11 +269,10 @@ S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 // ---------------------------------------------------------------------------
 
 // Purpose: sets a remote player's id and names (from DirectPlay's DPNAME).
-msvc6::String* DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, std::uint32_t id,
-                                         const DirectPlayName* name) {
+void DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, std::uint32_t id, const DirectPlayName* name) {
     CPlayer* const player = self;
     player->id = id;
-    return AssignNames(player, name);
+    AssignNames(player, name);
 }
 
 // (A throw in Set destroys the CPlayer part, as the original's frame 0x646ef8.)

@@ -29,6 +29,7 @@
 // only throw "string too long", impossible for these lengths; operator new
 // returns null).
 
+#include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -60,15 +61,8 @@ using msvc6::String;
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
-String EmptyString() {
-    String s;
-    return s;
-}
-
-void AssignText(String* s, const char* text) { *s = text; }
-
 // From the temporary column to the column's listener.
-std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
+std::uint32_t InsertColumn(ui::CListView* self, const String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
@@ -98,10 +92,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 // every line, its header if headers are shown).
 void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a,
                               s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString();
-    String empty = EmptyString();
-    AssignText(&empty, texts::kEmpty.c_str());
-    caption = empty;
+    const String caption;
     const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
     FinishColumn(this, index, listener);
 }
@@ -109,16 +100,7 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint
 // Purpose: Appends a column with a caption (a text id) to a list view.
 void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
                                         s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString();
-    auto* graphics = Dialog_GraphicsData();
-    const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
-    if (text != nullptr) {
-        String temporary = EmptyString();
-        AssignText(&temporary, text);
-        caption = temporary;
-    } else {
-        AssignText(&caption, texts::kEmpty.c_str());
-    }
+    const String caption = OrEmpty(Dialog_GraphicsData()->TextAddress(textId, kAnyLanguage));
     const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
     FinishColumn(this, index, listener);
 }

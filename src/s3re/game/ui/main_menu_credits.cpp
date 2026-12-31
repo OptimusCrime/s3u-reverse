@@ -40,7 +40,7 @@ constexpr std::uint32_t kResultCredits = 0x18;   // the menu thread's "open the 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
 std::uint32_t CMainMenu::OnCredits(ui::CScreenElement*) {
-    if (draw_thread->PromptForCD(kCreditsCD, kCreditsPromptFlag).len == 0) {
+    if (draw_thread->PromptForCD(kCreditsCD, kCreditsPromptFlag).empty()) {
         return 0;
     }
     return Element()->PostCommand(kResultCredits, 0);

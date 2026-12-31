@@ -82,12 +82,10 @@ S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 // "detach" option then copies the mapped files into memory, so the CD can
 // be taken out).
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path, std::uint32_t otherwise) {
-    const char* const text = path->ptr;
-    const char* const empty = &g_stringNullBuffer[0];
     char root[4];
-    root[0] = text != nullptr ? text[0] : empty[0];
-    root[1] = text != nullptr ? text[1] : empty[0];
-    root[2] = text != nullptr ? text[2] : empty[0];
+    root[0] = path->size() > 0 ? (*path)[0] : '\0';
+    root[1] = path->size() > 1 ? (*path)[1] : '\0';
+    root[2] = path->size() > 2 ? (*path)[2] : '\0';
     root[3] = 0;
     const std::uint32_t type = KindOfDrive(root);
     const std::uint32_t result = type == kDriveRemovable || type == kDriveCdrom ? 1 : (otherwise & 0xff);

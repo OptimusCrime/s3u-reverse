@@ -25,7 +25,7 @@
 // (0x7a7868) built through temporaries, exactly as the original (no
 // allocation; the bytes are only on the stack).
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -62,9 +62,7 @@ void Enter(const MessageQueue* queue) { (queue->lock)->Enter(); }
 void Leave(const MessageQueue* queue) { (queue->lock)->Leave(); }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
-[[noreturn]] void ThrowOverflow() {
-    throw new CEventQueueOverflow(framework::TextMessage(texts::kEmpty.c_str()).get());
-}
+[[noreturn]] void ThrowOverflow() { throw new CEventQueueOverflow(texts::kEmpty.c_str()); }
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
 void SetEventVerified(const framework::CEvent* event) {

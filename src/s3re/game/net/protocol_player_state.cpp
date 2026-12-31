@@ -73,7 +73,7 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/framework/game_new.h"
@@ -340,7 +340,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     p->connection->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
     Answer(1, value);
-    throw new lobby::CReparseError(framework::TextMessage(texts::kReceivedOpenConnection.c_str()).get());
+    throw new lobby::CReparseError(texts::kReceivedOpenConnection.c_str());
 }
 
 // CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our

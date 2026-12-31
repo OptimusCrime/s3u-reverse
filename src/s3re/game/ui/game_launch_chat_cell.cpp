@@ -16,10 +16,10 @@
 //     line = the local player's chat line (GameSettings::PlayerSetupById
 //       0x435390 (LocalPlayerId 0x434cb0), Dirk::CPlayer::ChatLine
 //       0x49f620; state 3);
-//     when they differ (compare 0x429980 (0, line.len, typed, typed.len)):
+//     when they differ (compare 0x429980 (0, line.size(), typed, typed.size())):
 //       typed equal to g_setupWideText (wcslen 0x61fe1b; compare): TypeChatKey
 //       0x49f750 (0); else typed longer than line: TypeChatKey of each
-//       character of typed from line.len on (typed made unshared first: the
+//       character of typed from line.size() on (typed made unshared first: the
 //       inlined begin(), _Grow 0x4288a0 (len, false) for a shared buffer,
 //       then frozen, count byte 0xff); else TypeChatKey(8) (a backspace);
 //       each TypeChatKey on the local player's setup (looked up each time);
@@ -69,10 +69,6 @@ void TypeKey(std::uint32_t key) {
     setup->TypeChatKey(key);
 }
 
-bool SameText(const WString& a, const WString& b) {
-    return a.len == b.len && std::char_traits<char16_t>::compare(a.ptr, b.ptr, a.len) == 0;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
@@ -93,23 +89,21 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t r
         return 0;
     }
     auto* const edit = player_list.GetCellEdit(row, cell);
-    WString typed;
-    edit->GetTextW(&typed);
-    WString line;
-    LocalSetup()->ChatLine(&line);
-    if (SameText(line, typed)) {
+    WString typed = edit->GetTextW();
+    WString line = LocalSetup()->ChatLine();
+    if (line == typed) {
         return 0;
     }
-    if (SameText(typed, WString(&g_setupWideText.get()[0]))) {
+    if (typed == &g_setupWideText.get()[0]) {
         TypeKey(kKeyClear);
-    } else if (typed.len > line.len) {
-        for (std::uint32_t i = line.len; i < typed.len; ++i) {
-            TypeKey(typed.ptr[i]);
+    } else if (typed.size() > line.size()) {
+        for (std::size_t i = line.size(); i < typed.size(); ++i) {
+            TypeKey(typed[i]);
         }
     } else {
         TypeKey(kKeyBackspace);
     }
-    LocalSetup()->ChatLine(&line);
+    line = LocalSetup()->ChatLine();
     edit->SetTextW(&line);
     return 0;
 }

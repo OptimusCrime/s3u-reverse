@@ -41,11 +41,7 @@ constexpr std::uint32_t kConnectionLost = 2;  // Logon's result
 // number (0..32767) not below this are dropped, so none.
 constexpr std::int32_t kSendBelow = 40000;
 
-String TextOf(lobby::SocketAddress& address) {
-    String text;
-    address.GetText(&text, 1);
-    return text;
-}
+String TextOf(lobby::SocketAddress& address) { return address.GetText(1); }
 
 }  // namespace
 
@@ -73,7 +69,7 @@ std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addre
             for (lobby::SocketAddress& address : serverAddresses) {
                 lobby::SocketAddress* const sender = AddSender(&address);
                 connection->OpenPlayer(sender);
-                DebugLog(texts::kSearchingLobbyServer, TextOf(address).CStr());
+                DebugLog(texts::kSearchingLobbyServer, TextOf(address).c_str());
                 lobby::CLMLogon message(user, password, version, serial);
                 connection->SendProtocolMessage(sender, &message, 0);
             }
@@ -102,7 +98,7 @@ void lobby::LobbySession::Logout() {
     lobbyServer = 0;
     server = nullptr;
     textId = kNoText;
-    text = "";
+    text.clear();
     textArguments.Clear();
     connectionLost = 0;
     delete ownPlayer;
@@ -121,18 +117,18 @@ bool lobby::LobbySession::GetTextMessage(std::uint32_t id, String* result, lobby
     }
     const GameLock locked(lock);
     if (textId != id) {
-        text = "";
+        text.clear();
         textArguments.Clear();
         textId = id;
         lobby::CLMGetTextMessage message(id);
         connection->SendProtocolMessage(server, &message, 0);
     }
-    if (text.len == 0) {
+    if (text.empty()) {
         return false;
     }
     *result = text;
     *arguments = textArguments;
-    text = "";
+    text.clear();
     textArguments.Clear();
     textId = kNoText;
     return true;
@@ -178,7 +174,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const Stri
 std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
     auto* const message = const_cast<framework::CLMMessageBlock*>(block);
     if (static_cast<std::int32_t>(msvc6::Crt_rand()) >= kSendBelow) {
-        DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).CStr());
+        DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).c_str());
         return 0;
     }
     return SendTo(message->GetAddress(), Lobby_CLMMessageBlock_GetBytes(message), message->GetSize());

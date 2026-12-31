@@ -101,8 +101,6 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
 
 // ---- The welcome page -------------------------------------------------------
 
-const char* CharsOf(const String& text) { return text.ptr != nullptr ? text.ptr : ""; }
-
 void ShowLines(CTextView& view, const game::lobby::TextVector& lines) {
     for (const String& line : lines) {
         view.AppendLine(&line, 1);
@@ -134,8 +132,8 @@ void DownloadBanner(CLobbyDialog& dialog, const game::lobby::ImageDescription& b
     if (banner.id == 0 || (banner.id == shown.id && banner.second == shown.second)) {
         return;
     }
-    DebugLog(texts::kLobbyBannerLog, banner.id, banner.second, CharsOf(banner.name), shown.id, shown.second,
-             CharsOf(shown.name));
+    DebugLog(texts::kLobbyBannerLog, banner.id, banner.second, banner.name.c_str(), shown.id, shown.second,
+             shown.name.c_str());
     if (dialog.download == nullptr) {
         dialog.download = new menus::CFTPThread(&banner.name, 0, 1);
         dialog.download->Start(framework::AppThread());
@@ -153,7 +151,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
         view.AppendLine(&loading, 1);
     } else if (news.textChanged) {
         view.Clear();
-        if (news.title.len == 0 && news.lines.length == 0) {
+        if (news.title.empty() && news.lines.length == 0) {
             news.lines.Append(texts::kNoMessageOfTheDay.c_str());
         } else {
             news.lines.InsertAt(0, news.title);
@@ -233,7 +231,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
         return;
     }
     view.Clear();
-    if (news.title.len == 0 && news.lines.length == 0) {
+    if (news.title.empty() && news.lines.length == 0) {
         setCaption(TextOf(dialog, kTextEmpty));
     } else {
         char caption[1024];

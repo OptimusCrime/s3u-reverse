@@ -93,10 +93,10 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
         const auto wanted = static_cast<std::int32_t>(language);
         lobby::Group english;
         for (const lobby::Group& theme : group824.groups) {
-            if (wanted >= 0 && wanted < kLanguages && theme.name.CompareText(themes[wanted]) == 0) {
+            if (wanted >= 0 && wanted < kLanguages && theme.name == themes[wanted]) {
                 SwitchGroup(&theme, &group940, &kNoText);
             }
-            if (theme.name.CompareText(texts::kMessageThemesEnglish) == 0) {
+            if (theme.name == texts::kMessageThemesEnglish) {
                 english = theme;
             }
         }

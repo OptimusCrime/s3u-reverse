@@ -49,7 +49,7 @@ struct CFTPThread : framework::CMessagedThread {
 
     void CloseConnection();
     std::uint32_t Position();
-    msvc6::String* ResponseText(msvc6::String* result);
+    const msvc6::String& ResponseText() const;
 
     std::uint8_t IsDone();
 

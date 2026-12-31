@@ -23,6 +23,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <new>
 #include <type_traits>
 
 // The comparisons the original compiled per element type.
@@ -144,14 +146,8 @@ std::uint32_t Compare(std::uint32_t (*slot)(A, B), const Element* a, const Eleme
 void DestroyThroughVtable(void* element) { game::framework::DestructorOf(element).DeletingDestructor(0); }
 
 void DestroyStrings(msvc6::String& first, msvc6::String& second) {
-    first.Destroy();
-    second.Destroy();
-}
-
-void EmptyString(msvc6::String& string) {
-    string.ptr = nullptr;
-    string.len = 0;
-    string.res = 0;
+    std::destroy_at(&first);
+    std::destroy_at(&second);
 }
 
 }  // namespace
@@ -455,8 +451,8 @@ std::uint32_t ClassElement<game::framework::CLobbyServer>::Less(const game::fram
 // Lobby::CLMLobbyServerList::CServerData
 template <>
 void ClassElement<game::lobby::ServerData>::Construct(game::lobby::ServerData* element, std::int32_t /*last*/) {
-    EmptyString(element->name);
-    EmptyString(element->address);
+    ::new (&element->name) msvc6::String;
+    ::new (&element->address) msvc6::String;
 }
 template <>
 void ClassElement<game::lobby::ServerData>::Destroy(game::lobby::ServerData* element) {
@@ -475,7 +471,7 @@ void ClassElement<game::lobby::SocketAddress>::Construct(game::lobby::SocketAddr
 }
 template <>
 void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddress* element) {
-    element->host.Destroy();
+    std::destroy_at(&element->host);
 }
 template <>
 std::uint32_t ClassElement<game::lobby::SocketAddress>::Equal(const game::lobby::SocketAddress* a,
@@ -490,7 +486,7 @@ void ClassElement<game::lobby::ImageDescription>::Construct(game::lobby::ImageDe
 }
 template <>
 void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDescription* element) {
-    element->name.Destroy();
+    std::destroy_at(&element->name);
 }
 template <>
 std::uint32_t ClassElement<game::lobby::ImageDescription>::Equal(const game::lobby::ImageDescription* a,
@@ -571,17 +567,16 @@ std::uint32_t ClassElement<game::lobby_protocol::PlayerIndex>::Equal(const game:
 // String
 template <>
 void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t /*last*/) {
-    EmptyString(*element);
+    ::new (element) msvc6::String;
 }
 //
 template <>
 void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
-    to->Tidy(0);
-    *to = from;
+    ::new (to) msvc6::String(from);
 }
 template <>
 void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {
-    element->Destroy();
+    std::destroy_at(element);
 }
 template <>
 std::uint32_t ClassElement<msvc6::String>::Equal(const msvc6::String* a, const msvc6::String* b) {

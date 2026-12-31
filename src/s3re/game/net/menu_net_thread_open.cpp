@@ -72,8 +72,7 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result,
-                                                              std::int32_t code);  // game/framework/directx_input.cpp
+msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -99,8 +98,6 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) { return (thread->shared->IsRequestSuperseded() & 0xff) != 0; }
 
-const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
-
 std::int32_t TakeHResult(framework::CException* caught) {
     const auto hr = static_cast<std::int32_t>(caught->GetCode());
     delete caught;
@@ -109,11 +106,10 @@ std::int32_t TakeHResult(framework::CException* caught) {
 
 // 0x460730..0x460805: the session looked up in the lobby.
 std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* session) {
-    const char* const password = thread->password.ptr;
     SessionDescription desc{};
     desc.size = sizeof(desc);
     desc.application = g_applicationGuid.get();
-    desc.password = password != nullptr ? password : g_stringNullBuffer.get();
+    desc.password = thread->password.c_str();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
     if (thread->session->FindSession(&desc, kFindFlags) == 0) {
         return kSessionNotFound;
@@ -156,7 +152,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
         const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
         id = player.clan;
         *lobbyName = player.text1c;
-        DebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
+        DebugLog(texts::kNetClanCreate, id, lobbyName->c_str());
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
@@ -236,9 +232,8 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session
     }
     self->shared->EndNetOperation(0);
 
-    String result;
-    const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, hr);
-    DebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
+    const String text = DirectX_CDirectPlayException_ErrorCodeToString(hr);
+    DebugLog(texts::kNetLeaveOpenSession, hr, text.c_str());
 }
 
 }  // namespace s3re::game

@@ -22,7 +22,7 @@ namespace s3re::game::framework {
 // 1..4 pure: Open, Close, GetFormat, Read): an abstract sound source with
 // a name.
 struct CSoundFile {
-    explicit CSoundFile(const msvc6::String* fileName);  // 0x5c2270
+    explicit CSoundFile(const msvc6::String& fileName);  // 0x5c2270
     CSoundFile(const CSoundFile&) = delete;
     CSoundFile& operator=(const CSoundFile&) = delete;
     virtual ~CSoundFile() noexcept(false);                                 // slot 0 (0x5c23b0); 0x5c23d0
@@ -115,7 +115,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CSoundEffect) == 0xc0);
 // the vbtable 0x65ceac).
 struct CDirectSoundException : CRunTimeError {
     CDirectSoundException(std::int32_t result, const char* where);  // 0x5c15d0
-    msvc6::String* Describe(msvc6::String* result) override;        // 0x5c1930
+    msvc6::String Describe() override;                              // 0x5c1930
 
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)

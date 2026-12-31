@@ -88,7 +88,7 @@ void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
     }
     const std::uint32_t cd = RequiredCd();
     DebugLog(texts::kRequiringCdLog, cd);
-    if (draw_thread->PromptForCD(cd, kPromptRetry).len == 0) {
+    if (draw_thread->PromptForCD(cd, kPromptRetry).empty()) {
         return;
     }
     if (in_lobby != 0) {

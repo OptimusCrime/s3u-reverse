@@ -68,7 +68,7 @@ std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* send
     } else if (Is(sender, tab_user)) {
         SetDirectory(this, g_mapDirUser.get(), kTypeUser);
     } else if (Is(sender, tab_random)) {
-        directory.AssignTextOrEmpty(texts::kEmpty.c_str());
+        directory = texts::kEmpty.c_str();
         map_type = kTypeNone;
     } else if (Is(sender, tab_saved)) {
         SetDirectory(this, g_mapDirSavedMulti.get(), kTypeSavedMulti);

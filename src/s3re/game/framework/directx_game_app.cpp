@@ -74,7 +74,7 @@
 #include "watcom/isv_slist.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"

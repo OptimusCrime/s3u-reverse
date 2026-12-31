@@ -105,16 +105,6 @@ std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
     return self->Element()->PostCommand(result, 0);
 }
 
-// The inlined std::string::compare(const char*) != 0.
-bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
-    const std::uint32_t otherLength = static_cast<std::uint32_t>(std::strlen(other));
-    const std::uint32_t common = length < otherLength ? length : otherLength;
-    if (common != 0 && std::memcmp(text, other, common) != 0) {
-        return true;
-    }
-    return length != otherLength;
-}
-
 }  // namespace
 
 // Purpose: The logon dialog's Cancel button: closes it without logging on
@@ -200,7 +190,7 @@ void CMapSelectDialog::OnCancel(ui::CScreenElement*) {
 void CMapSelectDialog::OnOk(ui::CScreenElement*) {
     bool accept = false;
     if (map_list.GetSelection() != kNoSelection) {
-        accept = DiffersFrom(map_name.ptr, map_name.len, texts::kEmpty.c_str());
+        accept = !map_name.empty();
     }
     if (!accept && map_type != 0) {
         return;

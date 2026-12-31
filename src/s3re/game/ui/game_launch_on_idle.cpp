@@ -85,7 +85,7 @@
 namespace s3re::game {
 
 // framework/directx_input.cpp
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
@@ -205,8 +205,7 @@ void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
         return;
     }
     // 0x48eb87: "DirectPlay error: " + the code's name.
-    String name;
-    DirectX_CDirectPlayException_ErrorCodeToString(&name, static_cast<std::int32_t>(code));
+    String name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
     ShowBox(self, String(texts::kDirectPlayErrorPrefix.c_str()) + name);
 }
 
@@ -229,9 +228,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
-    String map;
-    const String* const name = Settings()->MapName(&map);
-    const char* chars = name->ptr != nullptr ? name->ptr : &g_stringNullBuffer.get()[0];
+    const char* chars = Settings()->MapName().c_str();
     const std::uint32_t symmetry = Settings()->RandomMapSymmetry();
     const char* symmetryText = TextOf(self, (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
     const std::uint32_t size = Settings()->RandomMapSize();
@@ -243,15 +240,12 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    String map;
-    Settings()->MapName(&map);
+    String map = Settings()->MapName();
     SetLabel(self->map_text, String(TextOf(self, kTextMap)) + texts::kSpace.c_str() + map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
-    String map;
-    const String* const name = Settings()->MapName(&map);
-    const bool random = name->CompareText(texts::kRandomMapPath.c_str()) == 0;
+    const bool random = Settings()->MapName() == texts::kRandomMapPath.c_str();
     if (random) {
         ShowRandomMapLabel(self);
     } else {

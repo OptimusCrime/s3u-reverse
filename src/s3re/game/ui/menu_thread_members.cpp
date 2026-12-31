@@ -518,9 +518,6 @@ std::uint32_t menus::CDrawThread::ShowMessageBox3(const msvc6::String* a, msvc6:
 // Purpose: Shows a message box with one text and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox(const msvc6::String* a, std::uint32_t c) {
     String empty;
-    empty.ptr = nullptr;
-    empty.len = 0;
-    empty.res = 0;
     unk134 = 1;
     CMessageBox* const box = NewScreen<CMessageBox>(graphics, a, &empty, c);
     const std::uint32_t result = RunMessageBox(this, box);

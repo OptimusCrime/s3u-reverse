@@ -30,6 +30,7 @@
 // - The lock released; the message destroyed (erase(0, npos) 0x407b10,
 //   _Tidy(true) 0x402170, whose EAX is the function's).
 
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -48,11 +49,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/string.cpp
-String* String_ConcatCharsLeft2(String* self, const char* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -106,17 +102,6 @@ void SetProgressLine(CDownloadDialog* dialog) {
     CStaticText_SetText(dialog->text, argument);
 }
 
-// The text `id` into `message` through a local made with assign(s, n).
-void AssignThroughChars(String* message, const char* text) { *message = text; }
-
-// The text `id` into `message` through a constructed local.
-void AssignThroughConstruct(String* message, const char* text) { *message = text; }
-
-void AssignEmpty(String* message) {
-    const char* empty = texts::kEmpty.c_str();
-    *message = empty;
-}
-
 // The error message for the FTP thread's error code into `message`.
 void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
     struct ByChars {
@@ -130,11 +115,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
     for (const ByChars& entry : kByChars) {
         if (Error(dialog) == entry.code) {
             const char* text = Text(dialog, entry.text);
-            if (text == nullptr) {
-                AssignEmpty(message);
-            } else {
-                AssignThroughChars(message, text);
-            }
+            *message = OrEmpty(text);
             return;
         }
     }
@@ -142,29 +123,18 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
     if (Error(dialog) == kErrorIncorrectPassword || Error(dialog) == kErrorIncorrectUser) {
         constructed = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
-        String response;
-        String* text = dialog->thread->ResponseText(&response);
-        const char* prefix = Text(dialog, kTextResponse);
-        String joined;
-        msvc6::String_ConcatCharsLeft2(&joined, prefix, text);
-        *message = joined;
+        *message = OrEmpty(Text(dialog, kTextResponse)) + dialog->thread->ResponseText();
         return;
     } else if (Error(dialog) == kErrorFtpDropped) {
         constructed = kTextConnectionLost;
     } else if (Error(dialog) == kErrorModNotFound) {
         constructed = kTextModuleNotFound;
     } else {
-        String response;
-        String* text = dialog->thread->ResponseText(&response);
-        *message = *text;
+        *message = dialog->thread->ResponseText();
         return;
     }
     const char* text = Text(dialog, constructed);
-    if (text == nullptr) {
-        AssignEmpty(message);
-    } else {
-        AssignThroughConstruct(message, text);
-    }
+    *message = OrEmpty(text);
 }
 
 }  // namespace

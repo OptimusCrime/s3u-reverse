@@ -49,7 +49,7 @@
 // location string again; ours stops there (the emulator spec exempts those
 // blocks).
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

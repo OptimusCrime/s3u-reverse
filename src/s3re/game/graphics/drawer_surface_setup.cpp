@@ -94,7 +94,7 @@
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_drawer.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -478,13 +478,7 @@ void ReleaseGraphicsLock() {
     if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
-    String location;
-    {
-        String text;
-        const auto length = static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str()));
-        text.AssignChars(texts::kEmpty.c_str(), length);
-        location = text;
-    }
+    const String location;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore,
                           error, &location);

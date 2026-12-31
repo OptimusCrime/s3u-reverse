@@ -26,7 +26,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -56,9 +56,6 @@ namespace {
 
 using fileformats::CMapFile;
 using fileformats::SaveHeaderChunk;
-using framework::AssignThroughConstructors;
-using framework::CallEraseAndFree;
-using framework::MakeEmpty;
 using msvc6::String;
 
 constexpr std::uint32_t kOpenForReading = 5;
@@ -87,25 +84,12 @@ constexpr Campaign kCampaigns[] = {
 
 const char* GameText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
-// target = string(text) through one constructed temporary (0x407a50,
-// assign(copy, 0, npos), _Tidy(true)), or "" when the text is null.
-void AssignText(String* target, const char* text) {
-    if (text == nullptr) {
-        target->AssignChars(texts::kEmpty.c_str(), 0);
-        return;
-    }
-    *target = text;
-}
-
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
     const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
     msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
-    String text = buffer;
-    String forLength = buffer;
-    String cut;
-    cut.FromSubstr(&text, 0, forLength.len - kSecondsCharacters);
-    *date = cut;
+    const String text = buffer;
+    *date = text.substr(0, text.size() - kSecondsCharacters);
 }
 
 // 0x50bb2f..0x50bcd8: the race's name; another race leaves `race` alone.
@@ -114,18 +98,18 @@ void ReadRace(const SaveHeaderChunk* header, String* race) {
     if (saved < 0 || saved >= static_cast<std::int32_t>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
         return;
     }
-    AssignText(race, GameText(kRaceTexts[saved]));
+    *race = OrEmpty(GameText(kRaceTexts[saved]));
 }
 
 // 0x50bcd8..0x50bf25: the map name, the tutorial or the campaign mission.
 void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
     const std::int32_t mission = header->mission_minus_one;
     if (mission == kFreeGame) {
-        AssignText(label, header->map_name);
+        *label = OrEmpty(header->map_name);
         return;
     }
     if (mission == kTutorial) {
-        AssignText(label, GameText(kTutorialText));
+        *label = OrEmpty(GameText(kTutorialText));
         return;
     }
     for (const Campaign& campaign : kCampaigns) {
@@ -135,7 +119,7 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
             break;
         }
     }
-    label->AssignTextOrEmpty(buffer);  // (72 and above: still the date text)
+    *label = buffer;  // (72 and above: still the date text)
 }
 
 }  // namespace

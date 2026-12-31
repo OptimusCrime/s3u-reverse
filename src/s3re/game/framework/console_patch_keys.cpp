@@ -64,15 +64,13 @@ const String* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
 
 constexpr std::uint32_t kKeyNameBytes = 0x400;
 
-const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
-
 // A temporary string: built by `fill` (it may throw), then erased and freed
 // (normally and by the original's unwind actions).
 
 // 0x40913a..0x40917b: DeleteFileA(g_gameFolder + file).
 void DeleteFile(const String& file) {
     const String path = g_gameFolder.get() + file;
-    RemoveFile(CStr(path));
+    RemoveFile(path.c_str());
 }
 
 // 0x408fdc..0x409180: the try block's body. Returns true when the key was

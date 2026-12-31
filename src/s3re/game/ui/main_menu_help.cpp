@@ -62,15 +62,7 @@ constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
 static_assert(sizeof(ShellInfo) == (sizeof(void*) == 4 ? 0x3c : 0x70));
 constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
-// to = g_gameFolder + text, through a temporary.
-String* Concat(String* temporary, const char* text) { return msvc6::Join(temporary, &g_gameFolder.get(), text); }
-
-void Take(String* to, const String* from) { *to = *from; }
-
-void SetFromFolder(String* to, const char* text) {
-    String temporary;
-    Take(to, Concat(&temporary, text));
-}
+String InGameFolder(const GameText& text) { return g_gameFolder.get() + text.c_str(); }
 
 }  // namespace
 
@@ -81,27 +73,26 @@ void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     String page;
     String viewer;
     if (sender == ui::ElementOrNull(&help_button)) {
-        SetFromFolder(&folder, texts::kManualFolder.c_str());
-        SetFromFolder(&page, texts::kManualPage.c_str());
-        SetFromFolder(&viewer, texts::kManualViewer.c_str());
+        folder = InGameFolder(texts::kManualFolder);
+        page = InGameFolder(texts::kManualPage);
+        viewer = InGameFolder(texts::kManualViewer);
     } else if (sender == ui::ElementOrNull(&tips_button)) {
-        SetFromFolder(&folder, texts::kTipsFolder.c_str());
-        SetFromFolder(&page, texts::kTipsPage.c_str());
-        String temporary;
-        Take(&viewer, Concat(&temporary, texts::kTipsViewer.c_str()));
+        folder = InGameFolder(texts::kTipsFolder);
+        page = InGameFolder(texts::kTipsPage);
+        viewer = InGameFolder(texts::kTipsViewer);
     }
     ShellInfo info{};
     info.size = kInfoBytes;
     info.mask = kMaskNoUi;
     info.window = 0;
     info.verb = texts::kVerbOpen.c_str();
-    info.file = msvc6::detail::CStr(&page);
+    info.file = page.c_str();
     info.parameters = nullptr;
-    info.directory = msvc6::detail::CStr(&folder);
+    info.directory = folder.c_str();
     info.show = kShowDefault;
     if (OpenForUser(&info) == 0 && LastSystemError() == kErrorNoAssociation) {
-        const char* program = msvc6::detail::CStr(&viewer);
-        msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
+        const char* program = viewer.c_str();
+        msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, page.c_str(), nullptr);
     }
 }
 

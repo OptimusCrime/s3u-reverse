@@ -143,8 +143,7 @@ watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGe
 lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* cursor) {
     lobby::TextVector texts;
     for (auto left = static_cast<std::int32_t>(ReadDword(cursor)); left > 0; --left) {
-        String text;
-        ReadString(&text, cursor);
+        String text = ReadString(cursor);
         texts.Append(text);
     }
     return texts;
@@ -158,9 +157,8 @@ lobby::TextVector Lobby_CLMMessage35_GetTexts(framework::CLMGeneric* message) {
 
 // Purpose: a text's arguments (the list behind the message's first text).
 lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message) {
-    String first;
-    Lobby_CLMMessage21_GetText(message, &first);
-    std::int32_t cursor = kFirstField + static_cast<std::int32_t>(first.len) + 1;
+    String first = Lobby_CLMMessage21_GetText(message);
+    std::int32_t cursor = kFirstField + static_cast<std::int32_t>(first.size()) + 1;
     return message->ReadTextList(&cursor);
 }
 
@@ -173,7 +171,7 @@ lobby::ImageVector Lobby_CLMImageList_GetImageList(framework::CLMGeneric* messag
         lobby::ImageDescription image;
         image.id = message->ReadDword(&cursor);
         image.second = message->ReadDword(&cursor);
-        message->ReadString(&image.name, &cursor);
+        image.name = message->ReadString(&cursor);
         images.Append(image);
     }
     return images;

@@ -30,7 +30,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "registration.h"
 #include "game/globals.h"
 #include "msvc6/string.h"
@@ -52,9 +52,6 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
     timer_functor = nullptr;
     disabled = 0;
-    tooltip_text.ptr = nullptr;
-    tooltip_text.len = 0;
-    tooltip_text.res = 0;
     tooltip = nullptr;
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();

@@ -31,6 +31,7 @@
 // states) of the strings; only an out-of-memory could throw. The lock's
 // ~CLock is (EH state 0).
 
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -84,9 +85,8 @@ constexpr Dword kAnyLanguage = 0xffffffffu;
 constexpr Dword kMessageBoxOk = 1;
 constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 
-void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
-    String message;
-    BuildText(&message, text, EmptyStart::kTidy, temp);
+void ShowMessage(CLobbyDialog* self, const char* text) {
+    const String message = OrEmpty(text);
     self->menu_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
@@ -113,9 +113,9 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
         if (kind == kKindGroupRequest) {
             const Dword value = message.GetValue();
             if (value == kValueWrongPassword) {
-                ShowMessage(this, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyWrongPassword.c_str());
             } else if (message.GetValue() != 0) {
-                ShowMessage(this, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyGroupChangeFailed.c_str());
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
@@ -124,9 +124,9 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();
             if (value == kValueChatRefused) {
-                ShowMessage(this, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
+                ShowMessage(this, texts::kLobbyChatRefused.c_str());
             } else if (message.GetValue() != 0) {
-                ShowMessage(this, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyChatFailed.c_str());
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
                     if (message.GetId() == slot_ids[k]) {
@@ -138,7 +138,7 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
                 const char* const text = graphics->TextAddress(kConnectionLostText, kAnyLanguage);
-                ShowMessage(this, text, TextTemp::kAssign);
+                ShowMessage(this, text);
                 leaving = 1;
                 result = 0;
                 Element()->PostCommand(kCommandLeave, 0);

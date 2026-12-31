@@ -82,7 +82,7 @@
 //     to AL); 0 when the ids decide.
 
 #include "game/ui/upper_case.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/direct_play.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -107,7 +107,6 @@ namespace {
 
 using framework::CDirectPlay;
 using framework::CPlayer;
-using framework::EraseAndFree;
 using msvc6::String;
 
 constexpr std::uint32_t kAllContexts = 7;  // CLSCTX_ALL
@@ -338,11 +337,6 @@ S3RE_METHOD(0x005c0b50, framework::CPlayer::CPlayer);
 framework::CPlayer::CPlayer() {
     directPlay = nullptr;
     id = 0;
-    for (String* name : {&name0c, &name1c}) {
-        name->ptr = nullptr;
-        name->len = 0;
-        name->res = 0;
-    }
 }
 
 framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
@@ -350,8 +344,8 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
     directPlay = nullptr;
     name0c = playerName;
     name1c = computerName;
-    EraseAndFree(&playerName);
-    EraseAndFree(&computerName);
+    playerName.clear();
+    computerName.clear();
 }
 
 framework::CPlayer::~CPlayer() noexcept(false) {
@@ -410,11 +404,7 @@ namespace {
 
 // fold(this's name) < fold(other's name), as the original: both
 // case-folded copies made (the other's first), compared, both destroyed.
-bool NameLess(const String* mine, const String* theirs) {
-    const String theirCopy = ui::UpperCase(*theirs);
-    const String myCopy = ui::UpperCase(*mine);
-    return myCopy.Compare(&theirCopy) < 0;
-}
+bool NameLess(const String* mine, const String* theirs) { return ui::UpperCase(*mine) < ui::UpperCase(*theirs); }
 
 }  // namespace
 

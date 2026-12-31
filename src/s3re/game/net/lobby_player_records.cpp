@@ -37,18 +37,9 @@ namespace s3re::game {
 using lobby::Player;
 using msvc6::String;
 
-String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, String* result);
-
 namespace {
 
 constexpr std::uint32_t kDescribeBytes = 0x400;
-
-// The original describes the error into a local that nobody reads (probably
-// a log compiled out).
-void DescribeAndDrop(lobby::CLobbyClientError* self) {
-    String local;
-    LobbyClient_CLobbyClientError_Describe(self, &local);
-}
 
 }  // namespace
 
@@ -74,23 +65,17 @@ S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
-    : CRunTimeError(text), code(code_) {
-    DescribeAndDrop(this);
-}
+lobby::CLobbyClientError::CLobbyClientError(const String& text, std::uint32_t code_)
+    : CRunTimeError(text), code(code_) {}
 
-S3RE_FUNCTION(0x005d9cc0, LobbyClient_CLobbyClientError_Describe);
+S3RE_METHOD(0x005d9cc0, lobby::CLobbyClientError::Describe);
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, String* result) {
-    return self->CLobbyClientError::Describe(result);
-}
-
-String* lobby::CLobbyClientError::Describe(String* result) {
+String lobby::CLobbyClientError::Describe() {
     char buffer[kDescribeBytes];
-    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code, msvc6::detail::CStr(&message));
-    return ::new (result) String(buffer);
+    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code, message.c_str());
+    return buffer;
 }
 
 }  // namespace s3re::game

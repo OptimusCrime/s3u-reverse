@@ -110,7 +110,7 @@
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
@@ -166,8 +166,6 @@ struct WString;
 namespace s3re::game {
 
 // Our replacements called here.
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
@@ -193,8 +191,7 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     char buffer[kMessageBytes];
     msvc6::Sprintf(buffer, GfxText(id));
     const String text(buffer);
-    WString wide;
-    NarrowToWideString(&wide, &text);
+    const WString wide = NarrowToWideString(text);
     CLogicThread_ShowMessage(thread, wide, g_playerColourIndex[thread->world->local_player]);
 }
 
@@ -205,10 +202,8 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
 constexpr std::uint32_t kServerSender = 0;
 
 void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
-    WString wide;
-    NarrowToWideString(&wide, &message.text);
-    WString line;
-    msvc6::WString_ConcatWcsLeft(&line, texts::kWideServerPrefix.c_str(), &wide);
+    const WString wide = NarrowToWideString(message.text);
+    const WString line = texts::kWideServerPrefix.c_str() + wide;
     CLogicThread_ShowMessage(self, line, g_playerColourIndex[self->world->local_player]);
 }
 
@@ -297,8 +292,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
-    String name;
-    self->lobby_client->SendGameStatus(g_gameSettings->MapName(&name), players.Plain(), flags,
+    self->lobby_client->SendGameStatus(&g_gameSettings->MapName(), players.Plain(), flags,
                                        static_cast<std::uint32_t>(winner), static_cast<std::uint32_t>(g_gameTick));
 }
 

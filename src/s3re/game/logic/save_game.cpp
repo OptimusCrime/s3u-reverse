@@ -33,6 +33,7 @@
 //  - The computer players' chunks are written once per computer player,
 //    the same three global tables each time (the loader finds the first).
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -151,17 +152,14 @@ void CopyText(char* target, const char* text) {
 // _mkdir(g_gameFolder + folder), result ignored (0x5099b0..0x509a9a and
 // 0x509a9a..0x509b79); the temporary string is destroyed right after.
 void MakeFolder(const GameText& folder) {
-    msvc6::String path;
-    msvc6::String_ConcatChars(&path, &g_gameFolder.get(), folder.c_str());
-    msvc6::HostCrt_Mkdir(msvc6::detail::CStr(&path));
+    msvc6::String path = g_gameFolder.get() + OrEmpty(folder.c_str());
+    msvc6::HostCrt_Mkdir(path.c_str());
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
 void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
-    msvc6::String folder;
-    msvc6::String_ConcatChars(&folder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    msvc6::String path;
-    msvc6::String_ConcatString(&path, &folder, name);
+    msvc6::String folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
+    msvc6::String path = folder + *name;
     file->Open(&path, fileformats::kOpenWrite);
 }
 
@@ -176,9 +174,8 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
     header->save_time = msvc6::HostCrt_Time(nullptr);
-    msvc6::String mapName;
-    g_gameSettings->MapName(&mapName);
-    CopyText(header->map_name, msvc6::detail::CStr(&mapName));
+    msvc6::String mapName = g_gameSettings->MapName();
+    CopyText(header->map_name, mapName.c_str());
     WriteChunk(file, SaveChunk::Header, header);
     FreeChunk(header);
 }
@@ -207,7 +204,7 @@ void WriteGeneral(CGameData* world, CMapFile* file) {
         fileformats::SavedPlayerInfo& saved = general->players[i];
         saved.unk00 = info.unk00;
         saved.rank = info.rank;
-        CopyText(saved.name, msvc6::detail::CStr(&info.name));
+        CopyText(saved.name, info.name.c_str());
         std::memcpy(saved.fields, info.stats.words(), sizeof(saved.fields));
     }
     general->active_players = g_activePlayerCount;

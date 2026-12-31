@@ -320,7 +320,7 @@ lobby::ChatMessages CLobbyManager::TakeChatMessages() {
 // password belongs to the private rooms and has the player's name in front
 // of its description.
 void CLobbyManager::CreateChatGroup(const String* name, const String* description, const String* password) {
-    const bool open = password->CompareText(texts::kEmpty) == 0;
+    const bool open = *password == texts::kEmpty;
     String title = *description;
     if (!open) {
         const lobby::Group rooms = GroupWithId(kPrivateRoomsGroupId);

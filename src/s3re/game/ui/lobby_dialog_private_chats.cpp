@@ -112,7 +112,7 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     const String text = TextOf(private_edits[slot]);
     const String empty;
     private_edits[slot].SetText(&empty);
-    if (text.len != 0) {
+    if (!text.empty()) {
         const GameLock locked(shared->GetLock());
         const game::lobby::PrivateChat chat(slot_ids[slot]);
         shared->lobby_client->SendPrivateChatMessage(&chat, &text);
@@ -133,8 +133,8 @@ void CLobbyDialog::UpdatePrivateChatSlots() {
             }
         } else if (k + 1 < kSlots) {
             slot_ids[k] = slot_ids[k + 1];
-            String text;
-            View(*this, k).SetText(View(*this, k + 1).GetText(&text));
+            const String text = View(*this, k + 1).GetText();
+            View(*this, k).SetText(&text);
             const String typed = TextOf(private_edits[k + 1]);
             private_edits[k].SetText(&typed);
             slot_ids[k + 1] = kNone;

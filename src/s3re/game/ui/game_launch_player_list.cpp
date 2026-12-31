@@ -47,6 +47,7 @@
 // string by 0x409a50 (63) around its narrowed copy (64, 65); the empty
 // string _Tidy_free'd during its final erase (66).
 
+#include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -71,9 +72,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// framework/wide_strings.cpp
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
 namespace {
 
@@ -131,9 +129,8 @@ void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
             SetText(self, row, kName, GameText(self, kTextPlayer));
             return;
         }
-        String name;
-        player.Name(&name);
-        if (name.len == 0) {
+        String name = player.Name();
+        if (name.empty()) {
             SetText(self, row, kName, texts::kDPlaySync.c_str());
         } else {
             self->player_list.SetCellText(row, kName, &name);
@@ -190,10 +187,8 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     }
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
-    msvc6::WString line;
-    player.ChatLine(&line);
-    String narrow;
-    WideToNarrowString(&narrow, &line);
+    msvc6::WString line = player.ChatLine();
+    const String narrow = WideToNarrowString(line);
     list->SetCellText(row, static_cast<std::uint32_t>(kChat), &narrow);
     const auto chat = static_cast<std::uint32_t>(kChat);
     list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);

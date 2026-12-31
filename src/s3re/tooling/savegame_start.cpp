@@ -75,8 +75,7 @@ std::string SaveToLoad() {
 bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
-    msvc6::String name;
-    name.AssignChars(path.c_str(), static_cast<std::uint32_t>(path.size()));
+    const msvc6::String name = path;
     const int result = g_gameSettings->LoadSaveGame(&name, 0);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game", path.c_str(), result);

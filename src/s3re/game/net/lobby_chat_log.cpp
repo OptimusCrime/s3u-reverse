@@ -30,8 +30,6 @@ constexpr std::uint32_t kStampChars = 24;  // asctime's text without its line en
 constexpr std::uint32_t kBacklogLines = 100;
 constexpr std::uint32_t kWhispered = 1;  // ChatMessage::unk1c's bit of a whispered line
 
-const char* CStr(const String& text) { return msvc6::detail::CStr(&text); }
-
 void OpenIfClosed(GameFile& log) {
     if (log.IsOpen()) {
         return;
@@ -70,8 +68,8 @@ struct LineNames {
 void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
     const String stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
     const bool whispered = (line.unk1c & kWhispered) != 0;
-    log << CStr(Substring(stamp, 0, kStampChars)) << texts::kSpaceBracket << CStr(names.group) << texts::kBracketSpace
-        << CStr(names.sender) << (whispered ? texts::kWhispered : texts::kColonSpace) << CStr(line.text);
+    log << stamp.substr(0, kStampChars).c_str() << texts::kSpaceBracket << names.group.c_str() << texts::kBracketSpace
+        << names.sender.c_str() << (whispered ? texts::kWhispered : texts::kColonSpace) << line.text.c_str();
     log.EndLine();
 }
 

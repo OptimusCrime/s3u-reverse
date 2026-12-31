@@ -75,52 +75,16 @@ constexpr char16_t kKeyClear = 0;
 constexpr char16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
-// assign(x, pos, n) on a 16-bit string.
-void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) { self->AssignSubstr(x, pos, n); }
-// The inlined assign(const wstring&): assign(x, 0, npos).
-void AssignWhole(WString* self, const WString* x) { AssignPart(self, x, 0, g_wstringNpos.get()); }
-void InitEmpty(WString* s) {
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 }  // namespace
 
-WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-
 S3RE_METHOD(0x0049f620, DirkPlayer::ChatLine);
-S3RE_FUNCTION(0x004a1240, WString_PlusChar);
 S3RE_METHOD(0x0049f750, DirkPlayer::TypeChatKey);
 S3RE_METHOD(0x0049f9d0, DirkPlayer::TakeTypedKeys);
 S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* DirkPlayer::ChatLine(WString* result) {
-    *result = wtext28;
-    return result;
-}
-
-// Purpose: Standard 16-bit string: string + one character as a new string
-// (a typed key appended to the chat line).
-WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
-    WString local;
-    InitEmpty(&local);
-    AssignPart(&local, left, 0, g_wstringNpos.get());
-    if (0xFFFFFFFFu - local.len <= 1) {
-        msvc6::Std_Xlen();
-    }
-    const std::uint32_t length = local.len + 1;
-    if (static_cast<std::uint32_t>((&local)->Grow(length, 0)) & 0xff) {
-        local.ptr[local.len] = static_cast<char16_t>(ch);
-        local.len = length;
-        local.ptr[length] = 0;
-    }
-    InitEmpty(result);
-    AssignWhole(result, &local);
-    return result;
-}
+WString DirkPlayer::ChatLine() { return wtext28; }
 
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
@@ -133,23 +97,17 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
             keys.Clear();
         }
     } else if (key == kKeyBackspace) {
-        if (wtext28.len > 0) {
-            WString shorter;
-            shorter.AssignSubstr(&wtext28, 0, wtext28.len - 1);
-            wtext28 = shorter;
+        if (!wtext28.empty()) {
+            wtext28.pop_back();
         }
     } else {
-        WString longer;
-        WString_PlusChar(&longer, &wtext28, key);
-        wtext28 = longer;
+        wtext28 += static_cast<char16_t>(key);
     }
     if (IsLocal() != 0) {
         keys.Append(key);
     }
-    if (wtext28.len > kMaxChatChars) {  // only the last characters are kept
-        WString tail;
-        tail.AssignSubstr(&wtext28, wtext28.len - kMaxChatChars, kMaxChatChars);
-        wtext28 = tail;
+    if (wtext28.size() > kMaxChatChars) {  // only the last characters are kept
+        wtext28 = wtext28.substr(wtext28.size() - kMaxChatChars);
     }
 }
 

@@ -61,6 +61,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 // The functions called here.
 namespace s3re::watcom {
@@ -134,17 +135,9 @@ void RemoveFirstItem(watcom::VectorBase& items) {
         String* const item = ItemAt(items, static_cast<std::uint32_t>(i));
         *item = *(item + 1);
     }
-    ItemAt(items, items.length - 1)->Destroy();
+    std::destroy_at(ItemAt(items, items.length - 1));
     --items.length;
     --items.filled;
-}
-
-// The string argument the original builds from a C string (as
-// CUpDown::UpdateText): the result's _Tidy(false), string(text), a copy of
-// it, the result assigned from the copy, the temporaries destroyed.
-void BuildString(String* result, const char* text) {
-    result->Tidy(0);
-    *result = text;
 }
 
 }  // namespace
@@ -220,8 +213,7 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
         list.SetSelection(0, 1);
         return;
     }
-    String empty;
-    BuildString(&empty, texts::kEmpty.c_str());
+    const String empty = texts::kEmpty.c_str();
     edit.SetText(&empty);
     const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
@@ -234,8 +226,7 @@ void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
     this->maximum = maximum;
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
-    String argument;
-    BuildString(&argument, buffer);
+    const String argument = buffer;
     CStaticText_SetText(&text, argument);
 }
 

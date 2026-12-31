@@ -39,11 +39,11 @@
 //   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
 //   none (callers ignore it).
 
+#include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -81,64 +81,34 @@ using lobby::SocketAddress;
 
 }  // namespace
 
-String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
 S3RE_METHOD(0x005ed990, CSocketError::~CSocketError);
-S3RE_FUNCTION(0x005eda90, Lobby_CSocketError_Describe);
+S3RE_METHOD(0x005eda90, lobby::CSocketError::Describe);
 S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError::CSocketError(const String* text, std::int32_t code_) : CRunTimeError(text), code(code_) {
-    framework::DropDescription(this, &Lobby_CSocketError_Describe);
-}
+lobby::CSocketError::CSocketError(const String& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String* Lobby_CSocketError_Describe(lobby::CSocketError* self, String* result) {
-    return self->CSocketError::Describe(result);
-}
-
-String* lobby::CSocketError::Describe(String* result) {
-    String at = texts::kSpaceAt.c_str();
-    String head = texts::kWinsockError.c_str();
+String lobby::CSocketError::Describe() {
     char digits[16];
-    const char* number = msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal);
-    String withCode, withAt, whole;
-    msvc6::String_ConcatChars(&withCode, &head, number);
-    msvc6::String_ConcatString(&withAt, &withCode, &at);
-    msvc6::String_ConcatString(&whole, &withAt, &message);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
-    for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
-        framework::CallEraseAndFree(s);
-    }
-    return result;
+    return String(texts::kWinsockError.c_str()) + msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal) +
+           texts::kSpaceAt.c_str() + message;
 }
 
 // Purpose: Throws the lobby's WinSock exception with a message naming the
 // failed condition, the source file and line, and the WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
-    String message;
-    if (condition != nullptr) {
-        message = condition;
-    }
     char digits[16];
-    String withFile, withName, withLine, whole;
-    msvc6::String_ConcatChars(&withFile, &message, texts::kCommaFile.c_str());
-    msvc6::String_ConcatChars2(&withName, &withFile, file);
-    msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&whole, &withLine, number);
-    message = whole;
-    for (String* s : {&whole, &withLine, &withName, &withFile}) {
-        framework::CallEraseAndFree(s);
-    }
-    auto* const exception = new lobby::CSocketError(&message, code);
-    throw exception;
+    throw new lobby::CSocketError(String(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
+                                      texts::kCommaLine.c_str() + msvc6::Crt_itoa(line, digits, kDecimal),
+                                  code);
 }
 
 // Purpose: Resolves the host name of a lobby network address (a name given
@@ -146,18 +116,17 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
 // used; throws the WinSock exception when the name is unknown.
 void lobby::SocketAddress::Resolve() {
     auto* address = this;
-    const char* const empty = texts::kEmpty.c_str();
-    if (address->host.CompareChars(0, address->host.len, empty, static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
-        return;  // equal to "" (inlined compare): nothing to resolve
+    if (address->host.empty()) {
+        return;  // nothing to resolve
     }
-    const char* name = address->host.ptr != nullptr ? address->host.ptr : g_stringNullBuffer.get();
+    const char* name = address->host.c_str();
     const lobby::HostEnt* const host = Lobby_Winsock_gethostbyname(name);
     if (host == nullptr) {
         const auto error = static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
         Lobby_ThrowSocketError(texts::kHostNotNull.c_str(), texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));
-    address->host.AssignTextOrEmpty(texts::kEmpty.c_str());
+    address->host.clear();
 }
 
 }  // namespace s3re::game

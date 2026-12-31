@@ -82,7 +82,7 @@ void CGameSetupDialog::ReadControls() {
     humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
     computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
 
-    name_edit.GetText(&game_name);
+    game_name = name_edit.GetText();
 
     // The per-team values (0x488c0c).
     humans_per_team.Clear();

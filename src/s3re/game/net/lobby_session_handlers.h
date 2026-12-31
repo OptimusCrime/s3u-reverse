@@ -4,6 +4,7 @@
 // (Dirk\lobbyclient.cpp). Each handler gets the sender's address and the
 // message.
 
+#include "game/strings.h"
 #include "game/ui/upper_case.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
@@ -95,16 +96,6 @@ inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_
     watcom::StatusList_Append(&session->statusList, &status);
 }
 
-inline String UpperCase(const String& text) { return ui::UpperCase(text); }
-
-// Without the spaces at its start and end.
-inline void TrimSpaces(String& text) {
-    while (*text.At(0) == ' ') {
-        text = Substring(text, 1);
-    }
-    while (*text.At(text.len - 1) == ' ') {
-        text = Substring(text, 0, text.len - 1);
-    }
-}
+using ui::UpperCase;
 
 }  // namespace s3re::game::lobby_handlers

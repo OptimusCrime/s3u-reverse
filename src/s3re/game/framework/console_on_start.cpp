@@ -44,7 +44,7 @@
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -94,7 +94,7 @@ void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum = Win32_CApplication_ChecksumCode(thread);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
+    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, g_appMutexName.get().c_str());
 
     g_mouseTypeChanged = new framework::CEvent();
     g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
@@ -108,7 +108,7 @@ void SetGameFolder() {
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
     const String program(path);
-    g_gameFolder.get().AssignSubstr(&program, 0u, static_cast<std::uint32_t>(lastBackslash - text) + 1);
+    g_gameFolder.get() = program.substr(0u, static_cast<std::uint32_t>(lastBackslash - text) + 1);
 }
 
 // 6. (0x40b623..0x40b705)

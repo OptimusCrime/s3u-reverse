@@ -87,12 +87,6 @@ constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
-void EmptyHost(String* host) {
-    host->ptr = nullptr;
-    host->len = 0;
-    host->res = 0;
-}
-
 }  // namespace
 
 lobby::CAddress::CAddress() {}
@@ -103,7 +97,6 @@ lobby::CAddress::CAddress() {}
 // (host order).
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
     Lobby_CWinsockLoader_Construct(this);
-    EmptyHost(&host);
     family = kAfInet;
     port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port_));
     address = Lobby_Winsock_htonl(address_);
@@ -112,13 +105,12 @@ lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_)
 lobby::SocketAddress::SocketAddress(const void* sockaddr) {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, sockaddr, kSockAddrBytes);
-    EmptyHost(&host);
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, &other.family, kSockAddrBytes);
-    host.FromSubstr(&other.host, 0, g_stringNpos.get());
+    host = other.host;
 }
 
 // Purpose: Copies a lobby socket address (the sockaddr and the host name).

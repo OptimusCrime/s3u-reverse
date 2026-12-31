@@ -45,7 +45,7 @@
 // CWindowBase::Destroy 0x60fbf0 (): VERIFY(DestroyWindow(hwnd)), line 526;
 //   then +4 = 0. EAX: the result.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"

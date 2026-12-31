@@ -7,6 +7,7 @@
 // "empty string" constructions and, for the tests (test/scene.h), a
 // recorder for the strings and groups the code hands to faked callees.
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -49,84 +50,6 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlin
 
 namespace fn {}  // namespace fn
 
-// How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)
-// on the uninitialized object, or string(const allocator&) 0x407880.
-enum class EmptyStart { kTidy, kDefault };
-
-// s = string(string(text), 0, -1) as the compiler inlines it: s starts
-// empty (`start`); when `text` is not null, a temporary holds the text
-// (`kConstruct`: string(const char*) 0x407a50; `kAssign`, `kAssignCopy`:
-// _Tidy(false) and assign(text, strlen) 0x4021c0), a second one copies it
-// (0x4078a0 (x, 0, -1); `kAssignCopy`: _Tidy(false) and assign(x, 0, -1)
-// 0x401d60), s = that copy (assign(x, 0, npos) 0x401d60), both
-// temporaries freed (_Tidy(true), the copy first).
-enum class TextTemp { kConstruct, kAssign, kAssignCopy };
-
-inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp temp) {
-    if (start == EmptyStart::kTidy) {
-        s->Tidy(0);
-    } else {
-        s->Default();
-    }
-    if (text == nullptr) {
-        return;
-    }
-    String held;
-    if (temp == TextTemp::kConstruct) {
-        held.FromText(text);
-    } else {
-        held.Tidy(0);
-        held = text;
-    }
-    String copy;
-    if (temp == TextTemp::kAssignCopy) {
-        copy.Tidy(0);
-        copy = held;
-    } else {
-        copy.FromSubstr(&held, 0, kAllChars);
-    }
-    *s = copy;
-}
-
-inline void StartEmpty(String* s) { s->Tidy(0); }
-
-// s = string(string(""), 0, -1) (the `if ("")` of the inlined null check
-// is always taken).
-inline void BuildEmpty(String* s, EmptyStart start) {
-    BuildText(s, texts::kEmpty.c_str(), start, TextTemp::kConstruct);
-}
-
-// The inlined destructor: erase(0, npos) 0x407b10, _Tidy(true).
-inline void EraseAndTidy(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-// string(""): the out-of-line constructor 0x401a10 with n = -1.
-inline void FromEmptyText(String* s) { s->FromChars(texts::kEmpty.c_str(), kAllChars); }
-
-inline void Destroy(String* s) { s->Destroy(); }
-
-// How the compiler made and destroyed an empty string at one place.
-enum class Make { kTidy, kDefault, kFromChars };
-enum class End { kErase, kDestructor };
-
-inline void MakeEmpty(String* s, Make make) {
-    if (make == Make::kFromChars) {
-        FromEmptyText(s);
-    } else {
-        BuildEmpty(s, make == Make::kTidy ? EmptyStart::kTidy : EmptyStart::kDefault);
-    }
-}
-
-inline void EndString(String* s, End end) {
-    if (end == End::kErase) {
-        EraseAndTidy(s);
-    } else {
-        Destroy(s);
-    }
-}
-
 // CGroup(id, false, name, text, 0, CGroupEntry(), 0, 0) with the entry in
 // the caller's frame. What the constructors leave unset is 0 in ours and a
 // frame leftover in the original.
@@ -135,9 +58,5 @@ inline const Group* BuildGroup(Group* group, GroupRecord* entry, Dword id, const
     const GroupRecord* const built = entry->ConstructEntry();
     return ::new (group) lobby::Group(id, 0, name, text, 0, built, nullptr, 0);
 }
-
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
 
 }  // namespace s3re::game::ui::lobby

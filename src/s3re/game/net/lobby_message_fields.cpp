@@ -123,12 +123,6 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
     }
 }
 
-// *result = a copy of `text`.
-void CopyToResult(String* result, const String* text) {
-    result->Tidy(0);
-    *result = *text;
-}
-
 std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
     std::uint32_t value;
@@ -136,15 +130,9 @@ std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, st
     return value;
 }
 
-String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& check, std::uint32_t offset) {
+String TextField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
-    const char* chars = MessageAs<char>(FieldAt(self, offset));
-    String text;
-    if (chars != nullptr) {
-        text = chars;
-    }
-    CopyToResult(result, &text);
-    return result;
+    return MessageAs<char>(FieldAt(self, offset));
 }
 
 using lobby::GroupRecord;
@@ -159,34 +147,25 @@ lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAdd
     return result;
 }
 
-String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t cursor) {
-    String text;
-    self->ReadString(&text, &cursor);
-    CopyToResult(result, &text);
-    return result;
-}
+String ReadText(framework::CLMGeneric* self, std::int32_t cursor) { return self->ReadString(&cursor); }
 
-using TextGetterFn = String* (*)(framework::CLMGeneric*, String* result);
+using TextGetterFn = String (*)(framework::CLMGeneric*);
 
 // The length of a text through its getter.
-std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, String* text) {
-    getter(self, text);
-    return text->len;
+std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter) {
+    return static_cast<std::uint32_t>(getter(self).size());
 }
 
-String* ReadSecondText(framework::CLMGeneric* self, String* result, TextGetterFn firstGetter, std::uint32_t skip) {
-    String first;
-    const std::uint32_t cursor = TextLength(self, firstGetter, &first) + skip;
-    return ReadText(self, result, static_cast<std::int32_t>(cursor));
+String ReadSecondText(framework::CLMGeneric* self, TextGetterFn firstGetter, std::uint32_t skip) {
+    const std::uint32_t cursor = TextLength(self, firstGetter) + skip;
+    return ReadText(self, static_cast<std::int32_t>(cursor));
 }
 
-String* ReadThirdText(framework::CLMGeneric* self, String* result, TextGetterFn firstGetter, TextGetterFn secondGetter,
-                      std::uint32_t skip) {
-    String first;
-    String second;
-    const std::uint32_t firstLength = TextLength(self, firstGetter, &first);
-    const std::uint32_t cursor = TextLength(self, secondGetter, &second) + firstLength + skip;
-    return ReadText(self, result, static_cast<std::int32_t>(cursor));
+String ReadThirdText(framework::CLMGeneric* self, TextGetterFn firstGetter, TextGetterFn secondGetter,
+                     std::uint32_t skip) {
+    const std::uint32_t firstLength = TextLength(self, firstGetter);
+    const std::uint32_t cursor = TextLength(self, secondGetter) + firstLength + skip;
+    return ReadText(self, static_cast<std::int32_t>(cursor));
 }
 
 // The size checks.
@@ -221,7 +200,7 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // Purpose (each): Reads a text field of a message received from the lobby
 // server (checking the message's size first).
 #define S3RE_LOBBY_TEXT(name, check, offset) \
-    String* name(framework::CLMGeneric* self, String* result) { return TextField(self, result, check, offset); }
+    String name(framework::CLMGeneric* self) { return TextField(self, check, offset); }
 // Purpose (each): Reads the network address (a sockaddr) in a message
 // received from the lobby server (checking the message's size first).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                             \
@@ -232,13 +211,11 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // the lobby server (the first one at a fixed place, the next ones after
 // the texts before them).
 #define S3RE_LOBBY_READ_TEXT(name, cursor) \
-    String* name(framework::CLMGeneric* self, String* result) { return ReadText(self, result, cursor); }
+    String name(framework::CLMGeneric* self) { return ReadText(self, cursor); }
 #define S3RE_LOBBY_SECOND_TEXT(name, first, skip) \
-    String* name(framework::CLMGeneric* self, String* result) { return ReadSecondText(self, result, first, skip); }
-#define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip)         \
-    String* name(framework::CLMGeneric* self, String* result) {  \
-        return ReadThirdText(self, result, first, second, skip); \
-    }
+    String name(framework::CLMGeneric* self) { return ReadSecondText(self, first, skip); }
+#define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip) \
+    String name(framework::CLMGeneric* self) { return ReadThirdText(self, first, second, skip); }
 
 // clang-format off
 S3RE_LOBBY_DWORD(Lobby_CLMResult_GetDword4, Equal(kTwoFields, texts::kSizeIsHeaderIntUint, 0x10a), kField4)
@@ -383,13 +360,9 @@ std::uint32_t Flags(framework::CLMGeneric* self) { return self->DwordAt8(); }
 // destroyed in reverse order).
 template <std::size_t N>
 std::uint32_t TextsLength(framework::CLMGeneric* self, const TextGetters<N>& getters) {
-    String texts[N];
     std::uint32_t sum = 0;
     for (std::size_t k = 0; k < N; ++k) {
-        sum += TextLength(self, getters.fn[k], &texts[k]);
-    }
-    for (std::size_t k = N; k-- > 0;) {
-        texts[k].Destroy();
+        sum += TextLength(self, getters.fn[k]);
     }
     return sum;
 }
@@ -440,8 +413,6 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         lobby::SocketAddress address(sockaddr);
         local.address.Assign(&address);
-        address.host.Erase(0, g_stringNpos.get());
-        address.host.Tidy(1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -460,7 +431,6 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         result->flags = local.flags;
         result->league = local.league;
     }
-    local.address.host.Destroy();
     return result;
 }
 

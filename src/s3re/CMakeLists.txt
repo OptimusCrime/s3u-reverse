@@ -302,7 +302,6 @@ set(S3RE_SOURCES
     game/logic/load_save_game.cpp
     game/logic/save_game.cpp
     game/logic/save_game_to_slot.cpp
-    game/logic/draw_data.cpp
     game/logic/draw_data_publish.cpp
     game/logic/logic_helpers.cpp
     game/logic/logic_music.cpp
@@ -515,7 +514,6 @@ set(S3RE_SOURCES
     game/ui/game_launch_player_list.cpp
     game/ui/game_launch_player_row.cpp
     game/ui/briefing_audio.cpp
-    game/ui/string_dict_iter_value.cpp
     game/ui/message_box_ok.cpp
     game/ui/main_menu_credits.cpp
     game/ui/lobby_message_functor.cpp

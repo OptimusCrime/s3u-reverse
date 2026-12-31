@@ -41,7 +41,7 @@
 // original's unwinding does (funcinfo states 0..85).
 
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -87,7 +87,7 @@ void CloseTransfer(CLobbyDialog* dialog) {
 
 }  // namespace
 
-BannerImage::~BannerImage() noexcept(false) { name.Destroy(); }
+BannerImage::~BannerImage() = default;
 
 CLobbyDialog::~CLobbyDialog() noexcept(false) {
     EmptyLists(this);

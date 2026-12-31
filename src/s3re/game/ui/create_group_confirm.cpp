@@ -59,15 +59,7 @@ constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kShowFlag = 1;        // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
 
-// Whether the name typed into the edit control is empty (the local copy
-// destroyed inline: erase(0, npos), _Tidy(true)).
-bool NameIsEmpty(CCreateGroupDialog* dialog) {
-    String name;
-    String* text = dialog->name_edit.GetText(&name);
-    const char* empty = texts::kEmpty.c_str();
-    const bool isEmpty = text->CompareChars(0, text->len, empty, msvc6::detail::Length(empty)) == 0;
-    return isEmpty;
-}
+bool NameIsEmpty(CCreateGroupDialog* dialog) { return dialog->name_edit.GetText().empty(); }
 
 }  // namespace
 
@@ -94,17 +86,7 @@ constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;   // raw-ok: a text id (
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;     // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072;  // raw-ok: a text id
 
-// Whether the edit control's text is empty (compare(""); the local
-// destroyed with erase(0, npos) and _Tidy(true)).
-bool EditIsEmpty(ui::CEditControl* edit) {
-    String local;
-    String* text = edit->GetText(&local);
-    const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
-    return isEmpty;
-}
-
-// `text` copied into `message` through two constructed temporaries.
-void CopyTextInto(String* message, const char* text) { *message = text; }
+bool EditIsEmpty(ui::CEditControl* edit) { return edit->GetText().empty(); }
 
 const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
     return (dialog->graphics)->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
@@ -116,19 +98,15 @@ void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
     String message;
     if (text != nullptr) {
-        CopyTextInto(&message, text);
+        message = text;
     }
     (dialog->owner)->ShowMessageBox(&message, kShowFlag);
 }
 
 // Whether the password and its repetition differ (repetition read first).
 bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
-    String repeat;
-    String* repeatText = dialog->repeat_edit.GetText(&repeat);
-    String password;
-    String* passwordText = dialog->password_edit.GetText(&password);
-    const bool differ = passwordText->Compare(repeatText) != 0;
-    return differ;
+    const String repeat = dialog->repeat_edit.GetText();
+    return dialog->password_edit.GetText() != repeat;
 }
 
 }  // namespace
@@ -153,7 +131,7 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
     if (text != nullptr) {
-        CopyTextInto(&message, text);
+        message = text;
     }
     (dialog->owner)->ShowMessageBox(&message, kShowFlag);
 }

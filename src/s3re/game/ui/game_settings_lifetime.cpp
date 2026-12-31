@@ -37,7 +37,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"

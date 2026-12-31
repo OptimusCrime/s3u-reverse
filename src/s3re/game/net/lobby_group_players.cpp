@@ -60,9 +60,9 @@ void HandlePlayerToGroup(LobbySession* session, const lobby::SocketAddress* send
     String text;
     lobby::SocketAddress address;
     h.readAddress(message, &address);
-    h.readName(message, &name);
+    name = h.readName(message);
     if (h.readText != nullptr) {
-        h.readText(message, &text);
+        text = h.readText(message);
     }
     const std::uint32_t clan = h.readClan != nullptr ? h.readClan(message) : 0;
     const std::uint32_t last = h.readLast != nullptr ? h.readLast(message) : 0;

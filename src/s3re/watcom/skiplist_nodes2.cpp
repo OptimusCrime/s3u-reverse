@@ -59,6 +59,8 @@
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>
+#include <memory>
+#include <new>
 #include <cstddef>
 #include <cstring>
 #include <string>
@@ -71,16 +73,15 @@ namespace s3re::watcom {
 using StringList = WCValOrderedVector<msvc6::String>;
 template <>
 void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
-    value->Tidy(0);
+    ::new (value) msvc6::String;
 }
 template <>
 void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* /*node*/) {
-    to->Tidy(0);
-    *to = from;
+    ::new (to) msvc6::String(from);
 }
 template <>
 void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {
-    value->Destroy();
+    std::destroy_at(value);
 }
 template <>
 void ClassValue<StringList>::Construct(StringList* value) {

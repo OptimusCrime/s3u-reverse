@@ -34,8 +34,7 @@ constexpr Layout kMessage33{{&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_G
 const void* DataOf(framework::CLMGeneric* message, const Layout& layout) {
     std::uint32_t pos = layout.fixedBytes;
     for (const ReadMessageTextFn read : layout.texts) {
-        msvc6::String text;
-        pos += read(message, &text)->len;
+        pos += static_cast<std::uint32_t>(read(message).size());
     }
     const std::uint32_t size = layout.size(message);
     if (static_cast<std::int32_t>(message->GetSize()) < static_cast<std::int32_t>(pos + size)) {

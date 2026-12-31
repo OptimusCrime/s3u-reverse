@@ -64,7 +64,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/texts.h"

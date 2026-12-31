@@ -90,6 +90,7 @@
 //   ret 4: memmove of 16-bit characters (backwards when the ranges overlap
 //   with from < to). EAX = to.
 
+#include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -164,16 +165,15 @@ std::uint32_t ui::CControl::SetEnabled(std::uint32_t enabled) {
 
 // Purpose: Sets the text id of a control's tooltip (0: none).
 void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
-    auto* tooltipText = &tooltip_text;
     if (textId == 0) {
-        tooltipText->AssignTextOrEmpty(texts::kEmpty.c_str());
+        tooltip_text.clear();
         return;
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
-    tooltipText->AssignTextOrEmpty(text);
+    tooltip_text = OrEmpty(text);
 }
 
 // Purpose: Whether a screen has UI messages waiting.

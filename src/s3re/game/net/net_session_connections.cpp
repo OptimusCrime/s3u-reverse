@@ -42,7 +42,7 @@
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/directx_sound.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/net_session_layout.h"

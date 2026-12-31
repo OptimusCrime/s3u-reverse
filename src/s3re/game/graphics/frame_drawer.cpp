@@ -74,6 +74,7 @@
 // unwinding, as the original's); the original's unwind actions for the
 // caption's string temporaries are left out (as in msvc6/string.h).
 
+#include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
@@ -202,7 +203,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
     msvc6::String caption;
     if (text != nullptr) {
-        caption.FromText(text);
+        caption = OrEmpty(text);
     }
     CTextSurface_DrawText(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags, &caption);
 }

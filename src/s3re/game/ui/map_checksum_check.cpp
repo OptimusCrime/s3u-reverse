@@ -22,6 +22,7 @@
 //              folder patterns "Single\*", "Multi\*", "User\*") and
 //              0x48b204 (kind 1, the known maps).
 
+#include "game/strings.h"
 #include "game/ui/upper_case.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -41,35 +42,9 @@ namespace {
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 
-msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
-    *result = UpperCase(*source);
-    return result;
-}
-
-std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) { return self->Compare(other); }
-
-std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
-    using Fn = std::uint32_t (*)(const msvc6::String*, const char*, std::uint32_t, std::uint32_t);
-    return self->Find(s, pos, n);
-}
-
-// string pattern; if (text) pattern = string(string(text), 0, npos)
-// (0x45e03f..0x45e0d0 and 0x45e164..0x45e1f5).
-void CopyPattern(msvc6::String* pattern, const char* text) {
-    pattern->Default();
-    if (text != nullptr) {
-        *pattern = text;
-    }
-}
-
 // The exact comparison of a pattern without "*" (0x45e335..0x45e3f6).
 bool MatchesExactly(const msvc6::String* mapName, const KnownMapEntry& entry, std::uint32_t checksum) {
-    msvc6::String upperName;
-    ToUpperCopy(mapName, &upperName);
-    msvc6::String text(entry.name);
-    msvc6::String upperText;
-    const bool equal = Compare(ToUpperCopy(&text, &upperText), &upperName) == 0;
-    if (!equal) {
+    if (UpperCase(OrEmpty(entry.name)) != UpperCase(*mapName)) {
         return false;
     }
     if (entry.checksum == checksum) {
@@ -81,21 +56,9 @@ bool MatchesExactly(const msvc6::String* mapName, const KnownMapEntry& entry, st
 
 // The prefix comparison of a pattern with "*" at `wildcard`
 // (0x45e15b..0x45e330).
-bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std::uint32_t wildcard) {
-    if (mapName->len <= wildcard) {
-        return false;
-    }
-    msvc6::String pattern;
-    CopyPattern(&pattern, entry.name);
-    msvc6::String namePrefix;
-    namePrefix.FromSubstr(mapName, 0, wildcard);
-    msvc6::String upperName;
-    const msvc6::String* upperNameResult = ToUpperCopy(&namePrefix, &upperName);
-    msvc6::String patternPrefix;
-    patternPrefix.FromSubstr(&pattern, 0, wildcard);
-    msvc6::String upperPattern;
-    const bool equal = Compare(ToUpperCopy(&patternPrefix, &upperPattern), upperNameResult) == 0;
-    return equal;
+bool MatchesPrefix(const msvc6::String* mapName, const msvc6::String& pattern, std::size_t wildcard) {
+    return mapName->size() > wildcard &&
+           UpperCase(pattern.substr(0, wildcard)) == UpperCase(mapName->substr(0, wildcard));
 }
 
 }  // namespace
@@ -111,11 +74,10 @@ std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName, std
         if (entry.kind != kind) {
             continue;
         }
-        msvc6::String pattern;
-        CopyPattern(&pattern, entry.name);
-        const char* wildcard = texts::kMapWildcard.c_str();
-        const std::uint32_t at = FindChars(&pattern, wildcard, 0, static_cast<std::uint32_t>(std::strlen(wildcard)));
-        found = at == kNotFound ? MatchesExactly(mapName, entry, checksum) : MatchesPrefix(mapName, entry, at);
+        const msvc6::String pattern = OrEmpty(entry.name);
+        const std::size_t at = pattern.find(texts::kMapWildcard.c_str());
+        found =
+            at == msvc6::String::npos ? MatchesExactly(mapName, entry, checksum) : MatchesPrefix(mapName, pattern, at);
     }
     return found ? 1 : 0;
 }

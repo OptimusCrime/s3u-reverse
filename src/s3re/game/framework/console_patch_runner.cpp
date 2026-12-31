@@ -116,7 +116,6 @@ constexpr std::size_t kKeyNameBytes = 0x400;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
 
-const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 [[noreturn]] void Exit(int code) {
     host::HostExit(code);
@@ -159,16 +158,16 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches.ValueExists(CStr(&g_patchInPatchValueName.get())))) {
+    if (AlOf(r->patches.ValueExists(g_patchInPatchValueName.get().c_str()))) {
         r->inPatch = r->patches.QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches.ValueExists(CStr(&g_patchConvertValueName.get())))) {
+    if (!AlOf(r->patches.ValueExists(g_patchConvertValueName.get().c_str()))) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
-    if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
+    if (r->convertValue != texts::kZeroText.c_str()) {
         r->converting = true;
-        r->convertNumber = msvc6::Crt_atoi(CStr(&r->convertValue));
+        r->convertNumber = msvc6::Crt_atoi(r->convertValue.c_str());
         DebugLog(texts::kPatchRunLog, r->convertNumber);
     }
 }
@@ -176,7 +175,7 @@ void ReadPatchSettings(Runner* r) {
 // 0x407e3a..0x407efb: the patch being installed.
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
-    const char* const name = CStr(&r->keyName);
+    const char* const name = r->keyName.c_str();
     r->patch.Open(r->patches.GetHandle(), name, kKeyAllAccess);
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
@@ -187,9 +186,8 @@ void CheckCurrentPatch(Runner* r) {
         r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
         r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
-        String path;
-        msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
-        RemoveFile(CStr(&path));
+        String path = g_gameFolder.get() + r->fileName;
+        RemoveFile(path.c_str());
         r->inPatch = 0;
         return;
     }
@@ -265,17 +263,8 @@ void InheritableProcessHandle(char* number, std::uint32_t line) {
 }
 
 // "\"" + folder + name + "\"" through three temporaries.
-struct QuotedPath {
-    String quote;  // "\"" + folder
-    String named;  // + name
-    String full;   // + "\""
-};
-
-const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String* name) {
-    msvc6::Join(&path->quote, texts::kDoubleQuote.c_str(), folder);
-    msvc6::Join(&path->named, &path->quote, name);
-    msvc6::Join(&path->full, &path->named, texts::kDoubleQuote.c_str());
-    return CStr(&path->full);
+String QuotedPath(const String* folder, const String* name) {
+    return texts::kDoubleQuote.c_str() + *folder + *name + texts::kDoubleQuote.c_str();
 }
 
 // 0x40828c..0x4086c1: FileConvert.exe through Update.exe; the game ends.
@@ -288,16 +277,12 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     r->folder = g_gameFolder.get();
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLineConvertHandle);
-    const char* const mode = CStr(&g_convertGfxArgument.get());
-    QuotedPath fileConvert{};
-    QuotedPath game{};
-    QuotedPath update{};
-    const char* const fileConvertText = BuildQuotedPath(&fileConvert, &r->folder, &g_fileConvertExeName.get());
-    const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
-    const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
-    String program;
-    msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode,
+    const char* const mode = g_convertGfxArgument.get().c_str();
+    const String fileConvert = QuotedPath(&r->folder, &g_fileConvertExeName.get());
+    const String game = QuotedPath(&r->folder, &g_s3ExeName.get());
+    const String update = QuotedPath(&r->folder, &g_updateExeName.get());
+    String program = r->folder + g_updateExeName.get();
+    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                          texts::kConvertMode565to555.c_str(), number, nullptr);
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
@@ -310,24 +295,17 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
     r->patches.Close();
     r->folder = g_gameFolder.get();
-    String target;
-    msvc6::Join(&target, &r->folder, &r->fileName);
-    String patchesFolder;
-    msvc6::Join(&patchesFolder, &r->folder, texts::kPatchesFolder.c_str());
-    String source;
-    msvc6::Join(&source, &patchesFolder, &r->fileName);
-    CopyFileTo(CStr(&source), CStr(&target), 0);
+    String target = r->folder + r->fileName;
+    String patchesFolder = r->folder + texts::kPatchesFolder.c_str();
+    String source = patchesFolder + r->fileName;
+    CopyFileTo(source.c_str(), target.c_str(), 0);
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLinePatchHandle);
-    QuotedPath file{};
-    QuotedPath game{};
-    QuotedPath update{};
-    const char* const fileText = BuildQuotedPath(&file, &r->folder, &r->fileName);
-    const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
-    const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
-    String program;
-    msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileText, number, nullptr);
+    const String file = QuotedPath(&r->folder, &r->fileName);
+    const String game = QuotedPath(&r->folder, &g_s3ExeName.get());
+    const String update = QuotedPath(&r->folder, &g_updateExeName.get());
+    String program = r->folder + g_updateExeName.get();
+    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), file.c_str(), number, nullptr);
     AskUser(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
@@ -337,7 +315,7 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    r->patches.Create(LocalMachineKey(), CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    r->patches.Create(LocalMachineKey(), g_patchesKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;

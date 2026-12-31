@@ -103,12 +103,7 @@ std::uint32_t lobby::ChatMessage::Equal(const s3re::game::lobby::ChatMessage* ot
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
     }
-    const char* const bText = b->text.ptr != nullptr ? b->text.ptr : g_stringNullBuffer.get();
-    const std::uint32_t n = a->text.len < b->text.len ? a->text.len : b->text.len;
-    if (n != 0 && std::memcmp(a->text.ptr, bText, n) != 0) {
-        return 0;
-    }
-    return a->text.len == b->text.len ? 1 : 0;
+    return a->text == b->text ? 1 : 0;
 }
 
 S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);

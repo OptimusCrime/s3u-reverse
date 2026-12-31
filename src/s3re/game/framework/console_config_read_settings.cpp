@@ -94,12 +94,10 @@ constexpr std::uint32_t kGroupSetMission = 2;
 constexpr std::uint32_t kGroupSetPlus = 3;
 constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
-const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
-
 // The catch clauses: Win32::CHResult*.
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
-    return (key->ValueExists(CStr(name)) & 0xFF) != 0;
+    return (key->ValueExists(name.c_str()) & 0xFF) != 0;
 }
 
 // How a block starts its name string.
@@ -157,7 +155,7 @@ void ReadUserName(GameConfig* self) {
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
-    key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+    key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
     self->ReadSerial();
     ReadString(key, g_playerNameValueName.get(), &self->player_name);
     ReadFlag(key, g_clanFlagValueName.get(), &self->clan_flag);
@@ -265,7 +263,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
 void ReadIndexServerValues(framework::CRegistryKey* key, watcom::WCValOrderedVector<String>& servers) {
-    key->Open(LocalMachineKey(), CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
+    key->Open(LocalMachineKey(), g_indexServerKeyPath.get().c_str(), kKeyAllAccess);
     const auto count = static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
         servers.Append(key->GetValueInfo(static_cast<std::uint32_t>(i)).name);

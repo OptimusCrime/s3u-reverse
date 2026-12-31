@@ -194,8 +194,8 @@ constexpr std::uint32_t kGroupHasRecord = 1u << 10;
 // A game string for the log: quoted, other than printable ASCII as \xNN.
 std::string Quote(const String& s) {
     std::string out = "\"";
-    for (std::uint32_t i = 0; s.ptr != nullptr && i < s.len; ++i) {
-        const unsigned char c = static_cast<unsigned char>(s.ptr[i]);
+    for (std::uint32_t i = 0; i < s.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
         if (c >= kFirstPrintable && c <= kLastPrintable && c != '"' && c != '\\') {
             out += static_cast<char>(c);
         } else {
@@ -227,9 +227,7 @@ std::string Dwords(const std::uint32_t* p, std::uint32_t n) {
     return out;
 }
 
-std::string PlayerName(const game::lobby::Player& p) {
-    return p.name.ptr != nullptr ? std::string(p.name.ptr, p.name.len) : std::string();
-}
+std::string PlayerName(const game::lobby::Player& p) { return p.name.Standard(); }
 
 // sockaddr_in as ip:port.
 std::string AddressText(const game::lobby::SocketAddress& a) {

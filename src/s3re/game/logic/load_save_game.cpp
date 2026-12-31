@@ -87,7 +87,7 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     for (const fileformats::SavedPlayerInfo& saved : general->players) {
         info->unk00 = saved.unk00;
         info->rank = saved.rank;
-        info->name.AssignTextOrEmpty(saved.name);
+        info->name = saved.name;
         std::memcpy(info->stats.words(), saved.fields, sizeof(info->stats));
         ++info;
     }

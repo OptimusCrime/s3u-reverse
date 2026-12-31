@@ -50,37 +50,10 @@ constexpr std::uint32_t kStaticTextFont = 5;
 constexpr std::uint32_t kLineSelectFont = 0xacc;
 constexpr std::uint32_t kCalcRect = 0x400;  // DT_CALCRECT
 constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zero
-constexpr std::uint32_t kNewline = '\n';
-
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 // 0x4210c0..0x4211d8: the text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
-void DropFirstLine(String* text) {
-    String newline;
-    Tidy(&newline, false);
-    newline.AssignRepeat(1, kNewline);
-    const std::uint32_t at = text->Find(Chars(newline), 0, newline.len) + 1;
-
-    String rest;
-    Tidy(&rest, false);
-    rest.AssignSubstr(text, at, 0xffffffffu);
-    *text = rest;
-
-    // The newline string's destructor, inlined: _Split, erase(0, npos), _Tidy(true).
-    newline.Split();
-    std::uint32_t count = g_stringNpos.get();
-    if (newline.len < count) {
-        count = newline.len;
-    }
-    if (count != 0) {
-        msvc6::Crt_memmove(newline.ptr, newline.ptr + count, newline.len - count);
-        const std::uint32_t length = newline.len - count;
-        if (newline.Grow(length, 0)) {
-            newline.Eos(length);
-        }
-    }
-}
+void DropFirstLine(String* text) { *text = text->substr(text->find('\n') + 1); }
 
 framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 

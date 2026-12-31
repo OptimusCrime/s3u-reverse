@@ -92,7 +92,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
@@ -121,8 +121,6 @@ struct CScreenElement;
 
 namespace s3re::game {
 
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
 
@@ -226,9 +224,9 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText) : CScre
     any_character = 0;
     password = 0;
     clear_on_delete = 0;
-    NarrowToWideString(&text, startText);
+    text = NarrowToWideString(*startText);
     first_visible = 0;
-    cursor = startText->len;
+    cursor = static_cast<std::uint32_t>(startText->size());
     max_length = kNone;
 }
 
@@ -246,7 +244,6 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       line_height(0),
       max_lines(kNone),
       word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
-    EmptyString(text);
     format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
     scroll_bar.scroll_functor = &scroll_callback;
     line_height = GetLineHeight(kTextViewLineFont);

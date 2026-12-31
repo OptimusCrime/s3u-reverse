@@ -29,10 +29,10 @@ S3RE_METHOD(0x005c8630, lobby::LobbySession::IgnorePlayer);
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
 void lobby::LobbySession::IgnorePlayer(const String* name, const lobby::Group* group, bool ignore) {
-    DebugLog(texts::kLogIgnoringPlayer, msvc6::detail::CStr(name));
+    DebugLog(texts::kLogIgnoringPlayer, name->c_str());
     String trimmed = *name;
     TrimSpaces(trimmed);
-    const char* const shown = msvc6::detail::CStr(&trimmed);
+    const char* const shown = trimmed.c_str();
     DebugLog(texts::kLogIgnoringPlayerFlag, shown, ignore ? 1u : 0u);
     const String wanted = UpperCase(trimmed);
     bool found = false;

@@ -213,10 +213,7 @@ void ui::CControl::ShowTooltip() {
     if (tooltip != nullptr) {
         return;
     }
-    const char* empty = texts::kEmpty;
-    const std::int32_t differs =
-        tooltip_text.CompareChars(0, tooltip_text.len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    if (differs == 0) {
+    if (tooltip_text.empty()) {
         return;
     }
     auto* const screen = Element()->GetScreen();
@@ -227,9 +224,9 @@ void ui::CControl::ShowTooltip() {
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     UseForDrawing(dc, Dialog_Font(kTooltipFont));
-    const char* text = tooltip_text.ptr != nullptr ? tooltip_text.ptr : g_stringNullBuffer.get();
+    const char* text = tooltip_text.c_str();
     PixelSize size;
-    MeasureText(dc, text, static_cast<std::int32_t>(tooltip_text.len), &size);
+    MeasureText(dc, text, static_cast<std::int32_t>(tooltip_text.size()), &size);
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     // The box below the mouse, kept inside the screen.

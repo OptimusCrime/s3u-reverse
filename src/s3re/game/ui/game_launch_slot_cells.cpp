@@ -117,8 +117,7 @@ void UpdateLobby(CGameLaunchDialog* self, bool inLobby) {
     const GameLock locked(self->shared->GetLock());
     if (inLobby) {
         GameSettings& settings = g_gameSettings.get();
-        String name;
-        settings.MapName(&name);
+        String name = settings.MapName();
         self->shared->lobby_manager->UpdateGameGroup(&name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
                                                      settings.TeamCount(), settings.Option2A());
     }

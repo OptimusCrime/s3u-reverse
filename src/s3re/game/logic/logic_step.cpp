@@ -72,7 +72,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -104,9 +104,7 @@ namespace s3re::replay {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void NoOp();                                                                                // ai/ai_constant_slots.cpp
 
@@ -201,8 +199,7 @@ void PushPlayerMessage(CLogicThread* self, std::uint8_t command) {
 void ShowText(CLogicThread* self, const char* text) {
     String narrow = text;
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    WString wide;
-    NarrowToWideString(&wide, &narrow);
+    const WString wide = NarrowToWideString(narrow);
     CLogicThread_ShowMessage(self, wide, colour);
 }
 

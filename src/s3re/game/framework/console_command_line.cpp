@@ -29,7 +29,7 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -46,13 +46,10 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
 
-bool Has(const String* line, const char* option) {
-    return line->Find(option, 0u, msvc6::detail::Length(option)) != kNotFound;
-}
+bool Has(const String* line, const char* option) { return line->find(option) != String::npos; }
 
 void PrintHelp() {
     static const GameText* const kLines[] = {&texts::kHelpTitle,  &texts::kHelpHelp,     &texts::kHelpNoPatch,

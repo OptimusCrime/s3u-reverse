@@ -121,7 +121,7 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -217,12 +217,7 @@ framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
 // Purpose: The string vector's equality test (same length, same characters).
 std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msvc6::String* b) {
-    const char* textB = b->ptr != nullptr ? b->ptr : g_stringNullBuffer.get();
-    const std::uint32_t shorter = a->len < b->len ? a->len : b->len;
-    if (std::memcmp(a->ptr, textB, shorter) != 0) {
-        return 0;
-    }
-    return a->len == b->len ? 1 : 0;
+    return *a == *b ? 1 : 0;
 }
 
 namespace {

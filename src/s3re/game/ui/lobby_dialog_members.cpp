@@ -82,10 +82,7 @@ constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
 // result = the edit control's text (a local copy, assigned, destroyed).
-void CopyEditText(ui::CEditControl& edit, String* result) {
-    String text;
-    *result = *(edit.GetText(&text));
-}
+void CopyEditText(ui::CEditControl& edit, String* result) { *result = edit.GetText(); }
 
 }  // namespace
 

@@ -98,10 +98,7 @@ void CUpDown::UpdateText() {
     msvc6::Sprintf(buffer, texts::kIntFormat, value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
-    msvc6::String argument;
-    msvc6::String text = buffer;
-    argument = text;
-    text.TidyFree();
+    const msvc6::String argument = buffer;
     CStaticText_SetText(&this->text, argument);
 }
 

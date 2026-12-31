@@ -23,7 +23,7 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -50,19 +50,11 @@ S3RE_METHOD(0x00430560, CEventQueueOverflow::Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-CEventQueueOverflow::CEventQueueOverflow(const String* text) : CRunTimeError(text) {}
+CEventQueueOverflow::CEventQueueOverflow(const String& text) : CRunTimeError(text) {}
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error
 // report.
-String* CEventQueueOverflow::Describe(String* result) {
-    // deliberate: the low byte of `result` (see the header)
-    String head = texts::kEventQueueOverflowAt.c_str();
-    String whole;
-    msvc6::String_ConcatString(&whole, &head, &message);
-    framework::MakeEmpty(result);
-    *result = whole;
-    return result;
-}
+String CEventQueueOverflow::Describe() { return texts::kEventQueueOverflowAt.c_str() + message; }
 
 }  // namespace s3re::game

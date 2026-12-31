@@ -48,37 +48,17 @@ constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
 constexpr std::uint32_t kSendTimeout = 10000;  // milliseconds
 constexpr std::int32_t kDefaultCursor = 0;
 
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
-
-void Empty(String* s) { Tidy(s, false); }
-
-// The alias: destroyed (erase, _Tidy(true)) when the function ends or a
-// throw unwinds it, like the original's local.
-struct AliasString {
-    String text;
-    AliasString() { Empty(&text); }
-    ~AliasString() {}
-    AliasString(const AliasString&) = delete;
-    AliasString& operator=(const AliasString&) = delete;
-};
-
 }  // namespace
 
 // Purpose: Ends a video shown in the menus (intro, mission videos): closes
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
 void menus::CDrawer::StopVideo() {
-    AliasString alias;
-    {
-        String first;
-        const char* name = texts::kVideoAlias.c_str();
-        first = name;
-        alias.text = first;
-    }
+    const String alias = texts::kVideoAlias.c_str();
     DebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
-    FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
+    FormatShortText(command, texts::kMciCloseWait.c_str(), alias.c_str());
     SendPlayerText(command, answer, kAnswerBytes, window);
     DebugLog(texts::kStopAviEnd1);
     if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) == 0) {

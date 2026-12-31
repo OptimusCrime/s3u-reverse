@@ -80,8 +80,7 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result,
-                                                              std::int32_t code);  // game/framework/directx_input.cpp
+msvc6::String DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -100,15 +99,6 @@ using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
-const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
-
-// 0x46138c: the catch block's message (built, never logged).
-void DropDescription(framework::CException* caught) {
-    String described;
-    String message;
-    const msvc6::String* const text = caught->Describe(&described);
-    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-}
 
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
@@ -116,7 +106,6 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
         thread->session->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
-        DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(caught->GetCode());
         delete caught;
         return hr;
@@ -128,7 +117,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     const lobby::Player player = shared->lobby_client->GetOwnPlayer();
     const std::uint32_t id = player.clan;
     *name = player.text1c;
-    DebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
+    DebugLog(texts::kNetClanCreate, id, name->c_str());
     return id;
 }
 
@@ -148,7 +137,7 @@ void LobbyMapName(String* map) {
     if (IsSet(g_gameSettings->IsSavegame())) {
         *map = String(texts::kBackslash.c_str()) + g_savedGameName.get();
     } else {
-        g_gameSettings->MapName(map);
+        *map = g_gameSettings->MapName();
     }
 }
 
@@ -223,9 +212,8 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName, const Str
     PublishCreated(this, hr, &map, &guid);
     shared->EndNetOperation(0);
 
-    String result;
-    const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));
-    DebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
+    const String text = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(hr));
+    DebugLog(texts::kNetLeaveCreateSession, hr, text.c_str());
 }
 
 }  // namespace s3re::game

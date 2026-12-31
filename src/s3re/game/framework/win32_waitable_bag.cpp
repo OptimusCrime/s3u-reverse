@@ -63,7 +63,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "system/windowing.h"
@@ -114,9 +114,7 @@ std::vector<Win32Handle> CollectHandles(CWaitableBag* bag) {
 }
 
 // 0x60db66..0x60dc0e
-[[noreturn]] void ThrowWaitTimeout() {
-    throw new framework::CTimeout(framework::TextMessage(texts::kWaitForXYZ.c_str()).get());
-}
+[[noreturn]] void ThrowWaitTimeout() { throw new framework::CTimeout(texts::kWaitForXYZ.c_str()); }
 
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last
 // error, if there is one.

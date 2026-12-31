@@ -148,8 +148,8 @@ void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expre
 }
 
 void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* box) {
-    if (label->text.len != 0) {
-        DrawTextInside(dc, Chars(label->text), static_cast<std::int32_t>(label->text.len), box, label->format);
+    if (!label->text.empty()) {
+        DrawTextInside(dc, Chars(label->text), static_cast<std::int32_t>(label->text.size()), box, label->format);
     }
 }
 
@@ -292,7 +292,7 @@ std::uint32_t ui::CListBox::Draw(framework::CSurface* surface, const PixelRect* 
                 SelectFontChecked(dc, Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
                 TextColourChecked(dc, Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
             }
-            const std::uint32_t length = items.At(first + row)->len;
+            const std::uint32_t length = items.At(first + row)->size();
             const char* text = Chars(*items.At(first + row));
             const PixelRect& itemRect = text_rect;
             const std::uint32_t y = line_height * row + static_cast<std::uint32_t>(itemRect.top);
@@ -321,7 +321,7 @@ constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn wi
 constexpr std::int32_t kPressedShift = 2;         // the text moves this far while pressed or checked
 
 void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const msvc6::String& text, std::uint32_t line) {
-    if (DrawTextAt(dc, x, y, Chars(text), static_cast<std::int32_t>(text.len)) == 0) {
+    if (DrawTextAt(dc, x, y, Chars(text), static_cast<std::int32_t>(text.size())) == 0) {
         ThrowVerify(texts::kVerifyRetval, line);
     }
 }
@@ -345,7 +345,7 @@ std::uint32_t ui::CTextButton::Draw(framework::CSurface* surface, const PixelRec
     SelectFontChecked(dc, Font(style), texts::kSelectFontId, kLineButtonFont);
     const auto& text = this->text;
     PixelSize extent;
-    if (MeasureText(dc, Chars(text), static_cast<std::int32_t>(text.len), &extent) == 0) {
+    if (MeasureText(dc, Chars(text), static_cast<std::int32_t>(text.size()), &extent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonExtent);
     }
     FontMetrics metrics;

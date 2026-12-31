@@ -22,7 +22,7 @@
 //   module + VirtualAddress), chaining the result. In the game that is
 //   S3.EXE's .text alone.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "pristine_code.h"

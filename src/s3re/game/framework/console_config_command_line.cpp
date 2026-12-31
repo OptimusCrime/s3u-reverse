@@ -30,7 +30,7 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -50,43 +50,38 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kNotFound = 0xffffffffu;
+constexpr std::size_t kNotFound = String::npos;
 constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
 
-std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
-    const char* s = text.c_str();
-    return line->Find(s, from, msvc6::detail::Length(s));
-}
-char CharAt(const String* line, std::uint32_t pos) { return *line->IndexConst(pos); }
+std::size_t Find(const String* line, const GameText& text, std::size_t from) { return line->find(text.c_str(), from); }
+char CharAt(const String* line, std::size_t pos) { return (*line)[pos]; }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's
 // argument into `target`; false if there is none.
 bool TakeArgument(const String* line, const GameText& option, std::uint32_t optionLength, String* target) {
-    std::uint32_t begin = Find(line, option, 0) + optionLength;
-    std::uint32_t last;
+    std::size_t begin = Find(line, option, 0) + optionLength;
+    std::size_t last;
     if (CharAt(line, begin) == '"') {
         ++begin;
-        const std::uint32_t quote = Find(line, texts::kDoubleQuote, begin);
+        const std::size_t quote = Find(line, texts::kDoubleQuote, begin);
         if (quote == kNotFound) {
             return false;
         }
         last = quote - 1;
     } else {
-        while (begin < line->len && CharAt(line, begin) == ' ') {
+        while (begin < line->size() && CharAt(line, begin) == ' ') {
             ++begin;
         }
-        const std::uint32_t space = Find(line, texts::kSpace, begin);
-        last = space != kNotFound ? space : line->len;  // the space itself is taken
+        const std::size_t space = Find(line, texts::kSpace, begin);
+        last = space != kNotFound ? space : line->size();  // the space itself is taken
     }
     if (last == kNotFound) {
         return false;
     }
-    String argument;
-    argument.FromSubstr(line, begin, last - begin + 1);
-    *target = argument;
+    *target = line->substr(begin, last - begin + 1);
     return true;
 }
 
@@ -99,7 +94,7 @@ std::string Hexadecimal(std::uint32_t value) {
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
     framework::GameFile file;
-    file.Open(msvc6::detail::CStr(fileName), framework::GameFile::Mode::kWrite, true);
+    file.Open(fileName->c_str(), framework::GameFile::Mode::kWrite, true);
     file << texts::kVersionInfosTitle;
     file.EndLine();
     const std::int32_t version = g_versionNumber;
@@ -137,13 +132,13 @@ void GameConfig::ParseCommandLine(const String* line) {
     }
     if (Find(line, texts::kOptionMap, 0) != kNotFound) {
         TakeArgument(line, texts::kOptionMap, kMapOptionLength, &start_map);
-        DebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&start_map));
+        DebugLog(texts::kCfgStartupMap, start_map.c_str());
     }
     if (Find(line, texts::kOptionVersion, 0) != kNotFound) {
         if (TakeArgument(line, texts::kOptionVersion, kVersionOptionLength, &fileName)) {
             WriteVersionFile(&fileName);
         }
-        DebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
+        DebugLog(texts::kCfgVersionFilename, fileName.c_str());
     }
 }
 

@@ -21,7 +21,7 @@
 // operator new/delete); the comments name the members the original calls.
 
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
@@ -40,10 +40,6 @@ namespace s3re::game {
 
 namespace {
 
-using framework::AssignThroughConstructors;
-using framework::CallEraseAndFree;
-using framework::EraseAndFree;
-using framework::MakeEmpty;
 using msvc6::String;
 
 // The GUID's text from UuidToStringA (null when it gave none); the caller
@@ -57,10 +53,7 @@ char* FormatGameGuid() {
 
 // "Multi\temp.mps" or "Multi\" + GUID + ".mps" under the save folder:
 // g_gameFolder + "Save\" (0x401c70), then + name (0x4077f0).
-void SavePath(String* folder, String* path, const String* name) {
-    msvc6::String_ConcatChars(folder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    msvc6::String_ConcatString(path, folder, name);
-}
+String SavePath(const char* name) { return g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + name; }
 
 }  // namespace
 
@@ -71,70 +64,21 @@ S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 // temporary file "Save\Multi\temp.mps" becomes the game's own save file
 // (named after the game's GUID), replacing an older one.
 std::uint32_t CLogicThread::CommitMultiplayerSave() {
-    // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
-    String guidText;
-    char* rpcText = FormatGameGuid();
-    if (rpcText != nullptr) {
-        guidText = rpcText;
-    } else {
-        guidText.AssignChars(texts::kEmpty.c_str(), 0);
-    }
-    FreeUniqueNumberText(&rpcText);
+    char* guidText = FormatGameGuid();
+    const String target =
+        SavePath(texts::kMultiFolderPrefix.c_str()) + OrEmpty(guidText) + texts::kMultiplayerSaveExtension.c_str();
+    FreeUniqueNumberText(&guidText);
 
-    // 0x50b034..0x50b218: delete Save\Multi\<GUID>.mps.
-    {
-        String multi;  // string "Multi\" (0x407880 and the two constructed temporaries)
-        framework::ConstructFromText(&multi, texts::kMultiFolderPrefix.c_str());
-        String folder;
-        String multiFolder;
-        SavePath(&folder, &multiFolder, &multi);
-        String withGuid;
-        msvc6::String_ConcatString(&withGuid, &multiFolder, &guidText);
-        String target;
-        msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-        RemoveFile(msvc6::detail::CStr(&target));
-    }
-
-    // 0x50b21d..0x50b39f: move Save\Multi\temp.mps there. The target is
-    // built again the same way, with "Multi\" from string(text, npos)
-    // (0x401a10); all strings end with the destructor 0x401b60.
-    String multi(texts::kMultiFolderPrefix.c_str());
-    String folder;
-    String multiFolder;
-    SavePath(&folder, &multiFolder, &multi);
-    String withGuid;
-    msvc6::String_ConcatString(&withGuid, &multiFolder, &guidText);
-    String target;
-    msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-    String tempName(texts::kMultiplayerSaveName.c_str());
-    String tempFolder;
-    String tempPath;
-    SavePath(&tempFolder, &tempPath, &tempName);
-    const bool moved = MoveFileTo(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
+    RemoveFile(target.c_str());
+    const String tempPath = SavePath(texts::kMultiplayerSaveName.c_str());
+    const bool moved = MoveFileTo(tempPath.c_str(), target.c_str()) != 0;
     return moved ? 1 : 0;
 }
 
 // Purpose: Rolls a failed multiplayer save back by deleting the temporary
 // file "Save\Multi\temp.mps".
 std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
-    // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
-    String guidText;
-    char* rpcText = FormatGameGuid();
-    if (rpcText != nullptr) {
-        String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
-        copy = rpcText;
-        guidText = copy;
-    } else {
-        guidText = texts::kEmpty.c_str();
-    }
-    FreeUniqueNumberText(&rpcText);
-
-    // 0x50b49f..0x50b5de: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps").
-    String tempName = texts::kMultiplayerSaveName.c_str();
-    String folder;
-    String path;
-    SavePath(&folder, &path, &tempName);
-    const bool deleted = RemoveFile(msvc6::detail::CStr(&path)) != 0;
+    const bool deleted = RemoveFile(SavePath(texts::kMultiplayerSaveName.c_str()).c_str()) != 0;
     return deleted ? 1 : 0;
 }
 

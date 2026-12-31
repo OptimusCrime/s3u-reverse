@@ -81,8 +81,6 @@ constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer
 
 using framework::CException;
 
-std::uint32_t Npos() { return g_stringNpos; }
-
 }  // namespace
 
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
@@ -90,43 +88,33 @@ void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CException::CException(const String* text) : CObject() { message.FromSubstr(text, 0, Npos()); }
+framework::CException::CException(const String& text) : CObject(), message(text) {}
 
-framework::CRunTimeError::CRunTimeError(const String* text) : CException(text) {}
+framework::CRunTimeError::CRunTimeError(const String& text) : CException(text) {}
 
-lobby::CDataError::CDataError(const String* text) : CRunTimeError(text) {}
+lobby::CDataError::CDataError(const String& text) : CRunTimeError(text) {}
 
-lobby::CSyncError::CSyncError(const String* text) : CRunTimeError(text) {}
+lobby::CSyncError::CSyncError(const String& text) : CRunTimeError(text) {}
 
 S3RE_METHOD(0x00600a90, lobby::CReparseError::CReparseError);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError::CReparseError(const String* text) : CRunTimeError(text) {}
+lobby::CReparseError::CReparseError(const String& text) : CRunTimeError(text) {}
 
 namespace {
 
-// text + ", file " + file + ", line " + line into four temporaries (t[3] is
-// the whole message), with the same calls as the original.
-void BuildMessage(String t[4], const String* text, const String* file, std::int32_t line) {
+// text + ", file " + file + ", line " + line.
+String PlaceMessage(const String& text, const String& file, std::int32_t line) {
     char digits[16];
-    msvc6::String_ConcatChars(&t[0], text, texts::kCommaFile.c_str());
-    msvc6::String_ConcatString(&t[1], &t[0], file);
-    msvc6::String_ConcatChars(&t[2], &t[1], texts::kCommaLine.c_str());
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&t[3], &t[2], number);
+    return text + texts::kCommaFile.c_str() + file + texts::kCommaLine.c_str() +
+           msvc6::Crt_itoa(line, digits, kDecimal);
 }
 
 // Both throwers: a new Exception with the place in its message.
 template <class Exception>
 [[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line) {
-    String message[4];
-    BuildMessage(message, text, file, line);
-    auto* const exception = new Exception(&message[3]);
-    for (String& part : message) {
-        part.Destroy();
-    }
-    throw exception;
+    throw new Exception(PlaceMessage(*text, *file, line));
 }
 
 }  // namespace

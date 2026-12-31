@@ -43,17 +43,9 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
-
 using framework::CCDAudio;
 
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;  // the continuation (EAX after the catch)
-
-// The catch blocks' message: s = e->Describe(), msg = text + s.
-void BuildMessage(framework::CException* caught, String* described, String* message) {
-    const String* s = caught->Describe(described);
-    msvc6::Join(message, texts::kCDOpenError.c_str(), s);
-}
 
 // The try block of 0x615520 and its catch.
 void CreateAndOpen(CCDAudio* self) {
@@ -61,9 +53,6 @@ void CreateAndOpen(CCDAudio* self) {
         self->CreateCallbackWindow();
         self->Open();
     } catch (framework::CMCIException* caught) {
-        String described;
-        String message;
-        BuildMessage(caught, &described, &message);
         delete caught;
     }
 }
@@ -83,10 +72,7 @@ std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     }
     try {
         return SetTimeFormatTMSF();
-    } catch (framework::CMCIException* caught) {
-        String described;
-        String message;
-        BuildMessage(caught, &described, &message);
+    } catch (framework::CMCIException*) {
         Close();
         return kAfterSecondCatch;
     } catch (...) {

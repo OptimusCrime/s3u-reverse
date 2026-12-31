@@ -40,6 +40,7 @@
 //   the SEH chain pointer with the low byte 0 (ours 0; the only such caller
 //   ignores it).
 
+#include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -71,20 +72,9 @@ constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
 
 GameConfig* Config() { return &g_config.get(); }
 
-void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
-
-void Empty(String* s) { Tidy(s, 0); }
-
-// `text` copied into `out` through two constructed temporaries.
-void CopyTextInto(String* out, const char* text) { *out = text; }
-
-// The text `id` in a local emptied first (no text: empty).
-void LoadText(const CLogonDialog* owner, std::uint32_t id, String* out) {
-    const char* text = owner->graphics->TextAddress(id, kAllVariants);
-    Empty(out);
-    if (text != nullptr) {
-        CopyTextInto(out, text);
-    }
+// The text `id` (none: empty).
+String TextOf(const CLogonDialog* owner, std::uint32_t id) {
+    return OrEmpty(owner->graphics->TextAddress(id, kAllVariants));
 }
 
 // Asks for the serial until a valid one is entered (stored) or the prompt
@@ -93,8 +83,7 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
     GameConfig* const config = Config();
     menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
-        String prompt;
-        LoadText(owner, kPromptText, &prompt);
+        const String prompt = TextOf(owner, kPromptText);
         const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
         if (!ok) {
             break;
@@ -103,15 +92,13 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
             config->SetSerial(serial);
             return;
         }
-        String message;
-        LoadText(owner, kInvalidText, &message);
+        const String message = TextOf(owner, kInvalidText);
         drawThread->ShowMessageBox(&message, kShowFlag);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
-    String cleared;
-    CopyTextInto(&cleared, texts::kEmpty.c_str());
+    const String cleared;
     config->SetSerial(&cleared);
-    *serial = texts::kEmpty.c_str();
+    serial->clear();
 }
 
 }  // namespace
@@ -119,30 +106,17 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
 // Purpose: Returns the CD-key serial for logging on to the lobby: the
 // stored one, or one the player is asked for (an invalid entry is refused
 // and asked again; cancelling closes the dialog and leaves it empty).
-String* Lobby_AskSerial(CLogonDialog* self, String* result) {
-    String serial;
-    {
-        String stored;
-        String* text = Config()->SerialNumber(&stored);
-        serial = *text;
-    }
-    if (serial.CompareText(texts::kEmpty.c_str()) == 0) {
+String Lobby_AskSerial(CLogonDialog* self) {
+    String serial = Config()->SerialNumber();
+    if (serial.empty()) {
         PromptForSerial(self, &serial);
     }
-    result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
-    return result;
+    return serial;
 }
 
 namespace {
 
 constexpr std::uint32_t kCloseCommand = 1;  // PostCommand(1, 0)
-
-// A copy of "" in `out` (emptied first) through two temporaries.
-void CopyEmptyText(String* out) {
-    Empty(out);
-    const char* empty = texts::kEmpty.c_str();
-    *out = empty;
-}
 
 }  // namespace
 
@@ -153,11 +127,8 @@ void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
     self->Element()->PostCommand(kCloseCommand, 0u);
-    String second;
-    CopyEmptyText(&second);
-    String first;
-    CopyEmptyText(&first);
-    Config()->SetLobbyLogin(0u, &first, &second, 0u);
+    const String none;
+    Config()->SetLobbyLogin(0u, &none, &none, 0u);
 }
 
 S3RE_FUNCTION(0x00439540, Lobby_AskSerial);

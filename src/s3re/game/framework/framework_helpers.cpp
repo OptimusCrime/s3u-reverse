@@ -151,9 +151,7 @@ S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self) {
     self->id = 0;
     self->second = 0;
-    self->name.ptr = nullptr;
-    self->name.len = 0;
-    self->name.res = 0;
+    self->name.clear();
     return self;
 }
 
@@ -172,9 +170,8 @@ S3RE_FUNCTION(0x005c0ef0, DirectX_CPlayer_Clear);
 std::uint32_t framework::CPlayer::Clear() {
     directPlay = nullptr;
     id = 0;
-    const char* empty = texts::kEmpty;
-    name1c.AssignTextOrEmpty(empty);
-    name0c.AssignTextOrEmpty(empty);
+    name1c.clear();
+    name0c.clear();
     return 0;
 }
 

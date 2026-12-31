@@ -37,7 +37,7 @@
 // ThrowWin32Error (0x610de0, never returns), which destroys them, is not
 // reached.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/skip_list_values.h"
 #include "game/framework/thread_layout.h"
@@ -84,10 +84,6 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
 
 // Line 144's location: _Tidy + assign(text, n), the copy constructor
 // (0x4078a0), assign, both temporaries freed.
-void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText = text;
-    *target = fromText;
-}
 
 }  // namespace
 
@@ -112,8 +108,7 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std
             const char* const resource = ResourceName(unk28);
             cursor = LoadPointerPicture(instance, resource);
             if (cursor == nullptr) {
-                String location;
-                AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
+                const String location;
                 ThrowCursorVerify(kLineGameCursor, &location);
             }
         }
@@ -151,8 +146,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         const watcom::KeyValue<void*> pair{id, LoadPointerPicture(instance, resource)};
         cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
-            String location;
-            AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
+            const String location;
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
         }
     }

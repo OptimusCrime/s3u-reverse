@@ -47,7 +47,7 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/sound/sound_layout.h"
@@ -144,15 +144,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
-    String name;
-    {
-        String text = setup->map_name;
-        String copy;
-        copy.String::AssignSubstr(&text, 0, kNone);
-        name.String::AssignSubstr(&copy, 0, kNone);
-        // 0x470fcd: text's buffer released (_Tidy(true) inlined).
-        text.TidyFree();
-    }
+    const String name = setup->map_name;
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -170,7 +162,6 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
         static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
         static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    name.Destroy();
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;

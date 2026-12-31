@@ -39,39 +39,15 @@ namespace s3re::game {
 using framework::CLobbyServer;
 using msvc6::String;
 
-namespace {
-
-// The inlined std::string::compare(const string&): <0, 0 or >0 as the
-// original computes it (the bytes compared unsigned, then the lengths).
-int CompareStrings(const String& mine, const String& theirs) {
-    const char* const other = msvc6::detail::CStr(&theirs);
-    const std::uint32_t count = mine.len < theirs.len ? mine.len : theirs.len;
-    const int bytes = count == 0 ? 0 : std::memcmp(mine.ptr, other, count);
-    if (bytes != 0) {
-        return bytes;
-    }
-    if (mine.len < theirs.len) {
-        return -1;
-    }
-    return mine.len != theirs.len ? 1 : 0;
-}
-
-}  // namespace
-
 S3RE_METHOD(0x005c4830, framework::CLobbyServer::Less);
 
 // Purpose: the order of the Watcom container of lobby servers: by the
 // second string, then by the first.
 std::uint32_t framework::CLobbyServer::Less(const s3re::game::framework::CLobbyServer* other) {
-    const CLobbyServer* const mine = this;
-    const CLobbyServer* const theirs = other;
-    if (CompareStrings(mine->name, theirs->name) < 0) {
-        return 1;
+    if (name != other->name) {
+        return name < other->name ? 1 : 0;
     }
-    if (CompareStrings(mine->name, theirs->name) != 0) {
-        return 0;
-    }
-    return CompareStrings(mine->address, theirs->address) < 0 ? 1 : 0;
+    return address < other->address ? 1 : 0;
 }
 
 }  // namespace s3re::game

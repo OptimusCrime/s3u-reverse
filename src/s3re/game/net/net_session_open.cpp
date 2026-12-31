@@ -59,9 +59,6 @@ struct DpCaps {  // DPCAPS
 static_assert(sizeof(DpCaps) == kCapsBytes);
 static_assert(sizeof(void*) != 4 || sizeof(framework::SessionDescription) == kDescBytes);
 
-// c_str() of a std::string: its buffer, or the static empty string.
-const char* TextOf(const msvc6::String* text) { return text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get(); }
-
 }  // namespace
 
 S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
@@ -78,8 +75,8 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
     desc.application = g_applicationGuid.get();
     desc.max_players = g_gameSettings->HumanPlayerCount();
-    desc.name = TextOf(name);
-    desc.password = TextOf(password);
+    desc.name = name->c_str();
+    desc.password = password->c_str();
     desc.build[0] = g_buildInfo.get()[0];
     desc.build[1] = g_buildInfo.get()[1];
     desc.version = static_cast<std::uint32_t>(g_versionNumber.get());

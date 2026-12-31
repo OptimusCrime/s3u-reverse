@@ -23,6 +23,7 @@
 //   entries); then the dropdown's listener (+0xb4) slot 0 with (the
 //   element (vbptr +4), index). EAX = the listener's, else SetText's.
 
+#include "game/strings.h"
 #include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
 #include "watcom/value_vectors.h"
@@ -45,9 +46,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-
-// framework/wide_strings.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
 namespace {
 
@@ -78,8 +76,7 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
-    msvc6::WString wide;
-    NarrowToWideString(&wide, text);
+    const msvc6::WString wide = NarrowToWideString(*text);
     return SetTextW(&wide);
 }
 

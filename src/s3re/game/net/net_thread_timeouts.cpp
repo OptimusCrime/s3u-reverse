@@ -40,7 +40,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_queue.h"

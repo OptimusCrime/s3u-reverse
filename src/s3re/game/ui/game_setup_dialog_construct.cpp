@@ -94,11 +94,8 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
 void AppendGameSuffix(msvc6::String* name) {
-    const bool endsInS = *name->At(name->len - 1) == 's';
-    StringResult whole;
-    msvc6::String_ConcatChars(whole.out(), name,
-                              endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str());
-    *name = *whole.get();
+    const bool endsInS = !name->empty() && name->back() == 's';
+    *name += endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str();
 }
 
 // 0x4851f9: the map file; the ASSERT "lpMapFile".

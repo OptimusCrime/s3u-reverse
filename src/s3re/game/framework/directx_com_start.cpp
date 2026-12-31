@@ -29,7 +29,7 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"

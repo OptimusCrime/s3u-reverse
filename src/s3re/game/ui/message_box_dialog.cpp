@@ -33,7 +33,7 @@
 
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/texts.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
@@ -108,7 +108,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
     }
     Place label{Scaled(55, 45, 145, 75)};
     if ((flags & kFlagInput) != 0) {  // 0x492a32
-        input_field = new ui::CEditControl(Scaled(55, 69, 145, 75), StringCopy(callersText).get());
+        input_field = new ui::CEditControl(Scaled(55, 69, 145, 75), callersText);
         CheckMemory(input_field != nullptr, texts::kLpInput, kLpInputLine);
         CScreenGroup::AddChild(input_field->Element());
         background = gfx::GuiImage(graphics, kInputImage);

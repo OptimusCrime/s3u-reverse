@@ -61,7 +61,7 @@
 #include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"

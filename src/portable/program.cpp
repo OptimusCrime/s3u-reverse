@@ -150,9 +150,8 @@ void AtEnd() {
         } catch (const std::exception& error) {
             what = error.what();
         } catch (s3re::game::framework::CException* exception) {
-            s3re::msvc6::String text{};
             what = typeid(*exception).name();
-            what += std::string(": ") + s3re::msvc6::detail::CStr(exception->Describe(&text));
+            what += std::string(": ") + exception->Describe().c_str();
         } catch (...) {
             what = "of a type unknown here";
         }

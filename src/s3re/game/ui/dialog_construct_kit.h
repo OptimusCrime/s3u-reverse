@@ -21,19 +21,6 @@ void* Crt_OperatorNew(std::uint32_t size);
 
 namespace s3re::game::ui::dialog {
 
-// What an exception does with a local string, by the state the function was
-// in (its EH map): ~string 0x401b60 while the string is in use, _Tidy(true)
-// 0x401d20 once its destructor's inlined erase has begun.
-enum class StringUndo : std::uint8_t { kDestroy, kTidyFree };
-
-inline void Undo(msvc6::String& string, StringUndo how) {
-    if (how == StringUndo::kDestroy) {
-        string.Destroy();
-    } else {
-        string.TidyFree();
-    }
-}
-
 // The element of a control that may be null.
 template <typename Control>
 inline ui::CScreenElement* ElementOf(const Control* control) {

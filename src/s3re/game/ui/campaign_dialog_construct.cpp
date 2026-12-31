@@ -106,7 +106,7 @@ void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
 
 // Asks for the CD with the mission's files; whether it is there.
 bool HaveCD(CCampaignDialog* dialog) {
-    return dialog->draw_thread->PromptForCD(g_config.get().CampaignMissionCD(dialog->mission), 1).len != 0;
+    return !dialog->draw_thread->PromptForCD(g_config.get().CampaignMissionCD(dialog->mission), 1).empty();
 }
 
 // 0x4793cb / 0x479569: the CD, then the spoken briefing.

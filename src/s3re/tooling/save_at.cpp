@@ -90,29 +90,16 @@ std::string SaveFolder() {
 
 bool g_done = false;  // only touched by the logic thread
 
-void MakeString(String* self, const char* text) {
-    using Fn = String* (*)(String*, const char*, U);
-    self->FromChars(text, static_cast<U>(std::strlen(text)));
-}
-
-void DestroyString(String* self) {
-    using Fn = void (*)(String*);
-    self->Destroy();
-}
-
-const char* Text(const String& s) { return s.ptr != nullptr ? s.ptr : ""; }
+const char* Text(const String& s) { return s.c_str(); }
 
 // g_gameFolder pointed at `folder` while the object lives.
 class RedirectedGameFolder {
 public:
     explicit RedirectedGameFolder(const std::string& folder) {
         saved_ = std::move(game::g_gameFolder.get());
-        MakeString(&game::g_gameFolder.get(), folder.c_str());
+        game::g_gameFolder.get() = folder;
     }
-    ~RedirectedGameFolder() {
-        DestroyString(&game::g_gameFolder.get());
-        game::g_gameFolder.get() = std::move(saved_);
-    }
+    ~RedirectedGameFolder() { game::g_gameFolder.get() = std::move(saved_); }
     RedirectedGameFolder(const RedirectedGameFolder&) = delete;
     RedirectedGameFolder& operator=(const RedirectedGameFolder&) = delete;
 
@@ -130,16 +117,10 @@ U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
 void LogSlotInfos(game::CLogicThread* self) {
     using Fn = U (*)(game::CLogicThread*, U, U, String*, String*, String*);
     for (U slot = 1; slot <= kSlots; ++slot) {
-        String label{}, race{}, date{};
-        MakeString(&label, "");
-        MakeString(&race, "");
-        MakeString(&date, "");
+        String label, race, date;
         const U valid = Low8(self->ReadSaveSlotInfo(slot, 0, &label, &race, &date));
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
-        DestroyString(&date);
-        DestroyString(&race);
-        DestroyString(&label);
     }
 }
 

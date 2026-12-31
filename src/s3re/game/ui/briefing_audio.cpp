@@ -36,32 +36,15 @@ namespace {
 
 using msvc6::String;
 
-// The local `to` takes over `from` (assign(from, 0, npos)).
-void TakeOver(String* to, const String* from) { *to = *from; }
-
-// A local built from a constant text through a temporary, taken over by
-// `to` (0x4978a2.. / 0x497a36..).
-void BuildFromText(String* to, const char* text) {
-    String temporary = text;
-    TakeOver(to, &temporary);
-}
-
-void SendString(const String* command) { SendPlayerText(msvc6::detail::CStr(command), nullptr, 0, nullptr); }
+void SendString(const String* command) { SendPlayerText(command->c_str(), nullptr, 0, nullptr); }
 
 }  // namespace
 
 // Purpose: Starts playing a mission's spoken briefing (an audio file opened
 // as an MCI device) when the briefing dialog opens.
 void Menus_PlayBriefingAudio(const String* file) {
-    String open;
-    String play;
-    {
-        String withFile;
-        msvc6::Join(&withFile, texts::kMciOpen.c_str(), file);
-        String withAlias;
-        TakeOver(&open, msvc6::Join(&withAlias, &withFile, texts::kMciAliasBriefing.c_str()));
-    }
-    BuildFromText(&play, texts::kMciPlayBriefing.c_str());
+    const String open = texts::kMciOpen.c_str() + *file + texts::kMciAliasBriefing.c_str();
+    const String play = texts::kMciPlayBriefing.c_str();
     SendString(&open);
     SendString(&play);
 }
@@ -69,10 +52,8 @@ void Menus_PlayBriefingAudio(const String* file) {
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
 void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
-    String stop;
-    String close;
-    BuildFromText(&stop, texts::kMciStopBriefing.c_str());
-    BuildFromText(&close, texts::kMciCloseBriefing.c_str());
+    const String stop = texts::kMciStopBriefing.c_str();
+    const String close = texts::kMciCloseBriefing.c_str();
     SendString(&stop);
     SendString(&close);
 }

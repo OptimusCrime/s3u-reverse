@@ -49,8 +49,6 @@ constexpr std::uint32_t kNoParty = 0xffffffffu;
 
 static_assert(sizeof(void*) != 4 || sizeof(framework::DirectPlayName) == kDpNameBytes);
 
-// c_str(): the buffer, or the static empty string.
-const char* TextOf(const msvc6::String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 void CopyText(char* to, const char* from) { std::memcpy(to, from, std::strlen(from) + 1); }
 
 }  // namespace
@@ -67,12 +65,12 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
     if (lobbyConnected != 0) {
-        CopyText(short_text, TextOf(&short_name));
-        longText = TextOf(&long_name);
+        CopyText(short_text, short_name.c_str());
+        longText = long_name.c_str();
     } else {
         const auto* const given = name;
-        CopyText(short_text, TextOf(given));
-        longText = TextOf(given);
+        CopyText(short_text, given->c_str());
+        longText = given->c_str();
     }
     CopyText(long_text, longText);
     dpname.shortName = short_text;

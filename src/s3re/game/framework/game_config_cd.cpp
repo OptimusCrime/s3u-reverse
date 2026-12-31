@@ -26,7 +26,7 @@
 //   0 and 1 are destroyed with the out-of-line erase (0x407b10) and
 //   _Tidy(true), those of case 3 with ~string (0x401b60).
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -71,7 +71,7 @@ constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 // (the out-of-line erase for the existence test, the inlined one for the
 // write test).
 bool Accessible(const char* root, const String& file) {
-    return msvc6::HostCrt_Access((root + file).CStr(), kAccessExists) != kAccessFailed;
+    return msvc6::HostCrt_Access((root + file).c_str(), kAccessExists) != kAccessFailed;
 }
 
 }  // namespace
@@ -81,8 +81,8 @@ bool Accessible(const char* root, const String& file) {
 String GameConfig_FindCDDrive(const String& file) {
     String root = texts::kCDRootTemplate.c_str();
     for (char letter = kFirstLetter; letter <= kLastLetter; ++letter) {
-        root.ptr[0] = letter;
-        if (Accessible(root.CStr(), file)) {
+        root[0] = letter;
+        if (Accessible(root.c_str(), file)) {
             return root;
         }
     }
@@ -127,7 +127,7 @@ String GameConfig::GetCDVideoDirectory(std::int32_t which) const {
         Win32_ThrowAssertmentFailed(texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(), kLineInvalidVideo);
         break;
     }
-    DebugLog(texts::kGetCDVideoDirectoryLog, which, folder.CStr());
+    DebugLog(texts::kGetCDVideoDirectoryLog, which, folder.c_str());
     return folder;
 }
 
@@ -152,7 +152,7 @@ S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 // Purpose: remembers where one of the game's data sets (CD or
 // installation folder) was found.
 void GameConfig::SetCDDrive(std::int32_t which, const String& path) {
-    DebugLog(texts::kSetCDDriveLog, which, path.CStr());
+    DebugLog(texts::kSetCDDriveLog, which, path.c_str());
     paths[std::min(static_cast<std::uint32_t>(which), kLastPathSlot)] = path;
 }
 
@@ -246,11 +246,11 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     default: break;
     }
     root = GameConfig_FindCDDrive(file);
-    if (root.len == 0 && secondFile.len != 0) {
+    if (root.empty() && !secondFile.empty()) {
         root = GameConfig_FindCDDrive(secondFile);
     }
     SetCDDrive(*which, root);
-    return root.len != 0 ? 1 : 0;
+    return root.empty() ? 0 : 1;
 }
 
 }  // namespace s3re::game

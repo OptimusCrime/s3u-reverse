@@ -4,7 +4,7 @@
 // CScreenGroup part need.
 
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -33,50 +33,10 @@ constexpr PixelRect Scaled(std::int32_t left, std::int32_t top, std::int32_t rig
     return PixelRect{left * 4, top * 4, right * 4, bottom * 4};
 }
 
-// string(text): a copy of a text for one expression.
-class StringCopy {
-public:
-    explicit StringCopy(const msvc6::String* text) { string_.FromSubstrDefault(text, 0, msvc6::detail::Npos()); }
-    ~StringCopy() noexcept(false) { framework::EraseAndFree(&string_); }
-    StringCopy(const StringCopy&) = delete;
-    StringCopy& operator=(const StringCopy&) = delete;
-    const msvc6::String* get() const { return &string_; }
-
-private:
-    msvc6::String string_;
-};
-
 // string(text) for one expression, or an empty string for no text.
 class TextCopy {
 public:
-    explicit TextCopy(const char* text) {
-        if (text != nullptr) {
-            string_ = text;
-        }
-    }
-    ~TextCopy() noexcept(false) { framework::EraseAndFree(&string_); }
-    TextCopy(const TextCopy&) = delete;
-    TextCopy& operator=(const TextCopy&) = delete;
-    const msvc6::String* get() const { return &string_; }
-    // The string for a by-value argument, which the callee destroys.
-    msvc6::String Release() {
-        const msvc6::String given = string_;
-        msvc6::detail::Clear(&string_);
-        return given;
-    }
-
-private:
-    msvc6::String string_;
-};
-
-// The string a callee returns by value: it builds it in out().
-class StringResult {
-public:
-    StringResult() = default;
-    ~StringResult() noexcept(false) { framework::EraseAndFree(&string_); }
-    StringResult(const StringResult&) = delete;
-    StringResult& operator=(const StringResult&) = delete;
-    msvc6::String* out() { return &string_; }
+    explicit TextCopy(const char* text) : string_(OrEmpty(text)) {}
     const msvc6::String* get() const { return &string_; }
 
 private:
@@ -84,9 +44,6 @@ private:
 };
 
 // label.SetText(text) with the game's by-value string argument.
-inline void SetLabel(ui::CStaticText& label, const char* text) {
-    TextCopy copy(text);
-    CStaticText_SetText(&label, copy.Release());
-}
+inline void SetLabel(ui::CStaticText& label, const char* text) { CStaticText_SetText(&label, OrEmpty(text)); }
 
 }  // namespace s3re::game

@@ -28,7 +28,7 @@
 //   the icon LoadIconA(the application's instance, 142); copied to
 //   *result. EAX = result.
 
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
@@ -105,7 +105,7 @@ CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
 void CSiedlerMainWindow::Create(const String* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
-    create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
+    create.title = title->c_str();  // "" (0x6553a0) without a buffer
     create.style = unk18;
     create.x = 0;
     create.y = 0;

@@ -213,17 +213,7 @@ bool framework::CRunningSession::Equals(const CRunningSession* other) {
 }
 
 // Purpose: the order of the session list: by name.
-bool framework::CRunningSession::Less(const CRunningSession* other) {
-    const CRunningSession* const session = this;
-    const char* const otherText = msvc6::detail::CStr(&other->name);
-    const std::uint32_t common = session->name.len < other->name.len ? session->name.len : other->name.len;
-    // This side's pointer as it is (see the file comment).
-    const int compared = std::memcmp(session->name.ptr, otherText, common);
-    if (compared != 0) {
-        return compared < 0;
-    }
-    return session->name.len < other->name.len;
-}
+bool framework::CRunningSession::Less(const CRunningSession* other) { return name < other->name; }
 
 // Purpose: whether the session's connection came from the DirectPlay lobby
 // (probably; set by 0x5bb630).

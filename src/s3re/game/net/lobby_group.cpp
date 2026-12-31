@@ -68,11 +68,4 @@ void lobby::Group::RemovePlayer(lobby::Player* player) {
 // session), probably for the lobby dialogs.
 lobby::Groups lobby::LobbyClient::GetGroups() { return session != nullptr ? session->groups : Groups(); }
 
-// Purpose: a copy of the group's description.
-String* lobby::Group::GetText(String* result) { return ::new (result) String(description); }
-
-// Purpose: a copy of a game player's name (the same code as GetText, which
-// the linker folded: both strings are at +0x18; DirkPlayer::Name).
-String* DirkPlayer_GetName(const DirkPlayer* self, String* result) { return ::new (result) String(self->text18); }
-
 }  // namespace s3re::game

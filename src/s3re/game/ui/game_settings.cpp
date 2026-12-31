@@ -49,13 +49,7 @@ std::uint32_t DirkPlayer::Colour() const { return colour; }
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
-msvc6::String* GameSettings::MapName(msvc6::String* result) const {
-    msvc6::detail::Clear(result);
-    // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
-    // the whole name, as assign(x, 0, npos) does.
-    *result = map_name;
-    return result;
-}
+const msvc6::String& GameSettings::MapName() const { return map_name; }
 
 // Random-map chunk 5 of the settings' map file (tooling/random_map_start.cpp
 // builds it like the map dialog).

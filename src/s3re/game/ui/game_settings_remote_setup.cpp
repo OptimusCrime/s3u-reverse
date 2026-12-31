@@ -67,7 +67,7 @@
 #include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -198,7 +198,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
                                        std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
     // Step 1 (0x43232a..0x43243a).
-    DebugLog(texts::kNetRemoteSetupMap, msvc6::detail::CStr(mapName));
+    DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
     const std::uint32_t amazonsByte = amazons & 0xff;
     DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
     multiplayer = 1;

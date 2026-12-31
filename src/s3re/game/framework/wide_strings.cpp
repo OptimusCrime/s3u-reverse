@@ -18,6 +18,7 @@
 // Only the result's
 // leaves the function (an empty allocator's byte, never read).
 
+#include "game/strings.h"
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -29,6 +30,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -43,26 +45,20 @@ std::size_t Crt_wcslen(const char16_t* text);                       // ../msvc6/
 
 namespace s3re::game {
 
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
-msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+msvc6::String WideToNarrowString(const msvc6::WString& source) {
     msvc6::String text;
-    auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(source->len * 2 + 2));
-    if (buffer != nullptr && source->len != 0) {
-        std::uint32_t position = 0;
-        do {
-            const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position +=
-                static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
-            text = buffer;
-        } while (position < source->len);
+    const auto bytes = static_cast<std::uint32_t>(source.size() * 2 + 2);
+    std::vector<char> buffer(bytes);
+    std::uint32_t position = 0;
+    while (position < source.size()) {
+        position +=
+            static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer.data(), source.c_str() + position, bytes));
+        text = buffer.data();
     }
-    msvc6::GameOperatorDelete(buffer);
-    msvc6::detail::Clear(result);
-    *result = text;
-    return result;
+    return text;
 }
 
 // ---------------------------------------------------------------------------
@@ -99,35 +95,21 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // (a count byte 0 or 0xFF: operator delete of the block, else one
 // reference less).
 
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
+msvc6::WString NarrowToWideString(const msvc6::String& source) {
     msvc6::WString text;
-    auto* buffer = static_cast<char16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
-    if (buffer != nullptr && source->len != 0) {
-        std::uint32_t position = 0;
-        do {
-            const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            msvc6::HostCrt_Mbstowcs(buffer, characters + position, source->len + 1);
-            characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            position += msvc6::HostCrt_MbsCharacterBytes(msvc6::MultibyteText(characters + position), source->len + 1);
-            const auto n = static_cast<std::uint32_t>(msvc6::Crt_wcslen(buffer));
-            if (text.Grow(n, 1)) {
-                std::memcpy(text.ptr, buffer, n * 2);
-                text.len = n;
-                text.ptr[n] = 0;
-            }
-        } while (position < source->len);
+    const auto characters = static_cast<std::uint32_t>(source.size() + 1);
+    std::vector<char16_t> buffer(characters);
+    std::uint32_t position = 0;
+    while (position < source.size()) {
+        const char* const piece = source.c_str() + position;
+        msvc6::HostCrt_Mbstowcs(buffer.data(), piece, characters);
+        position += msvc6::HostCrt_MbsCharacterBytes(msvc6::MultibyteText(piece), characters);
+        text.assign(buffer.data(), msvc6::Crt_wcslen(buffer.data()));
     }
-    msvc6::GameOperatorDelete(buffer);
-    result->ptr = nullptr;
-    result->len = 0;
-    result->res = 0;
-    *result = text;
-    // The local's destructor.
-    return result;
+    return text;
 }
 
 // Tests: random narrow texts of ASCII and Latin-1 characters (no zero

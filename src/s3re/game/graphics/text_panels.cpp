@@ -260,28 +260,9 @@ void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
     BlitPanelRect(drawer);
 }
 
-// `target` = string(string(text)) as the original inlines it (see
-// text_surface.cpp).
-void AssignThroughTemporaries(String* target, const char* text) { *target = text; }
-
-// AddFont(font, face, height, 0, 0) with a face string as InitPanelFonts
-// builds and drops it: `face` starts empty (_Tidy(false), or string(alloc)
-// for the sound set 4), gets the text, and is erased and freed afterwards.
-void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int32_t height, bool fromDefault) {
-    String face;
-    if (fromDefault) {
-        face.Default();
-    } else {
-        face.Tidy(0);
-    }
-    face = text;
-    (drawer->text_surface)->AddFont(font, &face, height, 0, 0);
-}
-
-// A string's inlined destructor: erase(0, npos), then free.
-void DestroyString(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
+void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int32_t height) {
+    String face = text;
+    drawer->text_surface->AddFont(font, &face, height, 0, 0);
 }
 
 }  // namespace
@@ -298,15 +279,14 @@ void CDrawer::InitPanelFonts() {
     const std::uint32_t soundSet = (sound)->GetSetNumber();
     if (soundSet != kSoundSetSansSerif) {
         AddPanelFont(this, static_cast<std::int32_t>(kFont0), texts::kTimesNewRoman,
-                     static_cast<std::int32_t>(5 * CellSize()), false);
-        AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kArial, static_cast<std::int32_t>(4 * CellSize()),
-                     false);
-        AddPanelFont(this, kSmallFont, texts::kSmallFonts, kSmallFontHeight, false);
+                     static_cast<std::int32_t>(5 * CellSize()));
+        AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kArial, static_cast<std::int32_t>(4 * CellSize()));
+        AddPanelFont(this, kSmallFont, texts::kSmallFonts, kSmallFontHeight);
     } else {
         AddPanelFont(this, static_cast<std::int32_t>(kFont0), texts::kMsSansSerif,
-                     static_cast<std::int32_t>(5 * CellSize()), true);
+                     static_cast<std::int32_t>(5 * CellSize()));
         AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kMsSansSerif,
-                     static_cast<std::int32_t>(4 * CellSize()), true);
+                     static_cast<std::int32_t>(4 * CellSize()));
         String face(texts::kSmallFonts);
         (text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
     }
@@ -374,20 +354,6 @@ void CDrawer::RenderMessageTexts(const DrawDataView* data) {
 
 namespace {
 
-// basic_string<unsigned short>::compare(const E*) != 0, as inlined.
-bool DiffersFrom(const msvc6::WString& text, const char16_t* other) {
-    const auto otherLength = static_cast<std::uint32_t>(msvc6::Crt_wcslen(other));
-    std::uint32_t common = text.len < otherLength ? text.len : otherLength;
-    const char16_t* a = text.ptr;
-    const char16_t* b = other;
-    for (; common != 0; --common, ++a, ++b) {
-        if (*a != *b) {
-            return true;
-        }
-    }
-    return text.len < otherLength || text.len != otherLength;
-}
-
 // Image 0 of a list (inlined: list + its dword +8, the count not checked).
 gfx::GfxDword FirstImage(gfx::GfxDword list) { return {list.image + gfx::RecordOf<gfx::ImageList>(list)->offsets[0]}; }
 
@@ -421,7 +387,7 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
     colourImage.Construct(nullptr);
 
     const DrawMessageHeader& head = data->message_header;
-    if (head.shown != 0 || DiffersFrom(head.text, g_setupWideText.get())) {
+    if (head.shown != 0 || head.text != g_setupWideText.get()) {
         BlitTextRect(headerLeft, headerTop, headerRight - headerLeft, headerBottom - headerTop);
         DrawIconSprite(this, head.unk10 != 0 ? kHeaderIconSet : kHeaderIconUnset, (header(0) - 2) * CellSize(),
                        (header(1) + 3) * CellSize() + bottomEdge(), &clip);
@@ -663,7 +629,6 @@ void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, St
     TextRect drawn;
     CTextSurface_DrawText(self->text_surface, &drawn, kFont1, PanelRect(self), kPlain, &text);
     BlitPanelRect(self);
-    DestroyString(&text);
 }
 
 // Purpose: draws a one-line C text (a caption, probably) across the panel.
@@ -673,11 +638,10 @@ void CDrawer::PanelCaption(std::int32_t row, const char* text) {
     ClearPanelRect(this);
     String caption;
     if (text != nullptr) {
-        AssignThroughTemporaries(&caption, text);
+        caption = text;
     }
     TextRect drawn;
     CTextSurface_DrawText(text_surface, &drawn, kFont1, PanelRect(this), kCaptionFlags, &caption);
-    DestroyString(&caption);
     BlitPanelRect(this);
 }
 

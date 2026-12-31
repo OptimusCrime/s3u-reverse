@@ -55,17 +55,12 @@ namespace {
 
 using ServerTexts = watcom::WCValOrderedVector<String>;
 
-void MakeEmpty(String* s) { s->Tidy(0); }
-
 }  // namespace
 
 S3RE_METHOD(0x005dc870, lobby::LobbyClient::LobbyClient);
 
 lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game) : session(nullptr) {
     application = *game;
-    for (String* text : {&logon6c, &logon80, &logon90, &serverName}) {
-        MakeEmpty(text);
-    }
     loggedIn = 0;
     unkB1 = 0;
 

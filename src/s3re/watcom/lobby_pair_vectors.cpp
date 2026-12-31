@@ -52,6 +52,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <new>
 #include <cstring>
 #include <vector>
 
@@ -68,7 +70,6 @@ namespace {
 
 constexpr std::uint32_t kPairBytes = sizeof(ServerData);        // two strings
 constexpr std::uint32_t kAddressBytes = sizeof(SocketAddress);  // Lobby::CSocketAddress
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;             // the copies pass a literal -1
 
 // The element at index of a vector's block.
 template <typename T>
@@ -76,52 +77,8 @@ T* ElementAt(const VectorBase* vector, std::uint32_t index) {
     return static_cast<T*>(vector->data) + index;
 }
 
-void MakeEmpty(String* text) {
-    text->ptr = nullptr;
-    text->len = 0;
-    text->res = 0;
-}
-
-// The second string of a pair made in an unbuilt slot; ~string on the first
-// when that throws.
-void CopySecond(ServerData* to, const ServerData* from, std::uint32_t npos) {
-    MakeEmpty(&to->address);
-    to->address.String::AssignSubstr(&from->address, 0, npos);
-}
-
-// A pair copied into an unbuilt slot by the bare resize: the first string by
-// _Tidy(false) and assign, the second inline.
-void ResizeCopyPair(ServerData* to, const ServerData* from) {
-    to->name.Tidy(0);
-    to->name = from->name;
-    CopySecond(to, from, kLiteralNpos);
-}
-
-// The second string of an old pair destroyed: erase(0, npos) (_Tidy_free on
-// it, then ~string on the first, if that throws) and an inlined _Tidy(true).
-void DestroySecond(ServerData* element) {
-    String* const second = &element->address;
-    second->Erase(0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(second);
-}
-
-// An old pair destroyed.
-void DestroyPair(ServerData* element) {
-    DestroySecond(element);
-    String* const first = &element->name;
-    first->Erase(0, msvc6::detail::Npos());
-    first->Tidy(1);
-}
-
 // A CSocketAddress copied into an unbuilt slot.
 void CopyAddress(SocketAddress* to, const SocketAddress* from) { to->Copy(from); }
-
-// An old CSocketAddress's host name destroyed inline (_Tidy_free if the
-// erase throws).
-void DestroyHostName(String* text) {
-    msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(text);
-}
 
 }  // namespace
 
@@ -143,12 +100,12 @@ std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n) {
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             if (block + i != nullptr) {
-                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
+                ::new (block + i) ServerData(*ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyPair(ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
+        std::destroy_at(ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)));
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -174,7 +131,7 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n) 
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyHostName(&ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i))->host);
+        std::destroy_at(&ElementAt<SocketAddress>(self, static_cast<std::uint32_t>(i))->host);
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;

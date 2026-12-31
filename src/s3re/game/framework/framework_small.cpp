@@ -82,7 +82,6 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
 S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
 
@@ -175,14 +174,7 @@ char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t 
     return to;
 }
 
-S3RE_FUNCTION(0x00428880, std_wstring_Eos);
-
 // Purpose: Sets a wide string's length and writes its terminating zero.
-std::uint32_t std_wstring_Eos(msvc6::WString* string, std::uint32_t n) {
-    string->len = n;
-    string->ptr[n] = 0;
-    return n;
-}
 
 S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 

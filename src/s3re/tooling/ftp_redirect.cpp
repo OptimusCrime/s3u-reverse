@@ -76,7 +76,7 @@ constexpr const char* kFolders[] = {"Banner", "Patches"};
 
 std::string GameFolder() {
     const msvc6::String& folder = game::g_gameFolder.get();
-    return folder.ptr != nullptr ? std::string(folder.ptr, folder.len) : std::string();
+    return folder.Standard();
 }
 
 bool StartsWithNoCase(const char* text, const std::string& prefix) {
@@ -188,7 +188,7 @@ std::int32_t RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {
         const msvc6::String& patches = game::g_ftpPatchesKeyPath.get();
-        const std::string patchKey = patches.ptr != nullptr ? std::string(patches.ptr, patches.len) : std::string();
+        const std::string patchKey = patches.Standard();
         if (!patchKey.empty() && _stricmp(subKey, patchKey.c_str()) == 0) {
             S3RE_LOG(
                 "ftp-redirect: RegCreateKeyExA of the patch key %s refused (the download is never "

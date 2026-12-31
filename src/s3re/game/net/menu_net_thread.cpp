@@ -68,7 +68,7 @@
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
+#include "game/strings.h"
 #include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
