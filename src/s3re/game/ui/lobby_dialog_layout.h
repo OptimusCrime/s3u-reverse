@@ -29,7 +29,7 @@ namespace s3re::game {
 // destructor.
 struct BannerImage : lobby::ImageDescription {
     BannerImage();
-    ~BannerImage() noexcept(false);
+    ~BannerImage();
     BannerImage(const BannerImage&) = delete;
     BannerImage& operator=(const BannerImage&) = delete;
 };
