@@ -46,17 +46,16 @@
 //   vector (10, 5), the result made by WCSortedVectorBase<void*>(0, 0)
 //   instead, the temporary destroyed afterwards. EAX = result.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/net/protocol_layout.h"
 #include "watcom/skip_list_pairs.h"
-#include "watcom/vector_base.h"
 
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/dictionary_lifetime.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstdint>
 #include <cstddef>
@@ -68,7 +67,7 @@ namespace s3re::watcom {
 
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h).
-using StringList = WCValOrderedVector<msvc6::String>;
+using StringList = containers::Vector<msvc6::String>;
 template <>
 void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
     value->Tidy(0);
@@ -84,27 +83,15 @@ void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {
 }
 template <>
 void ClassValue<StringList>::Construct(StringList* value) {
-    ::new (static_cast<void*>(value)) StringList(10, 5);
+    ::new (static_cast<void*>(value)) StringList();
 }
 template <>
-void ClassValue<StringList>::CopyIntoNode(StringList* to, const StringList& from, const void* node) {
-    ::new (static_cast<void*>(to)) StringList(from, [node](VectorBase* self, const VectorBase* source) {
-        CopyVector(self, source, self->vtable, sizeof(msvc6::String),
-                   [node](std::int32_t, void* element, const void* value) {
-                       ClassValue<msvc6::String>::CopyIntoNode(static_cast<msvc6::String*>(element),
-                                                               *static_cast<const msvc6::String*>(value), node);
-                   });
-    });
+void ClassValue<StringList>::CopyIntoNode(StringList* to, const StringList& from, const void* /*node*/) {
+    ::new (static_cast<void*>(to)) StringList(from);
 }
 template <>
 void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
-
-namespace {
-
-using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
-
-}  // namespace
 
 }  // namespace s3re::watcom

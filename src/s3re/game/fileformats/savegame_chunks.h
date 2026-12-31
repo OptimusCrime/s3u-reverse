@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game::fileformats {
 
@@ -64,6 +65,12 @@ struct SaveHeaderChunk : ChunkHeader {  // chunk 0, 0x120 bytes
     std::int32_t local_race;            // +0x18 the local player's race (Player +4)
     std::int32_t save_time;             // +0x1c time(0) when saved (a time_t)
     char map_name[0x100];               // +0x20 GameSettings::MapName (0x436a60), zero-terminated
+
+    // The same game (0x499050): its key, size, mission, time and map.
+    bool operator==(const SaveHeaderChunk& other) const {
+        return mission_minus_one == other.mission_minus_one && save_time == other.save_time &&
+               std::strncmp(map_name, other.map_name, sizeof(map_name)) == 0 && key == other.key && size == other.size;
+    }
 };
 static_assert(offsetof(SaveHeaderChunk, version) == 0x08);
 static_assert(offsetof(SaveHeaderChunk, local_race) == 0x18);

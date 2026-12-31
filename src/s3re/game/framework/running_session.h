@@ -40,7 +40,7 @@ struct CConnectionShortcut {
 
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
-    bool SameConnection(const CConnectionShortcut& other) const;
+    bool operator==(const CConnectionShortcut& other) const;  // the same address data
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, shortName) == 0x1c);
@@ -103,9 +103,9 @@ struct CRunningSession {
     SessionDescription desc = {};  // +0x00
     msvc6::String name;            // +0x50
 
-    bool Equals(const CRunningSession* other);
+    bool operator==(const CRunningSession& other) const;
+    bool operator<(const CRunningSession& other) const;
     const void* GetInstance();
-    bool Less(const CRunningSession* other);
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);
 

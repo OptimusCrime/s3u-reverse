@@ -53,8 +53,8 @@
 // copy (7) and of C, B, A while they are freed (8, 9, 10); ours:
 // framework::UndoOnUnwind per state, nested as the map chains them (c5).
 
+#include "containers/vector.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/critical_section.h"
@@ -64,8 +64,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/except.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <algorithm>
@@ -79,8 +77,8 @@ namespace {
 constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;  // a setup of type 0 (human, no player yet)
 
-using IdVector = watcom::WCValOrderedVector<int>;
-using SortedIdVector = watcom::WCValSortedVector<int>;
+using IdVector = containers::Vector<int>;
+using SortedIdVector = containers::SortedVector<int>;
 
 // One run of ResolveTeamRequests.
 class Resolver {
@@ -90,8 +88,8 @@ public:
     void Run();
 
 private:
-    DirkPlayer& Setup(std::uint32_t index) { return self_->player_setups.Checked(static_cast<std::int32_t>(index)); }
-    CTeam& Team(std::uint32_t index) { return self_->teams.Checked(static_cast<std::int32_t>(index)); }
+    DirkPlayer& Setup(std::uint32_t index) { return self_->player_setups.At(static_cast<std::int32_t>(index)); }
+    CTeam& Team(std::uint32_t index) { return self_->teams.At(static_cast<std::int32_t>(index)); }
 
     void CollectRequests();
     void SortByStamp();
@@ -106,7 +104,7 @@ private:
 
 // 0x4361c4: the players who asked for another team than their own.
 void Resolver::CollectRequests() {
-    for (std::uint32_t i = 0; i < self_->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self_->player_setups.size(); ++i) {
         const DirkPlayer& setup = self_->player_setups[i];
         const std::uint32_t request = setup.RequestedParty();
         if (request == kNoRequest || request == setup.Party()) {
@@ -121,7 +119,7 @@ void Resolver::CollectRequests() {
 // The players in the order of their requests.
 void Resolver::SortByStamp() {
     for (const int stamp : stamps_) {
-        for (std::uint32_t k = 0; k < players_.length; ++k) {
+        for (std::uint32_t k = 0; k < players_.size(); ++k) {
             const int player = players_[k];
             if (Setup(player).GetRequestStamp() == static_cast<std::uint32_t>(stamp)) {
                 players_.RemoveAt(static_cast<std::int32_t>(k));
@@ -156,25 +154,25 @@ void Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
 // 0x436433..0x4367eb: moves players as long as the moves asked for so far,
 // taken together, leave no team with too many.
 void Resolver::MovePlayers() {
-    while (players_.length != 0) {
+    while (players_.size() != 0) {
         IdVector missing;
         for (CTeam& team : self_->teams) {
             missing.Append(team.MissingFreeSlots());
         }
         std::uint32_t i = 0;
-        for (; i < players_.length; ++i) {
+        for (; i < players_.size(); ++i) {
             const std::uint32_t player = players_[i];
             const std::uint32_t party = Setup(player).Party();
             const std::uint32_t request = Setup(player).RequestedParty();
-            missing.Checked(static_cast<std::int32_t>(party)) -= 1;
-            missing.Checked(static_cast<std::int32_t>(request)) += 1;
+            missing.At(static_cast<std::int32_t>(party)) -= 1;
+            missing.At(static_cast<std::int32_t>(request)) += 1;
             if (std::none_of(missing.begin(), missing.end(), [](int count) { return count > 0; })) {
                 MovePlayer(player, party, request);
                 break;
             }
         }
         // The moved player is done; when none could move, the first is dropped.
-        players_.RemoveAt(i < players_.length ? static_cast<std::int32_t>(i) : 0);
+        players_.RemoveAt(i < players_.size() ? static_cast<std::int32_t>(i) : 0);
     }
 }
 

@@ -33,7 +33,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
-#include "watcom/vector_base.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
@@ -47,11 +46,6 @@ namespace s3re::game {
 
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index, ListColumn* value);
-// ui/ui_list_parts.cpp
-ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
-                                      std::uint32_t type, std::uint32_t width, std::uint32_t image);
 
 namespace {
 
@@ -70,22 +64,19 @@ void AssignText(String* s, const char* text) { *s = text; }
 // From the temporary column to the column's listener.
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
-    const std::uint32_t index = self->columns.length;
-    ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption, type, width, a);
-    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length, column);
-    temporary.Destroy();
+    const std::uint32_t index = self->columns.size();
+    self->columns.Append(ListColumn(index, caption, type, width, a));
     return index;
 }
 
 // From the listener on (the common tail).
 void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* listener) {
-    ColumnChecked(self, index).click_listener = listener;
-    for (std::uint32_t line = 0; line < self->lines.length; ++line) {
+    ColumnAt(self, index).click_listener = listener;
+    for (std::uint32_t line = 0; line < self->lines.size(); ++line) {
         self->CreateCell(line, index);
     }
     if (self->headers_shown != 0) {
-        ui::CScreenElement* const header = ColumnBare(self, index).header;
+        ui::CScreenElement* const header = ColumnAt(self, index).header;
         self->header_group.AddChild(header);
     }
     self->LayoutColumns();

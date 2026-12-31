@@ -24,7 +24,6 @@
 //   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
 //   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
 
-#include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
@@ -114,13 +113,7 @@ void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
 void ui::CListBox::SelectString(const msvc6::String* text, std::uint32_t ensureVisible) {
-    std::uint32_t index = 0;
-    std::uint32_t found = 0;
-    if (items.length != 0) {
-        found = watcom::StringVectorOf(&items)->Find(text, 1, &index);
-    }
-    const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
-    SetSelection(selection, ensureVisible);
+    SetSelection(static_cast<std::uint32_t>(items.IndexOf(*text)), ensureVisible);  // (kNoSelection: -1)
 }
 
 S3RE_METHOD(0x00424eb0, ui::CListView::GetCellEdit);

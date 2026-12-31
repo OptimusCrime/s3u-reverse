@@ -28,8 +28,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
@@ -43,10 +41,9 @@ S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);
 // of the address to the sorted sender list first when it is not there yet
 // (probably called for each datagram received from a lobby peer).
 lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::SocketAddress* address) {
-    void* const wanted = const_cast<lobby::SocketAddress*>(address);
-    std::int32_t index = 0;
-    if (senders.length != 0 && senders.Find(&wanted, watcom::FindMode::First, &index) != 0) {
-        return senders.At(index);
+    const std::int32_t index = senders.IndexOf(const_cast<lobby::SocketAddress*>(address));
+    if (index >= 0) {
+        return senders[static_cast<std::uint32_t>(index)];
     }
     auto* const added = new lobby::SocketAddress(*address);
     senders.Insert(added);

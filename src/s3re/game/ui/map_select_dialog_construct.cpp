@@ -67,6 +67,7 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The map file itself stays.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/tables.h"
@@ -80,7 +81,6 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <memory>
@@ -157,21 +157,20 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 }
 
 // 0x480c46: the drop-down lists' entries.
-void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<msvc6::String>& items) {
-    watcom::StringVector& strings = *watcom::StringVectorOf(&items);
-    strings.Clear();
+void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<msvc6::String>& items) {
+    items.Clear();
     for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
-        strings.Append(TextCopy(dialog->graphics->TextAddress(text, kAnyVariant)).get());
+        items.Append(*TextCopy(dialog->graphics->TextAddress(text, kAnyVariant)).get());
     }
-    dialog->symmetry_dropdown.SetItems(&strings);
-    strings.Clear();
-    strings.Append(TextCopy(dialog->graphics->TextAddress(kDetailText, kAnyVariant)).get());
-    dialog->detail_dropdown.SetItems(&strings);
-    strings.Clear();
+    dialog->symmetry_dropdown.SetItems(items);
+    items.Clear();
+    items.Append(*TextCopy(dialog->graphics->TextAddress(kDetailText, kAnyVariant)).get());
+    dialog->detail_dropdown.SetItems(items);
+    items.Clear();
     for (std::int32_t size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {
-        strings.Append(TextCopy(NumberText(size).chars).get());
+        items.Append(*TextCopy(NumberText(size).chars).get());
     }
-    dialog->size_dropdown.SetItems(&strings);
+    dialog->size_dropdown.SetItems(items);
 }
 
 }  // namespace
@@ -219,7 +218,7 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       unk263c(0),
       opened_name(),
       use_map2654(0) {
-    watcom::WCValOrderedVector<msvc6::String> items;
+    containers::Vector<msvc6::String> items;
     map_file = std::make_unique<fileformats::CMapFile>(0);
     SetUpControls(this);
     SetUpRandomPage(this);

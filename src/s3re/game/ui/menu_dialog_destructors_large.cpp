@@ -64,7 +64,6 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"

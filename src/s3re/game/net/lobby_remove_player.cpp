@@ -22,8 +22,8 @@ constexpr std::int32_t kIndexFoundLine = 1981;
 void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32_t playerId) {
     auto& chats = session->privateChats;
     std::uint32_t i = 0;
-    while (i < chats.length) {
-        const lobby::PrivateChat& chat = chats.data[i];
+    while (i < chats.size()) {
+        const lobby::PrivateChat& chat = chats[i];
         if (chat.group.id == groupId && chat.partner.id == playerId) {
             DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
             chats.RemoveAt(static_cast<std::int32_t>(i));
@@ -40,8 +40,8 @@ void DropOwnGroup(LobbySession* session, std::uint32_t index) {
     session->groups.RemoveAt(static_cast<std::int32_t>(index));
     auto& chats = session->privateChats;
     std::uint32_t i = 0;
-    while (i < chats.length) {
-        if (chats.data[i].group.id == GroupAt(session, index)->id) {
+    while (i < chats.size()) {
+        if (chats[i].group.id == GroupAt(session, index)->id) {
             chats.RemoveAt(static_cast<std::int32_t>(i));
         } else {
             ++i;
@@ -65,7 +65,7 @@ void lobby::LobbySession::OnMessage13(lobby::SocketAddress* sender, framework::C
     group->RemovePlayer(&player);
     ClosePartnerChats(session, groupId, playerId);
     if (playerId == session->ownPlayer->id) {
-        DropOwnGroup(session, static_cast<std::uint32_t>(group - session->groups.data));
+        DropOwnGroup(session, static_cast<std::uint32_t>(group - session->groups.data()));
     }
 }
 

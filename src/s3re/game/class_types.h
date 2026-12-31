@@ -16,17 +16,11 @@ struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-struct IntVector;
 struct StringKeyVal;
-struct StringVector;
 struct IsvSList;
 struct IsvSListIter;
 struct SLink;
-struct PtrVector;
-template <typename T>
-struct PointerVector;
 struct SkipNonTempBase;
-struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {

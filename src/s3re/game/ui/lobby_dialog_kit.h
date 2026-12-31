@@ -39,15 +39,8 @@ inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const msvc6::String& text
     return dialog.menu_thread->ShowMessageBox(&text, buttons);
 }
 
-// The position of the element equal to `wanted`, -1: there is none.
-template <typename List, typename Element>
-std::int32_t IndexIn(List& list, const Element& wanted) {
-    std::int32_t index = 0;
-    return list.length != 0 && list.Find(&wanted, watcom::FindMode::Any, &index) != 0 ? index : -1;
-}
-
 inline std::int32_t PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {
-    return IndexIn(dialog.players, game::lobby::Player(id));
+    return dialog.players.IndexOf(game::lobby::Player(id));
 }
 
 }  // namespace s3re::game::ui::lobby_pages

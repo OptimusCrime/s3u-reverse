@@ -43,8 +43,8 @@ MenuSharedData::~MenuSharedData() noexcept(false) {
 }
 
 void MenuSharedData::ForgetPlayers() {
-    for (std::uint32_t i = 0; i < players.length; ++i) {
-        delete players.At(i);
+    for (const framework::CPlayer* const player : players) {
+        delete player;
     }
     players.Clear();
 }

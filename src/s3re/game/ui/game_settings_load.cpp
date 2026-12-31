@@ -77,9 +77,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -94,8 +91,6 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint32_t kLoaded = 0;
 constexpr std::uint32_t kUnreadable = 1;
@@ -171,8 +166,8 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;
     TeamVector& teams = self->teams;
-    while (party >= teams.length) {
-        teams.Insert(CTeam(static_cast<std::int32_t>(teams.length)));
+    while (party >= teams.size()) {
+        teams.Insert(CTeam(static_cast<std::int32_t>(teams.size())));
     }
     self->net_ids.Append(static_cast<int>(netId));
     teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
@@ -182,7 +177,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    DirkPlayer& setup = self->player_setups.Checked(static_cast<std::int32_t>(slot));
+    DirkPlayer& setup = self->player_setups.At(static_cast<std::int32_t>(slot));
     setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1],
               record.saved_values[2], record.zero_a);
     setup.LogSlot();
@@ -269,7 +264,7 @@ std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path, std::uint32_
         delete map_file;
         map_file = nullptr;
     }
-    for (std::uint32_t i = 0; i < net_ids.length; ++i) {
+    for (std::uint32_t i = 0; i < net_ids.size(); ++i) {
         const auto id = static_cast<std::uint32_t>(net_ids[i]);
         DebugLog(texts::kNetMapping, id, i);
     }

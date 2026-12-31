@@ -244,5 +244,6 @@ inline String operator+(const String& left, const String& right) {
     return joined;
 }
 inline bool operator==(const String& a, const String& b) { return a.Compare(&b) == 0; }
+inline bool operator<(const String& a, const String& b) { return a.Compare(&b) < 0; }
 
 }  // namespace s3re::msvc6

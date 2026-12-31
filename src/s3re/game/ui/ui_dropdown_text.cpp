@@ -23,13 +23,10 @@
 //   entries); then the dropdown's listener (+0xb4) slot 0 with (the
 //   element (vbptr +4), index). EAX = the listener's, else SetText's.
 
-#include "watcom/vector_base.h"
 #include "game/ui/controls_layout.h"
-#include "watcom/value_vectors.h"
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
@@ -39,42 +36,12 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// watcom/string_vector.cpp
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 // framework/wide_strings.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
-namespace {
-
-// The string vector's inlined operator[] check (see the header of
-// ui_list_view_cells.cpp; here resize is WCValVector<String>::resize).
-std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
-    const auto last = static_cast<std::int32_t>(items.length - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (items.length != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (items.capacity == 0) {
-        if (watcom::StringVector_Resize(&items, 1) == 0) {
-            return 0;
-        }
-        if (items.length > 1) {
-            items.length = 1;
-        }
-    }
-    items.Virtual().LengthChanged(0);
-    items.length = 1;
-    return 0;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
@@ -88,9 +55,7 @@ std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
 std::uint32_t CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
     RemoveChild(list.Element());
     open = 0;
-    auto& items = *this->list.GetItems();
-    const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
-    const std::uint32_t result = edit.SetText(item);
+    const std::uint32_t result = edit.SetText(&list.GetItems().At(static_cast<std::int32_t>(index)));
     ui::IndexCallback* listener = this->listener;
     if (listener == nullptr) {
         return result;

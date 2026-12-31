@@ -82,6 +82,7 @@
 // when the exception unwinds (the original's frame frees it), as in the
 // other throwers (win32_errors.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/app_not_active.h"
@@ -98,14 +99,10 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/skip_list_values.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
-#include "watcom/value_vector.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -161,8 +158,6 @@ constexpr std::uint32_t kStaticBuffer = 8;     // DSBCAPS_STATIC
 constexpr std::uint32_t kLineLoadBlock = 787;  // Dsound.cpp lines of the ThrowOutOfMemory calls
 constexpr std::uint32_t kLineRestoreBlock = 827;
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
-constexpr std::uint32_t kKeyVectorCapacity = 10;
-constexpr std::uint32_t kKeyVectorGrowth = 5;
 constexpr std::int32_t kNewKey = -1;
 std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
     return buffer->CheckResult(hr, where);
@@ -375,20 +370,18 @@ std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
-    watcom::WCValOrderedVector<int> stopped(kKeyVectorCapacity, kKeyVectorGrowth);
-    watcom::IntVector& keys = *watcom::IntVectorOf(&stopped);
+    containers::Vector<int> keys;
     std::uint8_t idle = 0;
     const std::uint32_t now = Milliseconds();
     if (now - effect->lastPurge >= kPurgeInterval) {
         effect->lastPurge = now;
         while (Next(&iter)) {
             if (CurrentStopped(iter)) {
-                std::int32_t key = CurrentKey(&iter);
-                keys.AppendFrom(&key);
+                keys.Append(CurrentKey(&iter));
             }
         }
-        for (std::uint32_t i = 0; i < keys.length; ++i) {
-            dict.last.key = keys.At(static_cast<std::int32_t>(i));
+        for (const int key : keys) {
+            dict.last.key = key;
             dict.Plain()->BaseRemove(&dict.last);
         }
     }

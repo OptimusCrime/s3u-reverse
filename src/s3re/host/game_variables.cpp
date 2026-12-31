@@ -10,7 +10,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/value_vectors.h"
+#include "containers/vector.h"
 #include "game/tables.h"
 #include "host/our_data.h"
 #include "host/widen.h"

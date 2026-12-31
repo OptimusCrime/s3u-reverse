@@ -17,7 +17,6 @@
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -45,7 +44,7 @@ S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 // forgetting any chosen session.
 std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex, const String* address) {
     Lock();
-    framework::CConnectionShortcut chosen = shortcuts.Nearest(static_cast<std::int32_t>(providerIndex));
+    framework::CConnectionShortcut chosen = shortcuts.ValueAt(static_cast<std::int32_t>(providerIndex));
     if (IsTcpIp(&chosen)) {
         shortcut = framework::CTCPConnectionShortcut(*address);
         text_bc = *address;

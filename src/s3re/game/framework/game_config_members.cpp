@@ -66,9 +66,7 @@ void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
     if (wanted) {
         campaign_ids.Insert(id);
     } else {
-        std::int32_t index = 0;
-        campaign_ids.Find(&id, watcom::FindMode::First, &index);
-        campaign_ids.RemoveAt(index);
+        campaign_ids.RemoveAt(campaign_ids.IndexOf(id));
     }
     campaign_ids_changed = 1;
 }

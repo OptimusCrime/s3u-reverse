@@ -25,7 +25,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,9 +35,6 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
-
-constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
@@ -46,19 +42,9 @@ using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t 
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
 void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
-    std::int32_t pos = 0;
-    if (pending->length == 0) {
-        return;
+    if (const std::int32_t at = pending->IndexOf(packet); at >= 0) {
+        pending->RemoveAt(at);
     }
-    void* value = packet;
-    if (pending->Find(&value, kFindExact, &pos) == 0) {
-        return;
-    }
-    for (; pos < static_cast<std::int32_t>(pending->length - 1); ++pos) {
-        (*pending)[pos] = (*pending)[pos + 1];
-    }
-    --pending->length;
-    --pending->filled;
 }
 
 }  // namespace
@@ -82,8 +68,8 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t
     }
     ++view->acknowledges;
     net::CAnnounceType* packet = nullptr;
-    for (std::uint32_t i = 0; i < view->pending.length && packet == nullptr; ++i) {
-        packet = view->pending.At(i);
+    for (std::uint32_t i = 0; i < view->pending.size() && packet == nullptr; ++i) {
+        packet = view->pending[i];
         const std::uint8_t* const data = packet->data;
         if (data[4] != message[4] || data[5] != message[5]) {
             packet = nullptr;

@@ -43,7 +43,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 #include "game/ui/control_building.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

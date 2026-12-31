@@ -347,7 +347,7 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const String* name, const
     case LobbyState::kChat: parent = chat_group; break;
     case LobbyState::kGameList:
         SetOptionMask(optionMask);
-        parent = zone_groups.Nearest(0);
+        parent = zone_groups.ValueAt(0);
         break;
     default: Win32_ThrowAssertmentFailed(texts::kInvalidZoneCapital, texts::kLobbyManagerFile, kHostGameLine);
     }
@@ -402,7 +402,7 @@ void CLobbyManager::UnlinkGameGroups() {
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-void CLobbyManager::SendGameStatus(const String* map, watcom::VectorBase* players, std::uint32_t flags,
+void CLobbyManager::SendGameStatus(const String* map, const lobby::GameStatuses& players, std::uint32_t flags,
                                    std::uint32_t winner, std::uint32_t tick) {
     client->SendGameStatus(&game_group, map, players, flags, winner, tick);
 }
@@ -434,17 +434,13 @@ void CLobbyManager::SetOptionMask(std::uint32_t mask) {
 // Purpose: Joins or leaves the group of one of the game list's options.
 void CLobbyManager::SetOption(bool on, std::uint32_t id) {
     const lobby::Group option = GroupWithId(id);
-    std::int32_t index = 0;
-    const auto find = [&] {
-        index = 0;
-        return zone_groups.length != 0 && zone_groups.Find(&option, watcom::FindMode::Any, &index) != 0;
-    };
-    if (find() == on) {
+    std::int32_t index = zone_groups.IndexOf(option);
+    if ((index >= 0) == on) {
         return;
     }
     if (on) {
         zone_groups.Insert(option);
-        find();
+        index = zone_groups.IndexOf(option);
         SetGroup(&zone_groups[index], &option, &kNoText);
     } else {
         ReleaseGroup(&zone_groups[index]);
@@ -466,17 +462,14 @@ lobby::Groups CLobbyManager::MergeGroupLists() {
 // ---- The selected text (lobby and info pages) ---------------------------------
 
 // The position of a text's id in `entries`, -1: not there.
-std::int32_t CLobbyManager::FindEntry(std::uint32_t key) {
-    std::int32_t index = 0;
-    return entries.length != 0 && entries.Find(&key, watcom::FindMode::Any, &index) != 0 ? index : -1;
-}
+std::int32_t CLobbyManager::FindEntry(std::uint32_t key) { return entries.IndexOf(key); }
 
 // The selected text, or null: none selected or not received yet.
 const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
     if (selected_index == -1) {
         return nullptr;
     }
-    const auto found = texts.find(entries.Nearest(selected_index));
+    const auto found = texts.find(entries.ValueAt(selected_index));
     return found != texts.end() ? &found->second : nullptr;
 }
 
@@ -489,20 +482,20 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
     std::uint32_t key = 0;  // (the original leaves it unset at either end)
     switch (direction) {
     case kDown:
-        if (static_cast<std::uint32_t>(current + 1) < entries.length) {
-            key = entries.Nearest(current + 1);
+        if (static_cast<std::uint32_t>(current + 1) < entries.size()) {
+            key = entries.ValueAt(current + 1);
         }
         break;
     case kUp:
         if (current > 0) {
-            key = entries.Nearest(current - 1);
+            key = entries.ValueAt(current - 1);
         }
         break;
-    case kToLast: key = entries.Nearest(static_cast<std::int32_t>(entries.length - 1)); break;
+    case kToLast: key = entries.ValueAt(static_cast<std::int32_t>(entries.size() - 1)); break;
     default: Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile, kInvalidDirectionLine);
     }
     // (The original looks for the text selected until now, not for the new one.)
-    if (!texts.contains(entries.Nearest(selected_index))) {
+    if (!texts.contains(entries.ValueAt(selected_index))) {
         selected_key = static_cast<std::int32_t>(key);
         return;
     }
@@ -517,7 +510,7 @@ std::uint32_t CLobbyManager::GetSelectionPosition() {
     if (index == -1) {
         return 0;
     }
-    const auto count = static_cast<std::int32_t>(entries.length);
+    const auto count = static_cast<std::int32_t>(entries.size());
     return (index > 0 ? 1u : 0u) | (index + 1 < count ? 2u : 0u) | (index + 1 != count ? 4u : 0u);
 }
 
@@ -534,7 +527,7 @@ bool CLobbyManager::FindSelectedEntry() { return selected_index == -1 || Selecte
 // Purpose: The selection's position and the number of texts.
 void CLobbyManager::GetSelection(std::uint32_t* index, std::uint32_t* count) {
     *index = static_cast<std::uint32_t>(selected_index);
-    *count = entries.length;
+    *count = entries.size();
 }
 
 // Purpose: The selected text's title.

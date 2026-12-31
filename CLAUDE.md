@@ -217,8 +217,9 @@ C++ code.
     never `../`; no catch-all files. Which original source file a
     function sat in is data (`re/source_files.csv`), not a folder.
     MSVC 6.0 library code that game data depends on (e.g. `std::string`
-    layout) goes under `src/s3re/msvc6/`, Watcom container code under
-    `src/s3re/watcom/`. The C runtime, libpng, zlib and PaintLib are gone: the standard library and stb_image instead.
+    layout) goes under `src/s3re/msvc6/`, our own containers over `std::` with
+    the original's visible behaviour under `src/s3re/containers/` (new ones go there), what is
+    left of the Watcom containers (lists, dictionaries) under `src/s3re/watcom/`. The C runtime, libpng, zlib and PaintLib are gone: the standard library and stb_image instead.
   - `src/s3re/host/` and `src/host/`: S3.EXE's image as data, our variables and tables filled from it, films, sound, network.
   - `src/s3re/system/`: every function, type and number the game takes from the system, under names of
     our own (`Milliseconds`, `NewSignal`, `PixelRect`; `docs/windows_free_plan.md`). Game code includes no

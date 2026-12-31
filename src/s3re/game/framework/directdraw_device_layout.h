@@ -19,7 +19,7 @@ struct DirectDrawDevice {
     DirectDrawDevice() = default;
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts
 
-    std::uint32_t IsEqual(const DirectDrawDevice* other) const;
+    bool operator==(const DirectDrawDevice& other) const;  // the same GUID
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(DirectDrawDevice, name) == 0x20);

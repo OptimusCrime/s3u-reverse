@@ -70,7 +70,6 @@
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -78,7 +77,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -122,15 +120,15 @@ std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_
             return false;
         }
         if (is_savegame != 0) {
-            return static_cast<std::uint32_t>(net_ids.Checked(static_cast<std::int32_t>(i))) == netId;
+            return static_cast<std::uint32_t>(net_ids.At(static_cast<std::int32_t>(i))) == netId;
         }
         return by_clan == 0 || setup.Party() == team;
     };
     std::uint32_t slot = 0;
-    while (slot < player_setups.length && !fits(slot)) {
+    while (slot < player_setups.size() && !fits(slot)) {
         ++slot;
     }
-    const bool added = slot < player_setups.length;
+    const bool added = slot < player_setups.size();
     if (added) {
         const std::uint32_t freeId = LowestFreeNetId();
         DirkPlayer& setup = player_setups[slot];
@@ -170,7 +168,7 @@ void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
     const GameLock locked(&this->lock);
     const std::int32_t index = SetupIndexOf(id);
     DebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
-    player_setups.Checked(index).SetType((flag & 0xff) != 0 ? kTypeLeft : kTypeHuman);
+    player_setups.At(index).SetType((flag & 0xff) != 0 ? kTypeLeft : kTypeHuman);
 }
 
 S3RE_METHOD(0x00434690, GameSettings::AttachNetPlayerToSlot);
@@ -194,7 +192,7 @@ S3RE_METHOD(0x00435820, GameSettings::UpdatePlayerFromNet);
 // race choice and settles the party (team) requests.
 void GameSettings::UpdatePlayerFromNet(std::uint32_t id) {
     const GameLock locked(&this->lock);
-    DirkPlayer& setup = player_setups.Checked(SetupIndexOf(id));
+    DirkPlayer& setup = player_setups.At(SetupIndexOf(id));
     setup.ReadNetPlayerData();
     if (is_host != 0) {
         setup.SetRace(setup.RequestedRace());

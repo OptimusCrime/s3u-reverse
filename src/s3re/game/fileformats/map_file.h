@@ -11,6 +11,7 @@
 //
 // The layouts below mirror the original objects (packed, offsets asserted).
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
@@ -71,8 +72,8 @@ struct CMapFile {
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
     void Open(const msvc6::String* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                 std::uint8_t* hasComputer);
+    std::uint32_t ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
+                                 containers::Vector<int>& computers, std::uint8_t* hasComputer);
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);
     void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,

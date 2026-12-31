@@ -64,7 +64,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -73,18 +72,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-struct IsvSList;
-struct SLink;
-std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                          // watcom/protocol_vectors.cpp
-                                          const ::s3re::game::framework::CLMGeneric* value);
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -116,8 +103,6 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self)
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key);
-std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, std::uint32_t x);
-std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, std::uint32_t x);
 s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
@@ -197,7 +182,8 @@ std::uint32_t lobby_protocol::PlayerProtocol::Send(const s3re::game::framework::
         state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
         return static_cast<std::uint32_t>(state);
     }
-    return watcom::LobbyMessageVector_InsertAt(sendQueue.Plain(), sendQueue.length, message);
+    sendQueue.Append(*message);
+    return 1;
 }
 
 S3RE_METHOD(0x006062f0, lobby_protocol::PlayerProtocol::SetTimer_6062f0);
@@ -214,7 +200,7 @@ S3RE_METHOD(0x00606550, lobby_protocol::PlayerProtocol::IsIdle_606550);
 // Purpose: A condition on a player's protocol state (+0x170 clear or a
 // message block waiting); meaning not known yet.
 std::uint32_t lobby_protocol::PlayerProtocol::IsIdle_606550() {
-    return receivedAhead.length == 0 || pendingBlocks != 0 ? 1 : 0;
+    return receivedAhead.empty() || pendingBlocks != 0 ? 1 : 0;
 }
 
 S3RE_METHOD(0x00606570, lobby_protocol::PlayerProtocol::GetState);
@@ -285,7 +271,7 @@ void lobby_protocol::LobbyProtocol::OnMinMissingAcknowledge(s3re::game::lobby::S
 S3RE_METHOD(0x00608f70, lobby_protocol::LobbyProtocol::GetPlayerCount);
 
 // Purpose: The number of players in the lobby protocol.
-std::uint32_t lobby_protocol::LobbyProtocol::GetPlayerCount() { return players.length; }
+std::uint32_t lobby_protocol::LobbyProtocol::GetPlayerCount() { return players.size(); }
 
 // --- container wrappers ---------------------------------------------------------
 
@@ -303,37 +289,6 @@ void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t
 void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key) {
     self->last.key = *key;
     self->Plain()->BaseRemove(&self->last.key);
-}
-
-namespace {
-
-// The library's resize: the reallocation, then the length cut to the new
-// size.
-std::uint32_t ResizeVector(watcom::VectorBase* self, decltype(&watcom::LobbyMessageVector_BareResize) reallocate,
-                           std::uint32_t n) {
-    const std::uint32_t result = reallocate(self, n);
-    if (result != 0 && self->length > n) {
-        self->length = n;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_FUNCTION(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0);
-
-// Purpose: Resizes a vector of protocol messages (the length is cut to
-// the new size).
-std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, std::uint32_t x) {
-    return ResizeVector(self, &watcom::LobbyMessageVector_BareResize, x);
-}
-
-S3RE_FUNCTION(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280);
-
-// Purpose: Resizes a vector of player index entries (the length is cut to
-// the new size).
-std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, std::uint32_t x) {
-    return ResizeVector(self, &watcom::LobbyPlayerIndexVector_BareResize, x);
 }
 
 S3RE_FUNCTION(0x0060b4e0, WCIsvSListBase_Find);

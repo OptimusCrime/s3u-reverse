@@ -24,6 +24,7 @@
 // the original sends five bytes of its own frame (+1, +3, +5..+7); ours
 // sends 0 there. The receiver reads the type, the player byte and the time.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
@@ -32,9 +33,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,8 +42,6 @@
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint8_t kMessageAlive = 0x10;
 constexpr std::uint32_t kMessageBytes = 12;
@@ -70,14 +66,14 @@ S3RE_METHOD(0x004715b0, net::NetSession::SendAliveToPlayers);
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
 void net::NetSession::SendAliveToPlayers() {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     AliveMessage message{};
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
     message.player = static_cast<std::uint8_t>(g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
         ids = g_gameSettings->SortedPlayerIdsOfType1();
-        for (std::uint32_t i = 0; i < ids.length; ++i) {
+        for (std::uint32_t i = 0; i < ids.size(); ++i) {
             const std::uint32_t local = g_gameSettings->LocalPlayerId();
             if (static_cast<std::uint32_t>(ids[i]) == local) {
                 continue;

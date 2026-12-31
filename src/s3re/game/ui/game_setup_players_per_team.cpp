@@ -28,15 +28,15 @@
 // Then UpdateGameTypeOptions 0x4887d0, UpdateControls 0x488dc0 (EAX =
 // its). No exception frame.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -46,77 +46,29 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using ui::setup::Grow;
-using ui::setup::InlineAt;
-using watcom::PtrVector;
-
-std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value); }
-
-// The entry at the out-of-line checked index (the data read after the check).
-std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = v->Index(index);
-    return v->Words()[i];
-}
 
 // One line of the players-per-team update (0x487daf..0x48810b).
 void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* a = self->humans_per_team.Plain();
-    PtrVector* b = self->computers_per_team.Plain();
-    At(a, row) = self->humans_default;
-    const bool flag = self->single_player != 0;
-    if (row == 0) {
-        if (flag) {
-            // 0x487dd8: B[0] = A[0] - 1, at least 0.
-            std::uint32_t value = 0;
-            if (AsInt(At(a, 0) - 1) >= 0) {
-                value = At(a, 0) - 1;
-            }
-            At(b, 0) = value;
-        } else {
-            // 0x487e1f: B[0] = min(B[0], A[0]).
-            const std::uint32_t* first = &At(b, 0);
-            const std::uint32_t value = AsInt(*first) < AsInt(At(a, 0)) ? At(b, 0) : At(a, 0);
-            At(b, 0) = value;
-        }
-        return;
+    containers::Vector<int>& humans = self->humans_per_team;
+    containers::Vector<int>& computers = self->computers_per_team;
+    humans.At(row) = self->humans_default;
+    if (self->single_player != 0) {
+        // The player's own place in the first team.
+        computers.At(row) = row == 0 ? std::max(humans.At(0) - 1, 0) : humans.At(row);
+    } else if (row == 0) {
+        computers.At(0) = std::min(computers.At(0), humans.At(0));
+    } else {
+        computers.At(row) = std::max(std::min(computers.At(row), humans.At(row) - 1), 0);
     }
-    if (flag) {
-        // 0x487e98: B[row] = A[row].
-        const std::uint32_t* from = &At(a, row);
-        At(b, row) = *from;
-        return;
-    }
-    // 0x487ecb: B[row] = min(B[row], A[row] - 1), at least 0.
-    const std::uint32_t* current = &At(b, row);
-    const std::uint32_t limit = At(a, row) - 1;
-    const std::uint32_t first = AsInt(*current) < AsInt(limit) ? At(b, row) : At(a, row) - 1;
-    std::uint32_t value = 0;
-    if (AsInt(first) >= 0) {
-        // 0x487f2b: the same choice again through the inline checks.
-        const std::uint32_t* again = &At(b, row);
-        if (AsInt(*again) < AsInt(InlineAt(a, row, Grow::kResizeClamp) - 1)) {
-            value = InlineAt(b, row, Grow::kResizeClamp);
-        } else {
-            value = InlineAt(a, row, Grow::kResizeClamp) - 1;
-        }
-    }
-    InlineAt(b, row, Grow::kResizeClamp) = value;
 }
 
 // One line of the second up-down's update (0x488165..0x488274).
 void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* b = self->computers_per_team.Plain();
-    if (row == 0) {
-        const std::uint32_t own = self->computers_default;
-        const std::uint32_t limit = self->humans_default - 1;
-        const std::uint32_t value = AsInt(own) < AsInt(limit) ? own : limit;
-        InlineAt(b, 0, Grow::kResizeClamp) = value;
-        return;
-    }
-    InlineAt(b, row, Grow::kResize) = self->computers_default;
+    self->computers_per_team.At(row) =
+        row == 0 ? std::min<int>(self->computers_default, self->humans_default - 1) : self->computers_default;
 }
 
-std::int32_t LineCount(CGameSetupDialog* self) { return AsInt(self->team_list.GetLineCount()); }
+std::int32_t LineCount(CGameSetupDialog* self) { return static_cast<std::int32_t>(self->team_list.GetLineCount()); }
 
 }  // namespace
 

@@ -33,10 +33,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,8 +42,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
-                                                std::uint32_t index);  // game/net/protocol_lists.cpp
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self,
                                    const std::uint32_t* key);  // game/net/protocol_lists.cpp
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self,
@@ -58,8 +53,6 @@ void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self,
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 using lobby_protocol::PlayerProtocol;
 
@@ -78,12 +71,8 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     lobby_protocol::IdVector* const ids = &p->acknowledgedAhead;
     if (*msgid == p->acknowledgedInOrder + 1) {
         p->acknowledgedInOrder = *msgid;
-        while (ids->length != 0) {
-            const std::uint32_t first = ids->Plain()->Index(0);
-            if ((*ids)[first] != p->acknowledgedInOrder + 1) {
-                break;
-            }
-            Lobby_DwordVector_RemoveAt_60b1e0(ids->Plain(), ids->Plain()->Index(0));
+        while (!ids->empty() && (*ids)[0] == p->acknowledgedInOrder + 1) {
+            ids->RemoveAt(0);
             p->acknowledgedInOrder += 1;
         }
         return true;
@@ -91,15 +80,10 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     if (*msgid <= p->acknowledgedInOrder + 1) {
         return false;
     }
-    std::int32_t index = 0;
-    if (ids->length != 0 && ids->Find(msgid, watcom::FindMode::First, &index) != 0) {
+    if (ids->Contains(*msgid)) {
         return false;
     }
-    index = 0;
-    if (ids->length != 0) {
-        ids->Find(msgid, watcom::FindMode::AfterLast, &index);
-    }
-    watcom::IntVectorOf(ids->Plain())->InsertAt(static_cast<std::uint32_t>(index), msgid);
+    ids->Insert(*msgid);
     return true;
 }
 

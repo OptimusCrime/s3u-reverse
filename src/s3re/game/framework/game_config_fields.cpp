@@ -35,6 +35,7 @@
 //   OnStart, FindCD itself (for each CD of a group) and App_sub_409270. Was
 //   App_sub_4131b0.
 
+#include "containers/vector.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/graphics/text_surface.h"
@@ -160,7 +161,7 @@ void GameConfig::SetByte24(std::uint32_t value) { clan_flag = static_cast<std::u
 void GameConfig::SetByte189(std::uint32_t value) { unk189 = static_cast<std::uint8_t>(value); }
 
 // Purpose: The addresses of the lobby's index servers.
-const watcom::WCValOrderedVector<msvc6::String>& GameConfig::IndexServers() const { return index_servers; }
+const containers::Vector<msvc6::String>& GameConfig::IndexServers() const { return index_servers; }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
 const msvc6::String* GameConfig::String14() const { return &player_name; }

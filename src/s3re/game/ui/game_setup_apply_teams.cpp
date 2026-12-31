@@ -32,16 +32,15 @@
 //     two index checks), else 0; then B[i] = A[i] for i = 1 .. B's length
 //     - 1 (the index checks inlined; they behave as 0x428ee0).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
-#include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -51,55 +50,26 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using watcom::PtrVector;
 
 constexpr std::uint32_t kSetupFree = 0;
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
 
-std::uint32_t At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = v->Index(index);
-    return v->Words()[i];
-}
-
-// resize(0) and length 0.
-void Reset(PtrVector* v) {
-    v->Resize(0u);
-    v->length = 0;
-}
-
-void Insert(PtrVector* v, std::uint32_t index, std::uint32_t value) {
-    std::uint32_t local = value;
-    static_cast<watcom::IntVector*>(v)->InsertAt(index, &local);
-}
-
-void Append(PtrVector* v, std::uint32_t value) { Insert(v, v->length, value); }
-
 // The fixed setups' rebuild: A = `count` times `kind`, B = `count` zeros.
-void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
+void Rebuild(CGameSetupDialog* self, std::int32_t kind, std::uint32_t count) {
     self->humans_locked = 0;
     self->computers_locked = 0;
     self->humans_default = kind;
     self->computers_default = 0;
     self->team_count = count;
-    PtrVector* a = self->humans_per_team.Plain();
-    PtrVector* b = self->computers_per_team.Plain();
-    Reset(a);
-    Insert(a, 0, kind);
-    Append(a, kind);
-    Reset(b);
-    Insert(b, 0, 0);
-    Append(b, 0);
-}
-
-// 0x48a6b9: B emptied inline (no resize call).
-void EmptyInline(PtrVector* v) {
-    const std::int32_t filled = v->filled >= 0 ? 0 : v->filled;
-    msvc6::GameOperatorDelete(v->Words());
-    v->filled = filled;
-    v->data = 0;
-    v->capacity = 0;
-    v->length = 0;
+    containers::Vector<int>& a = self->humans_per_team;
+    containers::Vector<int>& b = self->computers_per_team;
+    a.Clear();
+    a.Append(kind);
+    a.Append(kind);
+    b.Clear();
+    b.Append(0);
+    b.Append(0);
 }
 
 // The map's or the chosen setup's teams; false when +0x31c4 is already set
@@ -107,8 +77,8 @@ void EmptyInline(PtrVector* v) {
 bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
     const std::uint32_t setup = self->team_setup;
     const std::uint32_t variant = self->team_variant;
-    PtrVector* a = self->humans_per_team.Plain();
-    PtrVector* b = self->computers_per_team.Plain();
+    containers::Vector<int>& a = self->humans_per_team;
+    containers::Vector<int>& b = self->computers_per_team;
     if (setup == kSetupFree && self->team_setups.count != 0) {
         // 0x48a175: the map's party setup.
         if (self->teams_locked == 0) {
@@ -121,11 +91,10 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->ladder = 0;
         self->by_clan = 0;
         self->goods_objective = 0;
-        self->map_file->ReadPartySetup(static_cast<std::uint32_t>(variant), static_cast<s3re::watcom::VectorBase*>(a),
-                                       static_cast<s3re::watcom::VectorBase*>(b), &self->computers_locked);
-        self->team_count = a->length;
-        self->humans_default = At(a, 0);
-        self->computers_default = At(b, 0);
+        self->map_file->ReadPartySetup(static_cast<std::uint32_t>(variant), a, b, &self->computers_locked);
+        self->team_count = a.size();
+        self->humans_default = a.At(0);
+        self->computers_default = b.At(0);
         fromMap = true;
         return true;
     }
@@ -145,10 +114,10 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->humans_default = 1;
         self->computers_default = 0;
         self->team_count = 1;
-        Reset(a);
-        Reset(b);
-        Append(a, 1);
-        Append(b, 0);
+        a.Clear();
+        b.Clear();
+        a.Append(1);
+        b.Append(0);
         return true;
     }
     if (setup == kSetupTeams && static_cast<std::int32_t>(variant) >= 1) {
@@ -157,14 +126,14 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->computers_locked = 0;
         self->humans_default = 1;
         self->computers_default = 0;
-        Reset(a);
-        Reset(b);
+        a.Clear();
+        b.Clear();
         if (self->team_count == 0) {
             self->team_count = 2;
         }
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count)); ++i) {
-            Append(a, 1);
-            Append(b, 0);
+            a.Append(1);
+            b.Append(0);
         }
         return true;
     }
@@ -180,14 +149,14 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->humans_default = 2;
         self->computers_default = 0;
         self->team_count = 3;
-        Reset(a);
-        Insert(a, 0, 2);
-        Append(a, 2);
-        Append(a, 2);
-        EmptyInline(b);
-        Insert(b, 0, 0);
-        Append(b, 0);
-        Append(b, 0);
+        a.Clear();
+        a.Append(2);
+        a.Append(2);
+        a.Append(2);
+        b.Clear();
+        b.Append(0);
+        b.Append(0);
+        b.Append(0);
         return true;
     }
     // 0x48a822
@@ -217,18 +186,11 @@ void CGameSetupDialog::ApplyTeamSetup() {
     if (single_player == 0) {
         return;
     }
-    PtrVector* a = humans_per_team.Plain();
-    PtrVector* b = computers_per_team.Plain();
-    std::uint32_t first = 0;
-    if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
-        first = watcom::PtrVector_At(a, 0) - 1;
-    }
-    const std::uint32_t firstIndex = b->Index(0);  // may reallocate b->data
-    b->Words()[firstIndex] = first;
-    for (std::uint32_t i = 1; i < b->length; ++i) {
-        const std::uint32_t ia = a->Index(static_cast<std::int32_t>(i));
-        const std::uint32_t ib = b->Index(static_cast<std::int32_t>(i));
-        b->Words()[ib] = a->Words()[ia];
+    containers::Vector<int>& a = humans_per_team;
+    containers::Vector<int>& b = computers_per_team;
+    b.At(0) = std::max(a.At(0) - 1, 0);
+    for (std::uint32_t i = 1; i < b.size(); ++i) {
+        b[i] = a.At(static_cast<std::int32_t>(i));
     }
 }
 

@@ -6,6 +6,7 @@
 // effects are created from the mapped samples on first use. File format:
 // re/sound_formats.md; code: sound_data.cpp.
 
+#include "containers/vector.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
@@ -96,7 +97,7 @@ struct CSoundData : framework::CDirectSound {
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
 
-    msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
+    msvc6::String FindDirectoryContainingFile(const containers::Vector<msvc6::String>& folders,
                                               const msvc6::String& file);
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, format) == 0x08);

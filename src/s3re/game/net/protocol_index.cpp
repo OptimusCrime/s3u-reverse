@@ -63,8 +63,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -81,18 +79,6 @@ void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lo
                                lobby::SocketAddress* b, std::uint32_t c, std::uint32_t accept,
                                std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                              // watcom/protocol_vectors.cpp
-                                              const ::s3re::game::lobby_protocol::PlayerIndex* value);
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -107,28 +93,12 @@ using lobby_protocol::PlayerProtocol;
 constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
-// The index vector's find (slot 3).
-std::uint32_t FindIndex(PlayerIndexVector* index, const PlayerIndex* entry, std::uint32_t start, std::int32_t* at) {
-    return index->Find(entry, static_cast<watcom::FindMode>(start), at);
-}
-
-PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at);
-
 // The entry of a key as GetPlayer finds it (an unknown key: position -1,
 // checked; an empty index first gets an entry).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
     lobby_protocol::PlayerIndex probe(key);
-    std::int32_t at = 0;
-    std::int32_t position = -1;
-    if (players->length != 0 && FindIndex(players, &probe, 1, &at) != 0) {
-        position = at;
-    }
-    const std::uint32_t checked = watcom::CheckedIndex(
-        players->Plain(), position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), 1); });
-    return EntryAt(players, checked);
+    return &players->At(players->IndexOf(probe));
 }
-
-PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) { return index->Elements() + at; }
 
 }  // namespace
 
@@ -147,21 +117,14 @@ S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
 
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
-    PlayerIndexVector* const index = &players;
     lobby_protocol::PlayerIndex probe(key);
-    std::int32_t at = 0;  // (the original reuses the argument's stack slot)
-    const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
-    return found ? 1 : 0;
+    return players.Contains(probe) ? 1 : 0;
 }
 
 // Purpose: The key of the player at a position of the lobby protocol's
 // index (positions outside are clamped).
 s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
-    PlayerIndexVector* const players = &this->players;
-    const std::uint32_t at = watcom::CheckedIndex(players->Plain(), static_cast<std::int32_t>(index), [&] {
-        return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), 1);
-    });
-    return EntryAt(players, at)->key;
+    return players.At(static_cast<std::int32_t>(index)).key;
 }
 
 // Purpose: The protocol state of the player with this key (an unknown key
@@ -177,7 +140,7 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
     PlayerIndexVector* const players = &self->players;
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         lobby_protocol::PlayerIndex entry(key);
-        watcom::LobbyPlayerIndexVector_InsertAt(players->Plain(), players->length, &entry);
+        players->Append(entry);
     }
     return FindEntry(players, key);
 }
@@ -207,27 +170,8 @@ void lobby_protocol::PlayerProtocol::AcknowledgeUpTo(std::uint32_t value) {
     if (value < player->acknowledged) {
         return;
     }
-    lobby_protocol::IdVector* const pending = &player->pending;
-    std::uint32_t result = pending->length;
-    while (result != 0) {
-        const std::uint32_t first =
-            watcom::CheckedIndex(pending->Plain(), 0, [&] { return pending->Plain()->Resize(1); });
-        if ((*pending)[first] >= value) {
-            result = value;
-            break;
-        }
-        // removeAt(0), inlined.
-        if (pending->length != 0) {
-            const auto last = static_cast<std::int32_t>(pending->length - 1);
-            std::int32_t at = last < 0 ? last : 0;
-            for (; at < static_cast<std::int32_t>(pending->length - 1); ++at) {
-                std::uint32_t* const data = pending->Elements();
-                data[at] = data[at + 1];
-            }
-            --pending->length;
-            --pending->filled;
-        }
-        result = pending->length;
+    while (!pending.empty() && pending[0] < value) {
+        pending.RemoveAt(0);
     }
     player->acknowledged = value;
 }

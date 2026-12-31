@@ -159,11 +159,11 @@ ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, con
     return self;
 }
 
-S3RE_FUNCTION(0x005b6c60, DirectX_CDisplayMode_IsEqual);
+S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
 
 // Purpose: Compares two display modes (their whole descriptions).
-std::uint32_t DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self, const ddraw::SurfaceDesc* other) {
-    return std::memcmp(self, other, kDisplayModeBytes) == 0 ? 1 : 0;
+bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
+    return std::memcmp(this, &other, sizeof(other)) == 0;
 }
 
 S3RE_FUNCTION(0x005b6c20, ReturnThis);

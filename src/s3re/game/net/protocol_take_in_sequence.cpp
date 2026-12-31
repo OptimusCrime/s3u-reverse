@@ -29,9 +29,6 @@
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -41,28 +38,13 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
-                                                std::uint32_t index);  // game/net/protocol_lists.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
 using lobby_protocol::IdVector;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
-
-// The sorted insert: at = 0, the position from slot 3 when not empty.
-void InsertSorted(IdVector* v, const std::uint32_t* value) {
-    std::int32_t at = 0;
-    if (v->length != 0) {
-        v->Find(value, watcom::FindMode::AfterLast, &at);
-    }
-    watcom::IntVectorOf(v->Plain())->InsertAt(static_cast<std::uint32_t>(at), value);
-}
 
 }  // namespace
 
@@ -80,31 +62,21 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid
     if (id == nextReceived + 1) {
         nextReceived = id;
         taken = true;
-        while (early->length != 0) {
-            const std::uint32_t first = early->Plain()->Index(0);
-            if ((*early)[first] != nextReceived + 1) {
-                break;
-            }
-            if (early->length == 0) {
-                watcom::ErrorHook(early);
-            } else {
-                const std::uint32_t at = early->Plain()->Index(0);
-                Lobby_DwordVector_RemoveAt_60b1e0(early->Plain(), at);
-            }
+        while (!early->empty() && (*early)[0] == nextReceived + 1) {
+            early->RemoveAt(0);
             ++nextReceived;
         }
     } else if (id > nextReceived + 1) {
-        std::int32_t at = 0;
-        if (early->length == 0 || early->Find(&id, watcom::FindMode::First, &at) == 0) {
-            InsertSorted(early, &id);
+        if (!early->Contains(id)) {
+            early->Insert(id);
             taken = true;
         }
     }
-    if (record258.maxReceivedAhead <= early->length) {
-        record258.maxReceivedAhead = early->length;
+    if (record258.maxReceivedAhead <= early->size()) {
+        record258.maxReceivedAhead = early->size();
     }
     if (taken) {
-        InsertSorted(&pending, &id);
+        pending.Insert(id);
     }
     return taken ? 1 : 0;
 }

@@ -113,7 +113,6 @@
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
-#include "watcom/vector_base.h"
 
 #include <atomic>
 #include <cstdint>
@@ -218,10 +217,8 @@ std::string EnvironmentText(const char* name) {
 
 // Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
 int FindTcpIpProvider(game::MenuSharedData* shared) {
-    const watcom::VectorBase& providers = *shared->shortcuts.Plain();
-    auto* const shortcuts = static_cast<game::framework::CConnectionShortcut*>(providers.data);
-    for (std::uint32_t i = 0; i < providers.length; ++i) {
-        if (std::memcmp(shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
+    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
+        if (std::memcmp(shared->shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
             return static_cast<int>(i);
         }
     }
@@ -230,7 +227,7 @@ int FindTcpIpProvider(game::MenuSharedData* shared) {
 
 game::GameSettings& Settings() { return game::g_gameSettings.get(); }
 
-std::uint32_t PlayerCount() { return Settings().player_setups.length; }
+std::uint32_t PlayerCount() { return Settings().player_setups.size(); }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings.get();
@@ -663,7 +660,7 @@ constexpr std::uint32_t kHeartbeatMilliseconds = 10000;
 
 bool Busy(const game::MenuSharedData* shared) { return shared->busy != 0; }
 
-std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.Plain()->length; }
+std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.size(); }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
     const std::string screenClass = ClassNameOf(thread->current_screen);
@@ -693,7 +690,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts.Plain()->length;
+    const std::uint32_t providers = shared->shortcuts.size();
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
@@ -780,7 +777,7 @@ void ClickControlMiddle(const char* what, const Control& control) {
 void LogSetupTeams(const game::CGameSetupDialog* dialog) {
     const game::ui::CListBox& list = dialog->team_setup_dropdown.list;
     S3RE_LOG("lan: host: setup teams: team count %u, list items %u, selection %d, list disabled %u",
-             static_cast<std::uint32_t>(dialog->shown_team_count), list.items.length, list.selection, list.disabled);
+             static_cast<std::uint32_t>(dialog->shown_team_count), list.items.size(), list.selection, list.disabled);
 }
 
 bool DriveSetupTeams(LanState& s, game::menus::CDrawThread* thread, game::CGameSetupDialog* dialog) {

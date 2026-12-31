@@ -18,10 +18,6 @@ namespace s3re::game {
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-// The same function as the comparison of the records that compare by their
-// id (net/lobby_client_records.cpp). Only AL is defined.
-std::uint32_t LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, const s3re::game::lobby::Player* other);
-// net/lobby_socket_address.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);
 }  // namespace s3re::game

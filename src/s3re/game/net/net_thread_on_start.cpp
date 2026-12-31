@@ -13,7 +13,7 @@
 //   unless it is `ids` itself: resize 0x437fe0(0) (result not read), assign
 //   0x463ab0); the temporary destroyed (vtable 0x6559f8, 0x414590).
 //   For each of the 20 players: +0x23d[i] = 0, +0xe20[i] = timeGetTime()
-//   (the import read once). For each index i < ids.length (re-read):
+//   (the import read once). For each index i < ids.size() (re-read):
 //   operator[]'s index check 0x428ee0 before each of the three uses:
 //   +0x23d[id] = 1, +0x268[id] = timeGetTime(), +0x2b8[id] = 0; then the
 //   inlined operator[](i) (its out-of-range paths unreachable, left out):
@@ -30,7 +30,7 @@
 //   value (0x49dec0). +0x308 = by GameSettings::ValueC8 (0x436f70): 1 ->
 //   60000, 2 -> 240000, else 30000 (ms; probably the timeout for a silent
 //   player). CNetThreadBase::OnStart (0x46a090). With +0x88: log
-//   "NET: Spielerzahl: %i" (ids.length). `ids` destroyed inline (vtable
+//   "NET: Spielerzahl: %i" (ids.size()). `ids` destroyed inline (vtable
 //   0x655a5c, the block freed when there is one, after the empty hook).
 //
 // EH map 0x675d78: while unwinding, `ids` is destroyed by 0x4143b0 (states
@@ -39,6 +39,7 @@
 // function (DebugLog 0x428720, a bare ret in this build) for the link:
 // left out; state 4 (the inline destructor) calls 0x423a10.
 
+#include "containers/vector.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/net/event_file_layout.h"
@@ -55,9 +56,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -73,7 +71,6 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kReadMode = 0;  // CEventFile::Open
 constexpr std::uint32_t kWriteMode = 1;
@@ -107,19 +104,16 @@ void FindPlayers(NetThread* thread) {
 }
 
 // 0x46a81b..0x46a927: the per-player times and marks.
-void ResetPlayers(NetThread* thread, watcom::WCValSortedVector<int>& ids) {
+void ResetPlayers(NetThread* thread, const containers::SortedVector<int>& ids) {
     for (int i = 0; i < net::kNetPlayers; ++i) {
         thread->player_active[i] = 0;
         thread->bad_packet_times[i] = Milliseconds();
     }
-    // The library's operator[]: the index check, then the element.
-    const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
-    for (std::uint32_t i = 0; i < ids.length; ++i) {
-        thread->player_active[ids[at(i)]] = 1;
-        const std::uint32_t timed = at(i);
+    for (std::uint32_t i = 0; i < ids.size(); ++i) {
+        thread->player_active[ids[i]] = 1;
         const std::uint32_t time = Milliseconds();
-        thread->player_times[ids[timed]] = time;
-        thread->player_misses[ids[at(i)]] = 0;
+        thread->player_times[ids[i]] = time;
+        thread->player_misses[ids[i]] = 0;
         thread->player_marks[ids[i]] = 0;
     }
 }
@@ -155,7 +149,7 @@ std::uint32_t SilenceTimeout() {
 }  // namespace
 
 void net::NetThread::OnStart() {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     FindPlayers(this);
     // 0x46a7cb..0x46a816: the settings' player ids of type 1.
     ids = g_gameSettings->SortedPlayerIdsOfType1();
@@ -170,7 +164,7 @@ void net::NetThread::OnStart() {
     silence_timeout = SilenceTimeout();
     net::NetThreadBase::OnStart();
     if (debug_log != 0) {
-        DebugLog(texts::kNetPlayerCount, ids.length);
+        DebugLog(texts::kNetPlayerCount, ids.size());
     }
 }
 

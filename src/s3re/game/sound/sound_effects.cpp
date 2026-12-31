@@ -39,6 +39,7 @@
 //   operator delete of effects[key] (if not null), remove the key from both
 //   dictionaries (0x60be20).
 
+#include "containers/vector.h"
 #include "game/sound/sound_layout.h"
 
 #include "game/debug_log.h"
@@ -51,14 +52,10 @@
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "game/framework/game_new.h"
 #include "watcom/skip_list_nodes.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -88,7 +85,7 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 }
 
 // The collection pass over every effect (id -1).
-void CollectStoppedEffects(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t now) {
+void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t now) {
     watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(sound->effects);
     while (++iter != 0) {
         if (!PurgeStoppedDuplicates(iter.Entry().value)) {
@@ -103,7 +100,7 @@ void CollectStoppedEffects(CSoundData* sound, watcom::WCValOrderedVector<unsigne
 }
 
 // The collection pass over one sound's variants.
-void CollectStoppedVariants(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t id,
+void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t id,
                             std::uint32_t variant) {
     const std::int32_t file = static_cast<std::int32_t>(id) >> 16;  // sar in this function
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
@@ -132,7 +129,7 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, st
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
     }
-    watcom::WCValOrderedVector<unsigned> keys;
+    containers::Vector<unsigned> keys;
     sound->createdTime = now;
     if (id == kAnyVariant) {
         CollectStoppedEffects(sound, &keys, now);

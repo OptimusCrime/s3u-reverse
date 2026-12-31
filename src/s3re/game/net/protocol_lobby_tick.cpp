@@ -22,7 +22,6 @@
 #include "game/net/protocol_layout.h"
 #include "registration.h"
 #include "system/clock.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -31,44 +30,11 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self,
-                                                    std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self,
-                                                      std::uint32_t index);  // game/net/protocol_lists.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self,
-                                                std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 using lobby_protocol::LobbyProtocol;
 using lobby_protocol::PlayerIndex;
-
-// The inlined checked index whose empty-vector case resizes with 0x60b280
-// and does not clamp the length.
-std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
-    const auto last = static_cast<std::int32_t>(v->length - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (v->length != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (v->capacity == 0 && Lobby_PlayerIndexVector_Resize_60b280(v, 1) == 0) {
-        return 0;
-    }
-    v->LengthChanged();
-    v->length = 1;
-    return 0;
-}
 
 }  // namespace
 
@@ -79,28 +45,15 @@ void lobby_protocol::LobbyProtocol::UpdatePlayers() {
     lobby_protocol::PlayerIndexVector& players = this->players;
     const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;
-    while (i < players.length) {
-        const std::uint32_t at = watcom::LobbyPlayerIndexVector_IndexCheck(players.Plain(), i);
-        players[at].protocol->Update(now);
-        const std::uint32_t idle = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
-        if ((players[idle].protocol->IsClosedOrIdle() & 0xFF) == 0) {
+    while (i < players.size()) {
+        players[i].protocol->Update(now);
+        if ((players[i].protocol->IsClosedOrIdle() & 0xFF) == 0) {
             ++i;
             continue;
         }
-        const std::uint32_t p = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
-        const std::uint32_t q = watcom::CheckedIndex(players.Plain(), static_cast<std::int32_t>(i), [&players] {
-            return watcom::LobbyPlayerIndexVector_BareResize(players.Plain(), 1);
-        });
-        const PlayerIndex* const closed = &players[q];
-        auto* const listener = this->listener;
-        const std::uint32_t kind = players[p].protocol->CloseKind();
-        listener->OnConnectionClosed(closed->key, 1, kind);
-        if (players.length != 0) {
-            const auto last = static_cast<std::int32_t>(players.length - 1);
-            const auto index = static_cast<std::int32_t>(i);
-            const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
-            Lobby_PlayerIndexVector_RemoveAt_60b220(players.Plain(), static_cast<std::uint32_t>(clamped));
-        }
+        const std::uint32_t kind = players[i].protocol->CloseKind();
+        listener->OnConnectionClosed(players[i].key, 1, kind);
+        players.RemoveAt(static_cast<std::int32_t>(i));
     }
 }
 

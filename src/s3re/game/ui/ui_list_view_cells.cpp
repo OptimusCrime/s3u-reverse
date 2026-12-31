@@ -51,7 +51,6 @@
 
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
-#include "watcom/vector_base.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -76,7 +75,7 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 // Purpose: Sets the range and value of the up-down field in a list view cell.
 void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum,
                                   std::uint32_t maximum, std::uint32_t value) {
-    if (ColumnBare(this, column).type != kUpDownColumn) {
+    if (ColumnAt(this, column).type != kUpDownColumn) {
         return;
     }
     auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column));
@@ -87,7 +86,7 @@ void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std:
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
 void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum,
                                     std::uint32_t value) {
-    if (ColumnBare(this, column).type != kProgressColumn) {
+    if (ColumnAt(this, column).type != kProgressColumn) {
         return;
     }
     CellAs<ui::CProgressBar>(this, CellKey(line, column))->SetProgress(maximum, value);
@@ -95,9 +94,9 @@ void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, st
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
 void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId) {
-    ColumnBare(this, column).SetTooltipTextId(textId);
+    ColumnAt(this, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < lines.length; ++line, key += 0x10000) {
+    for (std::uint32_t line = 0; line < lines.size(); ++line, key += 0x10000) {
         CellAs<ui::CControl>(this, key)->SetTooltipTextId(textId);
     }
 }
@@ -106,7 +105,7 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
 // and sizes the client area to match.
 std::uint32_t ui::CListView::UpdateScrollBar() {
     const std::int32_t elementTop = Element()->rect.top;
-    scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.length), fully_visible_lines);
+    scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
     std::int32_t y = elementTop;
     if (headers_shown != 0) {
         y += static_cast<std::int32_t>(header_height);
@@ -114,7 +113,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
     // The element's rect, read afresh each time (as the original).
     auto rect = [&]() -> const PixelRect& { return Element()->rect; };
     PixelRect& client = this->client;
-    const bool allFit = lines.length <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
+    const bool allFit = lines.size() <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
     const std::int32_t left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
@@ -142,10 +141,10 @@ void ui::CListView::LayoutColumns() {
     if (x > client.right) {
         return;
     }
-    for (std::uint32_t i = 0; i < columns.length; ++i) {
+    for (std::uint32_t i = 0; i < columns.size(); ++i) {
         const std::int32_t start = x;
-        x += ColumnBare(this, i).width;
-        ListColumn& column = ColumnBare(this, i);
+        x += ColumnAt(this, i).width;
+        ListColumn& column = ColumnAt(this, i);
         const auto height = static_cast<std::uint32_t>(header_height);
         const std::int32_t top = Element()->rect.top;
         column.SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
@@ -158,10 +157,10 @@ void ui::CListView::LayoutColumns() {
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
 void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour) {
-    if (ColumnBare(this, column).type == kTextImageButtonColumn) {
+    if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         return;
     }
-    if (ColumnBare(this, column).type == kEditColumn) {
+    if (ColumnAt(this, column).type == kEditColumn) {
         return;
     }
     CellAs<ui::CStaticText>(this, CellKey(line, column))->SetColor(colour);

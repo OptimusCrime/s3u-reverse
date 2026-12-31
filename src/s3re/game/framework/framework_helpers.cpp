@@ -47,7 +47,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 #include "msvc6/wstring.h"
 
 #include <cstddef>
@@ -68,23 +67,8 @@ using lobby_protocol::PlayerIndex;
 
 }  // namespace
 
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers);
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
-
-S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
-
-// Purpose: Constructor of an empty lobby status message
-// (LobbyClient::CStatusMessage).
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(
-    ::s3re::game::lobby::StatusMessage* self) {
-    self->kind = 0;
-    self->value = 0;
-    self->id = 0;
-    return self;
-}
 
 S3RE_METHOD(0x006065f0, lobby_protocol::PlayerIndex::PlayerIndex);
 
@@ -108,34 +92,11 @@ framework::CMemoryBlock::CMemoryBlock() {
     used = 0;
 }
 
-S3RE_FUNCTION(0x005ec1e0, Lobby_CGamePlayerStatus_Construct);
-
-// Purpose: Constructor of an empty Lobby::CGamePlayerStatus (six numbers;
-// also a server's statistics).
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers) {
-    for (std::size_t k = 0; k < 6; ++k) {
-        numbers[k] = 0;
-    }
-    return numbers;
-}
-
 S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {}
-
-S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
-
-// Purpose: Constructor of an empty Lobby::CImageDescription.
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self) {
-    self->id = 0;
-    self->second = 0;
-    self->name.ptr = nullptr;
-    self->name.len = 0;
-    self->name.res = 0;
-    return self;
-}
 
 S3RE_FUNCTION(0x00601250, Lobby_FreeBlock_601250);
 

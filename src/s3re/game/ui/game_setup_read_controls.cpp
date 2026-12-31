@@ -40,7 +40,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>

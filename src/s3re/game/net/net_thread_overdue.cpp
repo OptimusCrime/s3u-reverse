@@ -19,15 +19,13 @@
 //   stores now in +0xe70. The local destroyed (vtable 0x6559f8, 0x414590).
 //   EAX: the result in AL, the upper bytes from 0x414590 (compared as AL).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -51,13 +49,13 @@ S3RE_METHOD(0x0046bd40, net::NetThread::CheckPlayersOverdue);
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
 std::uint32_t net::NetThread::CheckPlayersOverdue() {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     bool overdue = false;
     const std::uint32_t now = this->now;
     if (is_host != 0) {
         ids = g_gameSettings->SortedPlayerIdsOfType1();
-        for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const auto id = static_cast<std::uint32_t>(ids[ids.Plain()->Index(static_cast<std::int32_t>(i))]);
+        for (std::uint32_t i = 0; i < ids.size(); ++i) {
+            const auto id = static_cast<std::uint32_t>(ids[i]);
             if (player_active[id] == 0) {
                 continue;
             }

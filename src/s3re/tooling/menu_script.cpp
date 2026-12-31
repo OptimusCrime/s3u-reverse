@@ -106,7 +106,6 @@
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -586,11 +585,10 @@ void ChooseSave(game::CLoadGameDialog* dialog) {
     if (wanted.empty()) {
         wanted = "slot 1.sav";
     }
-    const auto* names = dialog->names.Plain();
-    const auto* entries = static_cast<const msvc6::String*>(names->data);
+    const auto& names = dialog->names;
     int index = -1;
-    for (std::uint32_t i = 0; i < names->length; ++i) {
-        const std::string name = TextOf(entries[i]);
+    for (std::uint32_t i = 0; i < names.size(); ++i) {
+        const std::string name = TextOf(names[i]);
         S3RE_LOG("menu-script: savegame list entry %u: '%s'", i, name.c_str());
         if (index < 0 && system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0) {
             index = static_cast<int>(i);
@@ -620,11 +618,10 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
     if (wanted.empty()) {
         wanted = "Beginner I";
     }
-    const auto* names = dialog->file_names.Plain();
-    const auto* entries = static_cast<const msvc6::String*>(names->data);
+    const auto& names = dialog->file_names;
     int index = -1;
-    for (std::uint32_t i = 0; i < names->length; ++i) {
-        std::string name = TextOf(entries[i]);
+    for (std::uint32_t i = 0; i < names.size(); ++i) {
+        std::string name = TextOf(names[i]);
         S3RE_LOG("menu-script: map list entry %u: '%s'", i, name.c_str());
         const std::size_t dot = name.rfind('.');
         const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);

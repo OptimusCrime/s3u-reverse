@@ -20,15 +20,13 @@
 //   has one) and the result is -1. The comparisons of end and row are
 //   unsigned.
 
+#include "containers/vector.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstdint>
@@ -50,8 +48,8 @@ std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
     GameSettings& settings = g_gameSettings.get();
     std::uint32_t first = 0;  // the team's first row; a separator after each team
     for (std::int32_t team = 0; team < static_cast<std::int32_t>(settings.TeamCount()); ++team) {
-        const watcom::WCValSortedVector<int>& ids = settings.TeamAt(team)->player_ids;
-        const std::uint32_t end = ids.length + first;
+        const containers::SortedVector<int>& ids = settings.TeamAt(team)->player_ids;
+        const std::uint32_t end = ids.size() + first;
         if (end == row) {
             return kNoPlayer;
         }

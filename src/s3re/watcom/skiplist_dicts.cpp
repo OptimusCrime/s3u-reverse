@@ -57,7 +57,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "watcom/skip_list_nodes.h"
-#include "watcom/vector_base.h"
 
 #include "registration.h"
 #include "msvc6/string.h"
@@ -65,7 +64,6 @@
 #include "watcom/value_skip_list.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 #include "tooling/wrapped.h"
 
 #include <cstdint>

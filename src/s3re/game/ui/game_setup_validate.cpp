@@ -41,9 +41,9 @@
 // EAX above AL is not reproduced (it is whatever the last callee left in
 // the original; the only caller tests AL).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
-#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
@@ -53,9 +53,9 @@
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
+#include <numeric>
 #include <cstdint>
 #include <cstring>
 
@@ -74,7 +74,6 @@ namespace {
 using namespace ui::dialog;
 namespace msg = ui::message;
 using msvc6::String;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;    // raw-ok
@@ -94,19 +93,7 @@ constexpr std::uint32_t kLadderTeamCount = 2;
 constexpr std::int32_t kLadderMinimumPerTeam = 2;
 constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the known maps
 
-// &data[IndexCheck(i)] (the data pointer read after the check).
-std::int32_t* Element(watcom::PtrVector& v, std::int32_t i) {
-    const std::uint32_t index = v.Index(i);
-    return static_cast<std::int32_t*>(v.data) + index;
-}
-
-std::int32_t Sum(watcom::PtrVector& v) {
-    std::int32_t sum = 0;
-    for (std::uint32_t i = 0; i < v.length; ++i) {
-        sum += *Element(v, static_cast<std::int32_t>(i));
-    }
-    return sum;
-}
+std::int32_t Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
 
 void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
@@ -159,23 +146,23 @@ bool CheckLadder(CGameSetupDialog* self) {
         return true;
     }
     std::uint32_t text = 0;
-    watcom::PtrVector& humans = *self->humans_per_team.Plain();
-    watcom::PtrVector& computers = *self->computers_per_team.Plain();
+    containers::Vector<int>& humans = self->humans_per_team;
+    containers::Vector<int>& computers = self->computers_per_team;
     if (LadderMapRejected(self)) {
         text = kTextLadderMap;
-    } else if (humans.length != kLadderTeamCount) {
+    } else if (humans.size() != kLadderTeamCount) {
         text = kTextLadderTeams;
     } else {
-        std::int32_t* first = Element(humans, 0);
-        const std::int32_t second = *Element(humans, 1);
+        std::int32_t* first = &humans.At(0);
+        const std::int32_t second = humans.At(1);
         if (*first != second) {
             text = kTextLadderEven;
         } else {
-            std::int32_t* firstAi = Element(computers, 0);
-            const std::int32_t secondAi = *Element(computers, 1);
+            std::int32_t* firstAi = &computers.At(0);
+            const std::int32_t secondAi = computers.At(1);
             if (*firstAi + secondAi != 0) {
                 text = kTextLadderNoAi;
-            } else if (self->by_clan != 0 && *Element(humans, 0) < kLadderMinimumPerTeam) {
+            } else if (self->by_clan != 0 && humans.At(0) < kLadderMinimumPerTeam) {
                 text = kTextLadderTwo;
             } else if (self->goods_objective != 0) {
                 text = kTextLadderNoEcoWar;
@@ -190,18 +177,18 @@ bool CheckLadder(CGameSetupDialog* self) {
 
 // The Economic War rule's conditions for an ok game (see the header).
 bool EconomicWarAllowed(CGameSetupDialog* self) {
-    watcom::PtrVector& humans = *self->humans_per_team.Plain();
-    watcom::PtrVector& computers = *self->computers_per_team.Plain();
-    if (humans.length != kLadderTeamCount) {
+    containers::Vector<int>& humans = self->humans_per_team;
+    containers::Vector<int>& computers = self->computers_per_team;
+    if (humans.size() != kLadderTeamCount) {
         return false;
     }
-    std::int32_t* first = Element(humans, 0);
-    const std::int32_t second = *Element(humans, 1);
+    std::int32_t* first = &humans.At(0);
+    const std::int32_t second = humans.At(1);
     if (*first != second) {
         return false;
     }
-    std::int32_t* firstAi = Element(computers, 0);
-    const std::int32_t secondAi = *Element(computers, 1);
+    std::int32_t* firstAi = &computers.At(0);
+    const std::int32_t secondAi = computers.At(1);
     if (*firstAi + secondAi != 0) {
         return false;
     }
@@ -231,7 +218,7 @@ std::uint32_t CGameSetupDialog::Validate() {
         Show(this, kTextNoGameName);
         ok = false;
     }
-    const std::int32_t humans = Sum(*this->humans_per_team.Plain());
+    const std::int32_t humans = Sum(humans_per_team);
     if (humans > static_cast<std::int32_t>(max_players)) {
         Show(this, kTextTooManyPlayers);
         return 0;
@@ -239,7 +226,7 @@ std::uint32_t CGameSetupDialog::Validate() {
     if (!ok) {
         return 0;
     }
-    const std::int32_t computers = Sum(*this->computers_per_team.Plain());
+    const std::int32_t computers = Sum(computers_per_team);
     if (single_player != 0 && computers != humans - 1) {
         Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(), texts::kNetdialogsFile.c_str(),
                                     kComputerCountLine);

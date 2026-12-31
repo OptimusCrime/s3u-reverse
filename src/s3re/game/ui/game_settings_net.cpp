@@ -16,7 +16,6 @@
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>

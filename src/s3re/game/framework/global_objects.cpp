@@ -4,6 +4,7 @@
 // destroy it, and the table's entry that calls the first two): 3,675 objects, of which 3,493 have no reader. These
 // are the others (re/dropped_functions.txt lists the functions).
 
+#include "containers/vector.h"
 #include "game/framework/global_objects.h"
 
 #include "game/ai/ai_layout.h"
@@ -13,7 +14,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/random.h"
 #include "msvc6/string.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>

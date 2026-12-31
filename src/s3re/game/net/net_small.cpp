@@ -366,16 +366,6 @@ s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source
     return self;
 }
 
-// Purpose: Removes one entry of a Watcom pointer vector and returns it.
-void Net_PtrVectorRemoveAt(watcom::PtrVector* vector, std::int32_t index) {
-    for (std::int32_t i = index; i < static_cast<std::int32_t>(vector->length) - 1; ++i) {
-        void** const entries = static_cast<void**>(vector->data);  // re-read each step, as the original
-        entries[i] = entries[i + 1];
-    }
-    --vector->length;
-    --vector->filled;
-}
-
 // ---------------------------------------------------------------------------
 // Menus::CNetThread and the FTP thread
 // ---------------------------------------------------------------------------
@@ -473,7 +463,6 @@ S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
 S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
 S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
 S3RE_FUNCTION(0x00473270, Net_LinkInit);
-S3RE_FUNCTION(0x004730c0, Net_PtrVectorRemoveAt);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);

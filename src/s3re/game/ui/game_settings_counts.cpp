@@ -46,7 +46,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -85,10 +84,10 @@ std::uint32_t GameSettings::TeamLayoutKind() {
         return std::all_of(teams.begin(), teams.end(),
                            [&](CTeam& team) { return team.FitsPlayerCounts(least, most, 0, 0); });
     };
-    if (teams.length == 0) {
+    if (teams.size() == 0) {
         return team_layout::kSinglesOrNone;
     }
-    if (teams.length == 2) {
+    if (teams.size() == 2) {
         if (everyTeam(1, 1)) {
             return Option2A() != 0 ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
@@ -118,13 +117,13 @@ std::uint32_t GameSettings::TeamLayoutKind() {
 void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&this->lock);
-    const std::uint32_t current = player_setups.Checked(index).Type();
+    const std::uint32_t current = player_setups.At(index).Type();
     if (current != type) {
         if (current == kLocal) {
-            const std::uint32_t netId = player_setups.Checked(index).PlayerId();
+            const std::uint32_t netId = player_setups.At(index).PlayerId();
             (value80)->KillPlayer(netId, 0);
         }
-        player_setups.Checked(index).SetType(type);
+        player_setups.At(index).SetType(type);
     }
     if (TeamLayoutKind() != team_layout::kPairsWithOption) {
         option2a = 0;
@@ -153,7 +152,7 @@ std::uint32_t GameSettings::ComputerPlayerCount() {
 // dialog's player rows).
 CTeam* GameSettings::TeamAt(std::int32_t index) {
     const GameLock locked(&this->lock);
-    return &teams.Checked(index);
+    return &teams.At(index);
 }
 
 S3RE_METHOD(0x00435ac0, GameSettings::HumanPlayerCount);

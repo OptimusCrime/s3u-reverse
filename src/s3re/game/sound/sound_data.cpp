@@ -97,6 +97,7 @@
 //   local strings and the folder vector, ours leak them (only on the way to a
 //   fatal error: missing SND files, no memory).
 
+#include "containers/vector.h"
 #include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
@@ -121,11 +122,8 @@
 #include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "system/program.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -184,8 +182,6 @@ constexpr std::uint32_t kPlayLooping = 1;   // DSBPLAY_LOOPING
 // The group names "00" and "01" (g_gfxGroupNames runs from "61" down to "00").
 constexpr std::size_t kName00 = kGfxGroupNameCount - 1;
 constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
-
-using watcom::StringVector;
 
 // The primary buffer's IDirectSoundBuffer.
 framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return sound->primary->buffer; }
@@ -477,8 +473,7 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<String>& folders,
-                                                      const String& file) {
+String sound::CSoundData::FindDirectoryContainingFile(const containers::Vector<String>& folders, const String& file) {
     String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
@@ -504,7 +499,7 @@ String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrdered
             }
         }
         ++index;
-    } while (index < folders.length && found.len == 0);
+    } while (index < folders.size() && found.len == 0);
     if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
@@ -529,7 +524,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::u
 
     // The file to search for and the folders to look in.
     const String firstFile = SndFileName(groups[0]);
-    watcom::WCValOrderedVector<String> folders;
+    containers::Vector<String> folders;
     folders.Append(String(texts::kFullStop.c_str()));
     folders.Append(*basePath + texts::kSndFolder.c_str());
     folders.Append(String(texts::kDotSndFolder.c_str()));

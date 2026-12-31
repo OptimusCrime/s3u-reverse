@@ -28,7 +28,6 @@
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,8 +42,8 @@ constexpr std::int32_t kNoParty = -1;
 // Adds teams until `party` is a valid team index, then puts the slot into it.
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     TeamVector& teams = self->teams;
-    while (party >= teams.length) {
-        teams.Insert(CTeam(static_cast<std::int32_t>(teams.length)));
+    while (party >= teams.size()) {
+        teams.Insert(CTeam(static_cast<std::int32_t>(teams.size())));
     }
     teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
 }
@@ -56,7 +55,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 // probably while the multiplayer game setup is being negotiated.
 void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                 std::uint32_t isLocal) {
-    DirkPlayer& setup = self->player_setups.Checked(info.slot);
+    DirkPlayer& setup = self->player_setups.At(info.slot);
     if (static_cast<std::int32_t>(setup.Party()) == kNoParty) {
         JoinTeam(self, info.party, info.slot);
     }

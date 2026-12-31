@@ -68,8 +68,8 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         TakeText(manager, news);
         game::lobby::Group group = manager.GetStateGroup(kGroupMain);
         group.GetServerNumbers(news.serverNumbers);
-        if (group.images.length != 0) {
-            news.banner = group.images[group.images.length - 1];
+        if (group.images.size() != 0) {
+            news.banner = group.images[group.images.size() - 1];
         }
         break;
     }
@@ -153,7 +153,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
         view.AppendLine(&loading, 1);
     } else if (news.textChanged) {
         view.Clear();
-        if (news.title.len == 0 && news.lines.length == 0) {
+        if (news.title.len == 0 && news.lines.size() == 0) {
             news.lines.Append(texts::kNoMessageOfTheDay.c_str());
         } else {
             news.lines.InsertAt(0, news.title);
@@ -176,7 +176,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
         zones.SetCellText(line, 1, &zone.description);
         ++line;
     }
-    zones.SelectLine(static_cast<std::uint32_t>(IndexIn(dialog.zones, chosen)), 1);
+    zones.SelectLine(static_cast<std::uint32_t>(dialog.zones.IndexOf(chosen)), 1);
 
     CListView& rooms = dialog.channel_list;
     rooms.RemoveAllLines();
@@ -205,7 +205,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
 void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
     String selected;
     if (list.GetSelection() != kNone) {
-        selected = *list.GetItems()->At(list.GetSelection());
+        selected = list.GetItems().At(static_cast<std::int32_t>(list.GetSelection()));
     }
     list.Clear();
     std::uint32_t line = 0;
@@ -233,7 +233,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
         return;
     }
     view.Clear();
-    if (news.title.len == 0 && news.lines.length == 0) {
+    if (news.title.len == 0 && news.lines.size() == 0) {
         setCaption(TextOf(dialog, kTextEmpty));
     } else {
         char caption[1024];

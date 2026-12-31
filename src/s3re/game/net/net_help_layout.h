@@ -23,7 +23,7 @@ struct CRequestType {
     std::uint32_t byte5;   // +0x0c the packet's byte 5
     std::uint32_t value;   // +0x10
 
-    std::uint32_t Equal(CRequestType* other);
+    bool operator==(const CRequestType& other) const;
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRequestType) == 0x14);
 
@@ -42,6 +42,8 @@ struct OwnedBlock {
 struct CAcknowledgeType : OwnedBlock {
     // block: the acknowledge packet
     std::uint32_t step;  // +0x04 its ExecuteStep
+
+    bool operator==(const CAcknowledgeType& other) const;  // the same announce
 };
 static_assert(sizeof(void*) != 4 || sizeof(CAcknowledgeType) == 8);
 
@@ -55,8 +57,8 @@ struct CExecuteType : OwnedBlock {
     std::int32_t sender;    // +0x04 the packet's byte 4
     std::int32_t sequence;  // +0x08 the packet's byte 5
 
-    std::uint32_t Equal(CExecuteType* other);
-    std::uint32_t Less(CExecuteType* other);
+    bool operator==(const CExecuteType& other) const;
+    bool operator<(const CExecuteType& other) const;
 };
 static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
 
@@ -74,10 +76,10 @@ struct CAnnounceType {
     std::uint32_t Acknowledge(std::uint32_t player);
     CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
-    std::uint32_t Equal(CAnnounceType* other);
+    bool operator==(const CAnnounceType& other) const;
     void FreeData();
     std::uint32_t IsAcknowledged(std::uint32_t player);
-    std::uint32_t Less(CAnnounceType* other);
+    bool operator<(const CAnnounceType& other) const;
     std::uint32_t Resends(std::uint32_t player);
 
     std::uint32_t GetSentTime() const;

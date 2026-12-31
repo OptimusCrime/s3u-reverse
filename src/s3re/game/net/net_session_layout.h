@@ -3,6 +3,7 @@
 // CNetSession, the game's DirectPlay session (a DirectX::CGameNetSession).
 // Merged from what its functions in net_session_*.cpp showed.
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/netsession_layout.h"
 #include "msvc6/string.h"
@@ -30,9 +31,9 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t unk04;
 };
-using SyncInfoDictionary = watcom::WCValSkipListDict<watcom::UnsignedLong, SyncInfo>;
+using SyncInfoDictionary = watcom::WCValSkipListDict<std::uint32_t, SyncInfo>;
 static_assert(sizeof(void*) != 4 || sizeof(SyncInfoDictionary) == 0x84);
-using SyncInfoIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, SyncInfo>;
+using SyncInfoIterator = watcom::WCValSkipListDictIter<std::uint32_t, SyncInfo>;
 // A node: the player's key and its flags.
 using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
 static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place
@@ -75,7 +76,7 @@ struct NetSession : framework::CGameNetSession {
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
-    watcom::WCValOrderedVector<framework::CConnectionShortcut> GetUsableConnections();
+    containers::Vector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
                            const msvc6::String* password, std::uint32_t isPrivate);
@@ -86,7 +87,7 @@ struct NetSession : framework::CGameNetSession {
     void SendAliveToPlayers();
     void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);
-    void SendTypedKeys(const watcom::VectorBase* keys);
+    void SendTypedKeys(const containers::Vector<unsigned short>& keys);
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);
 

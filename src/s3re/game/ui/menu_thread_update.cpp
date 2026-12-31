@@ -70,6 +70,7 @@
 // or zeros. On an exception the original's unwinding frees the temporary
 // strings; ours frees the two vectors and the map file block only.
 
+#include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
@@ -77,7 +78,6 @@
 #include "game/ui/game_settings_new_game.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "watcom/ptr_vector.h"
 #include "game/ui/menu_thread_update.h"
 
 #include "game/globals.h"
@@ -90,8 +90,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
@@ -162,9 +160,7 @@ void ClearStartMap() { g_config.get().ClearStartMap(); }
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return self->PromptForCD(cd, 1).len != 0; }
 
-using IntVector = watcom::WCValOrderedVector<int>;
-
-int& At(IntVector& vector, std::uint32_t index) { return vector[vector.Plain()->Index(index)]; }
+using IntVector = containers::Vector<int>;
 
 fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 
@@ -174,23 +170,19 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     String name;
     mapFile->Open(g_config.get().StartMap(&name), 1);
     std::uint8_t hasComputer = 0;
-    mapFile->ReadPartySetup(0, players.Plain(), computers.Plain(), &hasComputer);
+    mapFile->ReadPartySetup(0, players, computers, &hasComputer);
 
     // Every player is a computer but the human in party 0.
-    const int& first = At(players, 0);
-    int& firstComputers = At(computers, 0);
-    firstComputers = first - 1;
-    for (std::uint32_t party = 1; party < players.length; ++party) {
-        const int& from = At(players, party);
-        int& to = At(computers, party);
-        to = from;
+    computers.At(0) = players.At(0) - 1;
+    for (std::uint32_t party = 1; party < players.size(); ++party) {
+        computers.At(static_cast<std::int32_t>(party)) = players[party];
     }
 
     const msvc6::String* const mapName = g_config.get().StartMap(&name);
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(),
-                                             mapFile, mapName, 0, 0, 0, amazons, 0, kGoodsObjectiveMinutes);
+    tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players, computers, mapFile, mapName, 0, 0,
+                                             0, amazons, 0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 

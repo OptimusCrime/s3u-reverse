@@ -125,10 +125,8 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/vector_base.h"
 #include "msvc6/format.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -137,17 +135,9 @@
 #include <string>
 #include <vector>
 
-// The destructors pushed on the unwind stack here.
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
-
 namespace s3re::msvc6 {
 struct WString;
 }  // namespace s3re::msvc6
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
 namespace s3re::replay {
 // MessageQueue::Push, recorder and replay)
@@ -298,7 +288,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
     String name;
-    self->lobby_client->SendGameStatus(g_gameSettings->MapName(&name), players.Plain(), flags,
+    self->lobby_client->SendGameStatus(g_gameSettings->MapName(&name), players, flags,
                                        static_cast<std::uint32_t>(winner), static_cast<std::uint32_t>(g_gameTick));
 }
 

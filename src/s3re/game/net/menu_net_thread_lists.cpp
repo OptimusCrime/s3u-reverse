@@ -60,6 +60,7 @@
 // throws, the original's EH frames destroy the local vectors; ours don't
 // (their blocks stay allocated). Only on fatal-error paths.
 
+#include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/call.h"
@@ -73,7 +74,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
 
 #include <cstddef>
@@ -85,10 +85,9 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-using watcom::VectorBase;
 
-using ShortcutVector = watcom::WCValOrderedVector<framework::CConnectionShortcut>;
-using KeyVector = watcom::WCValOrderedVector<unsigned short>;
+using ShortcutVector = containers::Vector<framework::CConnectionShortcut>;
+using KeyVector = containers::Vector<unsigned short>;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
@@ -127,8 +126,8 @@ void menus::CNetThread::SendTypedKeys() {
         }
         keys = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player))->TakeTypedKeys();
     }
-    if (keys.length != 0) {
-        session->SendTypedKeys(keys.Plain());
+    if (keys.size() != 0) {
+        session->SendTypedKeys(keys);
     }
 }
 

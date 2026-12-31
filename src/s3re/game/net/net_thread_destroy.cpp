@@ -35,8 +35,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -58,7 +56,6 @@ namespace {
 constexpr std::uint32_t kStatCounters = 13;
 
 using net::NetThread;
-using watcom::VectorBase;
 
 const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatPacketsReceived,   &texts::kNetStatBytesReceived,        &texts::kNetStatBytesSent,
@@ -70,20 +67,13 @@ const GameText* const kStatTexts[kStatCounters] = {
 
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-// resize(0), then the length 0 (after every element loop).
-template <typename Vector>
-void Empty(Vector* vector) {
-    vector->Plain()->Resize(0);
-    vector->length = 0;
-}
-
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
 void DeleteExecuteTypes(NetThread* thread) {
     for (net::ExecuteTypesIterator walk(thread->execute_types); ++walk != 0;) {
         const net::ExecuteTypes& types = *walk.Entry().Value();
-        for (std::uint32_t i = 0; i < types.length; ++i) {
-            delete types.At(i);
+        for (const net::CExecuteType* const type : types) {
+            delete type;
         }
     }
 }
@@ -93,24 +83,24 @@ void DeleteExecuteTypes(NetThread* thread) {
 net::NetThread::~NetThread() noexcept(false) {
     DeleteExecuteTypes(this);
     execute_types.Clear();
-    for (std::uint32_t i = 0; i < outgoing.length; ++i) {
-        delete outgoing.At(i);  // slot 0, the deleting destructor, with flags 1
+    for (const net::CRequestType* const request : outgoing) {
+        delete request;  // slot 0, the deleting destructor, with flags 1
     }
-    Empty(&outgoing);
-    for (std::uint32_t i = 0; i < pending.length; ++i) {
-        if (net::CAnnounceType* const announce = pending.At(i); announce != nullptr) {
+    outgoing.Clear();
+    for (net::CAnnounceType* const announce : pending) {
+        if (announce != nullptr) {
             announce->FreeData();
             msvc6::GameOperatorDelete(announce);
         }
     }
-    Empty(&pending);
-    for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
-        if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
+    pending.Clear();
+    for (net::CAcknowledgeType* const acknowledge : acknowledge_vector) {
+        if (acknowledge != nullptr) {
             CExecuteType_Destroy(acknowledge);
             msvc6::GameOperatorDelete(acknowledge);
         }
     }
-    Empty(&acknowledge_vector);
+    acknowledge_vector.Clear();
     waits.ClearAndDestroy();
     delete event_file;
     event_file = 0;

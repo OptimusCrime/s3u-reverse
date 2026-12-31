@@ -29,13 +29,12 @@
 // most 1022 and sends the same size. The typed keys of one menu tick are
 // a handful.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/value_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,8 +44,6 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 constexpr std::uint8_t kMessageTypedKeys = 0x1b;
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kMaxKeys = 1022;          // the room in the original's frame
@@ -54,12 +51,12 @@ constexpr framework::CPlayer* kSendTo = nullptr;  // everyone
 constexpr std::uint32_t kSendGuaranteed = 1;
 
 struct KeysMessage {
-    watcom::WCValSortedVector<int> recipients{10, 5};  // +0x00 probably the recipients (unused here)
-    std::uint8_t type;                                 // +0x1c
-    std::uint8_t unk1d;                                // never written (see the header)
-    std::uint8_t size;                                 // +0x1e the packet size's low byte
-    std::uint8_t unk1f;                                // never written
-    std::uint16_t keys[kMaxKeys];                      // +0x20
+    containers::SortedVector<int> recipients;  // +0x00 probably the recipients (unused here)
+    std::uint8_t type;                         // +0x1c
+    std::uint8_t unk1d;                        // never written (see the header)
+    std::uint8_t size;                         // +0x1e the packet size's low byte
+    std::uint8_t unk1f;                        // never written
+    std::uint16_t keys[kMaxKeys];              // +0x20
 };
 // The members of CNetSession used here.
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);
@@ -72,15 +69,15 @@ S3RE_METHOD(0x00471ed0, net::NetSession::SendTypedKeys);
 
 // Purpose: Sends the keys the local player typed in the network game setup
 // (its chat line) to the other players as a message of type 0x1b.
-void net::NetSession::SendTypedKeys(const VectorBase* keys) {
+void net::NetSession::SendTypedKeys(const containers::Vector<unsigned short>& keys) {
     KeysMessage message{};
     message.type = kMessageTypedKeys;
-    message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys->length) + 2) * 2);
+    message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys.size()) + 2) * 2);
     // 0x471f3d..0x471fad: the keys, through the inlined operator[].
-    for (std::uint32_t i = 0; i < keys->length && i < kMaxKeys; ++i) {
-        message.keys[i] = static_cast<const std::uint16_t*>(keys->data)[i];
+    for (std::uint32_t i = 0; i < keys.size() && i < kMaxKeys; ++i) {
+        message.keys[i] = keys[i];
     }
-    const std::uint32_t count = keys->length;
+    const std::uint32_t count = keys.size();
     local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
 }
 

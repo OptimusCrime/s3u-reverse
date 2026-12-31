@@ -54,10 +54,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self,
-                                      const lobby::ServerData* other);  // game/net/lobby_address_compare.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -73,8 +70,6 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 
 using D = std::uint32_t;
 using msvc6::String;
-
-std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);
 
 S3RE_METHOD(0x005dcc70, lobby::LobbyClient::GetPatchInfos);
 
@@ -225,8 +220,9 @@ bool lobby::LobbyClient::GetTextMessage(std::uint32_t id, String* text, lobby::T
 S3RE_METHOD(0x005dd700, lobby::LobbyClient::SendGameStatus);
 
 // Purpose: reports a game's status (running, results) to the server.
-void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2,
-                                        std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
+void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const msvc6::String* a1,
+                                        const lobby::GameStatuses& a2, std::uint32_t a3, std::uint32_t a4,
+                                        std::uint32_t a5) {
     (Session(this))->SendGameStatus(game, a1, a2, a3, a4, a5);
 }
 
@@ -235,13 +231,5 @@ S3RE_METHOD(0x005dd730, lobby::LobbyClient::Forward_5cba60);
 // Purpose: changes the connection timeout of the lobby server, in
 // milliseconds (the lobby manager sets one or ten minutes).
 void lobby::LobbyClient::Forward_5cba60(std::uint32_t a0) { (Session(this))->AdjustConnectionTimeout(a0); }
-
-S3RE_FUNCTION(0x005ddb60, Lobby_CallCompare_5ddb60);
-
-// Purpose: probably a Watcom container's comparison callback: a->0x5e1cb0(b)
-// as a 0/1 value.
-std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b) {
-    return Lobby_CServerData_Equal(a, b) & 0xFF;
-}
 
 }  // namespace s3re::game

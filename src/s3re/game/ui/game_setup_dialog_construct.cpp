@@ -49,6 +49,7 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The map file itself stays.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -64,7 +65,6 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <memory>
@@ -106,17 +106,17 @@ void MakeMapFile(CGameSetupDialog* dialog) { dialog->map_file = std::make_unique
 
 // One drop-down list's entries, by text id (0x485353 and on). `items` was
 // emptied, unless it is new.
-void AddItems(const CGameSetupDialog* dialog, watcom::StringVector& items,
+void AddItems(const CGameSetupDialog* dialog, containers::Vector<msvc6::String>& items,
               std::initializer_list<std::uint32_t> textIds) {
     for (const std::uint32_t id : textIds) {
-        items.Append(TextCopy(dialog->graphics->TextAddress(id, kAnyVariant)).get());
+        items.Append(*TextCopy(dialog->graphics->TextAddress(id, kAnyVariant)).get());
     }
 }
 
 // 0x485353: the drop-down lists and the map button.
-void SetUpDropdowns(CGameSetupDialog* dialog, watcom::StringVector& items) {
+void SetUpDropdowns(CGameSetupDialog* dialog, containers::Vector<msvc6::String>& items) {
     AddItems(dialog, items, {0x9007cu, 0x9007du, 0x9007eu});
-    dialog->team_setup_dropdown.SetItems(&items);
+    dialog->team_setup_dropdown.SetItems(items);
     dialog->team_setup_dropdown.listener = &dialog->team_setup_functor;
     dialog->team_variant_dropdown.listener = &dialog->team_setup_functor;
     dialog->team_setup_dropdown.SetTooltipTextId(0x90115);
@@ -125,11 +125,11 @@ void SetUpDropdowns(CGameSetupDialog* dialog, watcom::StringVector& items) {
     dialog->choose_map_button.SetTooltipTextId(0x90117);
     items.Clear();
     AddItems(dialog, items, {0x90043u, 0x90044u, 0x90045u, 0x90046u});
-    dialog->goods_dropdown.SetItems(&items);
+    dialog->goods_dropdown.SetItems(items);
     dialog->goods_dropdown.SetTooltipTextId(0x90118);
     items.Clear();
     AddItems(dialog, items, {0x90131u, 0x90132u, 0x90133u});
-    dialog->timeout_dropdown.SetItems(&items);
+    dialog->timeout_dropdown.SetItems(items);
     dialog->timeout_dropdown.SetTooltipTextId(0x90130);
 }
 
@@ -276,7 +276,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       game_name(*g_config.get().String14()),
       updating(0),
       team_setups(3, 8) {
-    watcom::WCValOrderedVector<msvc6::String> items;
+    containers::Vector<msvc6::String> items;
 
     // 0x485137: the variant, the game name's suffix, the map file.
     if (static_cast<std::uint8_t>(singlePlayer) != 0 || shared->online == 0) {
@@ -285,7 +285,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     AppendGameSuffix(&game_name);
     MakeMapFile(this);
     name_edit.Element()->SetFlag1F(1);
-    SetUpDropdowns(this, *watcom::StringVectorOf(&items));
+    SetUpDropdowns(this, items);
     SetUpTeamControls(this);
     SetUpButtonsAndTexts(this);
 

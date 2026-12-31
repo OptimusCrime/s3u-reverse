@@ -387,15 +387,11 @@ S3RE_METHOD(0x005c0f70, framework::CPlayer::GetDirectPlayVersion);
 // session (CDirectPlay +0xc, 4 once connected).
 std::uint32_t framework::CPlayer::GetDirectPlayVersion() { return directPlay->version; }
 
-S3RE_METHOD(0x005c0f80, framework::CPlayer::Equals);
+S3RE_METHOD(0x005c0f80, framework::CPlayer::operator==);
 
 // Purpose: two player records are the same player when their DirectPlay
 // ids match (the Watcom sorted vector of players).
-std::uint32_t framework::CPlayer::Equals(const s3re::game::framework::CPlayer* other) {
-    const std::uint32_t id = this->id;
-    const bool equal = id == other->id;
-    return (id & 0xffffff00u) | (equal ? 1u : 0u);
-}
+bool framework::CPlayer::operator==(const CPlayer& other) const { return id == other.id; }
 
 namespace {
 
@@ -409,21 +405,13 @@ bool NameLess(const String* mine, const String* theirs) {
 
 }  // namespace
 
-S3RE_METHOD(0x005c0fa0, framework::CPlayer::Less);
+S3RE_METHOD(0x005c0fa0, framework::CPlayer::operator<);
 
 // Purpose: the order of the Watcom sorted vector of players: by name
 // (ignoring case), then by the second name, then by DirectPlay id (true
 // as soon as one step says less; the steps don't test "greater").
-std::uint32_t framework::CPlayer::Less(const s3re::game::framework::CPlayer* other) {
-    const CPlayer* const mine = this;
-    const CPlayer* const theirs = other;
-    if (NameLess(&mine->name0c, &theirs->name0c)) {
-        return 1;
-    }
-    if (NameLess(&mine->name1c, &theirs->name1c)) {
-        return 1;
-    }
-    return mine->id < theirs->id ? 1u : 0u;
+bool framework::CPlayer::operator<(const CPlayer& other) const {
+    return NameLess(&name0c, &other.name0c) || NameLess(&name1c, &other.name1c) || id < other.id;
 }
 
 }  // namespace s3re::game

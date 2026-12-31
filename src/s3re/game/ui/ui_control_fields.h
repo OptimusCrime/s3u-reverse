@@ -8,9 +8,9 @@
 // `this` points; the offsets in the comments are from there. The members
 // themselves are declared at the end.
 
+#include "containers/vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/class_types.h"
-#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,47 +55,52 @@ static_assert(sizeof(void*) != 4 || offsetof(CButton, command_id) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(CButton, pressed) == 0x49);
 static_assert(sizeof(void*) != 4 || sizeof(CButton) == 0x70);
 
-struct ListColumn {                          // CListView::CColumn
-    std::uint32_t index;                     // 0x00
-    std::uint32_t type;                      // 0x04 cell type
-    std::int32_t width;                      // 0x08
-    std::uint32_t image;                     // 0x0c the cells' font or image
-    std::uint32_t tooltip_text;              // 0x10 text id
-    std::int32_t x;                          // 0x14
-    ui::CellCallback* click_listener;        // 0x18
-    s3re::game::ui::CScreenElement* header;  // 0x1c the header CStaticText (owned)
+struct ListColumn {  // CListView::CColumn
+    static constexpr std::uint32_t kNoIndex = 0xffffffffu;
 
-    ListColumn* ConstructDefault();
-    std::uint32_t Equal(const ListColumn* other) const;
+    ListColumn() = default;  // 0x4274a0
+    ListColumn(std::uint32_t index, const msvc6::String* text, std::uint32_t type, std::uint32_t width,
+               std::uint32_t image);  // 0x4274c0: with its header text
+    // It takes the header over (0x4275a0, 0x427600). The assignment doesn't delete its own.
+    ListColumn(ListColumn&& other) noexcept;
+    ListColumn& operator=(ListColumn&& other) noexcept;
+    ~ListColumn();  // 0x4275e0
+    bool operator==(const ListColumn& other) const { return index == other.index; }
+
+    std::uint32_t index = kNoIndex;                    // 0x00
+    std::uint32_t type = 0;                            // 0x04 cell type
+    std::int32_t width = 0;                            // 0x08
+    std::uint32_t image = 0;                           // 0x0c the cells' font or image
+    std::uint32_t tooltip_text = 0;                    // 0x10 text id
+    std::int32_t x = 0;                                // 0x14
+    ui::CellCallback* click_listener = nullptr;        // 0x18
+    s3re::game::ui::CScreenElement* header = nullptr;  // 0x1c the header CStaticText (owned)
+
     void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
     void SetTooltipTextId(std::uint32_t textId);
-
-    void Destroy();
-
-    ListColumn* Assign(ListColumn* other);
-
-    ListColumn* CopyConstruct(ListColumn* other);
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
 
-struct ListLine {         // CListView::CLine
-    std::uint32_t index;  // 0x00
-    std::int32_t height;  // 0x04
-    std::int32_t y;       // 0x08
-    std::uint8_t hidden;  // 0x0c not shown and cannot be selected
-    std::uint8_t pad0d[3];
-    ui::CScreenGroup* cells;  // 0x10 the group holding the line's cells (owned)
+struct ListLine {  // CListView::CLine
+    static constexpr std::uint32_t kNoIndex = 0xffffffffu;
 
-    ListLine* ConstructDefault();
-    void Destroy();
+    ListLine() = default;                                                         // 0x4276b0
+    ListLine(std::uint32_t index, std::uint32_t height, std::uint32_t isHidden);  // 0x4276d0: with an empty group
+    // It takes the group over (0x4277a0, 0x427800). The assignment doesn't delete its own.
+    ListLine(ListLine&& other) noexcept;
+    ListLine& operator=(ListLine&& other) noexcept;
+    ~ListLine();  // 0x4277d0
+    bool operator==(const ListLine& other) const { return index == other.index; }
 
-    ListLine* Assign(ListLine* other);
-    ListLine* CopyConstruct(ListLine* other);
+    std::uint32_t index = kNoIndex;     // 0x00
+    std::int32_t height = 0;            // 0x04
+    std::int32_t y = 0;                 // 0x08
+    std::uint8_t hidden = 0;            // 0x0c not shown and cannot be selected
+    ui::CScreenGroup* cells = nullptr;  // 0x10 the group holding the line's cells (owned)
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
 
-using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
-using LineVector = watcom::WCValOrderedVector<ListLine>;
+using ColumnVector = containers::Vector<ListColumn>;
+using LineVector = containers::Vector<ListLine>;
 
-// ui/ui_button_scroll.cpp
 }  // namespace s3re::game

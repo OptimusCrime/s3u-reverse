@@ -32,18 +32,17 @@
 // temporaries (_Tidy_free 0x401d20 while being built or destroyed,
 // ~string 0x401b60 when complete).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
@@ -56,9 +55,6 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::setup::Grow;
-using ui::setup::InlineAt;
-using watcom::PtrVector;
 
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
@@ -74,11 +70,6 @@ constexpr std::uint32_t kDefaultMinutes = 60;
 constexpr std::uint32_t kPairTeams = 2;
 constexpr std::int32_t kMinPairSize = 2;
 constexpr std::size_t kFormatBytes = 0xd0;  // the original's sprintf buffer
-
-std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = v->Index(index);
-    return v->Words()[i];
-}
 
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
@@ -110,16 +101,16 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* a = self->humans_per_team.Plain();
-    const std::uint32_t* first = &At(a, 0);
-    const std::uint32_t second = At(a, 1);  // the first entry is read after this check, as in the original
+    containers::Vector<int>& a = self->humans_per_team;
+    const int* first = &a.At(0);
+    const int second = a.At(1);  // the first entry is read after this check, as in the original
     if (*first != second) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* b = self->computers_per_team.Plain();
-    At(b, 0) = 0;
-    At(b, 1) = 0;
+    containers::Vector<int>& b = self->computers_per_team;
+    b.At(0) = 0;
+    b.At(1) = 0;
     SetSetup(self, kSetupFixed, kVariantPairs);
 }
 
@@ -153,14 +144,14 @@ void OnEvenTeams(CGameSetupDialog* self) {
     if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
         SetSetup(self, kSetupFixed, 0);
     } else {
-        PtrVector* a = self->humans_per_team.Plain();
-        const std::uint32_t* first = &At(a, 0);
+        containers::Vector<int>& a = self->humans_per_team;
+        const int* first = &a.At(0);
         bool pairs = false;
-        const std::uint32_t second = InlineAt(a, 1, Grow::kResizeClamp);  // read before the first, as in the original
-        if (*first == second && static_cast<std::int32_t>(InlineAt(a, 0, Grow::kResizeClamp)) >= kMinPairSize) {
-            PtrVector* b = self->computers_per_team.Plain();
-            InlineAt(b, 0, Grow::kResizeClamp) = 0;
-            InlineAt(b, 1, Grow::kResizeClamp) = 0;
+        const int second = a.At(1);  // read before the first, as in the original
+        if (*first == second && a.At(0) >= kMinPairSize) {
+            containers::Vector<int>& b = self->computers_per_team;
+            b.At(0) = 0;
+            b.At(1) = 0;
             SetSetup(self, kSetupFixed, kVariantPairs);
             pairs = true;
         }

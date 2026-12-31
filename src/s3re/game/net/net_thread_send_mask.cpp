@@ -16,6 +16,7 @@
 //   4): probably sends the checksummed message to that player. The local
 //   destroyed inline at the end. EAX: unused by the caller (not compared).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
@@ -23,9 +24,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <algorithm>
@@ -55,7 +53,7 @@ S3RE_FUNCTION(0x0046c6e0, CNetThread_SendToPlayerMask);
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
 void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message) {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
 
     // 0x46c730: the checksummed copy.
     struct {
@@ -76,11 +74,7 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
         if ((message->players & bit) == 0) {
             continue;
         }
-        std::int32_t where = 0;
-        if (ids.length == 0) {
-            continue;
-        }
-        if (ids.Find(&player, watcom::FindMode::First, &where) == 0) {
+        if (!ids.Contains(player)) {
             continue;
         }
         DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));

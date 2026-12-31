@@ -49,7 +49,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
 #include <cstdint>
@@ -65,15 +64,6 @@ SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMess
                           const s3re::game::lobby::StatusMessage* value);
 std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self,
                                 game::lobby::StatusMessage* value);
-void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other);
-
-// Our replacements called here: the vectors' own
-// resize / copy members, each with its own vector type (the shared helpers
-// below are templates over them).
-std::uint32_t SocketAddressVector_BareResize(VectorBase* self,
-                                             std::uint32_t n);  // lobby_pair_vectors.cpp
-std::uint32_t SocketAddressVector_CopyPart(VectorBase* self,
-                                           const s3re::watcom::VectorBase* other);  // lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
@@ -82,49 +72,7 @@ namespace {
 
 constexpr std::uint32_t kStatusLinkBytes = sizeof(StatusMessageLink);
 
-template <typename CopyPartFn>
-void* Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) {
-    baseCopy(vector, source);
-    vector->grow = source->grow;
-    vector->length = vector->data != nullptr ? source->length : 0;
-    return vector->data;
-}
-
-template <typename ResizeFn>
-std::uint32_t Resize(ResizeFn baseResize, VectorBase* self, std::uint32_t n) {
-    const std::uint32_t result = baseResize(self, n);
-    VectorBase* const vector = self;
-    if (result != 0 && vector->length > n) {
-        vector->length = n;
-    }
-    return result;
-}
-
-// operator= with the self check (see the header).
-template <typename ResizeFn, typename CopyPartFn>
-void AssignFull(ResizeFn baseResize, CopyPartFn baseCopy, VectorBase* vector, const VectorBase* other) {
-    if (vector == other) {
-        return;
-    }
-    if (baseResize(vector, 0) != 0 && vector->length != 0) {
-        vector->length = 0;
-    }
-    Assign(baseCopy, vector, other);
-}
-
 }  // namespace
-
-S3RE_FUNCTION(0x005c5040, LobbyClient_CLobbySession_SetVector60);
-
-// Purpose: replaces the session's vector at +0x60 (0x24-byte elements),
-// unless the connection is lost.
-void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other) {
-    if (static_cast<std::uint8_t>(self->IsConnectionLost()) != 0) {
-        return;
-    }
-    auto* const vector = self->indexServerAddresses.Plain();
-    AssignFull(&SocketAddressVector_BareResize, &SocketAddressVector_CopyPart, vector, other);
-}
 
 S3RE_FUNCTION(0x005e0c80, StatusList_NewLink);
 

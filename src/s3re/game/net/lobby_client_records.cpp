@@ -58,11 +58,6 @@ using lobby::PrivateChat;
 using lobby::StatusMessage;
 
 // The replacements are declared here so that the tests below can name them.
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self,
-                                                                       std::uint32_t a, std::uint32_t b,
-                                                                       std::uint32_t c);
-std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self,
-                                               const s3re::game::lobby::StatusMessage* other);
 // The shared functions of the getters below.
 
 // ---------------------------------------------------------------------------
@@ -88,7 +83,7 @@ S3RE_METHOD(0x005db4f0, lobby::Group::GetPlayerCount);
 // the server told while the list is empty.
 std::uint32_t lobby::Group::GetPlayerCount() {
     const Group* const group = this;
-    return group->players.length != 0 ? group->players.length : group->player_count;
+    return group->players.size() != 0 ? group->players.size() : group->player_count;
 }
 
 S3RE_METHOD(0x005db500, lobby::Group::GetServerNumbers);
@@ -104,10 +99,10 @@ std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
 
 S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
-S3RE_METHOD(0x005db570, lobby::Group::Less);
+S3RE_METHOD(0x005db570, lobby::Group::operator<);
 
 // Purpose: the order of the sorted group vectors: by group id.
-std::uint32_t lobby::Group::Less(lobby::Group* other) { return id < other->id ? 1 : 0; }
+bool lobby::Group::operator<(const Group& other) const { return id < other.id; }
 
 S3RE_METHOD(0x005dbf60, lobby::Group::SetPlayerCounts);
 
@@ -137,18 +132,11 @@ S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 // CPrivateChat
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
+S3RE_METHOD(0x005dc780, lobby::PrivateChat::operator==);
 
 // Purpose: two private chats are the same when they are with the same
 // player.
-std::uint32_t lobby::PrivateChat::Equal(const s3re::game::lobby::PrivateChat* other) {
-    return LobbyClient_CPlayer_IsSame(&partner, &other->partner);
-}
-
-// Purpose: Whether two player records are the same player.
-std::uint32_t LobbyClient_CPlayer_IsSame(const lobby::Player* self, const lobby::Player* other) {
-    return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
-}
+bool lobby::PrivateChat::operator==(const PrivateChat& other) const { return partner == other.partner; }
 
 // Getters of the lobby's records under their own types: the linker kept one
 // function for every class with the same code (the first name below).
@@ -158,28 +146,6 @@ s3re::game::lobby::SocketAddress* framework::CLMMessageBlock::GetAddress() { ret
 
 // Purpose: The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) { return self->block.data; }
-
-// ---------------------------------------------------------------------------
-// CStatusMessage
-// ---------------------------------------------------------------------------
-
-S3RE_FUNCTION(0x005dc820, LobbyClient_CStatusMessage_Construct);
-
-// Purpose: constructor of a status message from its three values.
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(StatusMessage* message, std::uint32_t a,
-                                                                       std::uint32_t b, std::uint32_t c) {
-    message->kind = a;
-    message->value = b;
-    message->id = c;
-    return message;
-}
-
-S3RE_FUNCTION(0x005dc840, LobbyClient_CStatusMessage_Equal);
-
-// Purpose: two status messages are equal when all three values are.
-std::uint32_t LobbyClient_CStatusMessage_Equal(StatusMessage* mine, const s3re::game::lobby::StatusMessage* theirs) {
-    return mine->kind == theirs->kind && mine->value == theirs->value && mine->id == theirs->id ? 1 : 0;
-}
 
 // ---------------------------------------------------------------------------
 // CLobbySession and the virtual-base getter

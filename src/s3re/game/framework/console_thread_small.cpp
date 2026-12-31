@@ -207,16 +207,6 @@ s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
 framework::CWindow* CConsoleThread::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
 framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
-// Purpose: The string vector's equality test (same length, same characters).
-std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msvc6::String* b) {
-    const char* textB = b->ptr != nullptr ? b->ptr : g_stringNullBuffer.get();
-    const std::uint32_t shorter = a->len < b->len ? a->len : b->len;
-    if (std::memcmp(a->ptr, textB, shorter) != 0) {
-        return 0;
-    }
-    return a->len == b->len ? 1 : 0;
-}
-
 namespace {
 
 constexpr std::uint32_t kMessageStartupStep = 0x800;
@@ -449,6 +439,5 @@ S3RE_METHOD(0x00405600, CConsoleThread::LeaveMenus);
 
 S3RE_METHOD(0x00405b00, CConsoleThread::vf06);
 S3RE_METHOD(0x00405b10, CConsoleThread::vf07);
-S3RE_FUNCTION(0x00409bd0, WCValOrderedVector_String_Equals);
 
 }  // namespace s3re::game
