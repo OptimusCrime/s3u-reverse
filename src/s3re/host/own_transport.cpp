@@ -149,7 +149,9 @@ struct Computer {
 
     void Send(RelayFrame type, const Writer& body) { Send(static_cast<Frame>(type), body); }
     void Send(Frame type, const Writer& body) {
-        if (lost) return;
+        if (lost) {
+            return;
+        }
         Writer head;
         head.U32(static_cast<std::uint32_t>(body.bytes().size() + 1));
         head.U8(static_cast<std::uint32_t>(type));
@@ -163,7 +165,9 @@ struct Computer {
         while (done < unsent.size()) {
             const int sent = socket.Send(unsent.data() + done, unsent.size() - done);
             if (sent <= 0) {
-                if (sent < 0) lost = true;
+                if (sent < 0) {
+                    lost = true;
+                }
                 break;
             }
             done += static_cast<std::size_t>(sent);
@@ -181,21 +185,27 @@ struct Computer {
                 last_received = Clock::now();
                 continue;
             }
-            if (got < 0) lost = true;
+            if (got < 0) {
+                lost = true;
+            }
             return;
         }
     }
     // The next whole frame; false when there is none yet.
     bool NextFrame(Frame* type, std::vector<std::uint8_t>* body) {
         constexpr std::size_t kLengthBytes = 4;
-        if (received.size() < kLengthBytes) return false;
+        if (received.size() < kLengthBytes) {
+            return false;
+        }
         const std::uint32_t length = Reader(received.data(), kLengthBytes).U32();
         if (length == 0 || length > kMaxFrame) {
             lost = true;
             received.clear();
             return false;
         }
-        if (received.size() < kLengthBytes + length) return false;
+        if (received.size() < kLengthBytes + length) {
+            return false;
+        }
         const std::uint8_t kind = received[kLengthBytes];
         *type = static_cast<Frame>(kind);
         const auto first = received.begin() + static_cast<std::ptrdiff_t>(kLengthBytes);
@@ -251,7 +261,9 @@ private:
     Computer* FindComputer(std::uint32_t number);
     void Broadcast(Frame type, const Writer& body) {
         for (Computer& computer : computers_) {
-            if (computer.number != 0) computer.Send(type, body);
+            if (computer.number != 0) {
+                computer.Send(type, body);
+            }
         }
     }
     void WriteOwnPlayers(Writer* out) const;
@@ -311,7 +323,9 @@ private:
 void OwnTransport::SendSearch() {
     if (UsesRelay()) {
         last_search_ = Clock::now();
-        if (!relay_ || relay_->lost) return;
+        if (!relay_ || relay_->lost) {
+            return;
+        }
         Writer search;
         search.U32(play_.search_number);
         search.Id(play_.search_application);
@@ -321,7 +335,9 @@ void OwnTransport::SendSearch() {
     }
     if (!search_socket_.valid()) {
         Socket socket = Socket::Udp();
-        if (!socket.valid() || !socket.Bind({AnyAddress(), 0})) return;
+        if (!socket.valid() || !socket.Bind({AnyAddress(), 0})) {
+            return;
+        }
         socket.AllowBroadcast();
         search_socket_ = std::move(socket);
     }
@@ -336,7 +352,9 @@ void OwnTransport::SendSearch() {
             computers = platform::AddressesOf(play_.search_host);
         }
         for (const std::uint32_t computer : computers) {
-            for (const std::uint16_t port : kSearchPorts) search_targets_.push_back({computer, port});
+            for (const std::uint16_t port : kSearchPorts) {
+                search_targets_.push_back({computer, port});
+            }
         }
     }
     Writer packet;
@@ -359,16 +377,26 @@ void OwnTransport::AnswerSearch() {
         std::uint8_t buffer[kMaxPacket];
         Address sender;
         const int got = search_listener_.ReceiveFrom(&sender, buffer, sizeof(buffer));
-        if (got < 0) return;
+        if (got < 0) {
+            return;
+        }
         Reader in(buffer, static_cast<std::size_t>(got));
-        if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSearch)) continue;
+        if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSearch)) {
+            continue;
+        }
         const std::uint32_t number = in.U32();
         const Guid application = in.Id();
         const std::string password = in.Text();
-        if (!in.ok() || !IsHost()) continue;
-        if (!(application == Guid{}) && !(application == play_.session.desc.application)) continue;
+        if (!in.ok() || !IsHost()) {
+            continue;
+        }
+        if (!(application == Guid{}) && !(application == play_.session.desc.application)) {
+            continue;
+        }
         const bool matches = password == play_.session.password;
-        if ((play_.session.desc.flags & kSessionPrivate) != 0 && !matches) continue;
+        if ((play_.session.desc.flags & kSessionPrivate) != 0 && !matches) {
+            continue;
+        }
         Writer packet;
         packet.U32(kProtocol);
         packet.U8(static_cast<std::uint32_t>(Packet::kSessionFound));
@@ -396,10 +424,16 @@ void OwnTransport::ReadSearchAnswers() {
         std::uint8_t buffer[kMaxPacket];
         Address sender;
         const int got = search_socket_.ReceiveFrom(&sender, buffer, sizeof(buffer));
-        if (got < 0) return;
+        if (got < 0) {
+            return;
+        }
         Reader in(buffer, static_cast<std::size_t>(got));
-        if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSessionFound)) continue;
-        if (in.U32() != play_.search_number) continue;
+        if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSessionFound)) {
+            continue;
+        }
+        if (in.U32() != play_.search_number) {
+            continue;
+        }
         const Address host{sender.ip, in.U16()};
         const bool matches = in.U8() != 0;
         ReadSearchAnswer(&in, host, matches);
@@ -419,7 +453,9 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
         player.long_name = in->Text();
         found.players.push_back(std::move(player));
     }
-    if (!in->ok()) return;
+    if (!in->ok()) {
+        return;
+    }
     found.seen = Clock::now();
     const auto known = std::find_if(play_.found.begin(), play_.found.end(), [&found](const Found& other) {
         return other.session.desc.instance == found.session.desc.instance;
@@ -447,9 +483,15 @@ bool OwnTransport::ListenForComputers(std::unique_lock<std::mutex>* lock) {
     for (std::uint32_t i = 0; i <= kGamePortCount; ++i) {
         Socket socket = Socket::Tcp();
         const std::uint32_t port = i < kGamePortCount ? kFirstGamePort + i : 0;
-        if (!socket.valid()) return false;
-        if (!socket.Bind({AnyAddress(), static_cast<std::uint16_t>(port)})) continue;
-        if (!socket.Listen()) continue;
+        if (!socket.valid()) {
+            return false;
+        }
+        if (!socket.Bind({AnyAddress(), static_cast<std::uint16_t>(port)})) {
+            continue;
+        }
+        if (!socket.Listen()) {
+            continue;
+        }
         listener_ = std::move(socket);
         return true;
     }
@@ -465,7 +507,9 @@ void OwnTransport::ListenForSearches() {
     }
     for (const std::uint16_t port : kSearchPorts) {
         Socket socket = Socket::Udp();
-        if (!socket.valid() || !socket.Bind({AnyAddress(), port})) continue;
+        if (!socket.valid() || !socket.Bind({AnyAddress(), port})) {
+            continue;
+        }
         search_listener_ = std::move(socket);
         return;
     }
@@ -474,9 +518,13 @@ void OwnTransport::ListenForSearches() {
 }
 
 std::int32_t OwnTransport::Host(std::unique_lock<std::mutex>* lock, const Session& wanted) {
-    if (!ListenForComputers(lock)) return kNoConnection;
+    if (!ListenForComputers(lock)) {
+        return kNoConnection;
+    }
     play_.session = wanted;
-    if (NewUniqueNumber(&play_.session.desc.instance) < 0) return kNoConnection;
+    if (NewUniqueNumber(&play_.session.desc.instance) < 0) {
+        return kNoConnection;
+    }
     own_number_ = host_number_ = last_number_ = 1;
     play_.open = true;
     play_.searching = false;
@@ -488,7 +536,9 @@ std::int32_t OwnTransport::Host(std::unique_lock<std::mutex>* lock, const Sessio
 
 std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Session& wanted, const Found& found) {
     const Address hostAddress = found.host;
-    if (!ListenForComputers(lock)) return kNoConnection;
+    if (!ListenForComputers(lock)) {
+        return kNoConnection;
+    }
 
     // The host's answer (without the lock: this can take a while).
     Computer host;
@@ -513,7 +563,9 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
             hello.Raw(relay_secret_.data(), relay_secret_.size());
         }
         hello.U32(computer->address.ip);
-        if (!ConnectThroughRelay(hello, computer)) computer->socket.Close();
+        if (!ConnectThroughRelay(hello, computer)) {
+            computer->socket.Close();
+        }
     };
     connect(&host);
     if (host.socket.valid()) {
@@ -523,7 +575,9 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
         while (!host.lost && Clock::now() < end) {
             host.Fetch();
             if (host.NextFrame(&type, &answer)) {
-                if (type == Frame::kJoinAnswer) result = Reader(answer.data(), answer.size()).U32();
+                if (type == Frame::kJoinAnswer) {
+                    result = Reader(answer.data(), answer.size()).U32();
+                }
                 break;
             }
             std::this_thread::sleep_for(milliseconds(1));
@@ -551,10 +605,14 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
             other.address.ip = in.U32();
             other.address.port = in.U16();
             // A computer the host reaches as "this computer" is the host's.
-            if (!UsesRelay() && other.address.IsThisComputer()) other.address.ip = hostAddress.ip;
+            if (!UsesRelay() && other.address.IsThisComputer()) {
+                other.address.ip = hostAddress.ip;
+            }
             others.push_back(other);
         }
-        if (!in.ok()) result = static_cast<std::uint32_t>(kNoConnection);
+        if (!in.ok()) {
+            result = static_cast<std::uint32_t>(kNoConnection);
+        }
         Writer hello;
         hello.U32(kProtocol);
         hello.Id(session.desc.instance);
@@ -562,7 +620,9 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
         hello.U16(listener_.Port());
         computers.push_back(std::move(host));
         for (const Other& other : others) {
-            if (static_cast<std::int32_t>(result) != kOk) break;
+            if (static_cast<std::int32_t>(result) != kOk) {
+                break;
+            }
             Computer computer;
             computer.number = other.number;
             computer.address = other.address;
@@ -610,7 +670,9 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
 void OwnTransport::Reset() {
     listener_.Close();
     search_listener_.Close();
-    if (publishing_ && relay_) relay_->Send(RelayFrame::kUnpublish, Writer());
+    if (publishing_ && relay_) {
+        relay_->Send(RelayFrame::kUnpublish, Writer());
+    }
     publishing_ = false;
     callers_.clear();
     computers_.clear();
@@ -629,7 +691,9 @@ void OwnTransport::Leave(std::unique_lock<std::mutex>* lock) {
     for (Computer& computer : leaving) {
         while (!computer.lost && !computer.unsent.empty() && Clock::now() < end) {
             computer.Flush();
-            if (!computer.unsent.empty()) std::this_thread::sleep_for(milliseconds(1));
+            if (!computer.unsent.empty()) {
+                std::this_thread::sleep_for(milliseconds(1));
+            }
         }
         computer.socket.EndSending();
     }
@@ -637,7 +701,9 @@ void OwnTransport::Leave(std::unique_lock<std::mutex>* lock) {
         while (!computer.lost && Clock::now() < end) {
             computer.Fetch();
             computer.received.clear();
-            if (!computer.lost) std::this_thread::sleep_for(milliseconds(1));
+            if (!computer.lost) {
+                std::this_thread::sleep_for(milliseconds(1));
+            }
         }
     }
 }
@@ -692,14 +758,18 @@ void OwnTransport::Send(std::uint32_t from, std::uint32_t to, bool /*guaranteed*
 
 void OwnTransport::WriteOwnPlayers(Writer* out) const {
     out->U32(static_cast<std::uint32_t>(play_.locals.size()));
-    for (const LocalPlayer& local : play_.locals) WritePlayer(play_.players.at(local.id), out);
+    for (const LocalPlayer& local : play_.locals) {
+        WritePlayer(play_.players.at(local.id), out);
+    }
 }
 
 // --- The thread ------------------------------------------------------------
 
 Computer* OwnTransport::FindComputer(std::uint32_t number) {
     for (Computer& computer : computers_) {
-        if (computer.number == number) return &computer;
+        if (computer.number == number) {
+            return &computer;
+        }
     }
     return nullptr;
 }
@@ -735,7 +805,9 @@ void OwnTransport::HandleJoin(Computer* computer, Reader* in) {
         std::count_if(computers_.begin(), computers_.end(), [](const Computer& other) { return other.number != 0; });
     body.U32(static_cast<std::uint32_t>(others));
     for (const Computer& other : computers_) {
-        if (other.number == 0) continue;
+        if (other.number == 0) {
+            continue;
+        }
         body.U32(other.number);
         body.U32(other.address.ip);
         body.U16(other.address.port);
@@ -781,7 +853,9 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         for (std::uint32_t i = 0; i < count && in.ok(); ++i) {
             Player player;
             ReadPlayer(&in, &player);
-            if (in.ok() && mayActFor(player.id)) play_.AddPlayer(player, false);
+            if (in.ok() && mayActFor(player.id)) {
+                play_.AddPlayer(player, false);
+            }
         }
         computer->players_known = true;
         break;
@@ -789,12 +863,16 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
     case Frame::kPlayerCreated: {
         Player player;
         ReadPlayer(&in, &player);
-        if (in.ok() && mayActFor(player.id) && play_.players.count(player.id) == 0) play_.AddPlayer(player, true);
+        if (in.ok() && mayActFor(player.id) && play_.players.count(player.id) == 0) {
+            play_.AddPlayer(player, true);
+        }
         break;
     }
     case Frame::kPlayerDestroyed: {
         const std::uint32_t id = in.U32();
-        if (!in.ok() || (!mayActFor(id) && computer->number != host_number_)) break;
+        if (!in.ok() || (!mayActFor(id) && computer->number != host_number_)) {
+            break;
+        }
         if (LocalPlayer* const local = play_.FindLocal(id)) {
             play_.LoseLocalPlayer(local);
         } else {
@@ -805,7 +883,9 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
     case Frame::kPlayerData: {
         const std::uint32_t id = in.U32();
         std::vector<std::uint8_t> data = in.Block();
-        if (in.ok() && mayActFor(id)) play_.SetPlayerData(id, std::move(data));
+        if (in.ok() && mayActFor(id)) {
+            play_.SetPlayerData(id, std::move(data));
+        }
         break;
     }
     case Frame::kSession: {
@@ -813,7 +893,9 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         ReadSession(&in, &changed);
         changed.password = in.Text();
         changed.password_given = in.U8() != 0;
-        if (!in.ok() || computer->number != host_number_) break;
+        if (!in.ok() || computer->number != host_number_) {
+            break;
+        }
         play_.ChangeSession(std::move(changed));
         break;
     }
@@ -822,7 +904,9 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         message.from = in.U32();
         const std::uint32_t to = in.U32();
         message.data = in.Block();
-        if (!in.ok() || !mayActFor(message.from)) break;
+        if (!in.ok() || !mayActFor(message.from)) {
+            break;
+        }
         if (to == kAllPlayers) {
             play_.Notify(message);
         } else if (LocalPlayer* const local = play_.FindLocal(to)) {
@@ -845,14 +929,22 @@ void OwnTransport::DropLostComputers() {
         }
         const std::uint32_t number = computers_[i].number;
         computers_.erase(computers_.begin() + static_cast<std::ptrdiff_t>(i));
-        if (number == 0) continue;
+        if (number == 0) {
+            continue;
+        }
         S3RE_LOG("network: computer %u left the session", number);
         std::vector<std::uint32_t> gone;
         for (const auto& [id, player] : play_.players) {
-            if (ComputerOf(player.id) == number) gone.push_back(id);
+            if (ComputerOf(player.id) == number) {
+                gone.push_back(id);
+            }
         }
-        for (const std::uint32_t id : gone) play_.RemovePlayer(id);
-        if (number != host_number_) continue;
+        for (const std::uint32_t id : gone) {
+            play_.RemovePlayer(id);
+        }
+        if (number != host_number_) {
+            continue;
+        }
         Message message;
         if ((play_.session.desc.flags & kSessionMigrateHost) == 0) {
             message.type = kSystemSessionLost;
@@ -861,7 +953,9 @@ void OwnTransport::DropLostComputers() {
         }
         host_number_ = own_number_;
         for (const Computer& computer : computers_) {
-            if (computer.number != 0 && !computer.lost) host_number_ = std::min(host_number_, computer.number);
+            if (computer.number != 0 && !computer.lost) {
+                host_number_ = std::min(host_number_, computer.number);
+            }
         }
         if (host_number_ == own_number_) {
             S3RE_LOG("network: this computer is the host now");
@@ -886,9 +980,13 @@ Writer OwnTransport::RelayHello(RelayPurpose purpose) const {
 // may have arrived with it) is the other computer's.
 bool OwnTransport::ConnectThroughRelay(const Writer& hello, Computer* computer) const {
     const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
-    if (addresses.empty()) return false;
+    if (addresses.empty()) {
+        return false;
+    }
     computer->socket = platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
-    if (!computer->socket.valid()) return false;
+    if (!computer->socket.valid()) {
+        return false;
+    }
     computer->Send(RelayFrame::kHello, hello);
     const auto end = Clock::now() + kConnectTime;
     while (!computer->lost && Clock::now() < end) {
@@ -896,7 +994,9 @@ bool OwnTransport::ConnectThroughRelay(const Writer& hello, Computer* computer) 
         computer->Fetch();
         Frame type{};
         std::vector<std::uint8_t> body;
-        if (computer->NextFrame(&type, &body)) return static_cast<RelayFrame>(type) == RelayFrame::kConnected;
+        if (computer->NextFrame(&type, &body)) {
+            return static_cast<RelayFrame>(type) == RelayFrame::kConnected;
+        }
         std::this_thread::sleep_for(milliseconds(1));
     }
     return false;
@@ -907,7 +1007,9 @@ bool OwnTransport::ConnectToRelay() {
     const std::lock_guard connecting(relay_connecting_);
     {
         const std::lock_guard lock(play_.mutex);
-        if (relay_ && !relay_->lost) return true;
+        if (relay_ && !relay_->lost) {
+            return true;
+        }
         last_relay_attempt_ = Clock::now();
     }
     Computer relay;
@@ -930,12 +1032,16 @@ bool OwnTransport::ConnectToRelay() {
             std::this_thread::sleep_for(milliseconds(1));
             continue;
         }
-        if (static_cast<RelayFrame>(type) != RelayFrame::kWelcome) break;
+        if (static_cast<RelayFrame>(type) != RelayFrame::kWelcome) {
+            break;
+        }
         Reader in(body.data(), body.size());
         const std::lock_guard lock(play_.mutex);
         relay_address_ = in.U32();
         in.Raw(relay_secret_.data(), relay_secret_.size());
-        if (!in.ok()) break;
+        if (!in.ok()) {
+            break;
+        }
         relay_ = std::move(relay);
         published_.clear();  // (the relay forgot our session with the old connection)
         S3RE_LOG("network: connected to the relay");
@@ -956,11 +1062,17 @@ void OwnTransport::TendRelay() {
         connect =
             (play_.searching || play_.open) && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
     }
-    if (connect) ConnectToRelay();
+    if (connect) {
+        ConnectToRelay();
+    }
     {
         const std::lock_guard lock(play_.mutex);
-        if (relay_ && !relay_->lost) ReadRelay();
-        if (publishing_ && IsHost()) Publish();
+        if (relay_ && !relay_->lost) {
+            ReadRelay();
+        }
+        if (publishing_ && IsHost()) {
+            Publish();
+        }
         callers.swap(callers_);
     }
     for (const Caller& caller : callers) {
@@ -968,9 +1080,13 @@ void OwnTransport::TendRelay() {
         computer.address = {caller.address, 0};
         Writer hello = RelayHello(RelayPurpose::kAccept);
         hello.Raw(caller.ticket.data(), caller.ticket.size());
-        if (!ConnectThroughRelay(hello, &computer)) continue;
+        if (!ConnectThroughRelay(hello, &computer)) {
+            continue;
+        }
         const std::lock_guard lock(play_.mutex);
-        if (play_.open) computers_.push_back(std::move(computer));
+        if (play_.open) {
+            computers_.push_back(std::move(computer));
+        }
     }
 }
 
@@ -988,14 +1104,18 @@ void OwnTransport::ReadRelay() {
             const Address host{in.U32(), 0};
             const std::vector<std::uint8_t> answer = in.Block();
             Reader found(answer.data(), answer.size());
-            if (in.ok() && number == play_.search_number) ReadSearchAnswer(&found, host, matches);
+            if (in.ok() && number == play_.search_number) {
+                ReadSearchAnswer(&found, host, matches);
+            }
             break;
         }
         case RelayFrame::kIncoming: {
             Caller caller{};
             caller.address = in.U32();
             in.Raw(caller.ticket.data(), caller.ticket.size());
-            if (in.ok() && play_.open) callers_.push_back(caller);
+            if (in.ok() && play_.open) {
+                callers_.push_back(caller);
+            }
             break;
         }
         default:  // kPing
@@ -1003,15 +1123,23 @@ void OwnTransport::ReadRelay() {
         }
     }
     relay_->Flush();
-    if (now - relay_->last_sent >= kRelayPingInterval) relay_->Send(RelayFrame::kPing, Writer());
-    if (now > relay_->last_received && now - relay_->last_received >= kSilenceLimit) relay_->lost = true;
-    if (relay_->lost) S3RE_LOG("network: the connection to the relay ended");
+    if (now - relay_->last_sent >= kRelayPingInterval) {
+        relay_->Send(RelayFrame::kPing, Writer());
+    }
+    if (now > relay_->last_received && now - relay_->last_received >= kSilenceLimit) {
+        relay_->lost = true;
+    }
+    if (relay_->lost) {
+        S3RE_LOG("network: the connection to the relay ended");
+    }
 }
 
 // The host's entry at the relay, sent again when it changed.
 void OwnTransport::Publish() {
     const auto now = Clock::now();
-    if (!relay_ || relay_->lost || now - last_publish_ < kPublishInterval) return;
+    if (!relay_ || relay_->lost || now - last_publish_ < kPublishInterval) {
+        return;
+    }
     last_publish_ = now;
     Writer answer;
     WriteSearchAnswer(&answer);
@@ -1021,7 +1149,9 @@ void OwnTransport::Publish() {
     entry.Id(play_.session.desc.application);
     entry.Text(play_.session.password);
     entry.Block(answer.bytes().data(), answer.bytes().size());
-    if (entry.bytes() == published_) return;
+    if (entry.bytes() == published_) {
+        return;
+    }
     published_ = entry.bytes();
     relay_->Send(RelayFrame::kPublish, entry);
 }
@@ -1035,14 +1165,20 @@ void OwnTransport::Round() {
         const std::lock_guard lock(play_.mutex);
         if (relay_ && !relay_->lost) {
             readable.push_back(relay_->socket.get());
-            if (!relay_->unsent.empty()) writable.push_back(relay_->socket.get());
+            if (!relay_->unsent.empty()) {
+                writable.push_back(relay_->socket.get());
+            }
         }
         for (const Socket* const socket : {&search_socket_, &listener_, &search_listener_}) {
-            if (socket->valid()) readable.push_back(socket->get());
+            if (socket->valid()) {
+                readable.push_back(socket->get());
+            }
         }
         for (const Computer& computer : computers_) {
             readable.push_back(computer.socket.get());
-            if (!computer.unsent.empty()) writable.push_back(computer.socket.get());
+            if (!computer.unsent.empty()) {
+                writable.push_back(computer.socket.get());
+            }
         }
     }
     constexpr int kWaitMilliseconds = 10;  // new sockets are noticed after this
@@ -1050,18 +1186,30 @@ void OwnTransport::Round() {
         std::this_thread::sleep_for(milliseconds(5));
     }
 
-    if (UsesRelay()) TendRelay();
+    if (UsesRelay()) {
+        TendRelay();
+    }
 
     const std::lock_guard lock(play_.mutex);
     const auto now = Clock::now();
-    if (play_.searching && now - last_search_ >= kSearchInterval) SendSearch();
-    if (search_socket_.valid()) ReadSearchAnswers();
-    if (!play_.open) return;
-    if (search_listener_.valid()) AnswerSearch();
+    if (play_.searching && now - last_search_ >= kSearchInterval) {
+        SendSearch();
+    }
+    if (search_socket_.valid()) {
+        ReadSearchAnswers();
+    }
+    if (!play_.open) {
+        return;
+    }
+    if (search_listener_.valid()) {
+        AnswerSearch();
+    }
     while (listener_.valid()) {
         Address from;
         Socket socket = listener_.Accept(&from);
-        if (!socket.valid()) break;
+        if (!socket.valid()) {
+            break;
+        }
         Computer computer;
         computer.socket = std::move(socket);
         computer.address = from;
@@ -1071,10 +1219,18 @@ void OwnTransport::Round() {
         computer.Fetch();
         Frame type{};
         std::vector<std::uint8_t> body;
-        while (computer.NextFrame(&type, &body)) HandleFrame(&computer, type, body);
-        if (!computer.unsent.empty()) computer.Flush();
-        if (now - computer.last_sent >= kPingInterval) computer.Send(Frame::kPing, Writer());
-        if (now > computer.last_received && now - computer.last_received >= kSilenceLimit) computer.lost = true;
+        while (computer.NextFrame(&type, &body)) {
+            HandleFrame(&computer, type, body);
+        }
+        if (!computer.unsent.empty()) {
+            computer.Flush();
+        }
+        if (now - computer.last_sent >= kPingInterval) {
+            computer.Send(Frame::kPing, Writer());
+        }
+        if (now > computer.last_received && now - computer.last_received >= kSilenceLimit) {
+            computer.lost = true;
+        }
     }
     DropLostComputers();
     play_.changed.notify_all();

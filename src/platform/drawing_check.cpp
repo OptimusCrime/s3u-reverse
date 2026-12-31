@@ -214,19 +214,27 @@ int main(int count, char** arguments) {
         const Result theirs = Run(c, false);
         const auto same = [](const auto& a, const auto& b) { return std::memcmp(&a, &b, sizeof(a)) == 0; };
         std::string what;
-        if (ours.value != theirs.value)
+        if (ours.value != theirs.value) {
             what += " result " + std::to_string(ours.value) + "/" + std::to_string(theirs.value);
-        if (!same(ours.rect, theirs.rect))
+        }
+        if (!same(ours.rect, theirs.rect)) {
             what += " rectangle " + std::to_string(ours.rect.right) + "," + std::to_string(ours.rect.bottom) + "/" +
                     std::to_string(theirs.rect.right) + "," + std::to_string(theirs.rect.bottom);
-        if (!same(ours.size, theirs.size) || ours.widths != theirs.widths) what += " widths";
-        if (ours.metrics.height != theirs.metrics.height || ours.metrics.average_width != theirs.metrics.average_width)
+        }
+        if (!same(ours.size, theirs.size) || ours.widths != theirs.widths) {
+            what += " widths";
+        }
+        if (ours.metrics.height != theirs.metrics.height ||
+            ours.metrics.average_width != theirs.metrics.average_width) {
             what += " metrics";
+        }
         int pixels = 0;
         for (std::size_t b = 0; b < ours.pixels.size(); ++b) {
             pixels += ours.pixels[b] != theirs.pixels[b];
         }
-        if (pixels != 0) what += " pixels(" + std::to_string(pixels) + ")";
+        if (pixels != 0) {
+            what += " pixels(" + std::to_string(pixels) + ")";
+        }
         if (what.empty()) {
             continue;
         }

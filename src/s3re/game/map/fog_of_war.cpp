@@ -168,13 +168,19 @@ void CGameData::MarkBuildingSight(std::uint32_t first) {
         switch (building.art) {
         case B::LookoutTower: radius = kLookoutTowerSight; break;
         case B::SmallTower:
-            if (garrisoned) radius = kSmallTowerSight;
+            if (garrisoned) {
+                radius = kSmallTowerSight;
+            }
             break;
         case B::LargeTower:
-            if (garrisoned) radius = kLargeTowerSight;
+            if (garrisoned) {
+                radius = kLargeTowerSight;
+            }
             break;
         case B::Castle:
-            if (garrisoned) radius = kCastleSight;
+            if (garrisoned) {
+                radius = kCastleSight;
+            }
             break;
         default: break;
         }

@@ -28,25 +28,37 @@ std::string Format(const char* format, auto... values) {
 
 std::string Show(const Bytes& bytes) {
     std::string text = Format("%u bytes", static_cast<unsigned>(bytes.size()));
-    for (std::size_t k = 0; k < bytes.size() && k < 32; ++k) text += Format(k % 4 == 0 ? " %02x" : "%02x", bytes[k]);
+    for (std::size_t k = 0; k < bytes.size() && k < 32; ++k) {
+        text += Format(k % 4 == 0 ? " %02x" : "%02x", bytes[k]);
+    }
     return text;
 }
 std::string Show(const Text& text) {
-    if (!text) return "none";
+    if (!text) {
+        return "none";
+    }
     std::string shown = "\"";
-    for (const char16_t letter : *text) shown += letter < 128 ? static_cast<char>(letter) : '?';
+    for (const char16_t letter : *text) {
+        shown += letter < 128 ? static_cast<char>(letter) : '?';
+    }
     return shown + "\"";
 }
 std::string Show(const SocketAddress& address) {
     std::string text =
         Format("%u.%u.%u.%u:%u", address.ip[0], address.ip[1], address.ip[2], address.ip[3], address.port);
-    if (address.family != 2) text += Format(" family %u", address.family);
-    if (address.ignored_padding != std::array<std::uint8_t, 8>{}) text += " padding not 0";
+    if (address.family != 2) {
+        text += Format(" family %u", address.family);
+    }
+    if (address.ignored_padding != std::array<std::uint8_t, 8>{}) {
+        text += " padding not 0";
+    }
     return text;
 }
 std::string ShowProviderData(const Bytes& data) {
     const std::optional<PlayerAddresses> addresses = AddressesOf(data);
-    if (!addresses) return Show(data);
+    if (!addresses) {
+        return Show(data);
+    }
     return "TCP " + Show(addresses->stream) + " UDP " + Show(addresses->datagram);
 }
 std::string Show(const Session& session) {
@@ -81,7 +93,9 @@ std::string Show(const IdAnswer& m) {
 }
 std::string Show(const PlayerCreated& m) {
     std::string end = "no end";
-    if (m.ignored_end) end = "end " + Show(Bytes(m.ignored_end->begin(), m.ignored_end->end()));
+    if (m.ignored_end) {
+        end = "end " + Show(Bytes(m.ignored_end->begin(), m.ignored_end->end()));
+    }
     return Format("player created: to %x id %08x group %x password %x ", m.ignored_to, m.id, m.ignored_group,
                   m.ignored_password) +
            Show(m.player) + " " + end;
@@ -111,7 +125,9 @@ std::string Show(const SessionPlayers& m) {
                        Show(m.password) +
                        Format(" %u groups %u shortcuts", static_cast<unsigned>(m.groups.size()),
                               static_cast<unsigned>(m.shortcuts.size()));
-    for (const SuperPackedPlayer& player : m.players) text += Show(player);
+    for (const SuperPackedPlayer& player : m.players) {
+        text += Show(player);
+    }
     return text;
 }
 std::string Show(const ComputerJoined& m) {
@@ -137,7 +153,9 @@ struct Shown {
 };
 template <class Record>
 Shown Refused(const Reading<Record>& reading) {
-    if (reading.refusal == Refusal::UnknownCommand) return {Format("[%u] not used by us", reading.command)};
+    if (reading.refusal == Refusal::UnknownCommand) {
+        return {Format("[%u] not used by us", reading.command)};
+    }
     return {Format("[%u] REFUSED at byte %u: %s", reading.command, static_cast<unsigned>(reading.place),
                    Describe(reading.refusal)),
             false};
@@ -146,7 +164,9 @@ Shown Refused(const Reading<Record>& reading) {
 // Windows' [26] ends with zeros no field covers: how many, or 0 when the packet differs otherwise.
 std::size_t ZerosBehind(const Message& message, const Bytes& packet) {
     const Bytes own = WriteMessage(message);
-    if (own.size() >= packet.size() || !std::equal(own.begin() + 4, own.end(), packet.begin() + 4)) return 0;
+    if (own.size() >= packet.size() || !std::equal(own.begin() + 4, own.end(), packet.begin() + 4)) {
+        return 0;
+    }
     const auto rest = packet.begin() + static_cast<std::ptrdiff_t>(own.size());
     return std::all_of(rest, packet.end(), [](std::uint8_t byte) { return byte == 0; }) ? packet.size() - own.size()
                                                                                         : 0;
@@ -155,20 +175,32 @@ std::size_t ZerosBehind(const Message& message, const Bytes& packet) {
 Shown ShowPacket(const Bytes& packet, bool stream) {
     if (IsMessage(packet)) {
         const Reading<Message> reading = ReadMessage(packet);
-        if (!reading.record) return Refused(reading);
+        if (!reading.record) {
+            return Refused(reading);
+        }
         const Message& message = *reading.record;
         std::string text = Format("[%u] ", reading.command);
-        if (message.header.token != ProviderHeader::kFromComputer) text += Format("token %x ", message.header.token);
+        if (message.header.token != ProviderHeader::kFromComputer) {
+            text += Format("token %x ", message.header.token);
+        }
         text += "answer to " + Show(message.header.sender) + " ";
-        if (message.dialect != kDialectDirectX9) text += Format("dialect %u ", message.dialect);
+        if (message.dialect != kDialectDirectX9) {
+            text += Format("dialect %u ", message.dialect);
+        }
         text += std::visit([](const auto& body) { return Show(body); }, message.body);
-        if (reading.exact) return {text};
+        if (reading.exact) {
+            return {text};
+        }
         const std::size_t zeros = ZerosBehind(message, packet);
-        if (zeros != 0) return {text + Format(" and %u bytes of 0", static_cast<unsigned>(zeros))};
+        if (zeros != 0) {
+            return {text + Format(" and %u bytes of 0", static_cast<unsigned>(zeros))};
+        }
         return {text + " NOT EXACT", false};
     }
     const Reading<GameData> reading = stream ? ReadStreamData(packet) : ReadDatagramData(packet);
-    if (!reading.record) return Refused(reading);
+    if (!reading.record) {
+        return Refused(reading);
+    }
     const std::string text =
         Format("data %08x -> %08x ", reading.record->from, reading.record->to) + Show(reading.record->data);
     return {reading.exact ? text : text + " NOT EXACT", reading.exact};
@@ -185,15 +217,21 @@ int main(int argc, char** argv) {
     int packets = 0;
     int wrong = 0;
     for (std::string line; std::getline(file, line);) {
-        if (line.empty() || line[0] == '#') continue;
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
         const std::size_t first = line.find('\t');
         const std::size_t second = line.find('\t', first + 1);
-        if (second == std::string::npos) return 2;
+        if (second == std::string::npos) {
+            return 2;
+        }
         const Shown shown =
             ShowPacket(FromHex(line.substr(second + 1)), line.substr(first + 1, second - first - 1) == "stream");
         std::printf("%s %s\n", line.substr(0, first).c_str(), shown.text.c_str());
         ++packets;
-        if (!shown.good) ++wrong;
+        if (!shown.good) {
+            ++wrong;
+        }
     }
     std::printf("%d packets, %d refused or not exact\n", packets, wrong);
     return wrong == 0 && packets != 0 ? 0 : 1;

@@ -139,8 +139,12 @@ void ByNumber(int number) {
     Same("open", a >= 0, b >= 0, number);
     Same("open's error", errorA, b < 0 ? errno : 0, number);
     if (a < 0 || b < 0) {
-        if (a >= 0) ours::Close(a);
-        if (b >= 0) theirs::Close(b);
+        if (a >= 0) {
+            ours::Close(a);
+        }
+        if (b >= 0) {
+            theirs::Close(b);
+        }
         return;
     }
     Same("text mode", ours::IsText(a), theirs::IsText(b), number);
