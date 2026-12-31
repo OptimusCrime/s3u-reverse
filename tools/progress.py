@@ -10,7 +10,8 @@ and then by class. Functions we have not identified yet are grouped by
 address range.
 
 Writes:
-  docs/progress-data.js  the data for docs/progress.html, a static page that
+  docs/progress-data.js  (not committed: the workflow .github/workflows/pages.yml
+                         makes it again after every push) the data for docs/progress.html, a static page that
                          draws the interactive treemap, totals and history
                          in the browser (open it, or publish both files)
                          (also the "Ordinary C++" part: tools/idiomatic.py)
@@ -40,6 +41,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cleanup as cleanup_measure  # noqa: E402  (what the clean-up has left)
 import idiomatic  # noqa: E402  (how much of our code is ordinary C++)
 import inventory  # noqa: E402  (shares the file locations and baseline loader)
 import whole_game  # noqa: E402  (whole-game evidence of verified functions)
@@ -538,6 +540,9 @@ def main() -> int:
     windows.pop("_comment", None)
     cleanup = json.loads((OUT_DIR / "cleanup_progress.json").read_text(encoding="utf-8"))
     cleanup.pop("_comment", None)
+    # (the sources as they are now, not as at the last `cleanup.py --record`)
+    now, cleanup["folders"], _ = cleanup_measure.measure()
+    cleanup["points"] = [p for p in cleanup["points"] if p["date"] != now["date"] or p.get("start")] + [now]
 
     OUT_DIR.mkdir(exist_ok=True)
     (OUT_DIR / "progress.svg").write_text(treemap, encoding="utf-8", newline="\n")

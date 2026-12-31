@@ -1,16 +1,11 @@
-# Publishes the progress page (docs/progress.html) to GitHub Pages.
-# The data is generated locally by tools/progress.py and committed; CI only
-# copies the committed files (the game isn't available here).
+# Publishes the progress page (docs/progress.html) to GitHub Pages, after every push to main.
+# The page's data is made here, from what is committed (docs/roadmap.json, docs/cleanup_progress.json,
+# re/functions.csv, the sources, the history), so it is always that of the newest commit.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths:
-      - docs/progress.html
-      - docs/progress-data.js
-      - docs/progress.svg
-      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -18,9 +13,10 @@ permissions:
   pages: write
   id-token: write
 
+# Of several pushes in a row only the newest has to be published.
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -30,14 +26,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # (the page shows the history)
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # What earlier runs measured of old commits (tools/progress.py, tools/idiomatic.py).
+      - uses: actions/cache@v4
+        with:
+          path: build/*.json
+          key: progress-${{ github.sha }}
+          restore-keys: progress-
+
+      - name: Make the page's data
+        run: python tools/progress.py
 
       - name: Assemble the site
         run: |
           mkdir _site
           cp docs/progress.html _site/index.html
           cp docs/progress-data.js docs/progress.svg _site/
-          # No Jekyll build runs for Actions deployments; the marker is only a
-          # safeguard (upload-pages-artifact v4 may leave dotfiles out).
           touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5

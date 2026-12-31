@@ -37,7 +37,7 @@ it.
 | `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
-| `docs/cleanup_plan.md` | the last phase, after macOS (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
+| `docs/cleanup_plan.md` | the clean-up, under way (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
 | `docs/enhancements_plan.md` | the very last phase (user, 2026-12-28): widescreen, zoom, ideas of the History Edition and Settlers United; nothing of it is built yet |
 | `docs/history/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
@@ -60,7 +60,8 @@ it.
   session-log entry; move entries older than the last three sessions to
   `docs/history/logbook-YYYY-MM.md`), then commit. When a milestone
   starts or ends, update `docs/roadmap.json` (the roadmap on the progress
-  page and in README.md) and run `python tools/progress.py`.
+  page and in README.md) and run `python tools/progress.py` (for README.md and the picture; the page
+  itself is made by `.github/workflows/pages.yml` after every push, from what is committed).
 - **After every finished batch of work** (e.g. a group of replaced
   functions that passes its tests): commit **and push** (`git push origin
   main`) right away, one commit per batch, so the history on GitHub shows
@@ -373,10 +374,10 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
 ## Workflow: changing the code
 
 1. One kind of change at a time, in the style of `docs/coding_style.md`.
-2. Build the portable program; `python tools/inventory.py check`.
+2. Build the portable program; `python tools/format.py` (clang-format); `python tools/inventory.py check`.
 3. `python tools/simulate.py --program build/portable/bin/s3re.exe` (46 games, two minutes); for what is drawn or clicked also
    `check_all_screens.py --portable [names]` and `check_menus.py --portable`; everything before a milestone.
-4. `python tools/progress.py` when figures changed; commit and push.
+4. Commit and push; `.github/workflows/checks.yml` then checks the formatting and builds on Linux and macOS (look at its result).
 - The user is new to Visual Studio. Drive builds from the command line, and
   explain any IDE steps the user has to take.
 - The original game runs fine on the dev machine (Windows 10), so runtime
