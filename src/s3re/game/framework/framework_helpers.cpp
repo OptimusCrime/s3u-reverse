@@ -50,7 +50,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 #include "msvc6/wstring.h"
 
 #include <cstddef>

@@ -66,7 +66,6 @@
 #include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
-#include "watcom/value_vectors.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_dialog_gdi.h"
@@ -276,9 +275,8 @@ std::uint32_t ui::CListBox::Draw(framework::CSurface* surface, const PixelRect* 
         if (SetPaperMode(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineListBkMode);
         }
-        watcom::StringVector& items = *watcom::StringVectorOf(&this->items);
         for (std::uint32_t row = 0;; ++row) {
-            const std::uint32_t count = this->items.length;
+            const std::uint32_t count = this->items.size();
             const std::uint32_t rows = static_cast<std::uint32_t>(visible) + 1;
             const std::uint32_t shown = rows < count - first ? rows : count - first;
             if (row >= shown) {
@@ -292,8 +290,9 @@ std::uint32_t ui::CListBox::Draw(framework::CSurface* surface, const PixelRect* 
                 SelectFontChecked(dc, Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
                 TextColourChecked(dc, Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
             }
-            const std::uint32_t length = items.At(first + row)->len;
-            const char* text = Chars(*items.At(first + row));
+            const msvc6::String& item = items.At(static_cast<std::int32_t>(first + row));
+            const std::uint32_t length = item.len;
+            const char* text = Chars(item);
             const PixelRect& itemRect = text_rect;
             const std::uint32_t y = line_height * row + static_cast<std::uint32_t>(itemRect.top);
             if (DrawTextAt(dc, itemRect.left, static_cast<std::int32_t>(y), text, static_cast<std::int32_t>(length)) ==

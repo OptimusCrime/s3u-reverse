@@ -46,7 +46,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -62,7 +61,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,7 +73,6 @@ struct String;
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
-struct VectorBase;
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
@@ -89,7 +86,6 @@ namespace s3re::game {
 namespace {
 
 using msvc6::String;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;

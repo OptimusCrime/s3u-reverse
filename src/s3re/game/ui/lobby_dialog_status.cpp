@@ -53,13 +53,6 @@ namespace s3re::game {
 namespace s3re::game::lobby {
 struct StatusMessage;
 }  // namespace s3re::game::lobby
-namespace s3re::watcom {
-struct VectorBase;
-// 0x44e080
-std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg,
-                                                const s3re::game::lobby::StatusMessage* value);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 using namespace ui;
 
@@ -117,7 +110,7 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                watcom::LobbyStatusMessageVector_InsertAt(messages.Plain(), messages.length, &message);
+                messages.Append(message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();

@@ -71,6 +71,7 @@
 // The seed: GenerateRandomMap seeds the RNG through CGameData::SeedRandom, so with
 // `--seed N` (S3RE_SEED) the map is generated from N as well.
 
+#include "containers/vector.h"
 #include "game/fileformats/map_file.h"
 #include "game/call.h"
 #include "system/c_library.h"
@@ -95,7 +96,6 @@ namespace s3re::tooling {
 namespace {
 
 using game::fileformats::CMapFile;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kMapFileSize = sizeof(game::fileformats::CMapFile);  // 0x134
 constexpr std::uint32_t kHumanType = 0;                                      // DirkPlayer type of a human player
@@ -187,50 +187,18 @@ CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
     return file;
 }
 
-// The numbers of a party vector (WCValVector<int>).
-std::int32_t* PlayersOf(VectorBase* vector) { return static_cast<std::int32_t*>(vector->data); }
-
-// Makes room for `count` entries: the vectors come from 0x4a67c0 sized
-// for the -map file's parties. The buffer belongs to the vector, whose
-// destructor (WCIntVector_Destroy 0x414590) frees it with the game's
-// operator delete, so it is allocated with the game's operator new.
-bool Reserve(VectorBase* vector, std::uint32_t count) {
-    if (vector->data != nullptr && vector->capacity >= count) {
-        return true;
-    }
-    auto* data = static_cast<std::int32_t*>(msvc6::GameOperatorNew(count * sizeof(std::int32_t)));
-    if (data == nullptr) {
-        return false;
-    }
-    std::memset(data, 0, count * sizeof(std::int32_t));
-    if (vector->data != nullptr) {
-        std::memcpy(data, vector->data, (vector->length < count ? vector->length : count) * sizeof(std::int32_t));
-        msvc6::GameOperatorDelete(vector->data);
-    }
-    vector->data = data;
-    vector->capacity = count;
-    return true;
-}
-
 // Rewrites the two party vectors of the -map start to `computers` + 1
 // parties of one player each: the human alone in party 0, a computer
-// player in every other one. False if out of memory.
-bool SetOnePlayerParties(VectorBase* players, VectorBase* computers, std::uint32_t computerCount) {
-    const std::uint32_t parties = computerCount + 1;
-    S3RE_LOG(
-        "random-map: party vectors from the -map file: %u parties (capacity %u), "
-        "%u (capacity %u)",
-        players->length, players->capacity, computers->length, computers->capacity);
-    if (!Reserve(players, parties) || !Reserve(computers, parties)) {
-        return false;
+// player in every other one.
+void SetOnePlayerParties(containers::Vector<int>& players, containers::Vector<int>& computers,
+                         std::uint32_t computerCount) {
+    S3RE_LOG("random-map: party vectors from the -map file: %u parties, %u", players.size(), computers.size());
+    players.Clear();
+    computers.Clear();
+    for (std::uint32_t party = 0; party <= computerCount; ++party) {
+        players.Append(1);
+        computers.Append(party == 0 ? 0 : 1);
     }
-    for (std::uint32_t party = 0; party < parties; ++party) {
-        PlayersOf(players)[party] = 1;
-        PlayersOf(computers)[party] = party == 0 ? 0 : 1;
-    }
-    players->length = players->filled = parties;
-    computers->length = computers->filled = parties;
-    return true;
 }
 
 bool g_handled = false;  // only touched by the menu thread
@@ -246,7 +214,8 @@ std::atomic<bool> g_appliedReady{false};
 }  // namespace
 
 void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                     VectorBase* playersPerParty, VectorBase* computersPerParty, CMapFile* mapFile,
+                                     containers::Vector<int>& playersPerParty,
+                                     containers::Vector<int>& computersPerParty, CMapFile* mapFile,
                                      const msvc6::String* a7, std::int32_t a8, std::uint32_t startGoods,
                                      std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
@@ -280,24 +249,17 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
                 // A start position is looked up by its party in the map's team setup (chunk 3):
                 // for a party the setup doesn't have NewGame reads behind the positions.
                 constexpr std::uint32_t kNoSetup = 0xffffffff;
-                if (a8 != kNoSetup && playersPerParty->length != 0 && params.computers >= playersPerParty->length) {
+                if (a8 != kNoSetup && playersPerParty.size() != 0 && params.computers >= playersPerParty.size()) {
                     S3RE_LOG("map-options: %u computer players instead of %u: the map's setup has %u parties",
-                             playersPerParty->length - 1, params.computers, playersPerParty->length);
-                    params.computers = playersPerParty->length - 1;
+                             playersPerParty.size() - 1, params.computers, playersPerParty.size());
+                    params.computers = playersPerParty.size() - 1;
                 }
             }
             if (params.goods != 0) {
                 startGoods = params.goods;
             }
             if (params.computers != 0) {
-                if (!SetOnePlayerParties(playersPerParty, computersPerParty, params.computers)) {
-                    S3RE_LOG(
-                        "random-map: can't set up %u computer players (out of "
-                        "memory); ending the game",
-                        params.computers);
-                    KillProgram(4);
-                    return;
-                }
+                SetOnePlayerParties(playersPerParty, computersPerParty, params.computers);
             }
             g_humanRaceDuringNewGame = params.race;
             S3RE_LOG(

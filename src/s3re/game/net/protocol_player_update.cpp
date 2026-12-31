@@ -32,6 +32,7 @@
 //     steps 5 and 6 as the original does): SendAcknowledgements (0x604e70),
 //     +0x248 = now.
 
+#include "containers/vector.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
@@ -42,14 +43,11 @@
 #include "registration.h"
 #include "system/clock.h"
 #include "watcom/error_hook.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/except.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,10 +80,10 @@ S3RE_METHOD(0x006049c0, lobby_protocol::PlayerProtocol::Update);
 // marks the connection timed out when nothing has come back for too long.
 void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     bool idle = false;
-    if (sendQueue.length != 0) {
+    if (sendQueue.size() != 0) {
         SendQueuedMessages(now);
     }
-    if (sentBlocks.count == 0 && pending.length == 0 && acknowledged == nextReceived + 1) {
+    if (sentBlocks.count == 0 && pending.size() == 0 && acknowledged == nextReceived + 1) {
         idle = true;
     }
 
@@ -105,7 +103,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) &&
         static_cast<std::uint8_t>(IsClosedOrIdle()) == 0) {
         bool resent = false;
-        watcom::WCValOrderedVector<framework::CLMMessageBlock> resend;
+        containers::Vector<framework::CLMMessageBlock> resend;
         if (static_cast<std::int32_t>(unk24c) < kResendSteps) {
             watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(sentBlocks);
             while (watcom::SkipListIter_Increment(walk.Plain()) != 0) {
@@ -119,11 +117,11 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 // block: the block itself keeps its times.)
                 resend.Append(*walk.Entry().Value());
             }
-            resent = resend.length != 0;
+            resent = resend.size() != 0;
         }
         if (resent) {
             framework::CLMMessageBlock first(resend[0]);
-            if (pending.length != 0) {
+            if (pending.size() != 0) {
                 lobby::CLMAcknowledgeMessages acknowledge;
                 for (const std::uint32_t id : pending) {
                     acknowledge.WriteDword(id);
@@ -135,7 +133,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
             first.AppendMessage(&minMissing);
             connection->Send(&first);
             CountResend(this, first);
-            for (std::uint32_t i = 1; i < resend.length; ++i) {
+            for (std::uint32_t i = 1; i < resend.size(); ++i) {
                 connection->Send(&resend[i]);
                 CountResend(this, resend[i]);
             }

@@ -26,7 +26,6 @@
 //     MinActivePlayerStep + 300.
 //   EH map 0x675e18: the new block deleted when the constructor throws.
 
-#include "watcom/ptr_vector.h"
 #include "game/net/event_file_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
@@ -37,7 +36,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_base.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -51,61 +49,11 @@ namespace {
 
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
-constexpr auto kFindMode = watcom::FindMode::AfterLast;
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
     std::memcpy(&step, packet + kExecuteStepAt, 4);
     return step;
-}
-
-using PendingVector = net::AnnounceVector;
-
-// The inlined insert of the sorted pointer vector.
-void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
-    std::int32_t index = 0;
-    void* const value = element;
-    if (v.length > 0) {
-        v.Find(&value, kFindMode, &index);
-    }
-    if (index > static_cast<std::int32_t>(v.length)) {
-        watcom::ErrorHook(&v);
-        index = static_cast<std::int32_t>(v.length);
-    } else if (index < 0) {
-        watcom::ErrorHook(&v);
-        index = 0;
-    }
-    if (v.length == v.capacity) {
-        watcom::ErrorHook(&v);
-        if (v.grow == 0) {
-            return;
-        }
-        const std::uint32_t size = v.capacity + v.grow;
-        if (v.Plain()->Resize(size) == 0) {
-            return;
-        }
-        if (v.length > size) {
-            v.length = size;
-        }
-    }
-    const auto length = static_cast<std::int32_t>(v.length);
-    if (index == length) {
-        void** const slot = v.Elements() + index;
-        if (slot != nullptr) {
-            *slot = element;
-        }
-    } else {
-        void** const end = v.Elements() + length;
-        if (end != nullptr) {
-            *end = end[-1];
-        }
-        for (std::int32_t k = length - 2; k >= index; --k) {
-            v[k + 1] = v[k];
-        }
-        v[index] = element;
-    }
-    ++v.length;
-    ++v.filled;
 }
 
 }  // namespace
@@ -134,7 +82,7 @@ void net::NetThread::PlayEventsFromFile() {
         if (debug_log != 0) {
             DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
-        InsertSorted(pending, new net::CAnnounceType(packet, now, player_active));
+        pending.Insert(new net::CAnnounceType(packet, now, player_active));
         Hooked_CNetThread_OnNetAnnounce(this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;

@@ -44,13 +44,11 @@ PixelRect ControlRect(std::uintptr_t object) { return ElementOf(object)->rect; }
 
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {
     const auto& list = *reinterpret_cast<const game::ui::CListView*>(view);
-    const watcom::VectorBase& lines = *list.lines.Plain();
-    const watcom::VectorBase& columns = *list.columns.Plain();
-    if (line >= lines.length || column >= columns.length) {
+    if (line >= list.lines.size() || column >= list.columns.size()) {
         return false;
     }
-    const auto& entry = static_cast<const game::ListLine*>(lines.data)[line];
-    const auto& col = static_cast<const game::ListColumn*>(columns.data)[column];
+    const auto& entry = list.lines[line];
+    const auto& col = list.columns[column];
     *x = col.x + col.width / 2;
     *y = entry.y + entry.height / 2;
     return true;

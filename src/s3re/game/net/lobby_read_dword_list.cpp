@@ -19,24 +19,16 @@
 // two strings leak in ours (as in the other protocol checks,
 // known_differences.md); the test does not generate that case.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -49,8 +41,8 @@ constexpr std::int32_t kLineSizeIsDwords = 693;
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-watcom::WCValSortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() {
-    watcom::WCValSortedVector<std::uint32_t> list;
+containers::SortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() {
+    containers::SortedVector<std::uint32_t> list;
     if ((GetSize() & 3) != 0) {
         protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
     }
@@ -58,11 +50,7 @@ watcom::WCValSortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() 
          pos += 4) {
         std::uint32_t value;
         std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
-        std::int32_t index = 0;
-        if (list.length != 0) {
-            list.Find(&value, watcom::FindMode::AfterLast, &index);
-        }
-        watcom::WordVectorInsertAt(list.Plain(), index, &value);
+        list.Insert(value);
     }
     return list;
 }

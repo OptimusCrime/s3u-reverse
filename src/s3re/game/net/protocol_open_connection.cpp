@@ -33,7 +33,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -46,14 +45,6 @@ void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lo
                                lobby::SocketAddress* b, std::uint32_t c, std::uint32_t accept,
                                std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                              // watcom/protocol_vectors.cpp
-                                              const ::s3re::game::lobby_protocol::PlayerIndex* value);
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -63,49 +54,11 @@ using lobby_protocol::PlayerIndexVector;
 using lobby_protocol::LobbyProtocol;
 using lobby_protocol::PlayerIndex;
 
-constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAnswerAccept = 1;
 
-// The index of the player `key` (-1: none), through a probe CPlayerIndex.
-std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
-    const PlayerIndex probe(key);
-    std::int32_t index = 0;
-    return players->length != 0 && players->Find(&probe, kFindMode, &index) != 0 ? index : -1;
-}
-
-// The second branch's inlined checked index, with its own copy of the
-// bare resize to one entry.
-std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t index) {
-    const auto last = static_cast<std::int32_t>(players->length - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (players->length != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (players->capacity == 0) {
-        const std::int32_t keep = players->filled < 1 ? players->filled : 1;
-        auto* const block = static_cast<PlayerIndex*>(msvc6::GameOperatorNew(sizeof(PlayerIndex)));
-        if (block == nullptr) {
-            return 0;
-        }
-        for (std::int32_t i = 0; i < keep; ++i) {
-            block[i].Copy(players->data + i);
-        }
-        for (std::int32_t i = 0; i < players->filled; ++i) {
-            players->data[i].~PlayerIndex();
-        }
-        msvc6::GameOperatorDelete(players->data);
-        players->filled = keep;
-        players->data = block;
-        players->capacity = 1;
-        if (players->length > 1) {
-            players->length = 1;
-        }
-    }
-    players->Plain()->LengthChanged();
-    players->length = 1;
-    return 0;
+// The entry of the player `key` (none: the first one's).
+PlayerIndex& EntryOf(PlayerIndexVector& players, lobby::SocketAddress* key) {
+    return players.At(players.IndexOf(PlayerIndex(key)));
 }
 
 }  // namespace
@@ -116,23 +69,15 @@ std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t 
 void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAddress* key,
                                                      framework::CLMGeneric* message, std::uint32_t accept) {
     auto* const p = this;
-    PlayerIndexVector* const players = &p->players;
     const bool known = static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
-        lobby_protocol::PlayerIndex probe(key);
-        watcom::LobbyPlayerIndexVector_InsertAt(players->Plain(), players->length, &probe);
-        const std::int32_t found = FindPlayer(players, key);
-        const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
-            return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), 1);
-        });
-        PlayerIndex* const entry = &(*players)[index];
+        players.Append(PlayerIndex(key));
+        PlayerIndex* const entry = &EntryOf(players, key);
         const std::uint32_t value = message->FirstDword();
         Lobby_CPlayerIndex_Answer(entry, p->listener, p->localAddress, p->unk44, kAnswerAccept, value);
         return;
     }
-    const std::int32_t found = FindPlayer(players, key);
-    const std::uint32_t index = CheckedIndexInlineResize(players, found);
-    const PlayerIndex* const entry = &(*players)[index];
+    const PlayerIndex* const entry = &EntryOf(players, key);
     const std::uint32_t value = message->FirstDword();
     entry->protocol->ReceivedOpenConnection(value, accept);
 }

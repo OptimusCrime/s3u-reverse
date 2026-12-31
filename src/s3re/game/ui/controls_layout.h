@@ -8,16 +8,15 @@
 // Draw, message handlers) stay functions (NOT_METHODS in
 // tools/class_methods.py).
 
+#include "containers/vector.h"
 #include "game/graphics/gfx_records.h"
 #include "game/ui/functors.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -229,7 +228,7 @@ struct CListBox : CGroupControl {
     std::uint32_t OnLButtonDown(Message message) override;                               // slot 12: 0x4203f0
     std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // slot 29: 0x4204d0
 
-    using ItemVector = watcom::WCValOrderedVector<msvc6::String>;
+    using ItemVector = containers::Vector<msvc6::String>;
 
     ui::IndexCallback* listener;              // 0x0b4 told about a selection
     ui::IndexCallback* scroll_listener;       // 0x0b8 told (list box, first visible item)
@@ -248,15 +247,15 @@ struct CListBox : CGroupControl {
     std::int32_t visible;        // 0x414
     std::int32_t selection;      // 0x418 -1 = none
     std::uint32_t max_items;     // 0x41c
-    ItemVector items;            // 0x420 (its grow at 0x438)
+    ItemVector items;            // 0x420
     std::uint8_t pad43c[4];
 
     void AddItem(const msvc6::String* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
-    watcom::StringVector* GetItems();
+    ItemVector& GetItems();
     std::uint32_t GetSelection();
     void SelectString(const msvc6::String* text, std::uint32_t ensureVisible);
-    void SetItems(const watcom::VectorBase* items);
+    void SetItems(const ItemVector& items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
 
@@ -267,7 +266,6 @@ struct CListBox : CGroupControl {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, selection) == 0x418);
-static_assert(sizeof(void*) != 4 || offsetof(CListBox, items) + offsetof(CListBox::ItemVector, length) == 0x434);
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
@@ -397,8 +395,6 @@ struct CListView : CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
-static_assert(sizeof(void*) != 4 || offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
-static_assert(sizeof(void*) != 4 || offsetof(CListView, lines) + offsetof(LineVector, length) == 0xf8);
 static_assert(sizeof(void*) != 4 || offsetof(CListView, cells) + offsetof(CellDict, last) == 0x178);
 static_assert(sizeof(void*) != 4 || sizeof(CListView) == 0x5bc);
 static_assert(sizeof(void*) != 4 || offsetof(CListView, selection) == 0x194);
@@ -528,7 +524,7 @@ struct CDropdown : ui::CGroupControl {
     std::uint8_t pad661[3];
     std::int32_t list_height;  // 0x664
 
-    void SetItems(watcom::VectorBase* items);
+    void SetItems(const ui::CListBox::ItemVector& items);
     void SetSelection(std::uint32_t index);
 
     void OnArrowClicked(ui::CScreenElement* arg1);

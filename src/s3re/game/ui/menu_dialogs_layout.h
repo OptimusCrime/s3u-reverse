@@ -4,17 +4,15 @@
 // CScreenElement virtual base; the constructors are described in
 // *_dialog_construct.cpp.
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/running_session.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -120,13 +118,13 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t map_needs_s3;        // 0x31e1
     std::uint8_t goods_objective;     // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
-    std::uint32_t ngo_minutes;                           // 0x31e4 the goods objective's time-out
-    watcom::WCValOrderedVector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
-    watcom::WCValOrderedVector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
-    msvc6::String map_folder;                            // 0x3220
-    msvc6::String map_name;                              // 0x3230
-    msvc6::String game_name;                             // 0x3240
-    std::uint8_t updating;                               // 0x3250 UpdateControls runs: ignore the controls' messages
+    std::uint32_t ngo_minutes;                   // 0x31e4 the goods objective's time-out
+    containers::Vector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
+    containers::Vector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
+    msvc6::String map_folder;                    // 0x3220
+    msvc6::String map_name;                      // 0x3230
+    msvc6::String game_name;                     // 0x3240
+    std::uint8_t updating;                       // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
     watcom::WCValSkipListDict<int, msvc6::String> team_setups;  // 0x3254 the map's own setups
 
@@ -208,9 +206,9 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_text2;       // 0x208c
     ui::CStaticText saved_caption3;    // 0x20d0
     std::uint8_t unk2114[0x4];
-    ui::CListBox player_list;                               // 0x2118
-    watcom::WCValOrderedVector<msvc6::String> file_names;   // 0x257c
-    watcom::WCValOrderedVector<msvc6::String> shown_names;  // 0x2598
+    ui::CListBox player_list;                       // 0x2118
+    containers::Vector<msvc6::String> file_names;   // 0x257c
+    containers::Vector<msvc6::String> shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;     // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;      // 0x25d0
@@ -367,7 +365,7 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> search_functor;                  // 0x01b8
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> new_game_functor;                // 0x01d0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;                    // 0x01e8
-    watcom::WCValSortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
+    containers::SortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
 
     std::uint32_t OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
@@ -387,12 +385,12 @@ struct CLoadGameDialog : ui::CDialog {
     CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x47a320
     virtual ~CLoadGameDialog() noexcept(false);                                         // 0x49b650
 
-    s3re::game::menus::CDrawThread* draw_thread;                      // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;                         // 0x00c4
-    watcom::WCValOrderedVector<msvc6::String> names;                  // 0x00c8
-    watcom::WCValOrderedVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
-    watcom::WCValOrderedVector<int> indices;                          // 0x0100 the campaign numbers
-    std::uint8_t campaign_tab;                                        // 0x011c the campaigns are shown
+    s3re::game::menus::CDrawThread* draw_thread;              // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;                 // 0x00c4
+    containers::Vector<msvc6::String> names;                  // 0x00c8
+    containers::Vector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
+    containers::Vector<int> indices;                          // 0x0100 the campaign numbers
+    std::uint8_t campaign_tab;                                // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
     ui::CListView list;                  // 0x0120
     ui::CTextButton load_button;         // 0x06dc

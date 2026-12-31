@@ -34,13 +34,13 @@ bool InRange(std::int32_t count, std::int32_t least, std::int32_t most) {
 // Purpose: How many players a team has too many (below 0: it has free
 // slots): the waiting ones and the taken slots against all slots.
 std::int32_t CTeam::MissingFreeSlots() {
-    std::uint32_t count = players.length;
+    std::uint32_t count = players.size();
     for (const int id : player_ids) {
         if (TypeOf(id) != kHumanSlot) {
             ++count;
         }
     }
-    return static_cast<std::int32_t>(count - player_ids.length);
+    return static_cast<std::int32_t>(count - player_ids.size());
 }
 
 // Purpose: Whether a team's numbers of people and computer players are
@@ -67,10 +67,10 @@ void CTeam::AddWaitingPlayer(const DirkPlayer* player) { players.Append(*player)
 void CTeam::PlaceWaitingPlayers() {
     for (DirkPlayer& waiting : players) {
         std::int32_t slot = 0;
-        while (slot < static_cast<std::int32_t>(player_ids.length) && TypeOf(player_ids[slot]) != kHumanSlot) {
+        while (slot < static_cast<std::int32_t>(player_ids.size()) && TypeOf(player_ids[slot]) != kHumanSlot) {
             ++slot;
         }
-        SetupOf(player_ids.Checked(slot))->TakePlayer(&waiting);  // (none open: the last slot)
+        SetupOf(player_ids.At(slot))->TakePlayer(&waiting);  // (none open: the last slot)
     }
     players.Clear();
 }

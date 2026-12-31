@@ -43,7 +43,6 @@
 
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
-#include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"

@@ -33,7 +33,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
@@ -73,7 +72,7 @@ std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32
     }
     const GameLock locked(shared->GetLock());
     if (index != kNoGame) {
-        shared->session = sessions.Nearest(static_cast<std::int32_t>(index));
+        shared->session = sessions.ValueAt(static_cast<std::int32_t>(index));
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);

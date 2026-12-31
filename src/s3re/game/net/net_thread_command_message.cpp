@@ -30,8 +30,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -55,48 +53,6 @@ namespace {
 const std::uintptr_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = sizeof(net::CRequestType);  // 0x14
-
-using net::RequestVector;
-
-// The inlined insertAt(length) of a pointer vector.
-void Append(RequestVector& v, net::CRequestType* value) {
-    std::int32_t index = static_cast<std::int32_t>(v.length);
-    if (index < 0) {
-        watcom::ErrorHook(&v);
-        index = 0;
-    }
-    if (v.length == v.capacity) {
-        watcom::ErrorHook(&v);
-        if (v.grow == 0) {
-            return;
-        }
-        const std::uint32_t size = v.capacity + v.grow;
-        if (v.Plain()->Resize(size) == 0) {
-            return;
-        }
-        if (v.length > size) {
-            v.length = size;
-        }
-    }
-    const auto length = static_cast<std::int32_t>(v.length);
-    if (index == length) {
-        void** const slot = v.Elements() + index;
-        if (slot != nullptr) {
-            *slot = value;
-        }
-    } else {
-        void** const end = v.Elements() + length;
-        if (end != nullptr) {
-            *end = end[-1];
-        }
-        for (std::int32_t k = length - 2; k >= index; --k) {
-            v[k + 1] = v[k];
-        }
-        v[index] = value;
-    }
-    ++v.length;
-    ++v.filled;
-}
 
 net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     void* const block = msvc6::GameOperatorNew(kPacketBytes);
@@ -132,13 +88,13 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
     ++self->sequence;
     std::memcpy(copy + 8, message + 4, static_cast<std::uint32_t>(message[2]) - 4);
     if (self->is_host == 0) {
-        Append(self->outgoing, NewPacket(self, copy));
+        self->outgoing.Append(NewPacket(self, copy));
         self->step_changed = 1;
         return 0;
     }
     if (self->ttp_refused != 0) {
         DebugLog(texts::kNetLogicRequestBuffered.c_str());
-        Append(self->requests_sorted, NewPacket(self, copy));
+        self->requests_sorted.Append(NewPacket(self, copy));
         return 0;
     }
     tooling::OnNetRequestWithTooling(self, copy, self->local_index);

@@ -5,11 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "containers/vector.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_base.h"
 
 namespace s3re::game::lobby {
 
@@ -23,9 +22,9 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     virtual ~CUDPSession() noexcept(false);  // slot 1 (0x5ee0c0): 0x5ee0e0
 
     // vptr                        // +0x00
-    SocketAddress local;                               // +0x04 (built and destroyed in place)
-    std::uintptr_t socket;                             // +0x28 a SOCKET
-    watcom::WCPtrSortedVector<SocketAddress> senders;  // +0x2c (owned)
+    SocketAddress local;                                     // +0x04 (built and destroyed in place)
+    std::uintptr_t socket;                                   // +0x28 a SOCKET
+    containers::SortedPointerVector<SocketAddress> senders;  // +0x2c (owned)
 
     SocketAddress* AddSender(const SocketAddress* address);
     std::int32_t Close();

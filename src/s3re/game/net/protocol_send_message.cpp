@@ -33,7 +33,6 @@
 #include "game/net/protocol.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,21 +40,12 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
-                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 using lobby_protocol::LobbyProtocol;
 using lobby_protocol::PlayerIndex;
-
-constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 
 // The per-id statistics of one message sent. The original calls GetId
 // before GetSize (0x607031, 0x607041); the order is spelled out, as the
@@ -73,8 +63,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     const PlayerIndex probe(key);
-    std::int32_t index = 0;
-    return self->players.length != 0 && self->players.Find(&probe, kFindMode, &index) != 0 ? index : -1;
+    return self->players.IndexOf(probe);
 }
 
 void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message,
@@ -90,14 +79,10 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
             return;
         }
         self->bytesSent += message->GetSize();
-        const std::int32_t found = FindPlayer(self, key);
-        VectorBase* const players = self->players.Plain();
-        const std::uint32_t index = watcom::CheckedIndex(
-            players, found, [players] { return watcom::LobbyPlayerIndexVector_BareResize(players, 1); });
-        SendToEntry(self, index, message);
+        self->players.At(FindPlayer(self, key)).protocol->Send(message);
         return;
     }
-    for (std::uint32_t i = 0; i < self->players.length; ++i) {
+    for (std::uint32_t i = 0; i < self->players.size(); ++i) {
         CountMessage(self, message);
         self->bytesSent += message->GetSize();
         SendToEntry(self, i, message);

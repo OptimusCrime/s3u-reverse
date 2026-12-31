@@ -4,10 +4,10 @@
 // screen, up to its CScreenElement virtual base. The pages and controls are
 // described in lobby_dialog_construct.cpp.
 
+#include "containers/vector.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -103,17 +103,17 @@ struct CLobbyDialog : ui::CDialog {
     std::uint8_t pad52cc[0x4];
     ui::WithElement<ui::CListBox> group_list;  // 0x52d0
     std::uint8_t pad5734[0x4];
-    ui::WithElement<ui::CTextView> info_view;                      // 0x5738
-    ui::WithElement<ui::CTextButton> next_button;                  // 0x5b8c MoveSelection(2)
-    ui::WithElement<ui::CTextButton> previous_button;              // 0x5c20 MoveSelection(1)
-    ui::WithElement<ui::CTextButton> last_button;                  // 0x5cb4 MoveSelection(4)
-    ui::CStaticText info_caption;                                  // 0x5d48
-    watcom::WCValSortedVector<lobby::Group> zones;                 // 0x5d8c
-    watcom::WCValSortedVector<lobby::Group> channels;              // 0x5da8
-    watcom::WCValSortedVector<lobby::Group> games;                 // 0x5dc4
-    watcom::WCValSortedVector<lobby::Group> groups;                // 0x5de0
-    watcom::WCValSortedVector<lobby::Player> players;              // 0x5dfc
-    watcom::WCValOrderedVector<lobby::PrivateChat> private_chats;  // 0x5e18
+    ui::WithElement<ui::CTextView> info_view;              // 0x5738
+    ui::WithElement<ui::CTextButton> next_button;          // 0x5b8c MoveSelection(2)
+    ui::WithElement<ui::CTextButton> previous_button;      // 0x5c20 MoveSelection(1)
+    ui::WithElement<ui::CTextButton> last_button;          // 0x5cb4 MoveSelection(4)
+    ui::CStaticText info_caption;                          // 0x5d48
+    containers::SortedVector<lobby::Group> zones;          // 0x5d8c
+    containers::SortedVector<lobby::Group> channels;       // 0x5da8
+    containers::SortedVector<lobby::Group> games;          // 0x5dc4
+    containers::SortedVector<lobby::Group> groups;         // 0x5de0
+    containers::SortedVector<lobby::Player> players;       // 0x5dfc
+    containers::Vector<lobby::PrivateChat> private_chats;  // 0x5e18
     std::uint32_t selection_position;         // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
                                               //        leaves it unwritten, like slot_flags: heap contents)
     msvc6::String group_name;                 // 0x5e38
@@ -126,7 +126,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint8_t slot_flags[4];               // 0x5e7c never written by the constructor (nor by the original's): what
                                               //        the heap block held, 0 in a fresh heap (host_crt_heap.cpp)
     // 0x5e80 probably the pending private chat invitations
-    watcom::WCValOrderedVector<lobby::StatusMessage> messages;
+    containers::Vector<lobby::StatusMessage> messages;
     std::uint32_t option_mask;                 // 0x5e9c of the game list
     s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)

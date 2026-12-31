@@ -83,7 +83,7 @@ S3RE_METHOD(0x005db4f0, lobby::Group::GetPlayerCount);
 // the server told while the list is empty.
 std::uint32_t lobby::Group::GetPlayerCount() {
     const Group* const group = this;
-    return group->players.length != 0 ? group->players.length : group->player_count;
+    return group->players.size() != 0 ? group->players.size() : group->player_count;
 }
 
 S3RE_METHOD(0x005db500, lobby::Group::GetServerNumbers);

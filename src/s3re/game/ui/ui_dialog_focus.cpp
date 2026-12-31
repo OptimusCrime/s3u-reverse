@@ -39,7 +39,6 @@
 //   start without one, nothing. AL = 1 for Tab, Enter and Escape, 0 for any
 //   other key (upper bytes left over: mask 0xff).
 
-#include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
@@ -61,16 +60,8 @@ constexpr std::uint8_t kKeyTab = 9;
 constexpr std::uint8_t kKeyEnter = 0x0d;
 constexpr std::uint8_t kKeyEscape = 0x1b;
 
-// The child at `index`, the index checked in the "called resize" and the
-// "inlined resize" variant (see the header).
-ui::CScreenElement* ChildCalled(ui::ChildVector& children, std::uint32_t index) {
-    const std::uint32_t at =
-        InlineIndex(*children.Plain(), static_cast<std::int32_t>(index), watcom::PointerVectorResize(), Resize::kBare);
-    return children[at];
-}
-ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index) {
-    const std::uint32_t at = InlineIndexNewBlock(children, static_cast<std::int32_t>(index));
-    return children[at];
+ui::CScreenElement* ChildAt(ui::ChildVector& children, std::uint32_t index) {
+    return children.At(static_cast<std::int32_t>(index));
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::CControl*>(element); }
@@ -81,9 +72,9 @@ ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::C
 // with every control in it.
 std::uint32_t ui::CGroupControl::SetEnabled(std::uint32_t enabled) {
     CControl::SetEnabled(enabled);
-    for (std::uint32_t i = 0; i < children.length; ++i) {
-        if (AsControl(ChildCalled(this->children, i)) != nullptr) {
-            AsControl(ChildInlined(this->children, i))->SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < children.size(); ++i) {
+        if (AsControl(ChildAt(this->children, i)) != nullptr) {
+            AsControl(ChildAt(this->children, i))->SetEnabled(enabled);
         }
     }
     return 0;
@@ -97,24 +88,21 @@ namespace {
 // (0x427989..0x427b74).
 void MoveFocus(ui::CDialog* self, bool backwards) {
     ui::ChildVector& children = self->children;
-    if (children.length == 0) {
+    if (children.size() == 0) {
         return;
     }
     std::uint32_t start = 0xffffffffu;
-    if (self->focus != 0 && children.length > 0) {
-        std::int32_t found = 0;
-        if (children.Find(&self->focus, ui::kFindChildMode, &found) != 0) {
-            start = static_cast<std::uint32_t>(found);
-        }
+    if (self->focus != nullptr) {
+        start = static_cast<std::uint32_t>(children.IndexOf(self->focus));  // (none: 0xffffffff)
     }
     std::uint32_t index = start;
     for (;;) {
-        const std::uint32_t count = children.length;
+        const std::uint32_t count = children.size();
         index = (backwards ? count + index - 1 : index + 1) % count;
         if (index == count - 1 && start == 0xffffffffu) {
             start = 0;
         }
-        if (static_cast<std::uint8_t>(ChildCalled(children, index)->AcceptsFocus()) != 0) {
+        if (static_cast<std::uint8_t>(ChildAt(children, index)->AcceptsFocus()) != 0) {
             break;
         }
         if (index == start) {
@@ -124,7 +112,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
     if (index == start) {
         return;
     }
-    ChildInlined(children, index)->SetFocus(nullptr);
+    ChildAt(children, index)->SetFocus(nullptr);
 }
 
 void ClickIfSet(CButton* button) {

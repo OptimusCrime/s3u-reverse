@@ -20,11 +20,10 @@
 // operator[] (watcom::CheckedIndex): Q[1] and P[0] grow an empty vector
 // with resize 0x437fe0, the two P[1] with 0x429a00.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,19 +36,6 @@ namespace {
 constexpr std::uint32_t kProbeKind = 2;
 constexpr std::uint32_t kProbeIndex = 4;
 constexpr std::int32_t kTwoTeams = 2;
-
-// The entry address after the real operator[] check (0x428ee0).
-const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) {
-    const std::uint32_t i = vector.Index(index);
-    return static_cast<const std::int32_t*>(vector.data) + i;
-}
-
-// The entry after an inlined check that grows with `resize`.
-std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::PtrVectorResizeFn resize) {
-    const std::uint32_t i =
-        watcom::CheckedIndex(static_cast<watcom::VectorBase*>(&vector), index, [&] { return (vector.*resize)(1); });
-    return static_cast<const std::int32_t*>(vector.data)[i];
-}
 
 }  // namespace
 
@@ -79,26 +65,24 @@ void CGameSetupDialog::UpdateGameTypeOptions() {
         optionB = false;
         optionC = false;
     } else {
-        watcom::PtrVector& players = *this->humans_per_team.Plain();
-        watcom::PtrVector& computers = *this->computers_per_team.Plain();
-        const std::int32_t* first = EntryChecked(players, 0);
-        const std::int32_t* second = EntryChecked(players, 1);
-        if (*first != *second) {
+        containers::Vector<int>& players = this->humans_per_team;
+        containers::Vector<int>& computers = this->computers_per_team;
+        if (players.At(0) != players.At(1)) {
             optionA = optionB = optionC = false;
         }
-        if (*EntryChecked(computers, 0) != 0) {
+        if (computers.At(0) != 0) {
             optionA = optionB = optionC = false;
         }
-        if (EntryInlined(computers, 1, &watcom::PtrVector::ResizeClampLength) != 0) {
+        if (computers.At(1) != 0) {
             optionA = optionB = optionC = false;
         }
-        if (EntryInlined(players, 0, &watcom::PtrVector::ResizeClampLength) > 1) {
+        if (players.At(0) > 1) {
             optionA = false;
         }
-        if (EntryInlined(players, 1, &watcom::PtrVector::Resize) > 1) {
+        if (players.At(1) > 1) {
             optionA = false;
         }
-        if (EntryInlined(players, 1, &watcom::PtrVector::Resize) < 2) {
+        if (players.At(1) < 2) {
             optionB = false;
         }
     }

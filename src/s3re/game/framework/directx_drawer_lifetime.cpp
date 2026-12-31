@@ -30,7 +30,6 @@
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -70,7 +69,6 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
     surfacesMade = 0;
     surfaces.exceptions = kAllExceptions;
     palettes.exceptions = kAllExceptions;
-    devices.exceptions = kAllExceptions;
     g_drawer = this;
 }
 

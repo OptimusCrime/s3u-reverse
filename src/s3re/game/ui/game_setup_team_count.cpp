@@ -27,13 +27,10 @@
 // No exception frame.
 
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 
@@ -51,82 +48,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-using watcom::PtrVector;
-
-std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
-
-// resize(n) and the length clamped (0x48705a).
-void ResizeA(PtrVector* v, std::uint32_t n) {
-    if (v->Resize(n) != 0 && v->length > n) {
-        v->length = n;
-    }
-}
-
-// The inlined resize of B (0x48706e).
-void ResizeInline(PtrVector* v, std::uint32_t n) {
-    const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
-    std::uint32_t* block = nullptr;
-    if (n != 0) {
-        block = static_cast<std::uint32_t*>(msvc6::Crt_OperatorNew(n * 4));
-        if (block == nullptr) {
-            watcom::ErrorHook(v);
-            return;
-        }
-        for (std::int32_t i = 0; i < keep; ++i) {
-            std::uint32_t* const to = block + i;
-            if (to != nullptr) {
-                *to = *Entry(v, i);
-            }
-        }
-    }
-    msvc6::GameOperatorDelete(v->Words());
-    v->filled = keep;
-    v->data = block;
-    v->capacity = n;
-    if (v->length > n) {
-        v->length = n;
-    }
-}
-
-// The inlined append of B (0x48711f).
-void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
-    std::int32_t at = static_cast<std::int32_t>(v->length);
-    if (at < 0) {
-        watcom::ErrorHook(v);
-        at = 0;
-    }
-    if (v->length == v->capacity) {
-        watcom::ErrorHook(v);
-        if (step == 0) {
-            return;
-        }
-        const std::uint32_t grown = v->capacity + step;
-        if (v->Resize(grown) == 0) {
-            return;
-        }
-        if (v->length > grown) {
-            v->length = grown;
-        }
-    }
-    const std::int32_t length = static_cast<std::int32_t>(v->length);
-    if (at == length) {
-        std::uint32_t* const to = Entry(v, at);
-        if (to != nullptr) {
-            *to = value;
-        }
-    } else {
-        std::uint32_t* const last = Entry(v, length);
-        if (last != nullptr) {
-            *last = last[-1];
-        }
-        for (std::int32_t k = length - 2; k >= at; --k) {
-            *Entry(v, k + 1) = *Entry(v, k);
-        }
-        *Entry(v, at) = value;
-    }
-    v->length += 1;
-    v->filled += 1;
-}
 
 }  // namespace
 
@@ -141,12 +62,12 @@ std::uint32_t CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
     ReadControls();
-    ResizeA(dialog->humans_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
-    ResizeInline(dialog->computers_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
+    const auto teams = static_cast<std::uint32_t>(dialog->team_count);
+    dialog->humans_per_team.Shorten(teams);
+    dialog->computers_per_team.Shorten(teams);
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
-        watcom::IntVectorOf(dialog->humans_per_team.Plain())
-            ->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
-        AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow, dialog->computers_default);
+        dialog->humans_per_team.Append(dialog->humans_default);
+        dialog->computers_per_team.Append(dialog->computers_default);
     }
     UpdateGameTypeOptions();
     return UpdateControls();

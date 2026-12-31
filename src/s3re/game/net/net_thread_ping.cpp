@@ -30,6 +30,7 @@
 //   freed, vtable 0x655438), the ids (vtable 0x655a5c, its block freed).
 //   EAX: operator delete's for the ids' block, 0 without one.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -38,9 +39,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,10 +49,7 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
 
-constexpr std::uint32_t kCapacity = 10;
-constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kRingSize = 30;
 constexpr std::uint32_t kEmptySlot = 0xFFFFFFFFu;
 constexpr std::uint32_t kFewPings = 10;  // below: the plain average
@@ -63,11 +58,6 @@ constexpr std::uint32_t kTrimShift = 3;  // the eight middle ones / 8
 constexpr std::uint32_t kMinMeasured = 2;
 
 // The ping members of CNetThread (besides net_thread_layout.h's).
-
-std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    const std::uint32_t at = vector->Index(i);
-    return vector->Words()[at];
-}
 
 }  // namespace
 
@@ -78,10 +68,9 @@ S3RE_METHOD(0x0046ec90, net::NetThread::OnPingTimeReceived);
 // timings to the slowest one.
 void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping) {
     net::NetThread* const view = this;
-    watcom::WCValSortedVector<int> ids(kCapacity, kGrow);
+    containers::SortedVector<int> ids;
     bool allMeasured = true;
-    watcom::WCValSortedVector<watcom::UnsignedLong> sorted(kCapacity, kGrow);
-    watcom::WCSortedVectorBase<watcom::UnsignedLong>* const pings = &sorted;
+    containers::SortedVector<std::uint32_t> sorted;
     if (debug_log != 0) {
         DebugLog(texts::kNetPingTimeReceived, player, ping);
     }
@@ -98,24 +87,19 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping
     // 0x46ed89..0x46ede0: sorted; `slot` is the ping argument's stack slot.
     auto slot = static_cast<std::int32_t>(ping);
     for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
-        slot = 0;
-        if (sorted.length != 0) {
-            const watcom::UnsignedLong measured = view->ping_ring[player][k];
-            pings->Find(&measured, watcom::FindMode::AfterLast, &slot);
-        }
-        watcom::IntVectorOf(sorted.Plain())->InsertAt(static_cast<std::uint32_t>(slot), &view->ping_ring[player][k]);
+        slot = sorted.Insert(view->ping_ring[player][k]);
     }
     // 0x46ede2..0x46ee7d: the average.
     view->average_ping[player] = 0;
-    if (sorted.length < kFewPings) {
-        for (std::uint32_t k = 0; k < sorted.length; ++k) {
-            view->average_ping[player] += At(sorted.Plain(), k);
+    if (sorted.size() < kFewPings) {
+        for (std::uint32_t k = 0; k < sorted.size(); ++k) {
+            view->average_ping[player] += sorted[k];
         }
         // no pings: divides by zero as the original
-        view->average_ping[player] = view->average_ping[player] / sorted.length;
+        view->average_ping[player] = view->average_ping[player] / sorted.size();
     } else {
-        for (std::uint32_t k = sorted.length - kFewPings; k < sorted.length - kTrimHigh; ++k) {
-            view->average_ping[player] += At(sorted.Plain(), k);
+        for (std::uint32_t k = sorted.size() - kFewPings; k < sorted.size() - kTrimHigh; ++k) {
+            view->average_ping[player] += sorted[k];
         }
         view->average_ping[player] = view->average_ping[player] >> kTrimShift;
     }
@@ -123,9 +107,9 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping
     this->ping = 0;
     ids = g_gameSettings->SortedPlayerIdsOfType1();
     auto worst = static_cast<std::uint32_t>(slot);
-    for (std::uint32_t i = 0; i < ids.length; ++i) {
-        if (view->average_ping[At(ids.Plain(), i)] > this->ping) {
-            this->ping = view->average_ping[At(ids.Plain(), i)];
+    for (std::uint32_t i = 0; i < ids.size(); ++i) {
+        if (view->average_ping[ids[i]] > this->ping) {
+            this->ping = view->average_ping[ids[i]];
             worst = static_cast<std::uint32_t>(ids[i]);
         }
         if (view->ping_count[ids[i]] < kMinMeasured) {

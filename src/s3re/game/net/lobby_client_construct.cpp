@@ -26,6 +26,7 @@
 // Unwinding (0x64bab6): the members built so far and the by-value vector on
 // a throw (out of memory, or a bad index); ours destroys the members only.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -33,19 +34,11 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
 #include <new>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, std::uint32_t index,
-                                           // watcom/lobby_vector_members.cpp
-                                           const s3re::game::lobby::SocketAddress* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -53,7 +46,7 @@ using msvc6::String;
 
 namespace {
 
-using ServerTexts = watcom::WCValOrderedVector<String>;
+using ServerTexts = containers::Vector<String>;
 
 void MakeEmpty(String* s) { s->Tidy(0); }
 
@@ -69,13 +62,8 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
     loggedIn = 0;
     unkB1 = 0;
 
-    for (std::uint32_t i = 0; i < serverTexts.length; ++i) {
-        const std::uint32_t at =
-            WCValOrderedVector_String_IndexCheck(serverTexts.Plain(), static_cast<std::int32_t>(i));
-        const String* const text = &serverTexts[at];
-        lobby::SocketAddress address(text);
-        const std::uint32_t length = indexServerAddresses.length;
-        watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length, &address);
+    for (const String& text : serverTexts) {
+        indexServerAddresses.Append(lobby::SocketAddress(&text));
     }
 }
 

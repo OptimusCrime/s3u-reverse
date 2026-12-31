@@ -56,6 +56,7 @@
 // value info and the key (__finally blocks in place of the original's
 // unwind map, as in game_config_registry.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/game_config_registry.h"
 #include "system/program.h"
 #include "system/registry.h"
@@ -264,7 +265,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 }
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
-void ReadIndexServerValues(framework::CRegistryKey* key, watcom::WCValOrderedVector<String>& servers) {
+void ReadIndexServerValues(framework::CRegistryKey* key, containers::Vector<String>& servers) {
     key->Open(LocalMachineKey(), CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
     const auto count = static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
@@ -308,7 +309,7 @@ void GameConfig_ReadSettings(GameConfig* self) {
     ReadIndexServers(self, &key);
     // 5. (0x40f42b..0x40f455)
     key.Close();
-    if (self->index_servers.length == 0) {
+    if (self->index_servers.empty()) {
         self->index_servers.Append(g_defaultIndexServer.get());
     }
 }

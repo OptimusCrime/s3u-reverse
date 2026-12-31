@@ -29,8 +29,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,13 +42,9 @@ constexpr std::uint32_t kFirstPacketsAlways = 3;  // the first three pending pac
 constexpr std::uint32_t kBundleDwords = 125;      // then only while the bundle is below this
 constexpr int kSendTimes = 2;
 
-// pending[index] through IndexCheck: the CAnnounceType*.
-net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = thread->pending.Plain()->Index(index);
-    return thread->pending.At(at);
-}
-// The packet of pending[index] (the inlined access, no check).
-std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) { return thread->pending.At(index)->data; }
+net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) { return thread->pending[index]; }
+// The packet of pending[index].
+std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) { return thread->pending[index]->data; }
 
 }  // namespace
 
@@ -76,7 +70,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToM
         // 0x46b662: the pending packets.
         const std::uint32_t start = count;
         std::uint32_t index = 0;
-        for (; index < pending.length; ++index) {
+        for (; index < pending.size(); ++index) {
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
@@ -85,15 +79,14 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToM
             }
             Pending(this, index)->CountResend(id);
             net::CAnnounceType* const first = Pending(this, index);
-            Pending(this, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = first->Resends(id);
             PendingData(this, index)[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = PendingData(this, index);
             std::memcpy(packet.bytes + 4 * count, record, record[2]);
             count += PendingData(this, index)[2] >> 2;
         }
-        if (debug_log != 0 && index < pending.length) {
-            DebugLog(texts::kNetUnsentAnnounces, pending.length - index);
+        if (debug_log != 0 && index < pending.size()) {
+            DebugLog(texts::kNetUnsentAnnounces, pending.size() - index);
         }
     }
     // 0x46b8a0: checksum and send.

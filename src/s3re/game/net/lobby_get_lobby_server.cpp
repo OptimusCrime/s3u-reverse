@@ -41,7 +41,7 @@ lobby::LobbyServerVector lobby::LobbySession::GetLobbyServer() {
     if (answerReceived != 0) {
         protocolPending = 0;
         answerReceived = 0;
-        if (serverData.length == 0) {
+        if (serverData.size() == 0) {
             const msvc6::String text(texts::kGetLobbyServer.c_str());
             throw new lobby::CLobbyClientError(&text, kErrorNoServer);
         }

@@ -62,7 +62,6 @@
 //   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
 //   (probably the dialog's default control). EAX = SetFocus's.
 
-#include "watcom/vector_base.h"
 #include "watcom/isv_slist.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -72,18 +71,12 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::watcom {
-// watcom/string_vector.cpp
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -99,12 +92,6 @@ constexpr std::int32_t kTextInset = 4;        // the list box's text rectangle i
 constexpr std::int32_t kScrollBarSpace = 16;  // right inset with the scroll bar shown
 constexpr std::int32_t kResizedMargin = 2;    // OnResized's vertical margin
 
-// The children vector's find (slot 0xc) of `child`; nonzero when found.
-std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
-    std::int32_t index = 0;
-    return children.Find(&child, watcom::FindMode::First, &index);
-}
-
 }  // namespace
 
 S3RE_METHOD(0x00417090, ui::CScreenGroup::ShowChild);
@@ -117,7 +104,7 @@ S3RE_METHOD(0x00427d20, ui::CDialog::SetParent);
 
 // Takes every child out.
 ui::CScreenGroup::~CScreenGroup() noexcept(false) {
-    while (children.length != 0) {
+    while (children.size() != 0) {
         RemoveChild(children[0]);
     }
 }
@@ -126,14 +113,12 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
 // unless it is one already, or removes it.
 std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement* child) {
     if (show != 0) {
-        if (children.length != 0) {
-            if (const std::uint32_t found = FindChild(this->children, child); found != 0) {
-                return found;
-            }
+        if (children.Contains(child)) {
+            return 1;
         }
         return AddChild(child);
     }
-    if (children.length == 0 || FindChild(this->children, child) == 0) {
+    if (!children.Contains(child)) {
         return 0;
     }
     return RemoveChild(child);
@@ -143,10 +128,10 @@ std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement
 // scroll bar shown only when the items don't fit.
 std::uint32_t ui::CListBox::UpdateLayout() {
     CScreenElement* const scrollBar = scroll_bar.Element();
-    if (children.length != 0 && FindChild(this->children, scrollBar) != 0) {
+    if (children.Contains(scrollBar)) {
         RemoveChild(scrollBar);
     }
-    const bool scrollBarShown = scroll_bar_allowed != 0 && items.length > static_cast<std::uint32_t>(visible);
+    const bool scrollBarShown = scroll_bar_allowed != 0 && items.size() > static_cast<std::uint32_t>(visible);
     // (the element is looked up for every field, as in the original)
     text_rect.left = Element()->rect.left + kTextInset;
     text_rect.top = Element()->rect.top + kTextInset;
@@ -161,10 +146,9 @@ std::uint32_t ui::CListBox::UpdateLayout() {
 // Purpose: Removes all items of a list box.
 std::uint32_t ui::CListBox::Clear() {
     selection = -1;  // no selection
-    watcom::StringVector_Resize(items.Plain(), 0);
-    items.length = 0;
+    items.Clear();
     if (fixed_range == 0) {
-        range = items.length;
+        range = items.size();
     }
     scroll_bar.SetRange(0, range, visible);
     return UpdateLayout();

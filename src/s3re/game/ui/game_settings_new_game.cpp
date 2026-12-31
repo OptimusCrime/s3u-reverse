@@ -23,7 +23,7 @@
 //      released. Chunk 2 (the start positions, 0x2d bytes each: +8 race,
 //      +0xc, +0x10) and, unless setupIndex is -1, chunk 3 entry setupIndex
 //      (2 bytes per player slot at +0x29: party, type) are kept.
-//   4. For each party p (0..playersPerParty.length-1, re-read per round): a
+//   4. For each party p (0..playersPerParty.size()-1, re-read per round): a
 //      local Dirk::CTeam(p) (0x4a02d0); the slot search starts at 0. While
 //      the player index i is below playersPerParty[p] (0x428ee0, re-read
 //      per round), a local DirkPlayer (0x49e8f0):
@@ -70,8 +70,8 @@
 //    failure) doesn't run the locals' destructors (on the way to a fatal
 //    error only).
 
+#include "containers/vector.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -82,8 +82,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -98,7 +96,6 @@ namespace s3re::game {
 namespace {
 
 using fileformats::CMapFile;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kGuidErrorLine = 171;  // 0xab
 constexpr std::uint32_t kDefaultStartPositions = 20;
@@ -120,15 +117,6 @@ const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex
     return static_cast<const Chunk*>(file->GetChunk(type, subIndex));
 }
 
-std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
-    return static_cast<std::int32_t>(vector->Words()[index]);
-}
-
-// players[index] through the out-of-line index check.
-std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
-    return VectorEntry(vector, static_cast<std::int32_t>(vector->Index(index)));
-}
-
 // The start-position values a player setup gets.
 struct StartValues {
     std::uint32_t race;
@@ -147,20 +135,20 @@ StartValues FromStartPosition(const fileformats::MapSlotsChunk* positions, std::
 struct NewGameState {
     GameSettings* self;
     std::uint32_t multiplayer;
-    VectorBase* players;
-    VectorBase* computers;
+    const containers::Vector<int>& players;
+    const containers::Vector<int>& computers;
     std::int32_t total;                            // the sum of the players per party
     std::uint32_t startPositions;                  // chunk 1 +0xc, or 20
     const fileformats::MapSlotsChunk* positions;   // chunk 2
     const fileformats::MapTeamSetupChunk* setups;  // chunk 3 entry setupIndex (or null)
-    watcom::WCValSortedVector<int> taken{10, 5};   // the start positions taken so far (sorted)
+    containers::SortedVector<int> taken;           // the start positions taken so far (sorted)
 };
 
 // The type of party p's player i from the two vectors (0x431e27..0x431f1a).
 // Both indexes first, then both entries, as the original reads them.
 std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
-    const std::int32_t players = CheckedEntry(s.players, party);
-    const std::int32_t computers = CheckedEntry(s.computers, party);
+    const std::int32_t players = s.players.ValueAt(party);
+    const std::int32_t computers = s.computers.ValueAt(party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
@@ -193,7 +181,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
     }
     StartValues values;
     if (s.positions == nullptr) {
-        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups.length};
+        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups.size()};
     } else if (s.setups != nullptr) {
         search = FindSetupSlot(s, search, party);
         if (type == kUnset) {
@@ -210,7 +198,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
     setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot,
               values.valueC, values.value10, values.colour);
     self->player_setups.Append(setup);
-    team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.length - 1));
+    team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.size() - 1));
 }
 
 // Step 2's stores (0x431b30..0x431cf4).
@@ -240,7 +228,8 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // computer, start position from the map or a random free one), grouped into
 // teams.
 void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                           VectorBase* playersPerParty, VectorBase* computersPerParty, CMapFile* mapFile,
+                           const containers::Vector<int>& playersPerParty,
+                           const containers::Vector<int>& computersPerParty, CMapFile* mapFile,
                            const msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
                            std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
@@ -250,8 +239,8 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, st
     StoreOptions(this, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
                  goodsObjective, ngoTimeout);
 
-    for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
-        s.total += CheckedEntry(playersPerParty, static_cast<std::int32_t>(p));
+    for (const int players : playersPerParty) {
+        s.total += players;
     }
     if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file, kChunkMapInfo, 0); info != nullptr) {
         s.startPositions = info->slot_count;
@@ -266,11 +255,11 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, st
             GetChunk<fileformats::MapTeamSetupChunk>(map_file, kChunkSetups, static_cast<std::uint32_t>(setupIndex));
     }
 
-    for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
+    for (std::uint32_t p = 0; p < playersPerParty.size(); ++p) {
         const auto party = static_cast<std::int32_t>(p);
         CTeam team(party);
         std::int32_t search = 0;
-        for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
+        for (std::int32_t i = 0; i < playersPerParty[p]; ++i) {
             AddPlayer(s, team, party, i, search);
         }
         teams.Insert(team);

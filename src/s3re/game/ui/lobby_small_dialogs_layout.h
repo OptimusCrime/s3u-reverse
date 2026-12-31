@@ -4,9 +4,9 @@
 // CScreenElement virtual base; the constructors are described in
 // lobby_*_dialog.cpp.
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,14 +82,14 @@ struct CLogonStatusDialog : ui::CDialog {
                        std::uint32_t rememberLogin);  // 0x43a5a0
     virtual ~CLogonStatusDialog() noexcept(false);    // 0x44f780
 
-    s3re::game::MenuSharedData* shared;                // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;          // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;       // 0x00c8
-    std::uint32_t state;                               // 0x00cc OnPoll's step
-    std::uint32_t state_time;                          // 0x00d0 timeGetTime() when the step began
-    watcom::WCValSortedVector<msvc6::String> servers;  // 0x00d4 the lobby servers' names
-    std::uint8_t new_player;                           // 0x00f0
-    std::uint8_t remember;                             // 0x00f1
+    s3re::game::MenuSharedData* shared;               // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;         // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;      // 0x00c8
+    std::uint32_t state;                              // 0x00cc OnPoll's step
+    std::uint32_t state_time;                         // 0x00d0 timeGetTime() when the step began
+    containers::SortedVector<msvc6::String> servers;  // 0x00d4 the lobby servers' names
+    std::uint8_t new_player;                          // 0x00f0
+    std::uint8_t remember;                            // 0x00f1
     std::uint8_t unk00f2[0x2];
     msvc6::String name;                              // 0x00f4
     msvc6::String password;                          // 0x0104
@@ -211,4 +211,3 @@ static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
 #include "game/ui/download_dialog_methods.h"
 #include "game/ui/create_player_dialog_methods.h"
 #include "game/ui/create_group_dialog_methods.h"
-#include "watcom/value_vector.h"

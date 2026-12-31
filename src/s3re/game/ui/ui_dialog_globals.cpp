@@ -15,11 +15,9 @@
 
 #include "game/call.h"
 #include "system/drawing.h"
-#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,8 +27,6 @@
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 std::uint32_t DeleteGdiObject(void* handle) { return static_cast<std::uint32_t>(DropDrawingObject(handle)); }
 

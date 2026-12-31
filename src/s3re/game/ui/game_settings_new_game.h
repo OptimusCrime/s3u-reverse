@@ -6,7 +6,6 @@
 
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 

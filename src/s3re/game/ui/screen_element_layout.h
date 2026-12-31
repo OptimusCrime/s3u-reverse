@@ -14,15 +14,13 @@
 // of its virtual functions get as "this". The classes below them are still
 // built and destroyed by hand (dialog_builder.h, group_control_construction.h).
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
-#include "watcom/value_vector.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -163,10 +161,9 @@ static_assert(sizeof(void*) != 4 || offsetof(CStaticText, format) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(CStaticText, font_type) == 0x40);
 static_assert(sizeof(void*) != 4 || sizeof(CStaticText) == 0x44);
 
-using ChildVector = watcom::WCValOrderedVector<CScreenElement*>;
+using ChildVector = containers::Vector<CScreenElement*>;
 // The mode some of the UI's searches for a child pass (an ordered vector
 // ignores it and finds the first equal one from the index on).
-inline constexpr watcom::FindMode kFindChildMode{1};
 
 // CScreenGroup (the container of child elements; RTTI: virtual base
 // CScreenElement at +0x80 in a plain CScreenGroup): vtable 0x655b70 (2
@@ -213,7 +210,6 @@ struct CScreenGroup : virtual CScreenElement {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, children) == 0x80 - 0x74);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, children) + offsetof(ChildVector, length) == 0x80 - 0x60);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, focus) == 0x80 - 0x58);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, captured) == 0x80 - 0x50);
 static_assert(sizeof(void*) != 4 || sizeof(CScreenGroup) == 0xa0);

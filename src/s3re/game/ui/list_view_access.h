@@ -23,30 +23,15 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <type_traits>
 #include <functional>
 
-namespace s3re::game {
-// ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, std::int32_t index);
-std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, std::int32_t index);
-std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
-std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);
-// ui/ui_dialog_setters.cpp
-std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, std::uint32_t size);
-std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, std::uint32_t size);
-}  // namespace s3re::game
-
 namespace s3re::game::ui::list_view {
 
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;  // __RTDynamicCast (CRT)
 
-constexpr std::uint32_t kColumnBytes = 0x20;
-constexpr std::uint32_t kLineBytes = 0x14;
 constexpr std::uint32_t kNoLine = 0xffffffffu;  // the selection / a hit test's "none"
 
 // Column types (re/ui_classes.md).
@@ -62,122 +47,11 @@ enum ColumnType : std::uint32_t {
     kColorIndexedFrameColumn = 8,
 };
 
-enum class Resize { kBare, kOrdered };
-
-// The vector's slot 1 with the old length 0.
-template <typename Vector>
-void LengthChanged(Vector& vector) {
-    if constexpr (std::is_base_of_v<watcom::WCExcept, Vector>) {
-        vector.InitUpTo(0);
-    } else {
-        watcom::VectorAt(vector).LengthChanged(0);
-    }
+inline ListColumn& ColumnAt(CListView* view, std::uint32_t index) {
+    return view->columns.At(static_cast<std::int32_t>(index));
 }
-
-// The inlined operator[] check (see the header); `resize` is the vector's
-// resize function.
-template <typename Vector, typename ResizeVector>
-std::uint32_t InlineIndex(Vector& vector, std::int32_t index, ResizeVector resize, Resize variant) {
-    const std::uint32_t count = vector.length;
-    const auto last = static_cast<std::int32_t>(count - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (count != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (vector.capacity == 0) {
-        if (std::invoke(resize, &vector, 1) == 0) {
-            return 0;
-        }
-        if (variant == Resize::kBare && vector.length > 1) {
-            vector.length = 1;
-        }
-    }
-    LengthChanged(vector);
-    vector.length = 1;
-    return 0;
-}
-
-// The variant of the check for 4-byte element vectors that grows an empty
-// vector without capacity inline (wip/dialog-r12: CGroupControl::SetEnabled,
-// CDialog::OnKeyDown, Dirk::CTeam's members): kept = the filled count
-// clamped to at most 1 (signed), operator new(4) (null: index 0 at once, no
-// slot call), the first `kept` elements copied, operator delete(old data),
-// filled = kept, data = the block, capacity = 1, a length above 1 clamped to
-// 1 (dead: the vector is empty there); then the vector's slot 1 with 0,
-// length 1, index 0. In range and non-empty as InlineIndex.
-template <typename Vector>
-std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
-    const std::uint32_t count = vector.length;
-    const auto last = static_cast<std::int32_t>(count - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (count != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (vector.capacity == 0) {
-        std::int32_t kept = vector.filled;
-        if (kept >= 1) {
-            kept = 1;
-        }
-        // (a plain vector struct has untyped data)
-        using Data = decltype(vector.data);
-        using Element = std::conditional_t<std::is_same_v<Data, void*>, std::uint32_t, std::remove_pointer_t<Data>>;
-        static_assert(sizeof(Element) == 4 || std::is_pointer_v<Element>);
-        auto* block = static_cast<Element*>(msvc6::GameOperatorNew(sizeof(Element)));
-        if (block == nullptr) {
-            return 0;
-        }
-        auto* const old = static_cast<Element*>(vector.data);
-        for (std::int32_t k = 0; k < kept; ++k) {
-            block[k] = old[k];
-        }
-        msvc6::GameOperatorDelete(old);
-        vector.filled = kept;
-        vector.data = block;
-        vector.capacity = 1;
-        if (vector.length > 1) {
-            vector.length = 1;
-        }
-    }
-    LengthChanged(vector);
-    vector.length = 1;
-    return 0;
-}
-
-inline ListColumn& ColumnEntry(CListView* view, std::uint32_t index) { return (view->columns)[index]; }
-inline ListLine& LineEntry(CListView* view, std::uint32_t index) { return (view->lines)[index]; }
-
-// The column through the called IndexCheck / the bare / the ordered variant.
-inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
-    return ColumnEntry(view, WCValOrderedVector_CColumn_IndexCheck(&view->columns, static_cast<std::int32_t>(index)));
-}
-inline std::uint32_t ColumnIndexBare(CListView* view, std::uint32_t index) {
-    return InlineIndex(view->columns, static_cast<std::int32_t>(index), &WCBareVectorBase_CColumn_resize,
-                       Resize::kBare);
-}
-inline std::uint32_t ColumnIndexOrdered(CListView* view, std::uint32_t index) {
-    return InlineIndex(view->columns, static_cast<std::int32_t>(index), &WCValOrderedVector_CColumn_resize,
-                       Resize::kOrdered);
-}
-inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
-    return ColumnEntry(view, ColumnIndexBare(view, index));
-}
-inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
-    return ColumnEntry(view, ColumnIndexOrdered(view, index));
-}
-inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
-    return LineEntry(view, WCValOrderedVector_CLine_IndexCheck(&view->lines, static_cast<std::int32_t>(index)));
-}
-inline ListLine& LineBare(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index), &WCBareVectorBase_CLine_resize,
-                                       Resize::kBare));
-}
-inline ListLine& LineOrdered(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index), &WCValOrderedVector_CLine_resize,
-                                       Resize::kOrdered));
+inline ListLine& LineAt(CListView* view, std::uint32_t index) {
+    return view->lines.At(static_cast<std::int32_t>(index));
 }
 
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }

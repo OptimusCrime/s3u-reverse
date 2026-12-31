@@ -33,7 +33,6 @@
 #include "game/call.h"
 #include "game/framework/virtuals.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 #include "game/net/protocol_layout.h"
 #include "watcom/skip_list.h"
 
@@ -43,11 +42,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_CopyPart(::s3re::watcom::VectorBase* self,
-                                          const ::s3re::watcom::VectorBase* from);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
 // The values of the message block dictionaries (watcom/dictionary_values.h).
 namespace s3re::watcom {
 template <>
@@ -68,36 +62,7 @@ void ClassValue<game::framework::CLMMessageBlock>::Destroy(game::framework::CLMM
 
 namespace s3re::game {
 
-namespace {
-
-using lobby_protocol::PlayerIndex;
-
-// The length after a removal, as the signed count the original's loops
-// compare with.
-std::int32_t SignedLength(const watcom::VectorBase* vector) { return static_cast<std::int32_t>(vector->length); }
-
-// 0x60a350's body (also the end of 0x60a2f0).
-void* CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* other) {
-    watcom::LobbyMessageVector_CopyPart(self, other);
-    self->grow = other->grow;
-    self->length = self->data != nullptr ? other->length : 0;
-    return self->data;
-}
-
-}  // namespace
-
-void* Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, const std::uint32_t* key);
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, std::uint32_t index);
-std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, std::uint32_t index);
-
-S3RE_FUNCTION(0x0060a350, Lobby_MessageVector_CopyContents_60a350);
-
-// Purpose: Copies another vector of protocol messages into this one (the
-// copy constructor's part).
-void* Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other) {
-    return CopyMessages(self, other);
-}
 
 S3RE_FUNCTION(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0);
 
@@ -105,34 +70,6 @@ S3RE_FUNCTION(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0);
 // entry for the key when there is none (operator[]).
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, const std::uint32_t* key) {
     return self->ValueOf(*key);
-}
-
-S3RE_FUNCTION(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0);
-
-// Purpose: Removes the element at an index from a vector of dwords.
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(watcom::VectorBase* self, std::uint32_t index) {
-    std::uint32_t* const elements = self->Words();
-    for (auto i = static_cast<std::int32_t>(index); i < SignedLength(self) - 1; ++i) {
-        elements[i] = elements[i + 1];
-    }
-    self->length -= 1;
-    self->filled -= 1;
-    return static_cast<std::uint32_t>(self->filled);
-}
-
-S3RE_FUNCTION(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220);
-
-// Purpose: Removes the element at an index from a vector of player index
-// entries (CPlayerIndex).
-std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(watcom::VectorBase* self, std::uint32_t index) {
-    for (auto i = static_cast<std::int32_t>(index); i < SignedLength(self) - 1; ++i) {
-        PlayerIndex* const entry = static_cast<PlayerIndex*>(self->data) + i;
-        entry->Assign(entry + 1);
-    }
-    framework::DestructorOf(static_cast<PlayerIndex*>(self->data) + (SignedLength(self) - 1)).DeletingDestructor(0);
-    self->length -= 1;
-    self->filled -= 1;
-    return static_cast<std::uint32_t>(self->filled);
 }
 
 }  // namespace s3re::game

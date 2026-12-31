@@ -36,7 +36,6 @@
 #include "registration.h"
 #include "log.h"
 #include "system/environment_variables.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -83,8 +82,9 @@ std::uint32_t RunNetRequest(NetThread* self, const std::uint8_t* message, std::u
 }
 
 // The request of the vector's last CRequestType gets the issuing step.
-void StampLast(const watcom::VectorBase* vector, std::uint32_t step) {
-    const auto* const type = static_cast<game::net::CRequestType* const*>(vector->data)[vector->length - 1];
+template <typename Requests>
+void StampLast(const Requests& requests, std::uint32_t step) {
+    const game::net::CRequestType* const type = requests.back();
     const auto stamp = static_cast<std::uint16_t>(step);
     std::memcpy(type->packet + kIssueStepOffset, &stamp, 2);
 }
@@ -111,17 +111,17 @@ std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* mes
         return RunLogicRequest(self, message);
     }
     const std::uint32_t issue = self->player_steps[self->local_index];
-    const watcom::VectorBase* const outgoing = self->outgoing.Plain();
-    const watcom::VectorBase* const queued = self->requests_sorted.Plain();
-    const std::uint32_t outgoingBefore = outgoing->length;
-    const std::uint32_t queuedBefore = queued->length;
+    const auto& outgoing = self->outgoing;
+    const auto& queued = self->requests_sorted;
+    const std::uint32_t outgoingBefore = outgoing.size();
+    const std::uint32_t queuedBefore = queued.size();
     g_localRequest = true;
     g_localIssueStep = issue;
     const std::uint32_t result = RunLogicRequest(self, message);
     g_localRequest = false;
-    if (outgoing->length > outgoingBefore) {
+    if (outgoing.size() > outgoingBefore) {
         StampLast(outgoing, issue);
-    } else if (queued->length > queuedBefore) {
+    } else if (queued.size() > queuedBefore) {
         StampLast(queued, issue);
     }
     return result;

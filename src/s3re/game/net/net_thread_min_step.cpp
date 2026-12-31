@@ -16,15 +16,13 @@
 // empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
 // index is always inside (length below 0x80000000).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,7 +33,6 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
@@ -46,12 +43,11 @@ S3RE_METHOD(0x0046dc60, net::NetThread::MinActivePlayerStep);
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).
 std::uint32_t net::NetThread::MinActivePlayerStep() {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     ids = g_gameSettings->SortedPlayerIdsOfType1();
     std::uint32_t lowest = kNoStep;
-    for (std::uint32_t i = 0; i < ids.length; ++i) {
-        const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
-        if (player_active[ids[at]] == 0) {
+    for (std::uint32_t i = 0; i < ids.size(); ++i) {
+        if (player_active[ids[i]] == 0) {
             continue;
         }
         if (lowest >= player_steps[ids[i]]) {

@@ -164,7 +164,7 @@ void CLobbyDialog::LayoutChatZone() {
 
     // 0x44bc9f..0x44bd9d: the list on top.
     std::uint32_t top = 0;
-    const std::uint32_t count = games.length;
+    const std::uint32_t count = games.size();
     if (count == 0) {
         show(0, room_game_list.Element());
         show(0, &splitter_h);
@@ -181,7 +181,7 @@ void CLobbyDialog::LayoutChatZone() {
 
     // 0x44bda2..0x44bff9: the chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
-    const std::int32_t bottom = private_chats.length != 0 ? 70 : 135;
+    const std::int32_t bottom = private_chats.size() != 0 ? 70 : 135;
     const std::int32_t bar = bottom - 6;
     PlacePart(&splitter_v, 145, y, 150, bottom);
     PlacePart(&title, 30, 5, 195, 11);

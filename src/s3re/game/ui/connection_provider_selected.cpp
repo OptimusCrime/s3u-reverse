@@ -54,7 +54,6 @@
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -85,7 +84,7 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
-    framework::CConnectionShortcut chosen = shared.shortcuts.Nearest(index);
+    framework::CConnectionShortcut chosen = shared.shortcuts.ValueAt(index);
     if (shared.shortcut == chosen) {
         return;
     }

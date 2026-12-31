@@ -11,7 +11,6 @@
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "registration.h"
-#include "watcom/value_vector.h"
 
 #include <cstdint>
 
@@ -54,7 +53,7 @@ void HideGroup(lobby::Group* parent, std::uint32_t id) {
     if (group == nullptr) {
         FailWithSyncError(texts::kVisibleGroupsContains, kVisibleLine);
     }
-    parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data));
+    parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data()));
 }
 
 // How the two "update group" messages differ.

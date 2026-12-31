@@ -7,12 +7,11 @@
 // +0xa4. Every access holds the critical section at the start of
 // g_gameSettings (0x7a7a18). Field notes: re/ui_classes.md "CMenuSharedData".
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/string.h"
-#include "watcom/value_vector.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,12 +57,12 @@ struct MenuSharedData {
     std::int32_t requested_state = 0;                         // +0x00c the dialogs' request (MenuNetState)
     std::int32_t processing_request = -1;                     // +0x010 the request the net thread works on (-1: none)
     std::uint8_t busy = 0;                                    // +0x014 inside a blocking DirectPlay call
-    watcom::WCValOrderedVector<framework::CConnectionShortcut> shortcuts;  // +0x018
-    watcom::WCValSortedVector<framework::CRunningSession> sessions;        // +0x034
-    watcom::WCPtrSortedVector<framework::CPlayer> players;                 // +0x050
-    std::int32_t last_error = 0;                                           // +0x06c
-    std::uint8_t error_flag = 0;                                           // +0x070
-    framework::CLocalPlayer* unk074 = nullptr;                             // +0x074
+    containers::Vector<framework::CConnectionShortcut> shortcuts;   // +0x018
+    containers::SortedVector<framework::CRunningSession> sessions;  // +0x034
+    containers::SortedPointerVector<framework::CPlayer> players;    // +0x050
+    std::int32_t last_error = 0;                                    // +0x06c
+    std::uint8_t error_flag = 0;                                    // +0x070
+    framework::CLocalPlayer* unk074 = nullptr;                      // +0x074
     std::uint32_t status_text = 0x90010;      // +0x078 text id (0x90010: error)  raw-ok: a text id
     framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
     msvc6::String text_bc;                    // +0x0bc
@@ -73,13 +72,13 @@ struct MenuSharedData {
     msvc6::String password;                   // +0x14c the session password (was player_name, renamed wip/b1-part3)
     std::uint8_t online = 0;                  // +0x15c logged in to the lobby
     std::uint8_t unlinked = 0;                // +0x15d the lobby game already unlinked
-    s3re::game::lobby::LobbyClient* lobby_client;              // +0x160 (constructor argument)
-    s3re::game::CLobbyManager* lobby_manager;                  // +0x164 (constructor argument)
-    lobby::Group lobby_group;                                  // +0x168 LobbyClient::CGroup
-    lobby::TextVector patch_servers;                           // +0x284 the FTP servers of the patch
-    lobby::TextVector patch_files;                             // +0x2a0
-    watcom::WCValOrderedVector<std::uint32_t> patch_versions;  // +0x2bc one per file
-    std::uint32_t patch_offered = 0;                           // +0x2d8 CLobbyClient::GetPatchInfos' last result
+    s3re::game::lobby::LobbyClient* lobby_client;      // +0x160 (constructor argument)
+    s3re::game::CLobbyManager* lobby_manager;          // +0x164 (constructor argument)
+    lobby::Group lobby_group;                          // +0x168 LobbyClient::CGroup
+    lobby::TextVector patch_servers;                   // +0x284 the FTP servers of the patch
+    lobby::TextVector patch_files;                     // +0x2a0
+    containers::Vector<std::uint32_t> patch_versions;  // +0x2bc one per file
+    std::uint32_t patch_offered = 0;                   // +0x2d8 CLobbyClient::GetPatchInfos' last result
 
     void BeginNetOperation(std::uint32_t keep);
     void ConnectToLobby();

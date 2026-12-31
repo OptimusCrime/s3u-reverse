@@ -184,7 +184,7 @@ void net::NetSession::SetMaxPlayers(std::uint32_t count) {
     if (desc->max_players == count) {
         return;
     }
-    const std::uint32_t floor = playerIndex.length;
+    const std::uint32_t floor = playerIndex.size();
     desc->max_players = floor > count ? floor : count;
     DPSetSessionDesc(&buffer.desc, 0);
 }

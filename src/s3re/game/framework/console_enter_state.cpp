@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/framework_layout.h"
@@ -72,7 +73,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"
-#include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
@@ -83,7 +83,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
 #include "system/compiler.h"
@@ -106,7 +105,6 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // g
 namespace {
 
 using msvc6::String;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
 static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);
@@ -234,7 +232,7 @@ namespace {
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
-    watcom::WCValOrderedVector<String> servers(g_config->IndexServers());
+    containers::Vector<String> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
         self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
     }

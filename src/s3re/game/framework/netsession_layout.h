@@ -8,12 +8,12 @@
 // CGameRemotePlayer). Names of fields are ours; evidence in the files that
 // use them (directx_netsession*.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,14 +47,14 @@ struct CGameNetSession : CDirectPlay {
     virtual void OnSetGroupData(const std::uint32_t* message);                          // slot 10: 0x582530
     virtual void OnHost(const std::uint32_t* message);                                  // slot 11: 0x5bcda0
 
-    watcom::WCValSortedVector<SessionPlayerIndex> playerIndex;  // +0x10 (8-byte elements)
-    watcom::WCValOrderedVector<CConnectionShortcut> shortcuts;  // +0x2c
+    containers::SortedVector<SessionPlayerIndex> playerIndex;  // +0x10 (8-byte elements)
+    containers::Vector<CConnectionShortcut> shortcuts;         // +0x2c
     const Guid* application;       // +0x48 the constructor's argument: whose connections GetConnections asks for
     std::uint8_t open;             // +0x4c a session is open (DPOpen / connected), DPClose clears it
     std::uint8_t lobbyConnected;   // +0x4d set when the lobby's connection settings were taken
     CConnectionShortcut shortcut;  // +0x50 the connection in use
     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
-    watcom::WCPtrSortedVector<CPlayer>* playerList;
+    containers::SortedPointerVector<CPlayer>* playerList;
     // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
     Guid findInstance;             // +0x94 the guidInstance looked for
     SessionDescription foundDesc;  // +0xa4 the session found
@@ -62,12 +62,12 @@ struct CGameNetSession : CDirectPlay {
 
     void Close();
     void Connect(const CConnectionShortcut& chosen);
-    watcom::WCValSortedVector<CRunningSession> EnumSessions(const SessionDescription& wanted, std::uint32_t enumFlags);
+    containers::SortedVector<CRunningSession> EnumSessions(const SessionDescription& wanted, std::uint32_t enumFlags);
     bool FindIndex(std::uint32_t id, std::int32_t* at);
     std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
-    watcom::WCValOrderedVector<CConnectionShortcut>& GetConnections();
+    containers::Vector<CConnectionShortcut>& GetConnections();
     CPlayer* GetPlayer(std::uint32_t id);
-    watcom::WCPtrSortedVector<CPlayer> GetPlayers(CRunningSession* runningSession);
+    containers::SortedPointerVector<CPlayer> GetPlayers(CRunningSession* runningSession);
     CRunningSession GetSessionDesc();
     std::uint8_t IsLobbyConnected();
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);

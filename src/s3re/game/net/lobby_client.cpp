@@ -220,8 +220,9 @@ bool lobby::LobbyClient::GetTextMessage(std::uint32_t id, String* text, lobby::T
 S3RE_METHOD(0x005dd700, lobby::LobbyClient::SendGameStatus);
 
 // Purpose: reports a game's status (running, results) to the server.
-void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2,
-                                        std::uint32_t a3, std::uint32_t a4, std::uint32_t a5) {
+void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const msvc6::String* a1,
+                                        const lobby::GameStatuses& a2, std::uint32_t a3, std::uint32_t a4,
+                                        std::uint32_t a5) {
     (Session(this))->SendGameStatus(game, a1, a2, a3, a4, a5);
 }
 

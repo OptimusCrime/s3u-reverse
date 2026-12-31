@@ -47,7 +47,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/except.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -56,18 +55,11 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                          // watcom/protocol_vectors.cpp
-                                          const ::s3re::game::framework::CLMGeneric* value);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
 using framework::CLMGeneric;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kHeaderBytes = 4;      // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
@@ -104,7 +96,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
     message->block.Assign(&temporary.block);
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
-        watcom::LobbyMessageVector_InsertAt(list->Plain(), list->length, message);
+        list->Append(*message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {
@@ -178,7 +170,7 @@ void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework:
                                                           std::uint32_t index) {
     framework::CLMMessageBlock held(block->GetAddress(), block->FirstMessageId());
     const MessageVector messages = block->GetMessages();
-    for (std::uint32_t i = index; i < messages.length; ++i) {
+    for (std::uint32_t i = index; i < messages.size(); ++i) {
         held.AppendMessage(&messages[i]);
     }
     MessageBlockPair pair;

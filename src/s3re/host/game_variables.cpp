@@ -10,7 +10,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/value_vectors.h"
+#include "containers/vector.h"
 #include "game/tables.h"
 #include "host/our_data.h"
 #include "host/widen.h"
@@ -145,7 +145,7 @@ constinit const GameVariable<sound::CSoundData*> g_soundData{0x7a8014};  // raw-
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNoPatch{0x7a8019};  // raw-ok
 constinit const GameVariable<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // raw-ok
-constinit const GameVariable<watcom::WCValOrderedVector<void*>> g_dialogFontHandles{0x7a8048};  // raw-ok
+constinit const GameVariable<containers::Vector<void*>> g_dialogFontHandles{0x7a8048};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogColors{0x7a8064};  // raw-ok
 constinit const GameVariable<void* [14]> g_dialogFonts{0x7a809c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok

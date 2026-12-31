@@ -32,7 +32,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -43,9 +42,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
-constexpr std::uint32_t kVectorLength = 10;
-constexpr std::uint32_t kVectorStep = 5;
+constexpr std::uint32_t kExceptionsMark = 0x6f;  // execute_types' +4 after construction
 constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
 constexpr std::uint32_t kSlot308Initial = 30000;
@@ -60,12 +57,7 @@ S3RE_METHOD(0x0046a0d0, net::NetThread::NetThread);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-net::NetThread::NetThread()
-    : execute_types(kSkipListProbability, kSkipListLevels),
-      outgoing(kVectorLength, kVectorStep),
-      requests_sorted(kVectorLength, kVectorStep),
-      pending(kVectorLength, kVectorStep),
-      acknowledge_vector(kVectorLength, kVectorStep) {
+net::NetThread::NetThread() : execute_types(kSkipListProbability, kSkipListLevels) {
     debug_log = 0;
     recording = 0;
     playing = 0;
@@ -86,10 +78,7 @@ net::NetThread::NetThread()
     new_host_time = 0;
     last_overdue = Now();
     last_status = 0;
-    execute_types.exceptions = kVectorGrow;
-    outgoing.exceptions = kVectorGrow;
-    pending.exceptions = kVectorGrow;
-    acknowledge_vector.exceptions = kVectorGrow;
+    execute_types.exceptions = kExceptionsMark;
     std::memset(player_steps, 0, sizeof(player_steps));
     // The event file of -record / -play.
     recording = g_optionRecord.get();

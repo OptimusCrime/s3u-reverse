@@ -9,6 +9,7 @@
 // evidence); the other structs end after the last known field.
 //
 
+#include "containers/vector.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "game/framework/directdraw_device_layout.h"
@@ -19,8 +20,6 @@
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/windowing.h"
-#include "watcom/value_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +41,7 @@ struct CSurface;
 // WCOrderedVectorBase::base_find_from 0x499da0). The mapping's constructor
 // turns all of the container's exceptions on (0x7f; never read by the
 // mapping code).
-using ViewVector = watcom::WCValOrderedVector<void*>;
+using ViewVector = containers::Vector<void*>;
 static_assert(sizeof(void*) != 4 || sizeof(ViewVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
@@ -392,8 +391,8 @@ static_assert(sizeof(void*) != 4 || offsetof(CDirectDraw, owns) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(CDirectDraw) == 0x0c);
 
 // CGameDrawer's devices and display modes.
-using DeviceVector = watcom::WCValOrderedVector<DirectDrawDevice>;
-using ModeVector = watcom::WCValOrderedVector<ddraw::SurfaceDesc>;
+using DeviceVector = containers::Vector<DirectDrawDevice>;
+using ModeVector = containers::Vector<ddraw::SurfaceDesc>;
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
@@ -738,7 +737,10 @@ struct CLMGeneric {
     explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
     CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
     CLMGeneric(const CLMGeneric& other);                                     // 0x6045a0
-    CLMGeneric& operator=(const CLMGeneric&) = delete;                       // (inlined: the block's Assign)
+    CLMGeneric& operator=(const CLMGeneric& other) {
+        block = other.block;
+        return *this;
+    }
     virtual ~CLMGeneric() noexcept(false);  // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
     // (the vptr)                             // +0x00
     CMemoryBlock block;  // +0x04
@@ -746,9 +748,9 @@ struct CLMGeneric {
     bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
-    watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
+    containers::SortedVector<std::uint32_t> ReadDwordList();
     msvc6::String* ReadString(msvc6::String* result, std::int32_t* offset);
-    watcom::WCValOrderedVector<msvc6::String> ReadTextList(std::int32_t* cursor);
+    containers::Vector<msvc6::String> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const msvc6::String* s);
@@ -798,7 +800,7 @@ struct CLMMessageBlock {
     std::uint32_t Clear();
     CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
-    watcom::WCValOrderedVector<CLMGeneric> GetMessages();
+    containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();
     void SetSent(std::uint32_t time);
 

@@ -52,7 +52,7 @@ void PlacePlayerSelection(CLobbyDialog& dialog, std::uint32_t selected, std::uin
                           std::uint32_t shownOffset) {
     CListView& list = dialog.player_list;
     const std::int32_t line = PlayerIndex(dialog, selected);
-    const auto count = static_cast<std::int32_t>(dialog.players.length);
+    const auto count = static_cast<std::int32_t>(dialog.players.size());
     const auto visible = static_cast<std::int32_t>(list.GetFullyVisibleLineCount());
     std::int32_t top = 0;
     if (count >= visible) {
@@ -111,7 +111,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t 
     if (index == kNone) {
         return index;
     }
-    String text = TextOf(chat_edit) + String(texts::kSpace) + players.Nearest(static_cast<std::int32_t>(index)).name;
+    String text = TextOf(chat_edit) + String(texts::kSpace) + players.ValueAt(static_cast<std::int32_t>(index)).name;
     if (IsCommandForPlayer(text)) {
         text = text + String(texts::kColonSpace);
     }
@@ -127,7 +127,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
         return index;
     }
     const String text =
-        String(texts::kChatWhisper) + players.Nearest(static_cast<std::int32_t>(index)).name + String(texts::kColon);
+        String(texts::kChatWhisper) + players.ValueAt(static_cast<std::int32_t>(index)).name + String(texts::kColon);
     chat_edit.SetText(&text);
     player_list.SelectLine(kNone, 1);
     return chat_edit.Element()->SetFocus(nullptr);
@@ -136,13 +136,13 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
 // Purpose: The chat room's player list was scrolled: keeps which player is
 // at the top and how far below the selected one is, for Refresh.
 void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top) {
-    if (players.length == 0) {
+    if (players.size() == 0) {
         shown_offset = 0;
         first_shown = kNone;
         selected = kNone;
         return;
     }
-    first_shown = players.Nearest(static_cast<std::int32_t>(top)).id;
+    first_shown = players.ValueAt(static_cast<std::int32_t>(top)).id;
     if (selected != kNone) {
         const std::int32_t line = PlayerIndex(*this, selected);
         shown_offset = line == -1 ? 0 : static_cast<std::uint32_t>(line) - top;
@@ -182,7 +182,7 @@ void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     PlacePlayerSelection(*this, oldSelected, oldFirstShown, oldShownOffset);
     FillGameList(&room_game_list);
     UpdatePrivateChatSlots();
-    private_button.SetChecked(messages.length != 0 ? 1 : 0);
+    private_button.SetChecked(messages.size() != 0 ? 1 : 0);
     for (const game::lobby::ChatMessage& message : received) {
         AppendMessage(*this, message);
     }

@@ -3,11 +3,11 @@
 // Menus::priv::CFTPThread: the thread that fetches a file by FTP: the
 // game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "msvc6/string.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,21 +24,22 @@ static_assert(sizeof(InternetHandle) == 0x14);
 struct CFTPThread : framework::CMessagedThread {
     // For a list of files on one server (url: its folder), and for one file
     // given by its full address.
-    CFTPThread(const msvc6::String* url, const watcom::VectorBase* filesToLoad, const watcom::VectorBase* sizes,
+    CFTPThread(const msvc6::String* url, const containers::Vector<msvc6::String>& filesToLoad,
+               const containers::Vector<std::uint32_t>& sizes,
                std::uint32_t threadOwner);                                                 // 0x464a10
     CFTPThread(const msvc6::String* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
     virtual ~CFTPThread() noexcept(false);                                                 // 0x466280; slot 0: 0x466240
     std::uint32_t Main() override;                                                         // slot 5: 0x465520
 
-    framework::CInternetConnection connection;        // +0x08
-    framework::CFTPSession session;                   // +0x18
-    std::uint32_t owner;                              // +0x2c (0: patches; otherwise the lobby banner)
-    msvc6::String host;                               // +0x30
-    msvc6::String path;                               // +0x40
-    watcom::WCValOrderedVector<msvc6::String> files;  // +0x50
-    watcom::WCValOrderedVector<unsigned> versions;    // +0x6c the files' versions (registered with patches)
-    std::uint32_t progress;                           // +0x88
-    std::uint8_t done;                                // +0x8c
+    framework::CInternetConnection connection;  // +0x08
+    framework::CFTPSession session;             // +0x18
+    std::uint32_t owner;                        // +0x2c (0: patches; otherwise the lobby banner)
+    msvc6::String host;                         // +0x30
+    msvc6::String path;                         // +0x40
+    containers::Vector<msvc6::String> files;    // +0x50
+    containers::Vector<unsigned> versions;      // +0x6c the files' versions (registered with patches)
+    std::uint32_t progress;                     // +0x88
+    std::uint8_t done;                          // +0x8c
     std::uint8_t unk08d[3];
     std::uint32_t error;   // +0x90 the caught error's code
     msvc6::String status;  // +0x94

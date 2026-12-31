@@ -8,9 +8,9 @@
 // `this` points; the offsets in the comments are from there. The members
 // themselves are declared at the end.
 
+#include "containers/vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/class_types.h"
-#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -103,8 +103,8 @@ struct ListLine {  // CListView::CLine
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
 
-using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
-using LineVector = watcom::WCValOrderedVector<ListLine>;
+using ColumnVector = containers::Vector<ListColumn>;
+using LineVector = containers::Vector<ListLine>;
 
 }  // namespace s3re::game
 

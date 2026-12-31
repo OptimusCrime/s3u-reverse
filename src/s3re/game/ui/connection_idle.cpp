@@ -51,8 +51,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -113,12 +111,10 @@ bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
     return std::memcmp(shortcut.GetServiceProvider(), &g_dpspGuidTcpip.get()[0], sizeof(framework::Guid)) == 0;
 }
 
-// The place of `value` in a list, or kNone.
+// The place of `value` in a list, or kNone (-1).
 template <typename Vector, typename Value>
-std::uint32_t Find(Vector& list, const Value& value) {
-    std::int32_t index = 0;
-    return list.length != 0 && list.Find(&value, watcom::FindMode::Any, &index) != 0 ? static_cast<std::uint32_t>(index)
-                                                                                     : kNone;
+std::uint32_t Find(const Vector& list, const Value& value) {
+    return static_cast<std::uint32_t>(list.IndexOf(value));
 }
 
 // 0x47e4b3: an empty connection list filled.
@@ -135,7 +131,7 @@ void FillConnections(CConnectionDialog* self) {
     self->AddChild(ElementOf(self->address_edit));
     self->AddChild(self->address_label);
     self->provider_list->SetSelection(kNone, kSelect);
-    for (std::uint32_t i = 0; i < shared->shortcuts.length; ++i) {
+    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
         if (IsTcpIp(shared->shortcuts[i])) {
             self->provider_list->SetSelection(i, kSelect);
             return;
@@ -178,7 +174,7 @@ void FillGames(CConnectionDialog* self) {
 // 0x47eafb: the players and the status text.
 void FillPlayers(CConnectionDialog* self) {
     self->player_list->Clear();
-    for (std::uint32_t i = 0; i < self->shared->players.length; ++i) {
+    for (std::uint32_t i = 0; i < self->shared->players.size(); ++i) {
         self->player_list->AddItem(self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
@@ -205,7 +201,7 @@ std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
         ReportError(this, code);
     }
     const GameLock locked(shared->GetLock());
-    if (provider_list->GetItems()->length == 0 && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
+    if (provider_list->GetItems().empty() && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
         FillConnections(this);
     }
     FillGames(this);

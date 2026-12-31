@@ -1,8 +1,8 @@
 // The game's lists: the order of their elements, equal ones, and what a wrong index gives, as in the original's
-// library (Watcom's vectors). The simulation and the network depend on it.
+// library (Watcom's vectors, which gave the same results in these tests before containers/vector.h took their place). The simulation and the network depend on it.
 
+#include "containers/vector.h"
 #include "tests/unit_test.h"
-#include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -11,36 +11,12 @@
 namespace s3re {
 namespace {
 
-using watcom::FindMode;
-
 template <typename T>
-using List = watcom::WCValOrderedVector<T>;
+using List = containers::Vector<T>;
 template <typename T>
-using SortedList = watcom::WCValSortedVector<T>;
+using SortedList = containers::SortedVector<T>;
 template <typename T>
-using SortedPointerList = watcom::WCPtrSortedVector<T>;
-
-template <typename Vector>
-std::uint32_t Size(const Vector& list) {
-    return list.length;
-}
-template <typename Vector, typename T>
-std::int32_t IndexOf(const Vector& list, const T& value) {
-    std::int32_t index = 0;
-    return list.length != 0 && list.Find(&value, FindMode::First, &index) != 0 ? index : -1;
-}
-std::int32_t IndexFrom(const List<int>& list, int value, std::int32_t start) {
-    std::int32_t index = start;
-    return list.Find(&value, FindMode::First, &index) != 0 ? index : -1;
-}
-template <typename Vector>
-decltype(auto) At(Vector& list, std::int32_t index) {
-    return list.Checked(index);
-}
-template <typename Vector>
-auto ValueAt(const Vector& list, std::int32_t index) {
-    return list.Nearest(index);
-}
+using SortedPointerList = containers::SortedPointerVector<T>;
 
 template <typename Vector>
 std::string Text(const Vector& list) {
@@ -70,23 +46,23 @@ TEST(List_InsertAtPutsBeforeAndClampsTheIndex) {
 
 TEST(List_WrongIndexGivesTheNearestElement) {
     auto list = Filled<List<int>>({1, 2, 3});
-    CHECK_EQUAL(1, At(list, -1));
-    CHECK_EQUAL(2, At(list, 1));
-    CHECK_EQUAL(3, At(list, 3));
-    CHECK_EQUAL(3, ValueAt(list, 1000));
-    CHECK_EQUAL(3u, Size(list));
+    CHECK_EQUAL(1, list.At(-1));
+    CHECK_EQUAL(2, list.At(1));
+    CHECK_EQUAL(3, list.At(3));
+    CHECK_EQUAL(3, list.ValueAt(1000));
+    CHECK_EQUAL(3u, list.size());
 }
 
 TEST(List_IndexIntoAnEmptyListMakesAnElement) {
     List<int> list;
-    CHECK_EQUAL(0, ValueAt(list, 7));
-    CHECK_EQUAL(0u, Size(list));
-    At(list, 7) = 5;
+    CHECK_EQUAL(0, list.ValueAt(7));
+    CHECK_EQUAL(0u, list.size());
+    list.At(7) = 5;
     CHECK_EQUAL(std::string("5 "), Text(list));
 
     List<int> cleared = Filled<List<int>>({1, 2});
     cleared.Clear();
-    At(cleared, -1) = 6;
+    cleared.At(-1) = 6;
     CHECK_EQUAL(std::string("6 "), Text(cleared));
 }
 
@@ -100,23 +76,23 @@ TEST(List_RemoveAtKeepsTheOrder) {
 
 TEST(List_FindsTheFirstEqualFromAnIndexOn) {
     const auto list = Filled<List<int>>({4, 7, 4, 7});
-    CHECK_EQUAL(1, IndexOf(list, 7));
-    CHECK_EQUAL(3, IndexFrom(list, 7, 2));
-    CHECK_EQUAL(-1, IndexFrom(list, 4, 3));
-    CHECK_EQUAL(-1, IndexOf(list, 5));
-    CHECK_EQUAL(-1, IndexOf(List<int>(), 0));
+    CHECK_EQUAL(1, list.IndexOf(7));
+    CHECK_EQUAL(3, list.IndexOf(7, 2));
+    CHECK_EQUAL(-1, list.IndexOf(4, 3));
+    CHECK_EQUAL(-1, list.IndexOf(5));
+    CHECK_EQUAL(-1, List<int>().IndexOf(0));
 }
 
 TEST(List_ElementsAddedWhileWalkingAreVisited) {
     auto list = Filled<List<int>>({3});
-    for (std::uint32_t i = 0; i < Size(list); ++i) {
+    for (std::uint32_t i = 0; i < list.size(); ++i) {
         if (list[i] > 0) {
             list.Append(list[i] - 1);
         }
         if (list[i] == 2) {
             list.InsertAt(0, 9);  // (this one moves the others: the 2 comes again)
         }
-        if (Size(list) > 12) {
+        if (list.size() > 12) {
             break;
         }
     }
@@ -226,17 +202,17 @@ std::string Entries(const Vector& list) {
 
 TEST(SortedList_EqualElementsStayInTheOrderTheyCame) {
     SortedList<Entry> list;
-    CHECK_EQUAL(-1, IndexOf(list, Entry{1}));
+    CHECK_EQUAL(-1, list.IndexOf(Entry{1}));
     int mark = 0;
     for (const int key : {5, 1, 5, 3, 1, 5, 9}) {
         list.Insert(Entry{key, ++mark});
     }
     CHECK_EQUAL(std::string("1:2 1:5 3:4 5:1 5:3 5:6 9:7 "), Entries(list));
-    CHECK_EQUAL(0, IndexOf(list, Entry{1}));
-    CHECK_EQUAL(3, IndexOf(list, Entry{5}));
-    CHECK_EQUAL(6, IndexOf(list, Entry{9}));
-    CHECK_EQUAL(-1, IndexOf(list, Entry{4}));
-    CHECK_EQUAL(-1, IndexOf(list, Entry{10}));
+    CHECK_EQUAL(0, list.IndexOf(Entry{1}));
+    CHECK_EQUAL(3, list.IndexOf(Entry{5}));
+    CHECK_EQUAL(6, list.IndexOf(Entry{9}));
+    CHECK_EQUAL(-1, list.IndexOf(Entry{4}));
+    CHECK_EQUAL(-1, list.IndexOf(Entry{10}));
 }
 
 TEST(SortedList_NothingSortsWhatWasPutAtAnIndex) {
@@ -246,7 +222,7 @@ TEST(SortedList_NothingSortsWhatWasPutAtAnIndex) {
     }
     list.InsertAt(1, 7);
     CHECK_EQUAL(std::string("5 7 1 9 2 "), Text(list));
-    CHECK_EQUAL(-1, IndexOf(list, 1));
+    CHECK_EQUAL(-1, list.IndexOf(1));
     list.Insert(3);
     list.Insert(6);
     CHECK_EQUAL(std::string("5 7 1 3 6 9 2 "), Text(list));
@@ -264,17 +240,11 @@ TEST(SortedList_AnOrderThatContradictsItself) {
     Person people[] = {{3, 1}, {1, 3}, {2, 2}, {1, 1}, {4, 0}, {2, 5}};
     SortedPointerList<Person> list;
     for (Person& person : people) {
-        Person* pointer = &person;
-        std::int32_t at = 0;
-        if (Size(list) != 0) {
-            void* const element = pointer;
-            list.Find(&element, FindMode::AfterLast, &at);
-        }
-        list.InsertAt(at, pointer);
+        list.Insert(&person);
     }
     std::string text;
-    for (std::uint32_t i = 0; i < Size(list); ++i) {
-        text += std::to_string(list.At(i)->name) + ':' + std::to_string(list.At(i)->id) + ' ';
+    for (const Person* const person : list) {
+        text += std::to_string(person->name) + ':' + std::to_string(person->id) + ' ';
     }
     CHECK_EQUAL(std::string("3:1 1:1 1:3 2:2 4:0 2:5 "), text);
 }

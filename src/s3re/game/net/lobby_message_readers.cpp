@@ -1,6 +1,7 @@
 // The lists in the lobby server's messages (Dirk\lobby.cpp): texts, ids,
 // images and servers.
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
@@ -8,7 +9,6 @@
 #include "game/texts.h"
 #include "msvc6/string.h"
 #include "registration.h"
-#include "watcom/value_vector.h"
 
 #include <cstdint>
 
@@ -67,9 +67,9 @@ constexpr std::int32_t kIdsSizeLine = 1340;
 }  // namespace
 
 // Purpose: the FTP servers of the patch the index server offers.
-watcom::WCValSortedVector<String> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
+containers::SortedVector<String> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kServersSizeLine);
-    watcom::WCValSortedVector<String> servers;
+    containers::SortedVector<String> servers;
     Reader reader(message, kPatchInfosFirstList);
     for (std::uint32_t count = reader.Dword(); count != 0; --count) {
         servers.Insert(reader.Text());
@@ -91,9 +91,9 @@ lobby::TextVector Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* messag
 }
 
 // Purpose: the number of each of the patch's files (probably its version).
-watcom::WCValOrderedVector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message) {
+containers::Vector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kVersionsSizeLine);
-    watcom::WCValOrderedVector<std::uint32_t> versions;
+    containers::Vector<std::uint32_t> versions;
     Reader reader(message, kPatchInfosFirstList);
     for (std::uint32_t count = SkipToEntries(reader, kVersionsSkipLine, kVersionsCountLine); count != 0; --count) {
         AssertInside(reader, kVersionsEntryLine);
@@ -122,7 +122,7 @@ lobby::ServerDataVector Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneri
 }
 
 // Purpose: the ids of a group's texts.
-watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGeneric* message) {
+containers::SortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGeneric* message) {
     if (message->GetSize() < kFirstId) {
         lobby_message::Fail(texts::kIdListHasCount, kIdsHasCountLine);
     }
@@ -131,7 +131,7 @@ watcom::WCValSortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGe
     if (message->GetSize() != count * sizeof(std::uint32_t) + kFirstId) {
         lobby_message::Fail(texts::kIdListSizeMatches, kIdsSizeLine);
     }
-    watcom::WCValSortedVector<std::uint32_t> ids;
+    containers::SortedVector<std::uint32_t> ids;
     for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
         ids.Insert(reader.Dword());
     }

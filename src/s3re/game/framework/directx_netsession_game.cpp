@@ -212,6 +212,7 @@
 // compiler's catch funclet returns it; callers do not read it): ours
 // returns the same values (kAfterCatch*).
 
+#include "containers/vector.h"
 #include "game/debug_log.h"
 #include "game/framework/direct_play.h"
 #include "game/framework/directx_input_layout.h"
@@ -225,7 +226,6 @@
 #include "msvc6/string.h"
 #include "system/clock.h"
 #include "system/threads.h"
-#include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_sound.h"
@@ -233,10 +233,8 @@
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
-#include "watcom/value_vectors.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>
@@ -262,7 +260,7 @@ std::uint32_t DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, std::uint3
                                                     framework::CGameNetSession* session);
 std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescription* desc, std::uint32_t* timeout,
                                                  std::uint32_t flags,
-                                                 watcom::WCValSortedVector<framework::CRunningSession>* list);
+                                                 containers::SortedVector<framework::CRunningSession>* list);
 
 // Our replacements called here.
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
@@ -294,7 +292,6 @@ using framework::CConnectionShortcut;
 using framework::CGameNetSession;
 using framework::CPlayer;
 using PlayerIndex = framework::SessionPlayerIndex;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;   // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;  // DPERR_UNAVAILABLE (a connection that cannot be used)
@@ -351,9 +348,9 @@ framework::CGameLocalPlayer* AsLocal(CPlayer* self) { return static_cast<framewo
 // The session a player belongs to (its CDirectPlay is a CGameNetSession).
 CGameNetSession* SessionOf(const CPlayer* player) { return static_cast<CGameNetSession*>(player->directPlay); }
 
-using ShortcutVector = watcom::WCValOrderedVector<CConnectionShortcut>;
-using RunningSessionVector = watcom::WCValSortedVector<framework::CRunningSession>;
-using PlayerVector = watcom::WCPtrSortedVector<CPlayer>;
+using ShortcutVector = containers::Vector<CConnectionShortcut>;
+using RunningSessionVector = containers::SortedVector<framework::CRunningSession>;
+using PlayerVector = containers::SortedPointerVector<CPlayer>;
 
 std::uint32_t CodeOf(framework::CException* exception) { return exception->GetCode(); }
 
@@ -401,8 +398,8 @@ void framework::CGameNetSession::Connect(const CConnectionShortcut& chosen) {
 // session has no such player.
 bool framework::CGameNetSession::FindIndex(std::uint32_t id, std::int32_t* at) {
     const PlayerIndex key{id, nullptr};
-    *at = 0;
-    return playerIndex.length != 0 && playerIndex.Find(&key, watcom::FindMode::Any, at) != 0;
+    *at = std::max(playerIndex.IndexOf(key), 0);
+    return playerIndex.Contains(key);
 }
 
 namespace {
@@ -443,7 +440,7 @@ std::uint32_t framework::CGameNetSession::OnCreatePlayer(const CreatePlayerMessa
     CPlayer* const player = CreateRemotePlayer(message->id, &message->name);
     player->SetDirectPlay(this);
     playerIndex.Insert(PlayerIndex{player->id, player});
-    return playerIndex.length;
+    return playerIndex.size();
 }
 
 // Purpose: DirectPlay's "player created" system message: makes the
@@ -473,7 +470,7 @@ void framework::CGameNetSession::OnHost(const std::uint32_t*) {
 // first player's, as the original's checked index gives it).
 s3re::game::framework::CPlayer* framework::CGameNetSession::GetPlayer(std::uint32_t id) {
     std::int32_t at = 0;
-    return playerIndex.Nearest(FindIndex(id, &at) ? at : 0).player;
+    return playerIndex.ValueAt(FindIndex(id, &at) ? at : 0).player;
 }
 
 // ---------------------------------------------------------------------------
@@ -781,7 +778,7 @@ std::uint8_t framework::CGameNetSession::FindSession(s3re::game::framework::Sess
 
 // Purpose: the sessions DirectPlay finds for a session description (the
 // list of running games to join).
-watcom::WCValSortedVector<framework::CRunningSession> framework::CGameNetSession::EnumSessions(
+containers::SortedVector<framework::CRunningSession> framework::CGameNetSession::EnumSessions(
     const SessionDescription& wanted, std::uint32_t enumFlags) {
     RunningSessionVector found;
     const std::int32_t hr =
@@ -795,7 +792,7 @@ watcom::WCValSortedVector<framework::CRunningSession> framework::CGameNetSession
 // Purpose: the players of a running session (asked from DirectPlay; the
 // caller owns the records), or without one the players of the session's own
 // index, as a sorted list.
-watcom::WCPtrSortedVector<CPlayer> framework::CGameNetSession::GetPlayers(CRunningSession* runningSession) {
+containers::SortedPointerVector<CPlayer> framework::CGameNetSession::GetPlayers(CRunningSession* runningSession) {
     PlayerVector players;
     if (runningSession == nullptr) {
         for (const PlayerIndex& entry : playerIndex) {
@@ -1051,8 +1048,8 @@ bool TryConnectAt(CGameNetSession* session, std::uint32_t i) {
 // Purpose: the list of connections (service providers) DirectPlay offers
 // for the game; built on the first call, without the ones that cannot be
 // used.
-watcom::WCValOrderedVector<CConnectionShortcut>& framework::CGameNetSession::GetConnections() {
-    if (shortcuts.length != 0) {
+containers::Vector<CConnectionShortcut>& framework::CGameNetSession::GetConnections() {
+    if (shortcuts.size() != 0) {
         return shortcuts;
     }
     const bool created = play == nullptr;
@@ -1062,7 +1059,7 @@ watcom::WCValOrderedVector<CConnectionShortcut>& framework::CGameNetSession::Get
     const bool anyApplication = std::memcmp(application, &g_guidNull, sizeof(framework::Guid)) == 0;
     DPEnumConnections(anyApplication ? nullptr : application, CallAddress(&DirectX_CGameNetSession_CollectConnection),
                       this, kEnumConnectionsFlags);
-    for (std::uint32_t i = 0; i < shortcuts.length;) {
+    for (std::uint32_t i = 0; i < shortcuts.size();) {
         if (TryConnectAt(this, i)) {
             ++i;
         } else {

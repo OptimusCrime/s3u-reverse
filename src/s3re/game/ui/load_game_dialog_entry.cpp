@@ -39,8 +39,6 @@
 
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -92,7 +90,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
         return 0;
     }
     if (campaign_tab != 0) {
-        const std::int32_t mission = indices.Checked(index);
+        const std::int32_t mission = indices.At(index);
         const std::uint32_t cd = CampaignCD(mission);
         if (cd != 0 && draw_thread->PromptForCD(cd, 1).len != 0) {
             Element()->PostCommand(kStartCampaign, mission);
@@ -102,7 +100,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
     if (draw_thread->PromptForCD(kSaveGameCD, 1).len == 0) {
         return 0;
     }
-    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
+    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.At(index);
     switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
     case 0: Element()->PostCommand(kGameLoaded, 0); break;
     case 1: ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText); break;

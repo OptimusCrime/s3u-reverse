@@ -68,12 +68,12 @@ void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
 // Purpose: The blinking button of an invitation to a private chat: asks
 // whether to accept it.
 void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
-    if (messages.length == 0) {
+    if (messages.size() == 0) {
         return;
     }
     const std::uint32_t partner = messages[0].id;
     messages.RemoveAt(0);
-    const String question = players.Nearest(PlayerIndex(*this, partner)).name + String(texts::kLobbyWantsToChat);
+    const String question = players.ValueAt(PlayerIndex(*this, partner)).name + String(texts::kLobbyWantsToChat);
     const bool accepted = ShowMessage(*this, question, kBoxYesNo) == kAnswerYes;
     {
         const GameLock locked(shared->GetLock());
@@ -124,7 +124,7 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
 // empties the view of one that was answered.
 void CLobbyDialog::UpdatePrivateChatSlots() {
     for (int k = 0; k < kSlots; ++k) {
-        const std::int32_t index = IndexIn(private_chats, game::lobby::PrivateChat(slot_ids[k]));
+        const std::int32_t index = private_chats.IndexOf(game::lobby::PrivateChat(slot_ids[k]));
         if (index != -1) {
             if (private_chats[index].flag174 != 0 && slot_flags[k] != 0) {
                 slot_flags[k] = 0;

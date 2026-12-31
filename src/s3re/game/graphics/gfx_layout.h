@@ -15,6 +15,7 @@
 // The original never checks the group number, so code indexes the arrays
 // with any group (the same address arithmetic as the original).
 
+#include "containers/vector.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
@@ -128,7 +129,7 @@ struct CGraphicsData : framework::CObject {
 
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 
-    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
+    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, containers::Vector<msvc6::String>& folders,
                                                const msvc6::String* file);
     void SetShadowMethod(std::uint32_t method);
 

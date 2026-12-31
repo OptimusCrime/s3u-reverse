@@ -12,6 +12,7 @@
 // settler_groups.h) to use the
 // fields.
 
+#include "containers/vector.h"
 #include "game/graphics/span_types.h"
 #include "game/class_types.h"
 #include "game/framework/guid.h"
@@ -22,7 +23,6 @@
 #include "system/handles.h"
 #include "watcom/skip_list.h"
 #include "system/geometry.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -128,7 +128,7 @@ struct GameConfig {
     std::uint8_t has_direct_input = 0;  // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t winsock_works = 0;     // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
-    watcom::WCValOrderedVector<msvc6::String>
+    containers::Vector<msvc6::String>
         index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
                         //       index servers (ReadIndexServers; address from 0x412110; was object3c)
     std::uint8_t bytes58[8] = {0, 1, 1, 1,
@@ -175,11 +175,11 @@ struct GameConfig {
     std::uint8_t byte15a = 0;      // +0x15a (0x414020)
     std::uint8_t unk15b;
     msvc6::String start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
-    watcom::WCValSortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
-                                                  //       SetCampaignId 0x413f20; probably the campaign missions done)
-    std::uint8_t campaign_ids_changed = 0;        // +0x188 set by SetCampaignId
-    std::uint8_t unk189 = 0;                      // +0x189 registry "Newbie"; weakens computer players in campaigns
-                                                  //       (GameConfig::GetByte189; set by 0x414040)
+    containers::SortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
+                                                 //       SetCampaignId 0x413f20; probably the campaign missions done)
+    std::uint8_t campaign_ids_changed = 0;       // +0x188 set by SetCampaignId
+    std::uint8_t unk189 = 0;                     // +0x189 registry "Newbie"; weakens computer players in campaigns
+                                                 //       (GameConfig::GetByte189; set by 0x414040)
 
     std::uint32_t BuildHelp() const;
     std::uint32_t Byte15A() const;
@@ -208,7 +208,7 @@ struct GameConfig {
     std::uint32_t HasMissionCD() const;
     std::uint32_t IsValidSerial(const msvc6::String* serial);
     std::uint32_t LobbyValue68() const;
-    const watcom::WCValOrderedVector<msvc6::String>& IndexServers() const;
+    const containers::Vector<msvc6::String>& IndexServers() const;
     void ParseCommandLine(const msvc6::String* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind) const;
     const msvc6::String& PathString(std::uint32_t index) const;
@@ -548,7 +548,7 @@ S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);      // the Direct
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                         // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector that Dialog::Shutdown deletes.
-S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::WCValOrderedVector<void*>);
+S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, containers::Vector<void*>);
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;

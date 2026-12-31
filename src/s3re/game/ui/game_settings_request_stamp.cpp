@@ -13,7 +13,6 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstdint>

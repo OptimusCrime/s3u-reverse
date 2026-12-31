@@ -52,7 +52,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>

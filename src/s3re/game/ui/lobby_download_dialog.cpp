@@ -64,17 +64,10 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::watcom {
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // watcom/string_vector.cpp
-std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self,
-                                              std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -92,103 +85,23 @@ constexpr std::uint32_t kTextFormat = 0x10;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace dld
 
-void ErrorHook(watcom::VectorBase* v) { watcom::ErrorHook(v); }
-
-String* Strings(watcom::VectorBase* v) { return static_cast<String*>(v->data); }
-
-// The inlined resize(1) of the third operator[] (0x43cdfc..0x43cec6): a
-// block of one string; the first min(filled, 1) strings copied (0x408cc0),
-// every filled one destroyed (0x44e300 (0)), the old block freed. False
-// when operator new fails (after the error hook).
-bool ResizeToOne(watcom::VectorBase* v) {
-    const std::int32_t keep = v->filled < 1 ? v->filled : 1;
-    auto* const block = static_cast<String*>(msvc6::GameOperatorNew(sizeof(String)));
-    if (block == nullptr) {
-        ErrorHook(v);
-        return false;
-    }
-    for (std::int32_t k = 0; k < keep; ++k) {
-        block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
-    }
-    for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        Strings(v)[k].Destroy();
-    }
-    msvc6::GameOperatorDelete(Strings(v));
-    v->data = block;
-    v->filled = keep;
-    v->capacity = 1;
-    return true;
-}
-
-enum class Resize { Call44e340, Call40a580, Inline };
-
-// The inlined WCValOrderedVector<String>::operator[](index): an index in
-// 0..length-1 (signed) is used as it is; otherwise a non-empty vector
-// clamps it (below 0: 0, else length - 1) after the error hook; an empty
-// one calls the hook twice, then, without capacity, resize(1) (on failure:
-// index 0 at once), then vtable slot 1 (0) and length = 1, and uses index 0.
-// The three copies differ only in their resize (the second clamps the
-// length to 1 after it; the length is 0 there, so that is dead). Returns
-// the element's address (the data pointer read last).
-String* StringAt(watcom::VectorBase* v, std::int32_t index, Resize resize) {
-    const std::uint32_t length = v->length;
-    const std::int32_t last = static_cast<std::int32_t>(length - 1);
-    std::int32_t at = index;
-    if (index < 0 || index > last) {
-        if (length != 0) {
-            at = index < 0 ? 0 : last;
-            ErrorHook(v);
-        } else {
-            ErrorHook(v);
-            ErrorHook(v);
-            at = 0;
-            bool grown = true;
-            if (v->capacity == 0) {
-                switch (resize) {
-                case Resize::Call44e340: grown = watcom::LobbyStringVector_Resize_44e340(v, 1) != 0; break;
-                case Resize::Call40a580:
-                    grown = watcom::StringVector_Resize(v, 1) != 0;
-                    if (grown && v->length > 1) {
-                        v->length = 1;
-                    }
-                    break;
-                case Resize::Inline:
-                    grown = ResizeToOne(v);
-                    if (grown && v->length > 1) {  // dead: the length is 0 here
-                        v->length = 1;
-                    }
-                    break;
-                }
-            }
-            if (grown) {
-                v->Virtual().LengthChanged(0);
-                v->length = 1;
-            }
-        }
-    }
-    return &Strings(v)[at];
-}
-
 const char* CStr(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
 // The thread that downloads the patch files (operator new; the block is
 // freed when the constructor throws). Null without memory.
 menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
-    const String* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
-    return new menus::CFTPThread(server, shared->patch_files.Plain(), shared->patch_versions.Plain(), 0);
+    return new menus::CFTPThread(&shared->patch_servers.At(0), shared->patch_files, shared->patch_versions, 0);
 }
 
 // 0x43cc1f..0x43cf77: under the shared data's lock: the log lines and the
 // FTP thread.
 void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;
-    for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
-        DebugLog(texts::kPatchUsingFtpServer,
-                 CStr(StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)));
+    for (const String& server : shared->patch_servers) {
+        DebugLog(texts::kPatchUsingFtpServer, CStr(&server));
     }
-    for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
-        DebugLog(texts::kPatchDownloadingPatchfile,
-                 CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
+    for (const String& file : shared->patch_files) {
+        DebugLog(texts::kPatchDownloadingPatchfile, CStr(&file));
     }
     dialog->thread = NewDownloadThread(shared);
     dialog->thread->Start(framework::AppThread());

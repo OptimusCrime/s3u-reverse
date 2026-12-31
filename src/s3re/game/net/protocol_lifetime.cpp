@@ -113,10 +113,7 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -125,10 +122,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
 namespace s3re::game {
 // game/net/protocol_messages.cpp
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
@@ -151,13 +144,10 @@ constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictLevels = 8;
-constexpr std::uint32_t kMemberMark = 0x6f;       // written into the +4 field of the first five members
+constexpr std::uint32_t kMemberMark = 0x6f;       // written into its +4 field
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
-constexpr std::uint32_t kIndexMark = 0x7f;        // CLobbyProtocol's +0x24
 constexpr std::int32_t kOpenCheckLine = 1589;     // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;
 
@@ -187,12 +177,8 @@ lobby_protocol::ProtocolRecord::ProtocolRecord() { Lobby_ResetRecord_603ef0(this
 lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_,
                                                lobby::SocketAddress* localAddress_, lobby::SocketAddress* key_,
                                                std::uint32_t arg250)
-    : sendQueue(kListCapacity, kListGrow),
-      sentBlocks(kDictProbability, kDictLevels),
+    : sentBlocks(kDictProbability, kDictLevels),
       sends(kDictProbability, kDictLevels),
-      acknowledgedAhead(kListCapacity, kListGrow),
-      receivedAhead(kListCapacity, kListGrow),
-      pending(kListCapacity, kListGrow),
       nextReceived(0),
       acknowledgedInOrder(0),
       acknowledged(0),
@@ -217,10 +203,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
     unk2a4 = 0;
     timeout = kDefaultTimeout;
     sentBlocks.exceptions = kMemberMark;
-    pending.exceptions = kMemberMark;
-    receivedAhead.exceptions = kMemberMark;
-    acknowledgedAhead.exceptions = kMemberMark;
-    sendQueue.exceptions = kMemberMark;
     for (std::uint32_t& field : record258.unk00) {
         field = 0;
     }
@@ -230,13 +212,11 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
 // Purpose: destroys a lobby player's protocol state (its queues and
 // lists).
 lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
-    watcom::LobbyMessageVector_BareResize(sendQueue.Plain(), 0);
-    sendQueue.length = 0;
+    sendQueue.Clear();
     sentBlocks.Clear();
     sends.Clear();
     for (lobby_protocol::IdVector* ids : {&acknowledgedAhead, &receivedAhead, &pending}) {
-        ids->Plain()->Resize(0);
-        ids->length = 0;
+        ids->Clear();
     }
 }
 
@@ -258,8 +238,7 @@ void Lobby_CPlayerIndex_Answer(PlayerIndex* entry, lobby::CLMMessageHandler* a, 
 
 lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, lobby::SocketAddress* local,
                                              std::uint32_t c)
-    : players(kListCapacity, kListGrow), listener(handler), localAddress(local), unk44(c) {
-    players.exceptions = kIndexMark;
+    : listener(handler), localAddress(local), unk44(c) {
     // Each table with the total that follows it.
     std::uint32_t* const bytes = bytesById;
     std::uint32_t* const counts = countById;
@@ -270,17 +249,7 @@ lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, 
 }
 
 // Purpose: destroys the lobby protocol object and every player's entry.
-lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
-    // WCValOrderedVector<CPlayerIndex>::clear, inlined.
-    for (std::int32_t i = 0; i < players.filled; ++i) {
-        players.data[i].~PlayerIndex();
-    }
-    msvc6::GameOperatorDelete(players.data);
-    players.data = nullptr;
-    players.filled = players.filled < 0 ? players.filled : 0;
-    players.capacity = 0;
-    players.length = 0;
-}
+lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) { players.Clear(); }
 
 // Purpose: the size of a lobby message block's data, checked to fit the
 // 16-bit size field of the protocol.
@@ -306,7 +275,7 @@ void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::Socke
 void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key,
                                                           s3re::game::framework::CLMGeneric* message) {
     const lobby_protocol::IdVector ids = message->ReadDwordList();
-    for (std::uint32_t i = 0; i < ids.length; ++i) {
+    for (std::uint32_t i = 0; i < ids.size(); ++i) {
         GetPlayer(key)->ReceivedAcknowledge(ids[i]);
     }
 }

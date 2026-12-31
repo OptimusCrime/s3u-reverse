@@ -18,13 +18,12 @@
 //   its block freed when there is one, WCExcept's vtable). Callers: the
 //   drawer's peer messages, CNetThread::OnStart and the network code.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -41,9 +40,9 @@ constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local pla
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::WCValSortedVector<int> GameSettings::SortedPlayerIdsOfType1() {
+containers::SortedVector<int> GameSettings::SortedPlayerIdsOfType1() {
     const GameLock locked(&this->lock);
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     for (const DirkPlayer& setup : player_setups) {
         if (setup.Type() == kTypeLocal) {
             ids.Insert(static_cast<int>(setup.PlayerId()));

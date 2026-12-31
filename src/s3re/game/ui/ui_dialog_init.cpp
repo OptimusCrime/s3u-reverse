@@ -33,7 +33,6 @@
 #include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -41,8 +40,6 @@
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -55,7 +52,6 @@ namespace {
 
 using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, ThrowVerify, ComMethod
 using msvc6::String;
-using watcom::VectorBase;
 
 constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)

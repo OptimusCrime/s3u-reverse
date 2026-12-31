@@ -17,7 +17,6 @@
 // - otherwise EAX = OpenSelectedMap's.
 
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -63,7 +62,7 @@ void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNoMap) {
         ClearName(this);
     } else {
-        map_name = *(watcom::StringVectorOf(&file_names)->At(index));
+        map_name = file_names.At(static_cast<std::int32_t>(index));
     }
     const std::uint32_t result = OpenSelectedMap();
     if (result == kOpenUnreadable) {

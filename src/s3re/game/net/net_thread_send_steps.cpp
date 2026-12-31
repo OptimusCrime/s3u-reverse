@@ -28,6 +28,7 @@
 // original (ours 0); 0x46b5d0 reads it as a bool (byte test at 0x46b61e),
 // so they are never used. Masked in the test (docs/known_differences.md).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_help_layout.h"
@@ -35,9 +36,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <algorithm>
@@ -54,10 +52,9 @@ struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;                       // low byte only (see the known difference)
 };
 
-// The first pending entry's dword +6, through IndexCheck.
+// The first pending entry's dword +6.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
-    const std::uint32_t index = thread->pending.Plain()->Index(0);
-    const std::uint8_t* const record = thread->pending.At(index)->data;
+    const std::uint8_t* const record = thread->pending[0]->data;
     std::uint32_t value;
     std::memcpy(&value, record + 6, 4);
     return value;
@@ -71,7 +68,7 @@ S3RE_METHOD(0x0046b270, net::NetThread::SendStepMessages);
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
 void net::NetThread::SendStepMessages() {
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
     alignas(4) net::PingInfoMessage status;
     std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
@@ -90,7 +87,7 @@ void net::NetThread::SendStepMessages() {
         } else {
             message.step = MinActivePlayerStep() + ping_steps228;
         }
-        if (pending.length != 0 && message.step >= FirstPendingValue(this) - 1) {
+        if (pending.size() != 0 && message.step >= FirstPendingValue(this) - 1) {
             message.step = FirstPendingValue(this) - 1;
         }
         bool overdue = false;
@@ -108,13 +105,12 @@ void net::NetThread::SendStepMessages() {
         // 0x46b393: the players.
         ids = g_gameSettings->SortedPlayerIdsOfType1();
         const std::uint32_t flag = message.flag;
-        const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
-        for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const int id = ids[at(i)];
+        for (std::uint32_t i = 0; i < ids.size(); ++i) {
+            const int id = ids[i];
             if (player_active[id] == 0) {
                 continue;
             }
-            if (player_marks[ids[at(i)]] != 0) {
+            if (player_marks[ids[i]] != 0) {
                 continue;
             }
             if (static_cast<std::uint32_t>(ids[i]) == local_index) {

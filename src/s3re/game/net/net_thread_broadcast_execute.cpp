@@ -21,6 +21,7 @@
 // empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
 // index is always inside.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
@@ -28,9 +29,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +40,6 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
 
 constexpr std::uint8_t kMessageCorrectExecuteTo = 0x18;
 constexpr std::uint8_t kMessageBytes = 8;
@@ -61,12 +58,11 @@ S3RE_METHOD(0x0046f250, net::NetThread::BroadcastCorrectExecuteTo);
 void net::NetThread::BroadcastCorrectExecuteTo() {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     ids = g_gameSettings->SortedPlayerIdsOfType1();
     std::uint32_t step = 0;
-    for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
-        const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
-        if (max_execute_received[ids[at]] == 0) {
+    for (std::uint32_t i = 0; i < ids.size() && allReported; ++i) {
+        if (max_execute_received[ids[i]] == 0) {
             allReported = false;
             continue;
         }

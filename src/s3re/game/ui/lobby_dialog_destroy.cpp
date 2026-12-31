@@ -52,7 +52,6 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
