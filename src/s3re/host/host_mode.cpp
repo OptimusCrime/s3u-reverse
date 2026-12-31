@@ -1,8 +1,5 @@
 // Host mode (host_mode.h) in the program with Windows' functions: exceptions logged, S3.EXE's module as the
 // game asks for it, and the image data file. The C runtime's startup and exit: host/game_start.cpp.
-//
-// None of the original C runtime's state exists: every C runtime function the game reaches has a version of
-// ours (S3RE_HOST_CRT) on top of today's C runtime.
 
 #include "game/call.h"
 #include "host/host_mode.h"
@@ -16,15 +13,14 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/framework/direct_input.h"
-#include "msvc6/host_crt.h"
 #include "log.h"
 
 #include <windows.h>
 
-#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 // game/framework/win32_checksum.cpp: one block of the code checksum.
@@ -37,20 +33,6 @@ namespace {
 
 constexpr std::uintptr_t kCodeStart = 0x00401000;  // raw-ok: the bounds of .text, not a function
 constexpr std::uintptr_t kCodeEnd = 0x00655000;    // raw-ok: end of .text (VirtualSize 0x2537f6 rounded up)
-
-struct Crt {
-    const char* name;
-    std::uintptr_t address;
-    void* function;
-};
-
-std::vector<Crt>& CrtRegistry() {
-    static std::vector<Crt> functions;
-    return functions;
-}
-
-// Every C runtime function we provide, sorted by original address.
-std::vector<Jump> g_functions;
 
 bool InCode(std::uintptr_t address) { return address >= kCodeStart && address < kCodeEnd; }
 
@@ -92,10 +74,7 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     const auto address = reinterpret_cast<std::uintptr_t>(record->ExceptionAddress);
     if (InCode(address)) {
         // An original function's address called: there is no code.
-        const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), address,
-                                         [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
-        S3RE_LOG("host: S3.EXE code address called: 0x%08x %s", static_cast<unsigned>(address),
-                 it != g_functions.end() && it->address == address ? it->name : "(not provided)");
+        S3RE_LOG("host: S3.EXE code address called: 0x%08x", static_cast<unsigned>(address));
         const auto* const stack = reinterpret_cast<const std::uintptr_t*>(info->ContextRecord->Rsp);
         S3RE_LOG("host:   the caller's return address: %p", reinterpret_cast<const void*>(stack[0]));
         TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
@@ -302,10 +281,6 @@ void WriteImageDataIfAsked() {
              static_cast<unsigned long long>(header.codeChecksum));
 }
 
-CrtRegistrar::CrtRegistrar(const char* name, std::uintptr_t address, void* function) {
-    CrtRegistry().push_back({name, address, function});
-}
-
 namespace {
 
 // The pointers in our data, the data file if it is to be made, and the host's image block given back
@@ -322,29 +297,13 @@ void StartWithoutImage() {
     const bool closed = ImageBase() != kPreferredBase &&
                         VirtualFree(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
                                     kImageBytes - (kCodeStart - kPreferredBase), MEM_DECOMMIT) != 0;
-    S3RE_LOG("host: %u C runtime functions; S3.EXE's image block at %p %s", static_cast<unsigned>(g_functions.size()),
-             reinterpret_cast<const void*>(ImageBase()), closed ? "freed (headers kept)" : "NOT freed");
+    S3RE_LOG("host: S3.EXE's image block at %p %s", reinterpret_cast<const void*>(ImageBase()),
+             closed ? "freed (headers kept)" : "NOT freed");
 }
 
 }  // namespace
 
-bool Start() {
-    std::vector<Jump> jumps;
-    for (const Crt& crt : CrtRegistry()) {
-        jumps.push_back({crt.name, crt.address, crt.function});
-    }
-    std::sort(jumps.begin(), jumps.end(), [](const Jump& a, const Jump& b) { return a.address < b.address; });
-    for (std::size_t k = 1; k < jumps.size(); ++k) {
-        if (jumps[k].address == jumps[k - 1].address) {
-            S3RE_LOG("host: two functions at 0x%08x (%s, %s)", static_cast<unsigned>(jumps[k].address),
-                     jumps[k - 1].name, jumps[k].name);
-            return false;
-        }
-    }
-    g_functions = std::move(jumps);
-    StartWithoutImage();
-    return true;
-}
+void Start() { StartWithoutImage(); }
 
 bool Provided(std::uintptr_t address) { return !InCode(address); }
 

@@ -96,12 +96,7 @@
 #include "system/program.h"
 
 #include <cstdint>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
@@ -115,7 +110,6 @@ using msvc6::String;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
 constexpr std::uint32_t kCodeExceptionBytes = sizeof(framework::CMMException);  // 0x1c, CMCIException's too
@@ -133,9 +127,6 @@ constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessag
 
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;          // CMCIException::Describe's text buffer
-
-// _ultoa(value, digits, 10).
-char* Number(std::uint32_t value, char* digits) { return msvc6::Crt_ultoa(value, digits, kDecimal); }
 
 }  // namespace
 
@@ -203,14 +194,14 @@ String* framework::CHResult::Describe(String* result) {
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
-            msvc6::Crt_sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
+            msvc6::Sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
         } else {
             const char* const at = msvc6::detail::CStr(&message);
             String described;
             if (systemText != nullptr) {
                 TrimmedByConstructors(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
             }
-            msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
+            msvc6::Sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
             FreeSystemMemory(systemText);
         }
     } else {
@@ -220,7 +211,7 @@ String* framework::CHResult::Describe(String* result) {
         if (systemText != nullptr) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
-        msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
+        msvc6::Sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
         FreeSystemMemory(systemText);
     }
     framework::MakeEmpty(result);
@@ -303,9 +294,8 @@ String* Win32_CMMException_Describe(framework::CMMException* self, String* resul
 String* framework::CMMException::Describe(String* result) {
     String at = texts::kSpaceAt.c_str();
     String head = texts::kMultimediaError.c_str();
-    char digits[16];
     String withNumber, withAt, whole;
-    msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
+    msvc6::String_ConcatChars(&withNumber, &head, std::to_string(code).c_str());
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
     result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
@@ -349,9 +339,8 @@ String* framework::CMCIException::Describe(String* result) {
     framework::ConstructFromText(&open, texts::kOpenParenthesis.c_str());
     String head;
     framework::ConstructFromText(&head, texts::kMciError.c_str());
-    char digits[16];
     String withNumber, withOpen, withText, withClose, whole;
-    msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
+    msvc6::String_ConcatChars(&withNumber, &head, std::to_string(code).c_str());
     msvc6::String_ConcatString(&withOpen, &withNumber, &open);
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
@@ -373,13 +362,10 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     if (text != nullptr) {
         message = text;
     }
-    char digits[16];
-    const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
+    const std::string number = std::to_string(line);
     String lineNumber, lineText, fileName, fileText;
     lineNumber.Default();
-    if (number != nullptr) {
-        lineNumber = number;
-    }
+    lineNumber = number.c_str();
     framework::ConstructFromText(&lineText, texts::kCommaLine.c_str());
     fileName.Default();
     if (file != nullptr) {

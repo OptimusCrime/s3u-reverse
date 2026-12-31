@@ -2,7 +2,9 @@
 // original's C runtime calls.
 
 #include "system/c_library.h"
+#include "system/exceptions.h"
 
+#include <eh.h>
 #include <windows.h>
 
 #include <cstdio>
@@ -61,6 +63,11 @@ void* StartThread(void* security, std::uint32_t stackBytes, ThreadBody body, voi
         *threadNumber = number;
     }
     return thread;
+}
+
+void TranslateFaults(FaultTranslator translate) {
+#pragma warning(suppress : 4535)  // (only the function that catches them is compiled with /EHa)
+    _set_se_translator(reinterpret_cast<_se_translator_function>(translate));  // (the same record, by our name)
 }
 
 std::uint32_t RunThreadBody(ThreadBody body, void* argument, [[maybe_unused]] void (*onFault)(std::uint32_t code)) {

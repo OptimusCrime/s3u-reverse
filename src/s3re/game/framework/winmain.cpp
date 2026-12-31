@@ -50,10 +50,6 @@ namespace s3re::host {
 // Our replacement called here.
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
-namespace s3re::msvc6 {
-const char* HostCrt_Setlocale(std::int32_t category, const char* locale);  // msvc6/host_crt_locale.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // Purpose: The program's main function: refuses to run from the year 2038
@@ -72,8 +68,6 @@ int S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCo
         AskUser(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
         s3re::host::HostExit(-1);
     }
-    constexpr std::int32_t kAllCategories = 0;  // the game's C runtime's LC_ALL (another number on other systems)
-    msvc6::HostCrt_Setlocale(kAllCategories, texts::kLocaleAnsiCodePage.c_str());
     CConsoleThread application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
     return static_cast<int>(application.Execute());
 }

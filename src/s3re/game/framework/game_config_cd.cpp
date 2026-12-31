@@ -32,6 +32,7 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/string.h"
+#include "system/c_library.h"
 #include "system/compiler.h"
 #include "system/files.h"
 #include "game/call.h"
@@ -46,11 +47,6 @@
 #include <utility>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t HostCrt_Access(const char* path, std::uint32_t mode);  // ../msvc6/host_crt_files.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -59,8 +55,6 @@ using msvc6::String;
 
 constexpr char kFirstLetter = '.';
 constexpr char kLastLetter = 'Z';
-constexpr std::int32_t kAccessFailed = -1;
-constexpr std::uint32_t kAccessExists = 0;
 
 constexpr std::int32_t kKindVideoMain = 1;  // file kinds of the video folders
 constexpr std::int32_t kKindVideoAddOn = 3;
@@ -70,9 +64,7 @@ constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 // _access(root + file, mode); the sum is destroyed as the original does it
 // (the out-of-line erase for the existence test, the inlined one for the
 // write test).
-bool Accessible(const char* root, const String& file) {
-    return msvc6::HostCrt_Access((root + file).CStr(), kAccessExists) != kAccessFailed;
-}
+bool Accessible(const char* root, const String& file) { return FileAttributes((root + file).CStr()) != kNoAttributes; }
 
 }  // namespace
 

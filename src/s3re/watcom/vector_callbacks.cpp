@@ -109,11 +109,6 @@ std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3
 // (framework/forwarding_thunks.cpp, a naked thunk)
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Our replacement called here (msvc6/crt_strings.cpp).
-int Crt_strncmp(const char* a, const char* b, std::size_t n);
-}  // namespace s3re::msvc6
-
 namespace s3re::watcom {
 
 namespace {
@@ -237,7 +232,7 @@ std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::
 std::uint32_t ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left,
                                          const s3re::game::fileformats::SaveHeaderChunk* right) {
     const bool same = left->mission_minus_one == right->mission_minus_one && left->save_time == right->save_time &&
-                      msvc6::Crt_strncmp(left->map_name, right->map_name, sizeof(left->map_name)) == 0 &&
+                      std::strncmp(left->map_name, right->map_name, sizeof(left->map_name)) == 0 &&
                       left->key == right->key && left->size == right->size;
     return same ? 1 : 0;
 }

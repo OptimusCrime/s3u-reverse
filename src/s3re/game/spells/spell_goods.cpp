@@ -57,16 +57,12 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
+#include "msvc6/random.h"
 #include "registration.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -110,7 +106,7 @@ bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpe
 
 void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
-int CrtRand() { return static_cast<int>(msvc6::Crt_rand()); }
+int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 void AddEffect(CGameData* world, const MapEffect& effect) { world->map_effects.Add(&effect); }
 

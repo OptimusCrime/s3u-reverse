@@ -135,8 +135,6 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    that way); on ARM also `-fsigned-char`. No `-fms-extensions` and no `-fshort-wchar`: both are
    shown by the two tools, not tried, because Microsoft's own headers need the first.
    Kept: structs without a name in unions (6 places), which GCC, clang and Microsoft all take.
-   Argument lists of the formatting functions are `msvc6/argument_list.h`: a pointer in S3.EXE's code,
-   a struct in the portable program (compiled for Linux and macOS, both processors, as a trial).
 
    **Code that only works by luck (2026-12-25).** Undefined behaviour and memory errors do no harm with
    one compiler and break with the next one or on ARM. `python tools/build_clang.py --portable

@@ -46,6 +46,7 @@
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
+#include "msvc6/characters.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
@@ -54,11 +55,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// msvc6/host_crt_locale.cpp
-std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -116,14 +112,12 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     return 1;
 }
 
-constexpr std::uint32_t kPrintable = 0x157;    // _ALPHA | _DIGIT | _PUNCT | _BLANK
-constexpr std::uint32_t kControl = 0x20;       // _CONTROL
 constexpr std::uint32_t kChatCharacters = 80;  // the chat text's limit (prompt included)
 
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
 std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
-    if (msvc6::HostCrt_Iswctype(character, kPrintable) == 0 || msvc6::HostCrt_Iswctype(character, kControl) != 0) {
+    if (!msvc6::IsPrintable(static_cast<char16_t>(character))) {
         return 0;
     }
     if (chat_text.len >= kChatCharacters) {

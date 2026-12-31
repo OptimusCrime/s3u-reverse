@@ -437,24 +437,6 @@ std::string DatePattern() { return UserFormat(LOCALE_SSHORTDATE); }
 std::string TimePattern() { return UserFormat(LOCALE_STIMEFORMAT); }
 std::string DecimalSign() { return UserFormat(LOCALE_SDECIMAL); }
 
-Zone LocalZone() {
-    _tzset();
-    Zone zone{};
-    int daylight = 0;
-    _get_timezone(&zone.secondsWest);
-    _get_daylight(&daylight);
-    _get_dstbias(&zone.daylightBias);
-    zone.hasDaylight = daylight != 0;
-    for (int k = 0; k < 2; ++k) {
-        char name[64] = {};
-        std::size_t size = 0;
-        if (_get_tzname(&size, name, sizeof(name), k) == 0) {
-            zone.names[k] = name;
-        }
-    }
-    return zone;
-}
-
 bool LocalTime(std::int64_t seconds, std::tm* fields) {
     const __time64_t time = seconds;
     return _localtime64_s(fields, &time) == 0;

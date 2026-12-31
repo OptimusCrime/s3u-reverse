@@ -45,18 +45,13 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/sound/sound_layout.h"
+#include "msvc6/random.h"
 #include "registration.h"
-#include "msvc6/crt_thread_data.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -201,7 +196,7 @@ std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
             if (ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (static_cast<std::int32_t>(msvc6::Crt_rand()) <= sound.chance) {
+            if (static_cast<std::int32_t>(msvc6::Rand()) <= sound.chance) {
                 continue;
             }
             const std::int32_t pan = AmbientSoundPan(sound.kind);

@@ -10,7 +10,7 @@ about the game itself, `src/s3re` without `host/`, `test/` and `tooling/`.
 `python tools/windows_code.py` counts the headers and the calls (the progress page).
 
 **State: level 1 (batches 1 to 5) is done.** `game/`, `watcom/`, `thirdparty/` (but the crash report) and `msvc6/`
-(but `host_crt_*.cpp`, `system_c.cpp`) name nothing of Windows. Next: level 2.
+(but `system_c.cpp`) name nothing of Windows. Next: level 2.
 
 ## Where it started (2026-12-25, 1168 files)
 

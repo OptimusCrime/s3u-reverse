@@ -41,6 +41,10 @@ bool StoredChecksum(const void*, std::uint32_t, std::uint32_t, std::uint32_t, st
 const void* CodeView(const void* live, std::size_t) { return live; }
 }  // namespace s3re::pristine
 
+namespace s3re {
+void TranslateFaults(FaultTranslator) {}
+}  // namespace s3re
+
 // Scripts and pictures of checks with a window.
 namespace s3re::tooling {
 void FocusLossIfDue() {}

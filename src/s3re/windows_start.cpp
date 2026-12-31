@@ -63,9 +63,7 @@ void Startup(HMODULE self) {
         return;
     }
     s3re::pristine::SnapshotGameCode();
-    if (!s3re::host::Start()) {
-        S3RE_LOG("the start failed");
-    }
+    s3re::host::Start();
     s3re::tooling::StartExitTimer();
     s3re::tooling::InstallWindowedMode();
     s3re::tooling::InstallInputInjection();

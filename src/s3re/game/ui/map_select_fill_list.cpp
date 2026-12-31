@@ -49,6 +49,8 @@
 // test's throwing cases found it).
 
 #include "game/ui/controls_layout.h"
+#include "msvc6/dates.h"
+#include "system/c_library.h"
 #include "system/program.h"
 #include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -58,7 +60,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
@@ -67,14 +68,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-
-// The functions called here.
-namespace s3re::msvc6 {
-struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-// 0x62082c
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -94,8 +87,6 @@ constexpr std::uint32_t kChunkSaveMapName = 0;  // version +8, save time +0x1c
 constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
 constexpr std::int32_t kMinSaveVersion = 150;
 constexpr std::uint32_t kExtensionLength = 4;  // ".map"
-constexpr std::uint32_t kDateBytes = 0x800;
-constexpr std::intptr_t kFindFailed = -1;
 
 // Folder and pattern of the shown tab's files.
 String FilePattern(const CMapSelectDialog* self) {
@@ -107,15 +98,15 @@ String FilePattern(const CMapSelectDialog* self) {
 
 watcom::WCValSortedVector<String> FindFiles(const String& pattern) {
     watcom::WCValSortedVector<String> found;
-    msvc6::Msvc6FindData find;
-    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern.CStr(), &find);
-    if (handle == kFindFailed) {
+    FoundFile file;
+    void* const search = FindFirst(pattern.CStr(), &file);
+    if (search == NoFile()) {
         return found;
     }
     do {
-        found.Insert(String(find.name));
-    } while (msvc6::HostCrt_FindNext(handle, &find) == 0);
-    msvc6::HostCrt_FindClose(handle);
+        found.Insert(String(file.name));
+    } while (FindNextFileLike(search, &file));
+    FindEnd(search);
     return found;
 }
 
@@ -145,10 +136,8 @@ void AddSave(CMapSelectDialog* self, const String& file) {
     const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));
     if (header != nullptr && setup != nullptr && NamedAfterItsGame(file, setup) && header->version >= kMinSaveVersion &&
         header->version <= g_versionNumber.get()) {
-        char date[kDateBytes];
-        msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
         self->file_names.Append(file);
-        self->shown_names.Append(String(date));
+        self->shown_names.Append(String(msvc6::DateAndTime(header->save_time).c_str()));
     }
     if (header != nullptr) {
         save.ReleaseChunk(kChunkSaveMapName, 0u);

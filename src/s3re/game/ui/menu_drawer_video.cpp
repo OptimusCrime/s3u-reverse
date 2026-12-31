@@ -38,6 +38,7 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -51,11 +52,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/crt_misc.cpp
-std::int32_t Crt_atoi(const char* text);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -116,7 +112,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
-    void* const videoWindow = framework::WindowOfMciAnswer(msvc6::Crt_atoi(answer));
+    void* const videoWindow = framework::WindowOfMciAnswer(msvc6::NumberOf(answer));
     PixelRect client;
     InsideOfWindow(WindowOf(self), &client);
     PixelPoint point{0, 0};

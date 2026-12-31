@@ -62,6 +62,7 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
 #include "game/graphics/text_surface.h"
+#include "msvc6/format.h"
 #include "msvc6/virtual_class.h"
 
 #include "game/globals.h"
@@ -87,11 +88,6 @@ namespace s3re::game {
 namespace s3re::watcom {
 // Types of the declarations below.
 }  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // msvc6/crt_format.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -433,7 +429,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     char buffer[kFormatBuffer];
     va_list args;
     va_start(args, format);
-    msvc6::Crt_vsprintf(buffer, format, args);
+    msvc6::FormatText(buffer, format, args);
     va_end(args);
 
     String text;

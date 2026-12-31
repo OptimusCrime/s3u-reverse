@@ -63,32 +63,17 @@ set(S3RE_SOURCES
     system/windowing.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
-    msvc6/std_xthrow.cpp
-    msvc6/crt_convert.cpp
-    msvc6/crt_format.cpp
-    msvc6/crt_float.cpp
-    msvc6/crt_heap.cpp
-    msvc6/crt_input.cpp
-    msvc6/crt_misc.cpp
-    msvc6/crt_output.cpp
-    msvc6/crt_random.cpp
-    msvc6/host_crt_files.cpp
-    msvc6/host_crt_heap.cpp
     host/guard_heap.cpp
-    msvc6/host_crt_locale.cpp
-    msvc6/host_crt_misc.cpp
-    msvc6/host_crt_stdio.cpp
-    msvc6/host_crt_threads.cpp
-    msvc6/host_crt_time.cpp
+    msvc6/characters.cpp
+    msvc6/dates.cpp
+    msvc6/format.cpp
+    msvc6/game_heap.cpp
+    msvc6/random.cpp
+    msvc6/range_errors.cpp
+    msvc6/start_program.cpp
     msvc6/system_c.cpp
     msvc6/system_c.h
-    msvc6/crt_strings.cpp
-    msvc6/crt_time.cpp
-    msvc6/exception_classes.cpp
-    msvc6/exceptions.cpp
-    msvc6/host_crt_float.cpp
     msvc6/string.cpp
-    msvc6/stl_helpers.cpp
     msvc6/string_search.cpp
     msvc6/wstring.cpp
     msvc6/wstring_assign_chars.cpp

@@ -60,7 +60,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/exception.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
@@ -68,6 +67,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 
 namespace s3re::game {
 
@@ -180,8 +180,8 @@ std::uint32_t Win32_CThread_Execute(framework::CThread* self) {
     } catch (CStructuredException& exception) {
         frame.caughtStructured = &exception;
         ThreadExecute_CatchStructured(&frame);
-    } catch (msvc6::Exception& exception) {
-        DebugLog(texts::kStlExceptionOccurred, exception.What());
+    } catch (const std::exception& exception) {
+        DebugLog(texts::kStlExceptionOccurred, exception.what());
         ReportUnhandled(self, kKindUnknown, nullptr);
     } catch (unsigned int) {
         ThreadExecute_CatchUnsignedInt(&frame);

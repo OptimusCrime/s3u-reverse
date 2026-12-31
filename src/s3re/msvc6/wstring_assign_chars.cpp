@@ -11,6 +11,7 @@
 //   by CLogicThread::ProcessEvents and the game-setup code.
 
 #include "game/call.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "msvc6/wstring.h"
 
@@ -19,9 +20,6 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-
-// Our replacements called here.
-void Std_Xlen();  // msvc6/std_xthrow.cpp
 
 namespace {
 

@@ -124,26 +124,4 @@ bool LocalTime(std::int64_t seconds, std::tm* fields) {
     return true;
 }
 
-Zone LocalZone() {
-    Zone zone{};
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    LocalTime(now, &local);
-    const std::lock_guard guard(g_timeLock);
-    long summer = 0;
-    constexpr std::time_t kMonth = 30 * 24 * 60 * 60;
-    for (int k = 0; k < 12; ++k) {  // (the year's months: winter's and summer's time)
-        const std::time_t when = now - (local.tm_mon - k) * kMonth;
-        const std::tm then = *std::localtime(&when);
-        const bool isSummer = then.tm_isdst > 0;
-        char name[64] = {};
-        std::strftime(name, sizeof(name), "%Z", &then);
-        zone.names[isSummer ? 1 : 0] = name;
-        (isSummer ? summer : zone.secondsWest) = -SecondsAhead(when, then);
-        zone.hasDaylight = zone.hasDaylight || isSummer;
-    }
-    zone.daylightBias = zone.hasDaylight ? summer - zone.secondsWest : 0;
-    return zone;
-}
-
 }  // namespace s3re::platform

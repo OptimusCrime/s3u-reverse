@@ -73,6 +73,7 @@
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "game/globals.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -105,11 +106,6 @@ void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 }  // namespace s3re::game::credits
-
-namespace s3re::msvc6 {
-// msvc6/crt_format.cpp
-std::int32_t Crt_sscanf(const char* text, const char* format, ...);
-}  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
 
@@ -424,7 +420,7 @@ void ApplyLeftIndent(TextLayout* layout, const char* token, std::uint32_t length
     char buffer[kLeftBuffer];
     std::strncpy(buffer, token + prefix, rest);
     buffer[rest] = 0;
-    msvc6::Crt_sscanf(buffer, texts::kDecimalFormat.c_str(), &layout->indent);
+    msvc6::ReadNumber(buffer, &layout->indent);
     if (layout->x < layout->indent) {
         layout->x = layout->indent;
         layout->noMerge = 1;

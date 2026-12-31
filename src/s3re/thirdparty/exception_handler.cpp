@@ -18,11 +18,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::thirdparty {
 
 const char* Win32_GetFilePart(const char* path);
@@ -44,7 +39,7 @@ struct ExceptionName {
 
 // Purpose: The file name part of a module's path for the crash report.
 const char* Win32_GetFilePart(const char* path) {
-    const char* const last = msvc6::Crt_strrchr(path, kBackslash);
+    const char* const last = std::strrchr(path, kBackslash);
     return last != nullptr ? last + 1 : path;
 }
 

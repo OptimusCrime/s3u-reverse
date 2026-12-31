@@ -45,6 +45,7 @@
 #include "game/file_view.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
@@ -61,11 +62,6 @@
 
 #include <cstddef>
 #include <cstdint>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -167,7 +163,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     const std::uint32_t file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;

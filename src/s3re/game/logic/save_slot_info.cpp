@@ -31,6 +31,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
+#include "msvc6/dates.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
@@ -41,14 +42,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-struct Msvc6Tm;
-Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
-                           const Msvc6Tm* time);  // msvc6/crt_time.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -99,8 +92,7 @@ void AssignText(String* target, const char* text) {
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
-    const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
-    msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
+    std::strcpy(buffer, msvc6::DateAndTime(header->save_time).c_str());
     String text = buffer;
     String forLength = buffer;
     String cut;

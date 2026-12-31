@@ -15,8 +15,6 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
-#include <chrono>
-#include <cstring>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -219,119 +217,6 @@ std::int32_t Seek(int number, std::int32_t offset, int origin) {
     return static_cast<std::int32_t>(place);
 }
 
-bool IsText(int number) {
-    const auto file = EntryOf(number);
-    return file != nullptr && (file->flags & kText) != 0;
-}
-
-// A stream has no buffer of its own: the game reads and writes whole blocks.
-struct Stream {
-    int number;
-    int putBack = EOF;
-    bool ended = false;
-    bool failed = false;
-};
-
-Stream* StandardOutput() {
-    static Stream stream{kStandardOutput};
-    return &stream;
-}
-
-Stream* StandardError() {
-    static Stream stream{kStandardError};
-    return &stream;
-}
-
-Stream* OpenStream(const char* name, const char* mode, int* error) {
-    const bool both = std::strchr(mode, '+') != nullptr;
-    int flags = both ? kReadWrite : mode[0] == 'r' ? kReadOnly : kWriteOnly;
-    if (mode[0] != 'r') {
-        flags |= kCreate | (mode[0] == 'w' ? kTruncate : kAppend);
-    }
-    flags |= std::strchr(mode, 'b') != nullptr ? kBinary : kText;
-    const int number = Open(name, flags, kDenyNone);
-    *error = number < 0 ? errno : 0;
-    return number < 0 ? nullptr : new Stream{number};
-}
-
-int CloseStream(Stream* stream) {
-    const int result = Close(stream->number);
-    delete stream;
-    return result == 0 ? 0 : EOF;
-}
-
-int NumberOf(Stream* stream) { return stream->number; }
-
-std::size_t ReadItems(void* buffer, std::size_t size, std::size_t count, Stream* stream) {
-    char* const out = static_cast<char*>(buffer);
-    const std::size_t wanted = size * count;
-    std::size_t done = 0;
-    if (wanted != 0 && stream->putBack != EOF) {
-        out[done++] = static_cast<char>(stream->putBack);
-        stream->putBack = EOF;
-    }
-    while (done < wanted) {
-        const int read = Read(stream->number, out + done, static_cast<unsigned>(wanted - done));
-        if (read <= 0) {
-            (read == 0 ? stream->ended : stream->failed) = true;
-            break;
-        }
-        done += static_cast<std::size_t>(read);
-    }
-    return size == 0 ? 0 : done / size;
-}
-
-std::size_t WriteItems(const void* buffer, std::size_t size, std::size_t count, Stream* stream) {
-    if (size == 0 || count == 0) {
-        return 0;
-    }
-    const int written = Write(stream->number, buffer, static_cast<unsigned>(size * count));
-    if (written < 0 || static_cast<std::size_t>(written) != size * count) {
-        stream->failed = true;
-    }
-    return written < 0 ? 0 : static_cast<std::size_t>(written) / size;
-}
-
-int SeekStream(Stream* stream, std::int32_t offset, int origin, int* error) {
-    if (origin == SEEK_CUR && stream->putBack != EOF) {
-        --offset;
-    }
-    stream->putBack = EOF;
-    stream->ended = false;
-    const std::int32_t place = Seek(stream->number, offset, origin);
-    *error = place < 0 ? errno : 0;
-    return place < 0 ? -1 : 0;
-}
-
-std::int32_t PlaceOf(Stream* stream, int* error) {
-    const std::int32_t place = Seek(stream->number, 0, SEEK_CUR);
-    *error = place < 0 ? errno : 0;
-    return place > 0 && stream->putBack != EOF ? place - 1 : place;
-}
-
-int ReadCharacter(Stream* stream) {
-    unsigned char character = 0;
-    return ReadItems(&character, 1, 1, stream) == 1 ? character : EOF;
-}
-
-int WriteCharacter(int character, Stream* stream) {
-    const auto byte = static_cast<unsigned char>(character);
-    return WriteItems(&byte, 1, 1, stream) == 1 ? byte : EOF;
-}
-
-int PutBack(int character, Stream* stream) {
-    if (character == EOF || stream->putBack != EOF) {
-        return EOF;
-    }
-    stream->putBack = character & 0xff;
-    stream->ended = false;
-    return stream->putBack;
-}
-
-bool AtEnd(Stream* stream) { return stream->ended; }
-
-bool Failed(Stream* stream) { return stream->failed; }
-
 std::FILE* OpenFile(const char* path, const char* mode) {
     return std::fopen(portable::FileOf(path).string().c_str(), mode);
 }
@@ -346,27 +231,7 @@ int CompareIgnoringCase(const char* a, const char* b) {
     }
 }
 
-const Zone& LocalZone() {
-    static const Zone zone = [] {
-        const platform::Zone read = platform::LocalZone();
-        return Zone{static_cast<std::int32_t>(read.secondsWest),
-                    static_cast<std::int32_t>(read.daylightBias),
-                    read.hasDaylight,
-                    {read.names[0], read.names[1]}};
-    }();
-    return zone;
-}
-
 bool LocalTime(std::int64_t seconds, std::tm* fields) { return platform::LocalTime(seconds, fields); }
-
-std::int64_t SecondsOf(const std::tm& utc) {
-    using namespace std::chrono;
-    const auto day = sys_days(year(utc.tm_year + 1900) / month(static_cast<unsigned>(utc.tm_mon + 1)) /
-                              std::chrono::day(static_cast<unsigned>(utc.tm_mday)));
-    return duration_cast<seconds>(day.time_since_epoch() + hours(utc.tm_hour) + minutes(utc.tm_min) +
-                                  seconds(utc.tm_sec))
-        .count();
-}
 
 // The help viewer, the patch program and the mission CD's converter are Windows programs.
 std::intptr_t Spawn(int /*mode*/, const char* path, const char* const* /*arguments*/, int* error) {

@@ -8,15 +8,11 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
+#include "msvc6/random.h"
 #include "registration.h"
 
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacement called here.
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -177,7 +173,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const Stri
 // Purpose: sends a datagram of the lobby's protocol.
 std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
     auto* const message = const_cast<framework::CLMMessageBlock*>(block);
-    if (static_cast<std::int32_t>(msvc6::Crt_rand()) >= kSendBelow) {
+    if (static_cast<std::int32_t>(msvc6::Rand()) >= kSendBelow) {
         DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).CStr());
         return 0;
     }

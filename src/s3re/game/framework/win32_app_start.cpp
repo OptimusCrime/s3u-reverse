@@ -56,18 +56,12 @@
 #include "game/call.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/crt_thread_data.h"
 #include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -118,7 +112,7 @@ S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 // exception, so the thread's error handling sees them.
 void Win32_CThread_OnStart(framework::CThread* self) { self->CThread::OnStart(); }
 
-void framework::CThread::OnStart() { msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException); }
+void framework::CThread::OnStart() { TranslateFaults(&Win32_TranslateStructuredException); }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the

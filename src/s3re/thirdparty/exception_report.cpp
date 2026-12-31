@@ -49,11 +49,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::thirdparty {
 
 const char* Win32_GetFilePart(const char* path);
@@ -343,7 +338,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
     // The program's name without its extension; the report goes next to it.
     char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath));
     g_importLstrcpyA.get()(fileName, filePart);
-    char* const period = msvc6::Crt_strrchr(fileName, kPeriod);
+    char* const period = std::strrchr(fileName, kPeriod);
     if (period != nullptr) {
         *period = 0;
     }

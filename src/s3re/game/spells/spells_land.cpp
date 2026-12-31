@@ -71,6 +71,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
+#include "msvc6/random.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -78,11 +79,6 @@
 #include <cstring>
 #include <initializer_list>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -227,8 +223,8 @@ void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
 U EffectDelay() {
-    // Crt_rand returns the dword unsigned; the remainder is the original's signed one.
-    return static_cast<U>(static_cast<int>(msvc6::Crt_rand()) % static_cast<int>(kEffectDelays));
+    // Rand returns the dword unsigned; the remainder is the original's signed one.
+    return static_cast<U>(static_cast<int>(msvc6::Rand()) % static_cast<int>(kEffectDelays));
 }
 
 // TransformTerrainAround's grid origin on one axis: centred, clamped to

@@ -91,6 +91,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/world.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 
 #include <algorithm>
@@ -99,11 +100,6 @@
 #include <cstring>
 #include <utility>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -537,7 +533,7 @@ std::uint32_t AI_MarkBuildingTypesInLandGrid() {
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {
-            msvc6::Bitset_Xran(bits);  // throws out_of_range
+            msvc6::ThrowBitsetPosition();  // throws out_of_range
         }
         bits[type >> 5] |= 1u << (type & 31);
     }
