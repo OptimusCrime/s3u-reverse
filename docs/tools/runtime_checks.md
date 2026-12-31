@@ -4,7 +4,7 @@ What proves that our program still behaves as the original. A function can't be 
 original did (`evidence/`). Every script says more in its own head (`python tools/X.py --help`); how each option came about and what it
 found: `docs/history/runtime_checks_until_2026-12.md`.
 
-`P` below is `build/portable/bin/s3re.exe` (`python tools/build_clang.py --portable`).
+`P` below is `build/portable/bin/s3re.exe` (`python tools/build_clang.py`).
 
 ## Which check when
 
@@ -17,7 +17,7 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 | Menus, clicks | `python tools/check_menus.py --portable [--scripts ...]` | minutes | yes |
 | Films, sound files | `python tools/check_films.py` | 23 s | no |
 | Memory, ownership | `python tools/build_clang.py --check address` (or `undefined`, `alignment`), then `simulate.py --program build/portable-address/bin/s3re.exe` | minutes | no |
-| Network | `python tools/check_multiplayer.py` (`--mixed`: with S3.EXE; `--lobby`, `--relay`, `--players 3`, `--kill`) | minutes | yes |
+| Network | `python tools/check_multiplayer.py` (`--against-original`; `--lobby`, `--relay`, `--players 3`, `--kill`) | minutes | yes |
 | Lobby | `python tools/check_lobby.py --portable`, `python tools/check_s3lobby.py`; `go test ./...` in `tools/lobby_server` | minutes | yes |
 | Saving | `python tools/check_portable_saves.py` | minutes | yes |
 | Quitting, dragging the map | `python tools/check_portable_use.py` | minutes | yes |

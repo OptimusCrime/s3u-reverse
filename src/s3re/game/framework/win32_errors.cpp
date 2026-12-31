@@ -57,12 +57,7 @@
 
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
@@ -73,7 +68,6 @@ using msvc6::String;
 // Sizes of the exception objects these throw helpers allocate.
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 using framework::CAssertmentFailed;
 using framework::CException;
@@ -114,9 +108,8 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     msvc6::String_ConcatChars(&withFileText, &withExpression, texts::kCommaFile.c_str());
     msvc6::String_ConcatChars2(&withFile, &withFileText, file);
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
-    char digits[16];
-    const char* number = msvc6::Crt_ultoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&withNumber, &withLineText, number);
+    const std::string number = std::to_string(line);
+    msvc6::String_ConcatChars(&withNumber, &withLineText, number.c_str());
     msvc6::String_ConcatString(&whole, &withNumber, &newline);
     result->FromSubstrDefault(&whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole,          &withNumber, &withLineText, &withFile, &withFileText,
@@ -172,9 +165,8 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     msvc6::String_ConcatChars(&withFileText, message, texts::kCommaFile.c_str());
     msvc6::String_ConcatChars2(&withFile, &withFileText, file);
     msvc6::String_ConcatChars(&withLineText, &withFile, texts::kCommaLine.c_str());
-    char digits[16];
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&whole, &withLineText, number);
+    const std::string number = std::to_string(line);
+    msvc6::String_ConcatChars(&whole, &withLineText, number.c_str());
     *message = whole;
 }
 

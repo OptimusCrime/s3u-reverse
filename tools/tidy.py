@@ -21,11 +21,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import x64_survey  # noqa: E402
+import compiler  # noqa: E402
 from build_clang import CMAKE  # noqa: E402
 
 BUILD = os.path.join(ROOT, "build", "portable")
-TIDY = os.path.join(os.path.dirname(x64_survey.CLANG).replace(r"\Llvm\bin", r"\Llvm\x64\bin"), "clang-tidy.exe")
+TIDY = os.path.join(os.path.dirname(compiler.CLANG).replace(r"\Llvm\bin", r"\Llvm\x64\bin"), "clang-tidy.exe")
 FINDING = re.compile(r"^(.+?):(\d+):(\d+): (?:warning|error): (.*) \[([\w.,-]+)\]$")
 
 
@@ -39,7 +39,7 @@ def main():
     parser.add_argument("--summary", action="store_true", help="only how many of each check")
     parser.add_argument("--jobs", type=int, default=5)
     args = parser.parse_args()
-    env = x64_survey.environment()
+    env = compiler.environment()
     commands = subprocess.run([os.path.join(CMAKE, "Ninja", "ninja.exe"), "-C", BUILD, "-t", "compdb"],
                               capture_output=True, text=True, env=env, check=True).stdout
     with open(os.path.join(BUILD, "compile_commands.json"), "w", encoding="utf-8") as f:

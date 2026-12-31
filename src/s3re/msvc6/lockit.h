@@ -1,36 +1,21 @@
 #pragma once
 
-// std::_Lockit of S3.EXE's statically linked MSVC 6.0 library: the
-// constructor (0x61e6e3) enters, the destructor (0x61e77f) leaves the one
-// critical section that guards the shared _Nil nodes of every std::_Tree
-// (made on first use; 0x7e9340 is its init state). MSVC 6's <xtree> takes
-// it in most tree operations, also nested (_Min / _Max / _Lrotate /
-// _Rrotate each take it again inside the caller's lock).
-//
-// Replacements of tree code call the game's own functions, in the
-// original's order, so they share the lock with the original code still
-// running in other threads. The emulator records the two calls as callee
-// probes (specs/common.py LOCKIT_PROBES) and compares their order.
-
-#include "game/call.h"
-
-#include <cstdint>
+#include <mutex>
 
 namespace s3re::msvc6 {
 
-// Our replacements (msvc6/host_crt_threads.cpp, the
-// host's _Lockit).
-class GameLockit;
-GameLockit* HostCrt_LockitEnter(GameLockit* self);
-void HostCrt_LockitLeave(void* self);
-
-// RAII like the original's local `_Lockit _Lk;`.
+// The one lock of the original's standard library: its std::map and std::set take it in most operations, also inside
+// each other, because all of them share their end node.
 class GameLockit {
 public:
-    GameLockit() { HostCrt_LockitEnter(this); }
-    ~GameLockit() { HostCrt_LockitLeave(this); }
-    GameLockit(const GameLockit&) = delete;
-    GameLockit& operator=(const GameLockit&) = delete;
+    GameLockit() : lock_(Mutex()) {}
+
+private:
+    static std::recursive_mutex& Mutex() {
+        static std::recursive_mutex mutex;
+        return mutex;
+    }
+    std::lock_guard<std::recursive_mutex> lock_;
 };
 
 }  // namespace s3re::msvc6

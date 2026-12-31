@@ -78,6 +78,7 @@
 #include "game/layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
@@ -96,11 +97,6 @@ namespace s3re::game::ai {
 // Types of the declarations below.
 struct AiAreaNode;
 }  // namespace s3re::game::ai
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -473,7 +469,7 @@ AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_
 std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uint32_t type) {
     std::uint32_t* bits = (&cell->building_types[0])[player].words;  // (player not range-checked)
     if (type >= kBuildingTypeCount) {
-        msvc6::Bitset_Xran(bits);
+        msvc6::ThrowBitsetPosition();
     }
     return bits[type / 32];
 }

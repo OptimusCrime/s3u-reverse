@@ -10,10 +10,6 @@
 #include "system/environment_variables.h"
 #include "tooling/shutdown.h"
 
-#ifndef S3RE_PORTABLE
-#include <windows.h>
-#endif
-
 #include <cstdint>
 #include <cstdlib>
 #include <cstdio>
@@ -70,14 +66,7 @@ bool OpenFile() {
         return false;
     }
     char path[260] = {};
-#ifdef S3RE_PORTABLE
     const bool found = ProgramPath(path, sizeof(path));
-#else
-    HMODULE self = nullptr;  // our DLL, or the program
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                       reinterpret_cast<LPCSTR>(&OpenFile), &self);
-    const bool found = GetModuleFileNameA(self, path, sizeof(path)) != 0;
-#endif
     char* slash = found ? std::strrchr(path, '\\') : nullptr;
     if (slash == nullptr) {
         g_failed = true;
@@ -136,9 +125,6 @@ std::size_t ReadableLength(const std::uint8_t* start, std::size_t wanted) {
 // 64-bit FNV-1a over 32-bit words (plus trailing bytes). Only needs to detect
 // differences, not resist attacks. Optimized even in debug builds because it
 // runs over megabytes.
-#ifndef S3RE_PORTABLE
-#pragma optimize("gt", on)
-#endif
 std::uint64_t Hash(std::uint64_t hash, const std::uint8_t* data, std::size_t size) {
     std::size_t i = 0;
     for (; i + 4 <= size; i += 4) {
@@ -151,9 +137,6 @@ std::uint64_t Hash(std::uint64_t hash, const std::uint8_t* data, std::size_t siz
     }
     return hash;
 }
-#ifndef S3RE_PORTABLE
-#pragma optimize("", on)
-#endif
 
 // S3RE_DUMP_TICK: comma-separated ticks (up to 16) at which the hashed world
 // memory (header, map tiles and the rest region, as far as readable) is also
@@ -527,9 +510,6 @@ std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_
 template <std::size_t H, std::size_t R>
 bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out,
                      const SkipList<H>& headerSkips, const SkipList<R>& restSkips, bool localView) {
-#ifndef S3RE_PORTABLE  // (no such faults to catch there: the world's memory is one block)
-    __try
-#endif
     {
         // The first word through WorldVtable: the same hash as of the bytes
         // themselves (Hash takes 4-byte words), and no header skip starts at 0.
@@ -556,11 +536,6 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
         out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes, restSkips, localView);
         return true;
     }
-#ifndef S3RE_PORTABLE
-    __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-#endif
 }
 
 bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {

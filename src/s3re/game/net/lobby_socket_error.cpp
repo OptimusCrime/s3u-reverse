@@ -56,17 +56,13 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 // Our replacements called here.
 namespace s3re::game {
 const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_WSAGetLastError();                        // game/net/lobby_winsock.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -74,7 +70,6 @@ namespace {
 using lobby::CSocketError;
 using msvc6::String;
 
-constexpr std::int32_t kDecimal = 10;
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 using lobby::SocketAddress;
@@ -99,10 +94,9 @@ lobby::CSocketError::CSocketError(const String* text, std::int32_t code_) : CRun
 String* lobby::CSocketError::Describe(String* result) {
     String at = texts::kSpaceAt.c_str();
     String head = texts::kWinsockError.c_str();
-    char digits[16];
-    const char* number = msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal);
+    const std::string number = std::to_string(static_cast<std::uint32_t>(code));
     String withCode, withAt, whole;
-    msvc6::String_ConcatChars(&withCode, &head, number);
+    msvc6::String_ConcatChars(&withCode, &head, number.c_str());
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
     result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
@@ -119,13 +113,12 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
     if (condition != nullptr) {
         message = condition;
     }
-    char digits[16];
     String withFile, withName, withLine, whole;
     msvc6::String_ConcatChars(&withFile, &message, texts::kCommaFile.c_str());
     msvc6::String_ConcatChars2(&withName, &withFile, file);
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
-    const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
-    msvc6::String_ConcatChars(&whole, &withLine, number);
+    const std::string number = std::to_string(line);
+    msvc6::String_ConcatChars(&whole, &withLine, number.c_str());
     message = whole;
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
         framework::CallEraseAndFree(s);

@@ -18,8 +18,7 @@ struct ExceptionRecord {
 };
 static_assert(sizeof(void*) != 4 || sizeof(ExceptionRecord) == 0x50);
 
-// The processor's registers, by the processor's names for them
-// (thirdparty/exception_report.cpp prints them).
+// The processor's registers, by the processor's names for them.
 struct alignas(16) ProcessorState {
     std::uint64_t parameters[6];
     std::uint32_t parts;  // which of the fields are set

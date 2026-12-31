@@ -54,7 +54,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/crt_api_idioms.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -63,10 +62,7 @@
 #include <string>
 #include <vector>
 
-namespace s3re::msvc6 {
-const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
-                                     std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
-}  // namespace s3re::msvc6
+namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -104,10 +100,8 @@ void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;
     FileOfLibrary(nullptr, path, kPathBytes);
-    const std::uint8_t* const text = msvc6::MultibyteText(path);
-    const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
     const String program(path);
-    g_gameFolder.get().AssignSubstr(&program, 0u, static_cast<std::uint32_t>(lastBackslash - text) + 1);
+    g_gameFolder.get().AssignSubstr(&program, 0u, static_cast<std::uint32_t>(std::strrchr(path, '\\') - path) + 1);
 }
 
 // 6. (0x40b623..0x40b705)

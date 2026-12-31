@@ -36,9 +36,6 @@
 
 namespace s3re::msvc6 {
 
-// Our replacement called here (msvc6/crt_strings.cpp).
-void* Crt_memchr(const void* p, int c, std::size_t n);
-
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
 const char* String::CStr() const { return detail::CStr(this); }
@@ -55,7 +52,7 @@ std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) co
         std::uint32_t left = length - pos - n + 1;  // candidate positions
         const char* at = ptr + pos;
         for (;;) {
-            const char* found = static_cast<const char*>(Crt_memchr(at, static_cast<signed char>(s[0]), left));
+            const char* found = static_cast<const char*>(std::memchr(at, static_cast<signed char>(s[0]), left));
             if (found == nullptr) {
                 break;
             }

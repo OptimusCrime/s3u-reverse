@@ -51,7 +51,7 @@ SCAFFOLDING = {
     "generated": "Generated tables and stubs of the original's compiler",
     "tooling": "Recording, replay and traces",
     "emulator": "Emulator specs",
-    "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's, libpng, zlib)",
+    "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's)",
 }
 
 
@@ -72,7 +72,6 @@ def kind_of(path, game, group):
 
 
 def measure():
-    excluded = windows_code.left_out()
     lines, habits, per_file = collections.Counter(), collections.Counter(), {}
     folders = collections.defaultdict(lambda: [0, 0, 0])
     for folder, _, names in os.walk(windows_code.SOURCE):
@@ -81,7 +80,7 @@ def measure():
                 continue
             full = os.path.join(folder, name)
             path = os.path.relpath(full, windows_code.SOURCE).replace("\\", "/")
-            game, group = windows_code.group_of(path, excluded)
+            game, group = windows_code.group_of(path)
             text = open(full, encoding="utf-8").read()
             total, kind = text.count("\n"), kind_of(path, game, group)
             if kind:  # ("kept" is not counted anywhere)

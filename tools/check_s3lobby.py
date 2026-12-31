@@ -21,7 +21,7 @@ LINE = "hello from the real client"
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     parser.add_argument("--original", action="store_true")
     parser.add_argument("--seconds", type=int, default=100)
     args = parser.parse_args()

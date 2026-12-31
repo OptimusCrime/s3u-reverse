@@ -25,11 +25,6 @@
 #include "msvc6/system_c.h"
 #include "system/environment_variables.h"
 
-#ifndef S3RE_PORTABLE
-#include <windows.h>
-#include <ddraw.h>
-#endif
-
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -39,9 +34,6 @@ namespace s3re::tooling {
 
 namespace {
 
-#ifndef S3RE_PORTABLE
-constexpr GUID kIidSurface7 = {0x06675a80, 0x3b9b, 0x11d2, {0xb9, 0x2f, 0x00, 0x60, 0x97, 0x97, 0xea, 0x5b}};
-#endif
 constexpr std::uint64_t kFnvOffset = 0xcbf29ce484222325ull;
 constexpr std::uint64_t kFnvPrime = 0x100000001b3ull;
 
@@ -115,7 +107,6 @@ std::uint64_t HashPixels(const std::uint8_t* pixels, std::ptrdiff_t pitch, std::
 
 }  // namespace
 
-#if defined(S3RE_PORTABLE)
 // (The surfaces are our own: host/display.cpp.)
 bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath) {
     auto* const own = static_cast<game::ddraw::Surface*>(surface);
@@ -136,39 +127,6 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
     own->Unlock(nullptr);
     return true;
 }
-#else
-bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath) {
-    if (surface == nullptr) {
-        return false;
-    }
-    IDirectDrawSurface7* surface7 = nullptr;
-    auto* unknown = static_cast<IUnknown*>(surface);
-    if (FAILED(unknown->QueryInterface(kIidSurface7, reinterpret_cast<void**>(&surface7))) || surface7 == nullptr) {
-        return false;
-    }
-    DDSURFACEDESC2 desc{};
-    desc.dwSize = sizeof(desc);
-    HRESULT hr = surface7->Lock(nullptr, &desc, DDLOCK_WAIT | DDLOCK_READONLY | DDLOCK_SURFACEMEMORYPTR, nullptr);
-    if (FAILED(hr)) {
-        surface7->Release();
-        return false;
-    }
-    const std::uint32_t bits = desc.ddpfPixelFormat.dwRGBBitCount;
-    const std::uint32_t rowBytes = desc.dwWidth * (bits / 8);
-    const auto* pixels = static_cast<const std::uint8_t*>(desc.lpSurface);
-    const std::uint64_t hash = HashPixels(pixels, desc.lPitch, rowBytes, desc.dwHeight);
-    if (dumpPath != nullptr) {
-        WriteBmp(dumpPath, pixels, desc.lPitch, desc.dwWidth, desc.dwHeight, bits);
-    }
-    surface7->Unlock(nullptr);
-    surface7->Release();
-    out->hash = hash;
-    out->width = desc.dwWidth;
-    out->height = desc.dwHeight;
-    out->bits = bits;
-    return true;
-}
-#endif
 
 namespace {
 

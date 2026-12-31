@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import windows_code  # noqa: E402
-import x64_survey  # noqa: E402
+import compiler  # noqa: E402
 from build_clang import CMAKE  # noqa: E402
 
 BUILD = os.path.join(ROOT, "build", "portable")
@@ -39,12 +39,12 @@ PRAGMA = re.compile(r"^\s*#\s*pragma\s+(?!(?:once|pack)\b)|^\s*_*[Pp]ragma\(")
 
 def pragmas():
     """[(path, line number, text)] of the pragmas other compilers don't know, in what the portable program compiles."""
-    excluded, found = windows_code.left_out(), []
+    found = []
     for folder, _, names in os.walk(os.path.join(ROOT, "src", "s3re")):
         for name in sorted(n for n in names if n.endswith((".cpp", ".h"))):
             path = os.path.join(folder, name)
             shown = os.path.relpath(path, windows_code.SOURCE).replace("\\", "/")
-            group = windows_code.group_of(shown, excluded)[1]
+            group = windows_code.group_of(shown)[1]
             if group in ("tests", "left out of the portable program"):
                 continue
             with open(path, encoding="utf-8") as source:
@@ -69,7 +69,7 @@ def main():
             print("no changed .cpp file (--all: every file)")
             return 1 if left else 0
     ninja = os.path.join(CMAKE, "Ninja", "ninja.exe")
-    env = x64_survey.environment()
+    env = compiler.environment()
     commands = json.loads(subprocess.run([ninja, "-C", BUILD, "-t", "compdb"], capture_output=True, text=True,
                                          env=env).stdout)
     jobs = [c for c in commands if "s3re.dir" in c["output"] and c["file"].endswith(".cpp")

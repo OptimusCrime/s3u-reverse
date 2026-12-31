@@ -53,30 +53,6 @@ constinit const GameVariable<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};  
 constinit const GameVariable<std::uint32_t> g_cpuidUsable{0x7a12ac};  // raw-ok
 constinit const GameVariable<const char*> g_cpuName{0x7a12b0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_skipListRandomBitsLeft{0x7a4030};  // raw-ok
-constinit const GameVariable<std::int32_t> g_mbCurMax{0x7a5808};  // raw-ok
-constinit const GameVariable<char> g_crtDecimalPoint{0x7a580c};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtDecimalPointLength{0x7a5810};  // raw-ok
-constinit const GameVariable<CrtLocaleCategory[6]> g_crtLcCategories{0x7a5930};  // raw-ok
-constinit const GameVariable<void*> g_crtLcTimeCurrent{0x7a5978};  // raw-ok
-constinit const GameVariable<const char* [43]> g_crtLcTimeC{0x7a5980};  // raw-ok
-constinit const GameVariable<CrtExitFn> g_crtExitRoutine{0x7a5a30};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtErrorMode{0x7a5a34};  // raw-ok
-constinit const GameVariable<CrtFile> g_crtStdout{0x7a5a70};  // raw-ok
-constinit const GameVariable<CrtFile> g_crtStderr{0x7a5a90};  // raw-ok
-constinit const GameVariable<CrtFloatConvertFn> g_crtFloatConvert{0x7a5d24};  // raw-ok
-constinit const GameVariable<CrtTextFixFn> g_crtCropZeros{0x7a5d28};  // raw-ok
-constinit const GameVariable<CrtFloatAssignFn> g_crtFloatAssign{0x7a5d2c};  // raw-ok
-constinit const GameVariable<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};  // raw-ok
-constinit const GameVariable<CrtPositiveFn> g_crtPositive{0x7a5d34};  // raw-ok
-constinit const GameVariable<CrtFloatConvertFn> g_crtLongDoubleConvert{0x7a5d38};  // raw-ok
-constinit const GameVariable<const char*> g_crtNullString{0x7a5e00};  // raw-ok
-constinit const GameVariable<const char16_t*> g_crtWideNullString{0x7a5e04};  // raw-ok
-constinit const GameVariable<const std::uint16_t*> g_pctype{0x7a5f80};  // raw-ok
-constinit const GameVariable<const std::uint16_t*> g_crtPwctype{0x7a5f84};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtTimezone{0x7a618c};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtDaylight{0x7a6190};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtDstBias{0x7a6194};  // raw-ok
-constinit const GameVariable<char* [2]> g_crtTzName{0x7a6218};  // raw-ok
 constinit const GameVariable<msvc6::String> g_convertGfxArgument{0x7a7708};  // raw-ok
 constinit const GameVariable<msvc6::String> g_fileConvertExeName{0x7a7718};  // raw-ok
 constinit const GameVariable<msvc6::String> g_s3ExeName{0x7a7728};  // raw-ok
@@ -257,8 +233,6 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e7ccc{0x7e7ccc};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};  // raw-ok
 constinit const GameVariable<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};  // raw-ok
-constinit const GameVariable<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};  // raw-ok
-constinit const GameVariable<char*> g_paintlibTraceFile{0x7e8bbc};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
 constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
 constinit const GameVariable<framework::CGameDrawThread*> g_drawThread{0x7e8bec};  // raw-ok
@@ -294,20 +268,6 @@ constinit const GameVariable<std::uint8_t> g_wininetLoadFailed{0x7e9219};  // ra
 constinit const GameVariable<void*> g_wininetInternetCloseHandle{0x7e921c};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_detachPageSize{0x7e9220};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_crashReportWritten{0x7e9224};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtAdjustFdiv{0x7e9348};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtAppType{0x7e93dc};  // raw-ok
-constinit const GameVariable<std::uint32_t[6]> g_crtLcHandle{0x7e955c};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_crtCodePage{0x7e9574};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_crtLcCollateCodePage{0x7e9578};  // raw-ok
-constinit const GameVariable<CrtLocaleId[6]> g_crtLcId{0x7e957c};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtNewMode{0x7e95cc};  // raw-ok
-constinit const GameVariable<CrtNewHandler> g_crtNewHandler{0x7e95d0};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_crtMbCodePage{0x7e9744};  // raw-ok
-constinit const GameVariable<std::uint32_t[3]> g_crtMbUlInfo{0x7e9750};  // raw-ok
-constinit const GameVariable<std::int32_t> g_crtIsMbCodePage{0x7e975c};  // raw-ok
-constinit const GameVariable<std::uint8_t[256]> g_crtMbCaseMap{0x7e9760};  // raw-ok
-constinit const GameVariable<std::uint8_t[257]> g_crtMbCtype{0x7e9860};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_crtMbLocaleId{0x7e9964};  // raw-ok
 
 }  // namespace s3re::game
 
@@ -349,30 +309,6 @@ static_assert(sizeof(void*) != 4 || 0x7a0c00 + sizeof(decltype(g_soundDuplicateC
 static_assert(sizeof(void*) != 4 || 0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5808 + sizeof(decltype(g_mbCurMax.get())) <= 0x7a580c, "g_mbCurMax overlaps g_crtDecimalPoint");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a580c + sizeof(decltype(g_crtDecimalPoint.get())) <= 0x7a5810, "g_crtDecimalPoint overlaps g_crtDecimalPointLength");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5810 + sizeof(decltype(g_crtDecimalPointLength.get())) <= 0x7a5930, "g_crtDecimalPointLength overlaps g_crtLcCategories");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5930 + sizeof(decltype(g_crtLcCategories.get())) <= 0x7a5978, "g_crtLcCategories overlaps g_crtLcTimeCurrent");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5978 + sizeof(decltype(g_crtLcTimeCurrent.get())) <= 0x7a5980, "g_crtLcTimeCurrent overlaps g_crtLcTimeC");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5980 + sizeof(decltype(g_crtLcTimeC.get())) <= 0x7a5a30, "g_crtLcTimeC overlaps g_crtExitRoutine");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5a30 + sizeof(decltype(g_crtExitRoutine.get())) <= 0x7a5a34, "g_crtExitRoutine overlaps g_crtErrorMode");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5a34 + sizeof(decltype(g_crtErrorMode.get())) <= 0x7a5a70, "g_crtErrorMode overlaps g_crtStdout");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5a70 + sizeof(decltype(g_crtStdout.get())) <= 0x7a5a90, "g_crtStdout overlaps g_crtStderr");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5a90 + sizeof(decltype(g_crtStderr.get())) <= 0x7a5d24, "g_crtStderr overlaps g_crtFloatConvert");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d24 + sizeof(decltype(g_crtFloatConvert.get())) <= 0x7a5d28, "g_crtFloatConvert overlaps g_crtCropZeros");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d28 + sizeof(decltype(g_crtCropZeros.get())) <= 0x7a5d2c, "g_crtCropZeros overlaps g_crtFloatAssign");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "g_crtFloatAssign overlaps g_crtForceDecimalPoint");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5d38 + sizeof(decltype(g_crtLongDoubleConvert.get())) <= 0x7a5e00, "g_crtLongDoubleConvert overlaps g_crtNullString");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a618c + sizeof(decltype(g_crtTimezone.get())) <= 0x7a6190, "g_crtTimezone overlaps g_crtDaylight");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a6190 + sizeof(decltype(g_crtDaylight.get())) <= 0x7a6194, "g_crtDaylight overlaps g_crtDstBias");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a6194 + sizeof(decltype(g_crtDstBias.get())) <= 0x7a6218, "g_crtDstBias overlaps g_crtTzName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a6218 + sizeof(decltype(g_crtTzName.get())) <= 0x7a6240, "g_crtTzName overlaps g_crtMbRangeFlags");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
@@ -552,9 +488,7 @@ static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryR
 static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8bb8, "g_aiFieldMapNilRefs overlaps g_paintlibTraceLevel");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8bc0, "g_aiFieldMapNilRefs overlaps g_isWindowsNT");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
@@ -589,20 +523,6 @@ static_assert(sizeof(void*) != 4 || 0x7e9218 + sizeof(decltype(g_wininetLoadTrie
 static_assert(sizeof(void*) != 4 || 0x7e9219 + sizeof(decltype(g_wininetLoadFailed.get())) <= 0x7e921c, "g_wininetLoadFailed overlaps g_wininetInternetCloseHandle");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9220 + sizeof(decltype(g_detachPageSize.get())) <= 0x7e9224, "g_detachPageSize overlaps g_crashReportWritten");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9348, "g_crashReportWritten overlaps g_crtAdjustFdiv");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9348 + sizeof(decltype(g_crtAdjustFdiv.get())) <= 0x7e93dc, "g_crtAdjustFdiv overlaps g_crtAppType");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e93dc + sizeof(decltype(g_crtAppType.get())) <= 0x7e955c, "g_crtAppType overlaps g_crtLcHandle");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e955c + sizeof(decltype(g_crtLcHandle.get())) <= 0x7e9574, "g_crtLcHandle overlaps g_crtCodePage");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9574 + sizeof(decltype(g_crtCodePage.get())) <= 0x7e9578, "g_crtCodePage overlaps g_crtLcCollateCodePage");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9578 + sizeof(decltype(g_crtLcCollateCodePage.get())) <= 0x7e957c, "g_crtLcCollateCodePage overlaps g_crtLcId");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e957c + sizeof(decltype(g_crtLcId.get())) <= 0x7e95cc, "g_crtLcId overlaps g_crtNewMode");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e95cc + sizeof(decltype(g_crtNewMode.get())) <= 0x7e95d0, "g_crtNewMode overlaps g_crtNewHandler");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e95d0 + sizeof(decltype(g_crtNewHandler.get())) <= 0x7e9744, "g_crtNewHandler overlaps g_crtMbCodePage");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9744 + sizeof(decltype(g_crtMbCodePage.get())) <= 0x7e9750, "g_crtMbCodePage overlaps g_crtMbUlInfo");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9750 + sizeof(decltype(g_crtMbUlInfo.get())) <= 0x7e975c, "g_crtMbUlInfo overlaps g_crtIsMbCodePage");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e975c + sizeof(decltype(g_crtIsMbCodePage.get())) <= 0x7e9760, "g_crtIsMbCodePage overlaps g_crtMbCaseMap");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9760 + sizeof(decltype(g_crtMbCaseMap.get())) <= 0x7e9860, "g_crtMbCaseMap overlaps g_crtMbCtype");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9860 + sizeof(decltype(g_crtMbCtype.get())) <= 0x7e9964, "g_crtMbCtype overlaps g_crtMbLocaleId");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x7e1290 >= 0x7e1280 && 0x7e1290 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get()))), "g_aiWantedWeaponsmithSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x7e12b0 >= 0x7e1280 && 0x7e12b0 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get()))), "g_aiWantedGoldMineSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x7e77dc >= 0x7e5ef8 && 0x7e77dc + sizeof(std::uint32_t[125]) <= 0x7e5ef8 + sizeof(decltype(g_aiCensus.get()))), "g_aiGarrisonedBuildings is not inside g_aiCensus");  // raw-ok
@@ -613,23 +533,6 @@ static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(c
 static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cpuName.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcCategories.get())) == 72);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcTimeCurrent.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcTimeC.get())) == 172);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtExitRoutine.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtStdout.get())) == 32);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtStderr.get())) == 32);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtFloatConvert.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCropZeros.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtFloatAssign.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtForceDecimalPoint.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPositive.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLongDoubleConvert.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNullString.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtWideNullString.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_pctype.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPwctype.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtTzName.get())) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_convertGfxArgument.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fileConvertExeName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_s3ExeName.get())) == 16);
@@ -721,7 +624,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) == 320);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_paintlibTraceFile.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
@@ -738,7 +640,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetOpenA.get()
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetFtpGetFileA.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetConnectA.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetCloseHandle.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNewHandler.get())) == 4);
 
 const GameVariableRow* GameVariables(std::size_t* count) {
     static const GameVariableRow rows[] = {
@@ -778,30 +679,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_cpuidUsable", g_cpuidUsable.original(), reinterpret_cast<std::uint8_t*>(g_cpuidUsable.address()), sizeof(decltype(g_cpuidUsable.get())), sizeof(decltype(g_cpuidUsable.get())), nullptr},
         {"g_cpuName", g_cpuName.original(), reinterpret_cast<std::uint8_t*>(g_cpuName.address()), sizeof(decltype(g_cpuName.get())), 4, WidenOf<decltype(g_cpuName.get())>()},
         {"g_skipListRandomBitsLeft", g_skipListRandomBitsLeft.original(), reinterpret_cast<std::uint8_t*>(g_skipListRandomBitsLeft.address()), sizeof(decltype(g_skipListRandomBitsLeft.get())), sizeof(decltype(g_skipListRandomBitsLeft.get())), nullptr},
-        {"g_mbCurMax", g_mbCurMax.original(), reinterpret_cast<std::uint8_t*>(g_mbCurMax.address()), sizeof(decltype(g_mbCurMax.get())), sizeof(decltype(g_mbCurMax.get())), nullptr},
-        {"g_crtDecimalPoint", g_crtDecimalPoint.original(), reinterpret_cast<std::uint8_t*>(g_crtDecimalPoint.address()), sizeof(decltype(g_crtDecimalPoint.get())), sizeof(decltype(g_crtDecimalPoint.get())), nullptr},
-        {"g_crtDecimalPointLength", g_crtDecimalPointLength.original(), reinterpret_cast<std::uint8_t*>(g_crtDecimalPointLength.address()), sizeof(decltype(g_crtDecimalPointLength.get())), sizeof(decltype(g_crtDecimalPointLength.get())), nullptr},
-        {"g_crtLcCategories", g_crtLcCategories.original(), reinterpret_cast<std::uint8_t*>(g_crtLcCategories.address()), sizeof(decltype(g_crtLcCategories.get())), 72, WidenOf<decltype(g_crtLcCategories.get())>()},
-        {"g_crtLcTimeCurrent", g_crtLcTimeCurrent.original(), reinterpret_cast<std::uint8_t*>(g_crtLcTimeCurrent.address()), sizeof(decltype(g_crtLcTimeCurrent.get())), 4, WidenOf<decltype(g_crtLcTimeCurrent.get())>()},
-        {"g_crtLcTimeC", g_crtLcTimeC.original(), reinterpret_cast<std::uint8_t*>(g_crtLcTimeC.address()), sizeof(decltype(g_crtLcTimeC.get())), 172, WidenOf<decltype(g_crtLcTimeC.get())>()},
-        {"g_crtExitRoutine", g_crtExitRoutine.original(), reinterpret_cast<std::uint8_t*>(g_crtExitRoutine.address()), sizeof(decltype(g_crtExitRoutine.get())), 4, WidenOf<decltype(g_crtExitRoutine.get())>()},
-        {"g_crtErrorMode", g_crtErrorMode.original(), reinterpret_cast<std::uint8_t*>(g_crtErrorMode.address()), sizeof(decltype(g_crtErrorMode.get())), sizeof(decltype(g_crtErrorMode.get())), nullptr},
-        {"g_crtStdout", g_crtStdout.original(), reinterpret_cast<std::uint8_t*>(g_crtStdout.address()), sizeof(decltype(g_crtStdout.get())), 32, WidenOf<decltype(g_crtStdout.get())>()},
-        {"g_crtStderr", g_crtStderr.original(), reinterpret_cast<std::uint8_t*>(g_crtStderr.address()), sizeof(decltype(g_crtStderr.get())), 32, WidenOf<decltype(g_crtStderr.get())>()},
-        {"g_crtFloatConvert", g_crtFloatConvert.original(), reinterpret_cast<std::uint8_t*>(g_crtFloatConvert.address()), sizeof(decltype(g_crtFloatConvert.get())), 4, WidenOf<decltype(g_crtFloatConvert.get())>()},
-        {"g_crtCropZeros", g_crtCropZeros.original(), reinterpret_cast<std::uint8_t*>(g_crtCropZeros.address()), sizeof(decltype(g_crtCropZeros.get())), 4, WidenOf<decltype(g_crtCropZeros.get())>()},
-        {"g_crtFloatAssign", g_crtFloatAssign.original(), reinterpret_cast<std::uint8_t*>(g_crtFloatAssign.address()), sizeof(decltype(g_crtFloatAssign.get())), 4, WidenOf<decltype(g_crtFloatAssign.get())>()},
-        {"g_crtForceDecimalPoint", g_crtForceDecimalPoint.original(), reinterpret_cast<std::uint8_t*>(g_crtForceDecimalPoint.address()), sizeof(decltype(g_crtForceDecimalPoint.get())), 4, WidenOf<decltype(g_crtForceDecimalPoint.get())>()},
-        {"g_crtPositive", g_crtPositive.original(), reinterpret_cast<std::uint8_t*>(g_crtPositive.address()), sizeof(decltype(g_crtPositive.get())), 4, WidenOf<decltype(g_crtPositive.get())>()},
-        {"g_crtLongDoubleConvert", g_crtLongDoubleConvert.original(), reinterpret_cast<std::uint8_t*>(g_crtLongDoubleConvert.address()), sizeof(decltype(g_crtLongDoubleConvert.get())), 4, WidenOf<decltype(g_crtLongDoubleConvert.get())>()},
-        {"g_crtNullString", g_crtNullString.original(), reinterpret_cast<std::uint8_t*>(g_crtNullString.address()), sizeof(decltype(g_crtNullString.get())), 4, WidenOf<decltype(g_crtNullString.get())>()},
-        {"g_crtWideNullString", g_crtWideNullString.original(), reinterpret_cast<std::uint8_t*>(g_crtWideNullString.address()), sizeof(decltype(g_crtWideNullString.get())), 4, WidenOf<decltype(g_crtWideNullString.get())>()},
-        {"g_pctype", g_pctype.original(), reinterpret_cast<std::uint8_t*>(g_pctype.address()), sizeof(decltype(g_pctype.get())), 4, WidenOf<decltype(g_pctype.get())>()},
-        {"g_crtPwctype", g_crtPwctype.original(), reinterpret_cast<std::uint8_t*>(g_crtPwctype.address()), sizeof(decltype(g_crtPwctype.get())), 4, WidenOf<decltype(g_crtPwctype.get())>()},
-        {"g_crtTimezone", g_crtTimezone.original(), reinterpret_cast<std::uint8_t*>(g_crtTimezone.address()), sizeof(decltype(g_crtTimezone.get())), sizeof(decltype(g_crtTimezone.get())), nullptr},
-        {"g_crtDaylight", g_crtDaylight.original(), reinterpret_cast<std::uint8_t*>(g_crtDaylight.address()), sizeof(decltype(g_crtDaylight.get())), sizeof(decltype(g_crtDaylight.get())), nullptr},
-        {"g_crtDstBias", g_crtDstBias.original(), reinterpret_cast<std::uint8_t*>(g_crtDstBias.address()), sizeof(decltype(g_crtDstBias.get())), sizeof(decltype(g_crtDstBias.get())), nullptr},
-        {"g_crtTzName", g_crtTzName.original(), reinterpret_cast<std::uint8_t*>(g_crtTzName.address()), sizeof(decltype(g_crtTzName.get())), 8, WidenOf<decltype(g_crtTzName.get())>()},
         {"g_convertGfxArgument", g_convertGfxArgument.original(), reinterpret_cast<std::uint8_t*>(g_convertGfxArgument.address()), sizeof(decltype(g_convertGfxArgument.get())), 16, WidenOf<decltype(g_convertGfxArgument.get())>()},
         {"g_fileConvertExeName", g_fileConvertExeName.original(), reinterpret_cast<std::uint8_t*>(g_fileConvertExeName.address()), sizeof(decltype(g_fileConvertExeName.get())), 16, WidenOf<decltype(g_fileConvertExeName.get())>()},
         {"g_s3ExeName", g_s3ExeName.original(), reinterpret_cast<std::uint8_t*>(g_s3ExeName.address()), sizeof(decltype(g_s3ExeName.get())), 16, WidenOf<decltype(g_s3ExeName.get())>()},
@@ -982,8 +859,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiUnk7e7cd0", g_aiUnk7e7cd0.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7cd0.address()), sizeof(decltype(g_aiUnk7e7cd0.get())), sizeof(decltype(g_aiUnk7e7cd0.get())), nullptr},
         {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
         {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
-        {"g_paintlibTraceLevel", g_paintlibTraceLevel.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceLevel.address()), sizeof(decltype(g_paintlibTraceLevel.get())), sizeof(decltype(g_paintlibTraceLevel.get())), nullptr},
-        {"g_paintlibTraceFile", g_paintlibTraceFile.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceFile.address()), sizeof(decltype(g_paintlibTraceFile.get())), 4, WidenOf<decltype(g_paintlibTraceFile.get())>()},
         {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
         {"g_gameMainWindow", g_gameMainWindow.original(), reinterpret_cast<std::uint8_t*>(g_gameMainWindow.address()), sizeof(decltype(g_gameMainWindow.get())), 4, WidenOf<decltype(g_gameMainWindow.get())>()},
         {"g_drawThread", g_drawThread.original(), reinterpret_cast<std::uint8_t*>(g_drawThread.address()), sizeof(decltype(g_drawThread.get())), 4, WidenOf<decltype(g_drawThread.get())>()},
@@ -1019,20 +894,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_wininetInternetCloseHandle", g_wininetInternetCloseHandle.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetCloseHandle.address()), sizeof(decltype(g_wininetInternetCloseHandle.get())), 4, WidenOf<decltype(g_wininetInternetCloseHandle.get())>()},
         {"g_detachPageSize", g_detachPageSize.original(), reinterpret_cast<std::uint8_t*>(g_detachPageSize.address()), sizeof(decltype(g_detachPageSize.get())), sizeof(decltype(g_detachPageSize.get())), nullptr},
         {"g_crashReportWritten", g_crashReportWritten.original(), reinterpret_cast<std::uint8_t*>(g_crashReportWritten.address()), sizeof(decltype(g_crashReportWritten.get())), sizeof(decltype(g_crashReportWritten.get())), nullptr},
-        {"g_crtAdjustFdiv", g_crtAdjustFdiv.original(), reinterpret_cast<std::uint8_t*>(g_crtAdjustFdiv.address()), sizeof(decltype(g_crtAdjustFdiv.get())), sizeof(decltype(g_crtAdjustFdiv.get())), nullptr},
-        {"g_crtAppType", g_crtAppType.original(), reinterpret_cast<std::uint8_t*>(g_crtAppType.address()), sizeof(decltype(g_crtAppType.get())), sizeof(decltype(g_crtAppType.get())), nullptr},
-        {"g_crtLcHandle", g_crtLcHandle.original(), reinterpret_cast<std::uint8_t*>(g_crtLcHandle.address()), sizeof(decltype(g_crtLcHandle.get())), sizeof(decltype(g_crtLcHandle.get())), nullptr},
-        {"g_crtCodePage", g_crtCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtCodePage.address()), sizeof(decltype(g_crtCodePage.get())), sizeof(decltype(g_crtCodePage.get())), nullptr},
-        {"g_crtLcCollateCodePage", g_crtLcCollateCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtLcCollateCodePage.address()), sizeof(decltype(g_crtLcCollateCodePage.get())), sizeof(decltype(g_crtLcCollateCodePage.get())), nullptr},
-        {"g_crtLcId", g_crtLcId.original(), reinterpret_cast<std::uint8_t*>(g_crtLcId.address()), sizeof(decltype(g_crtLcId.get())), sizeof(decltype(g_crtLcId.get())), nullptr},
-        {"g_crtNewMode", g_crtNewMode.original(), reinterpret_cast<std::uint8_t*>(g_crtNewMode.address()), sizeof(decltype(g_crtNewMode.get())), sizeof(decltype(g_crtNewMode.get())), nullptr},
-        {"g_crtNewHandler", g_crtNewHandler.original(), reinterpret_cast<std::uint8_t*>(g_crtNewHandler.address()), sizeof(decltype(g_crtNewHandler.get())), 4, WidenOf<decltype(g_crtNewHandler.get())>()},
-        {"g_crtMbCodePage", g_crtMbCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCodePage.address()), sizeof(decltype(g_crtMbCodePage.get())), sizeof(decltype(g_crtMbCodePage.get())), nullptr},
-        {"g_crtMbUlInfo", g_crtMbUlInfo.original(), reinterpret_cast<std::uint8_t*>(g_crtMbUlInfo.address()), sizeof(decltype(g_crtMbUlInfo.get())), sizeof(decltype(g_crtMbUlInfo.get())), nullptr},
-        {"g_crtIsMbCodePage", g_crtIsMbCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtIsMbCodePage.address()), sizeof(decltype(g_crtIsMbCodePage.get())), sizeof(decltype(g_crtIsMbCodePage.get())), nullptr},
-        {"g_crtMbCaseMap", g_crtMbCaseMap.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCaseMap.address()), sizeof(decltype(g_crtMbCaseMap.get())), sizeof(decltype(g_crtMbCaseMap.get())), nullptr},
-        {"g_crtMbCtype", g_crtMbCtype.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCtype.address()), sizeof(decltype(g_crtMbCtype.get())), sizeof(decltype(g_crtMbCtype.get())), nullptr},
-        {"g_crtMbLocaleId", g_crtMbLocaleId.original(), reinterpret_cast<std::uint8_t*>(g_crtMbLocaleId.address()), sizeof(decltype(g_crtMbLocaleId.get())), sizeof(decltype(g_crtMbLocaleId.get())), nullptr},
     };
     *count = sizeof(rows) / sizeof(rows[0]);
     return rows;

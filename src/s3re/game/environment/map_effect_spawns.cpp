@@ -42,6 +42,7 @@
 #include "game/layout.h"
 #include "game/raw.h"
 #include "game/tables.h"
+#include "msvc6/truncate.h"
 #include "registration.h"
 
 #include <algorithm>
@@ -121,20 +122,11 @@ U Div256(U product) { return static_cast<U>(static_cast<std::int32_t>(product) /
 // |v| as the original's cdq/xor/sub (INT_MIN stays INT_MIN).
 U Abs(U v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
 
-// The CRT's _ftol (0x61fe98): truncation through a 64-bit integer; EAX is
-// the low dword. NaN and values outside the int64 range give the "integer
-// indefinite" 0x8000000000000000, i.e. 0 in EAX.
-U Ftol(double value) {
-    if (!(value > -9223372036854775808.0 && value < 9223372036854775808.0)) {
-        return 0;
-    }
-    return static_cast<U>(static_cast<std::int64_t>(value));
-}
-
 // _ftol(sqrt((double)(int32)squares) * factor), factor read from S3.EXE's data.
 U FlightTime(U squares, const double& factorInData) {
     const double factor = factorInData;
-    return Ftol(std::sqrt(static_cast<double>(static_cast<std::int32_t>(squares))) * factor);
+    return static_cast<U>(
+        msvc6::Truncated(std::sqrt(static_cast<double>(static_cast<std::int32_t>(squares))) * factor));
 }
 
 // The shared geometry of the flights from (a2, a3) to (a6, a7).

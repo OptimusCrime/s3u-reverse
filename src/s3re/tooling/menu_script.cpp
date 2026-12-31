@@ -90,9 +90,7 @@
 
 #include "game/call.h"
 #include "msvc6/system_c.h"
-#ifdef S3RE_PORTABLE
 #include "system/start.h"
-#endif
 #include "system/environment_variables.h"
 #include "tooling/menu_script.h"
 
@@ -109,12 +107,6 @@
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
-
-#ifndef S3RE_PORTABLE
-#include <windows.h>
-#include <shellapi.h>
-#include <detours.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -532,36 +524,7 @@ std::string EnvironmentText(const char* name) {
 
 // --- ShellExecuteExA (the online help) ---------------------------------------
 
-#if defined(S3RE_PORTABLE)
 void InterceptShellExecute() { portable::KeepDocumentsClosed(); }
-#else
-using ShellExecuteExFn = BOOL(WINAPI*)(SHELLEXECUTEINFOA* info);
-ShellExecuteExFn g_trueShellExecuteEx = nullptr;
-
-BOOL WINAPI ScriptShellExecuteEx(SHELLEXECUTEINFOA* info) {
-    S3RE_LOG("menu-script: ShellExecuteExA(%s, %s, in %s) intercepted: fails with ERROR_FILE_NOT_FOUND",
-             info != nullptr && info->lpVerb != nullptr ? info->lpVerb : "",
-             info != nullptr && info->lpFile != nullptr ? info->lpFile : "",
-             info != nullptr && info->lpDirectory != nullptr ? info->lpDirectory : "");
-    SetLastError(ERROR_FILE_NOT_FOUND);
-    return FALSE;
-}
-
-void InterceptShellExecute() {
-    HMODULE shell = LoadLibraryA("shell32.dll");
-    g_trueShellExecuteEx =
-        shell != nullptr ? reinterpret_cast<ShellExecuteExFn>(GetProcAddress(shell, "ShellExecuteExA")) : nullptr;
-    if (g_trueShellExecuteEx == nullptr) {
-        S3RE_LOG("menu-script: ShellExecuteExA not found; not intercepted");
-        return;
-    }
-    DetourTransactionBegin();
-    DetourUpdateThread(GetCurrentThread());
-    DetourAttach(reinterpret_cast<void**>(&g_trueShellExecuteEx), reinterpret_cast<void*>(&ScriptShellExecuteEx));
-    const std::int32_t error = DetourTransactionCommit();
-    S3RE_LOG("menu-script: ShellExecuteExA intercepted (detours: %ld)", error);
-}
-#endif
 
 // --- the steps --------------------------------------------------------------
 
@@ -881,12 +844,6 @@ void Initialize(ScriptState& s) {
     }
     S3RE_LOG("menu-script: script '%s', %u steps", s.name.c_str(), static_cast<unsigned>(s.steps->size()));
     InterceptShellExecute();
-#if !defined(S3RE_PORTABLE)
-    const int right = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1;
-    const int bottom = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1;
-    SetCursorPos(right, bottom);
-    S3RE_LOG("menu-script: mouse cursor put at %d,%d", right, bottom);
-#endif
     s.lastHeartbeat = TickClock();
 }
 

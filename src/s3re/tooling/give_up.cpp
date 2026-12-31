@@ -22,6 +22,7 @@
 
 #include "game/call.h"
 #include "system/environment_variables.h"
+#include "tooling/fast.h"
 #include "tooling/give_up.h"
 
 #include "game/enums/buildings.h"
@@ -93,6 +94,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
                  static_cast<unsigned long>(game::g_gameTick), static_cast<unsigned long>(finishAt),
                  static_cast<long>(game::g_gameOutcome));
         self->FinishGame();
+        EndFastLogicTicks();
     }
     const std::uint32_t at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {

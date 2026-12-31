@@ -121,10 +121,7 @@ EXCEPTION_HELPERS = {
     "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
     "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
     "AddressNumber": "src/s3re/msvc6/address_number.h",  # alignment and sign tests of an address
-    "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
-    "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
     "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
-    "MultibyteText": "src/s3re/msvc6/crt_api_idioms.h",  # a text as the C runtime's multibyte type (unsigned char)
     "MessageAs": "src/s3re/game/net/message_bytes.h",  # a received message (a byte buffer) as its type
     "MemberCode": "src/s3re/game/ui/functors.h",  # a member function as the address a MemberPointer keeps
     "MemberFunction": "src/s3re/game/ui/functors.h",  # the member function behind such an address
@@ -132,7 +129,6 @@ EXCEPTION_HELPERS = {
     "PageAddress": "src/s3re/thirdparty/exception_report.cpp",  # the address of a page number
     "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
     "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer
-    "SystemTranslator": "src/s3re/msvc6/crt_api_idioms.h",  # the SE translator as _set_se_translator's type
     "DestructorOf": "src/s3re/game/framework/virtuals.h",  # an object of any class with a virtual destructor
     "ReturnThis": "src/s3re/game/framework/directx_drawer.cpp",  # one `return this` the linker kept for several classes
     "RawAt": "src/s3re/game/raw.h",  # memory of unknown or unstructured layout

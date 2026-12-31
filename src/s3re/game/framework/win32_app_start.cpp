@@ -56,7 +56,6 @@
 #include "game/call.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/crt_thread_data.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -64,17 +63,10 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // Our replacements called here.
 std::uint64_t Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
-// framework/win32_structured_exception.cpp
-void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 
 namespace {
 
@@ -105,10 +97,9 @@ S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_FUNCTION(0x0060eff0, Win32_CApplication_ChecksumCode);
 S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
-// Purpose: start-up of every framework thread: Windows exceptions (access
-// violations...) in the thread are turned into the framework's C++
-// exception, so the thread's error handling sees them.
-void framework::CThread::OnStart() { msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException); }
+// Purpose: start-up of every framework thread. (The original turned Windows' exceptions in the thread, access
+// violations and the like, into the framework's C++ exception here; with us such a fault ends the program.)
+void framework::CThread::OnStart() {}
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the

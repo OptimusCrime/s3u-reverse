@@ -44,7 +44,9 @@
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
+#include <algorithm>
 #include <cstring>
+#include <string>
 
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode
@@ -59,12 +61,6 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
 }  // namespace s3re::game
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
-std::size_t Crt_wcslen(const char16_t* text);              // msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game::events {
 
@@ -193,7 +189,7 @@ void ChatEnter(Run& run) {
         message.recipients = recipients;
         message.length = static_cast<std::uint8_t>(chat->len);
         const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
-        msvc6::Crt_wcscpy(message.text, text);
+        std::copy_n(text, std::char_traits<char16_t>::length(text) + 1, message.text);
         replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy = *chat;
@@ -201,7 +197,7 @@ void ChatEnter(Run& run) {
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    const auto length = static_cast<std::uint32_t>(msvc6::Crt_wcslen(g_setupWideText.get()));
+    const auto length = static_cast<std::uint32_t>(std::char_traits<char16_t>::length(g_setupWideText.get()));
     chat->AssignChars(g_setupWideText.get(), length);
     thread->chat_dirty = 1;
 }

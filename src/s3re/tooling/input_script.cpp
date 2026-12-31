@@ -350,15 +350,11 @@ void LogGeometry() {
 }
 
 constexpr std::uint32_t kSyncTimeoutMs = 2000;
-#ifdef S3RE_PORTABLE
 // As long as Windows' pause of 1 ms, which lasts until its next clock tick. How many frames are prepared
 // between two actions depends on it (with a shorter one the waits below end before the draw
 // thread is done and has asked for the next), and on their number the marks for good building
 // places (MarkBuildingSite: some tiles per frame) and so where a click places a building.
 constexpr std::uint32_t kSyncPauseMs = 15;
-#else
-constexpr std::uint32_t kSyncPauseMs = 1;
-#endif
 
 void SyncDrawThread(game::CLogicThread* thread) {
     auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
@@ -374,15 +370,9 @@ void SyncDrawThread(game::CLogicThread* thread) {
             PauseThread(kSyncPauseMs);
         }
     }
-#ifdef S3RE_PORTABLE
     // (What was the logic thread's is now in the slot; read from there, it could be the draw
     // thread's old data already, which nobody takes.)
     const void* const published = before;
-#else
-    // (As it was when the kept runs of the original were made: a change here, which also runs in
-    // --original mode, needs a new S3RE_ORIGINAL_TOOLING_VERSION and all of them again.)
-    void* const published = slot != nullptr ? *slot : nullptr;
-#endif
     while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
     }

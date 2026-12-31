@@ -16,6 +16,10 @@ using CWin32WaitableBag = game::framework::CWin32WaitableBag<game::framework::CW
 // True when --fast is on (read once when the DLL loads).
 extern const bool g_fastLogicTicks;
 
+// From here on at the normal speed (--finish-at: the logic thread goes on until the application has ended the game, and
+// on a busy computer that were thousands of ticks, which the statistics show). On the logic thread.
+void EndFastLogicTicks();
+
 // The logic step's wait for its timer: Win32::CWin32WaitableBag::WaitFor
 // (0x463100, thiscall (timeout ms, throw on timeout)), which returns the
 // signalled object; with --fast a poll that reports the timer object

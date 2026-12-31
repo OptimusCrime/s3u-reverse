@@ -41,11 +41,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// msvc6/crt_heap.cpp
-void* Crt_OperatorNew(std::uint32_t size);
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -67,7 +62,7 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
     std::uint32_t* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint32_t*>(msvc6::Crt_OperatorNew(n * 4));
+        block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(n * 4));
         if (block == nullptr) {
             watcom::ErrorHook(v);
             return;

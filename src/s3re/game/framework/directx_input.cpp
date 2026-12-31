@@ -96,6 +96,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -106,11 +107,7 @@
 
 #include <cstddef>
 #include <cstdint>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
@@ -138,8 +135,6 @@ using msvc6::String;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
 constexpr std::uint32_t kAllItems = 0xFFFFFFFF;  // DirectInput: as many as there are  // as many events as there are
-constexpr std::int32_t kHexRadix = 16;
-constexpr std::uint32_t kItoaBufferBytes = 16;
 
 std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
     return DirectX_CDirectInputErrorHandler_CheckResult(self, hr, where);
@@ -251,10 +246,9 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         String fromText = text;
         unknown = fromText;
     }
-    char digits[kItoaBufferBytes];
-    const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
+    const std::string hex = msvc6::HexText(code);
     String whole;
-    msvc6::String_ConcatChars(&whole, &unknown, hex);
+    msvc6::String_ConcatChars(&whole, &unknown, hex.c_str());
     MakeEmpty(result);
     *result = whole;
     return result;

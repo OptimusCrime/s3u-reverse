@@ -13,20 +13,15 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**The order of what is left** (the user's, 2026-12-28): network games with the original, macOS, the backlog, what the game's folder still offers,
-the clean-up, and the enhancements as the very last thing.
-1. **Network with S3.EXE:** works on one PC (`docs/original_network_plan.md`). Two computers are next and need the user (stage 5);
-   the default protocol is decided later (stage 7: ask again).
-2. **macOS:** runs, simulates and draws as the original. The user plays a long game and writes down what they find; what to try is in `docs/todo/macos.md`.
-3. **Backlog:** gone through on 2026-12-28, short now (`TODO.md`).
-4. **The game's folder:** done (`docs/game_folder.md`).
-5. **Clean-up** (`docs/cleanup_plan.md`): step 4, freezing the evidence, is complete (`tools/evidence.py`; **only on this PC, a copy elsewhere is the user's to make**).
-   Step 5 and most of 6 and 7 are done and **on `main` since 2026-12-29** (the user's decision; before it the plan was to wait for the long game on the Mac).
-   The last version with the 32-bit build is the tag `last-32bit`. What is left, by place: `docs/todo/cleanup.md`; next the element functions of Watcom's vectors, on a new branch.
-6. **Enhancements** (`docs/enhancements_plan.md`): a switch in the one program, off by default. With a tab on the progress page. Last.
+**The clean-up** (`docs/cleanup_plan.md`; what is left, by place: `docs/todo/cleanup.md`), in large steps by agents in worktrees of their own, merged one at
+a time (`docs/tools/game_lock.md`). In parallel, for the user: a long game on the Mac (`docs/todo/macos.md`) and a copy of `evidence/` outside this PC (one is on `D:` since 2026-12-31).
+After it: network games of our own (`docs/todo/network.md`), and the enhancements (`docs/enhancements_plan.md`: a switch in the one program, off by default) as the very last thing.
 
-**Rules for now:** one agent at a time, no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load). After each step
-simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program build/portable/bin/s3re.exe` the portable one).
+**Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay's packets are gone, its interface follows); one program on Windows (the one with Windows' own
+functions is gone); maps and savegames of the original stay readable for good; GoogleTest; a body always in braces (clang-format puts them in).
+
+**Rules for now:** no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load), at most three or four agents. After each step
+`tools/simulate.py`, the unit tests, and the menus and pictures (menu scripts of a game's end depend on time: not beside other programs that need the whole processor).
 
 **Standing decisions** are in `CLAUDE.md` and `docs/reimplementation_notes.md`; the finished stages (standalone, 64 bits, ordinary C++, system layer,
 Linux) in their documents and the archive.
@@ -38,6 +33,17 @@ Linux) in their documents and the archive.
 - Endings seen once and never explained: `docs/todo/evidence.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-31 (111): formatting, linting, one program, no DirectPlay, no old C runtime
+- **Tools:** clang-format (also puts braces around every body) and clang-tidy, GoogleTest, `checks.yml` on every push (sources, Linux, macOS, lobby server).
+  The progress page is published after every push: a run under way is no longer cancelled by the next push.
+- **The second Windows program is gone** (8,000 lines) and with it Windows' Detours, the preset `x64` and every `S3RE_PORTABLE`.
+- **DirectPlay's packets are gone** (4,400 lines), after two last mixed games with S3.EXE, each program once the host: random numbers, map and the rest of the world identical
+  over 1,500 ticks.
+- **libpng, zlib, PaintLib and the C runtime of 1998 are gone** (155 files): stb_image and the standard library; the few places where 1998 shows are small functions in `msvc6/`.
+  37.4 million calls of old and new compared before the deletion, 3 differences (`docs/known_differences.md`).
+- **All 158 declarations of Windows' import table are gone**: nothing used them.
+- **Faults found:** the old PNG decoder wrote over the heap with 16-bit grey pictures; the end of an unattended game let the simulation run on while the computer was busy.
 
 ### 2026-12-29 (110): the 32-bit build and the Mac's branch are on `main`
 - **Merged by the user's word:** `cleanup/drop-32bit` with `mac/play-test-fixes` in it (dragging the view, the kept log before, gaps in the sound logged). **`last-32bit`** is the tag
@@ -75,15 +81,3 @@ Linux) in their documents and the archive.
   focus too, the user was at the PC, but its log was overwritten). To do: the menu and picture checks should notice a lost focus and say so.
 - Known differences new with the clean-up (a clan's team search that hangs in the original, empty lists, out of memory, the order of frees after an
   exception): `docs/known_differences.md` on the branch.
-
-### 2026-12-29 (108): the 32-bit build dropped, on a branch; all 72 missions
-- **Branch `cleanup/drop-32bit`** (worktree `../wt-drop32`; merged since, entry 110): step 5 of the clean-up. Tests, hooks'
-  installation, launcher, host, emulator suite and 21 tools deleted (291,000 lines); then the first part of step 7, 20,599 calls by address as plain calls;
-  then the first part of step 6, the start-up stubs of 3,493 objects nothing reads (11,386 functions, 56,000 lines, `re/dropped_functions.txt`).
-  **Proof: up to the plain calls the portable program is byte for byte the same** (also the Linux one after step 5), and the 64-bit one with Windows' functions has the same
-  functions and sizes. The stubs' step took only the stubs and their table out of both; 46 of 46 simulations with each, pictures the same. S3.EXE runs with the launcher kept in `evidence/programs`: pictures and a mixed network game pass.
-- Left of step 6: 182 start-up objects and the compiler's tables (`tools/vtable_tables.py gen` no longer runs on the branch; the step removes it).
-- **`build/x64` was built without optimization and without `/EHsc`** (its CMake cache had lost the options, since when is unknown; only that folder). Made anew: 46 of 46
-  simulations. CMake refuses such a cache now.
-- All 72 missions are sets of pictures (`check_all_screens.py --portable mission-`): **all as the original's**, 15 pictures each. Mission 1 made no picture once
-  and passed eight times after that; the log was lost, the cause is unknown (`docs/todo/evidence.md`; logs of failed runs are kept now). Evidence: 5,846 files.

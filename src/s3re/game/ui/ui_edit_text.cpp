@@ -79,6 +79,7 @@
 #include "game/ui/ui_message.h"
 #include "game/tables.h"
 #include "game/ui/ui_dialog_gdi.h"
+#include "msvc6/characters.h"
 #include "msvc6/string.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
@@ -91,9 +92,6 @@
 namespace s3re::msvc6 {
 // msvc6/wstring.cpp
 WString* WString_Concat(WString* result, const WString* left, const WString* right);
-// msvc6/host_crt_locale.cpp
-std::int32_t HostCrt_Iswascii(std::uint32_t wide);
-std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -108,10 +106,8 @@ namespace {
 
 using msvc6::WString;
 
-constexpr std::uint32_t kPrintable = 0x157;    // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
-constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
+constexpr char16_t kFirstNonAscii = 0x80;
 constexpr std::uint8_t kBackspace = 8;
-constexpr std::int32_t kSingleByteLocale = 1;  // MB_CUR_MAX
 
 constexpr std::int32_t kKeyEnd = 0x23;
 constexpr std::int32_t kKeyHome = 0x24;
@@ -362,16 +358,9 @@ std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
                                 static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = this->cursor;
         auto* text = &this->text;
-        std::int32_t last = msvc6::HostCrt_Iswctype(c, kPrintable);
-        const bool printable = last != 0 && (last = msvc6::HostCrt_Iswctype(c, kControlClass)) == 0;
-        if (printable) {
-            bool accepted = true;
-            if (ascii_only != 0) {
-                accepted = msvc6::HostCrt_Iswascii(c) != 0;
-            } else if (any_character == 0 && msvc6::HostCrt_Iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
-                accepted = false;
-            }
-            if (!accepted) {
+        const auto typed = static_cast<char16_t>(c);
+        if (msvc6::IsPrintable(typed)) {
+            if (ascii_only != 0 && typed >= kFirstNonAscii) {
                 NotifyRejectedChar();
             } else {
                 handled = 1;
@@ -382,7 +371,7 @@ std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
             }
         } else {
             if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
-                return static_cast<std::uint32_t>(last) & 0xffffff00u;
+                return 0;
             }
             if (static_cast<std::int32_t>(cursor) > 0) {
                 RemoveBeforeCursor(text, cursor);

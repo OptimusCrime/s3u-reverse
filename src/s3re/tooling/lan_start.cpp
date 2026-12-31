@@ -106,7 +106,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "crash_log.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
@@ -993,8 +992,8 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
 namespace {
 
 // The menu-hang watchdog of --stay-active: the menus' Update stamps the time
-// on every call; a thread of ours logs every thread's stack (crash_log.cpp,
-// "menu-hang:") when no call came for kMenuHangSeconds, up to three times,
+// on every call; a thread of ours logs it
+// ("menu-hang:") when no call came for kMenuHangSeconds, up to three times,
 // so a time-out of a LAN run says where the menus wait.
 constexpr std::uint32_t kMenuHangSeconds = 20;
 std::atomic<std::uint32_t> g_lastMenuStep{0};
@@ -1010,9 +1009,8 @@ void MenuHangWatchdog() {
         }
         const std::uint32_t last = g_lastMenuStep.load();
         if (last != lastDumpedStep && TickClock() - last > kMenuHangSeconds * 1000) {
-            S3RE_LOG("menu-hang: the menus' Update was not called for %lu s; the threads' stacks:",
+            S3RE_LOG("menu-hang: the menus' Update was not called for %lu s",
                      static_cast<unsigned long>((TickClock() - last) / 1000));
-            crash::LogAllThreadStacks("menu-hang");
             lastDumpedStep = last;
             ++dumps;
         }

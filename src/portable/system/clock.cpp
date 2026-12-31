@@ -101,16 +101,6 @@ std::uint32_t Milliseconds() { return MillisecondsSinceStart(); }
 
 void UniversalTime(void* systemTime) { *static_cast<CalendarTime*>(systemTime) = CalendarOf(Now()); }
 
-bool WallClockTime(const FileTime& time, CalendarTime* calendar) {
-    const FileTime local = LocalOf(time);
-    if (UnitsOf(local) < 0) {
-        SetLastSystemError(kErrorInvalidParameter);
-        return false;
-    }
-    *calendar = CalendarOf(local);
-    return true;
-}
-
 int FineCounter(std::int64_t* value) {
     using namespace std::chrono;
     *value = duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();

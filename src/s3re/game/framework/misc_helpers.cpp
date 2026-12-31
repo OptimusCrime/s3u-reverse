@@ -12,11 +12,6 @@
 //   other+4); the upper 24 bits of EAX are those of this+4's dword (left
 //   over from the load). Dirk\protocol.cpp; probably operator== of a small
 //   id class.
-// png_free (0x005aa0a0; was Picture_FreeIfBoth until session 50): libpng
-//   1.0.2's png_free(png_ptr, ptr), cdecl: if png_ptr and ptr are not null,
-//   the C runtime's free(ptr) (0x621b7e); EAX = 0 when either is null, else
-//   whatever free left in EAX (callers pass it on, so ours returns the same
-//   register). Third-party code (re/picture_code.md).
 
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -27,14 +22,7 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
-
-void png_free(const void* a, void* b);
 
 S3RE_METHOD(0x00437400, GameSettings::GameGuid);
 
@@ -47,18 +35,6 @@ void* GameSettings::GameGuid(std::uint32_t* out) {
         out[k] = settings->game_guid[k];
     }
     return out;
-}
-
-S3RE_FUNCTION(0x005aa0a0, png_free);
-
-// Purpose: libpng's png_free: frees a block of the PNG decoder's memory
-// (used only for the online lobby's banner image; nothing happens without a
-// png_ptr or a block).
-void png_free(const void* a, void* b) {
-    if (a == nullptr || b == nullptr) {
-        return;
-    }
-    msvc6::HostCrt_Free(b);
 }
 
 }  // namespace s3re::game

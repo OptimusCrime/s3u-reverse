@@ -3,11 +3,8 @@
 // IDirectPlayLobby3A (game/framework/direct_play.h), over TCP/IP.
 //
 // Here are the game's calls: lists of sessions and players, the players' message queues, results. What
-// goes over the network is a Transport's affair (play_transport.h), one of two:
-//   - our own connections (own_transport.cpp), also through a relay: the usual one;
-//   - the packets of Windows' DirectPlay (directplay_transport.cpp), S3RE_NETWORK_PROTOCOL=directplay, for games
-//     with the original.
-// All computers of a session must use the same. The transport's thread receives, answers and searches;
+// goes over the network is a Transport's affair (play_transport.h): our own connections (own_transport.cpp), also through a
+// relay. The transport's thread receives, answers and searches;
 // the game's threads only take messages out of the queues.
 //
 // The results and system messages follow Windows' DirectPlay; the test
@@ -274,9 +271,7 @@ std::vector<std::uint8_t> MakeAddress(const AddressElement* elements, std::uint3
 
 class OwnDirectPlay final : public DirectPlay4 {
 public:
-    explicit OwnDirectPlay(const NetworkOptions& options)
-        : transport_(options.directplay_packets ? NewDirectPlayTransport(&play_, options)
-                                                : NewOwnTransport(&play_, options)) {}
+    explicit OwnDirectPlay(const NetworkOptions& options) : transport_(NewOwnTransport(&play_, options)) {}
 
     std::int32_t QueryInterface(const void* id, void** object) override {
         if (std::memcmp(id, game::g_iidDirectPlay4A.get(), sizeof(Guid)) != 0) {
@@ -651,7 +646,6 @@ std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t cal
             if (play_.FindFound(*instance) == nullptr) {
                 return kNoSessions;
             }
-            transport_->AskForPlayers(&lock, *instance);
             if (const Found* const found = play_.FindFound(*instance)) {
                 players = found->players;
             }
@@ -934,9 +928,7 @@ bool NewOwnNetwork(const void* classId, void** object) {
     if (std::memcmp(classId, game::g_clsidDirectPlay.get(), sizeof(Guid)) == 0) {
         *object = CreateOwnDirectPlay({.loopback_only = IsSet("S3RE_NETWORK_LOOPBACK"),
                                        .relay = Option("S3RE_NETWORK_RELAY"),
-                                       .relay_key = Option("S3RE_NETWORK_RELAY_KEY"),
-                                       .directplay_packets = Option("S3RE_NETWORK_PROTOCOL") == "directplay",
-                                       .lose_percent = std::atoi(Option("S3RE_NETWORK_LOSS").c_str())});
+                                       .relay_key = Option("S3RE_NETWORK_RELAY_KEY")});
         return true;
     }
     if (std::memcmp(classId, game::g_clsidDirectPlayLobby.get(), sizeof(Guid)) == 0) {

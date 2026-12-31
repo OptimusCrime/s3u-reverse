@@ -334,10 +334,6 @@ def run_mode(mode, args, out, index_port, lobby_port):
                         shutil.copytree(os.path.join(links, name), os.path.join(ftp_dir, name))
         finally:
             chatlog = take_chatlog(before, out, mode)
-        registry_after = registry_snapshot()
-        registry_same = registry_before == registry_after
-        print(f"check_lobby: {mode}: the game's registry keys {'unchanged' if registry_same else 'CHANGED'}",
-              flush=True)
         print(f"check_lobby: {mode}: launcher exit code {result.returncode}", flush=True)
         dll_log = os.path.join(bindir, "s3re.log")
         if os.path.exists(dll_log):
@@ -346,6 +342,11 @@ def run_mode(mode, args, out, index_port, lobby_port):
     finally:
         server.terminate()
         server.wait(timeout=10)
+    # (Only now: it can take minutes on a busy machine, and the server notes a silent client after 60 s.)
+    registry_after = registry_snapshot()
+    registry_same = registry_before == registry_after
+    print(f"check_lobby: {mode}: the game's registry keys {'unchanged' if registry_same else 'CHANGED'}",
+          flush=True)
     roles = normalize(log)
     roles["chatlog"] = chatlog or []
     roles["dumps"] = dll_dumps(os.path.join(out, f"s3re-{mode}.log"))
@@ -482,7 +483,7 @@ def main():
     parser.add_argument("--host-game", action="store_true",
                         help="after the chat, click New Game in the channel and host a game "
                              "(the game setup and waiting room as with --lan-host)")
-    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--build", default="portable/")
     parser.add_argument("--host", action="store_true", default=True,
                         help="our run with none of S3.EXE's code (s3re_launcher --host); implies --no-record")
     parser.add_argument("--only", choices=["original", "ours"], help="run one side only (no comparison)")
