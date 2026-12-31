@@ -1,7 +1,8 @@
 // The credits' text: how it is cut into tokens, laid out and scrolled (ui/credits_layout.cpp).
 
 #include "game/ui/credits_text.h"
-#include "unit_test.h"
+
+#include <gtest/gtest.h>
 
 #include <memory>
 #include <string>
@@ -34,79 +35,79 @@ std::unique_ptr<TextLayout> LaidOut(const std::string& text) {
 
 }  // namespace
 
-TEST(Credits_ScannerCutsBlanksAndTokens) {
+TEST(Credits, ScannerCutsBlanksAndTokens) {
     Scanner scanner("  Hello&uuml;<B>\nx y");
-    CHECK(scanner.Next());
-    CHECK_EQUAL("  ", scanner.Blank());
-    CHECK_EQUAL("Hello", scanner.Token());
-    CHECK(scanner.Next());
-    CHECK_EQUAL("&uuml;", scanner.Token());
-    CHECK(scanner.Next());
-    CHECK_EQUAL("<B>", scanner.Token());
-    CHECK(scanner.Next());
-    CHECK_EQUAL("\n", scanner.Token());
-    CHECK(scanner.Next());
-    CHECK_EQUAL("x", scanner.Token());
-    CHECK(!scanner.Next());  // (the last word counts as the end, as in the original)
-    CHECK_EQUAL("y", scanner.Token());
+    EXPECT_TRUE(scanner.Next());
+    EXPECT_EQ("  ", scanner.Blank());
+    EXPECT_EQ("Hello", scanner.Token());
+    EXPECT_TRUE(scanner.Next());
+    EXPECT_EQ("&uuml;", scanner.Token());
+    EXPECT_TRUE(scanner.Next());
+    EXPECT_EQ("<B>", scanner.Token());
+    EXPECT_TRUE(scanner.Next());
+    EXPECT_EQ("\n", scanner.Token());
+    EXPECT_TRUE(scanner.Next());
+    EXPECT_EQ("x", scanner.Token());
+    EXPECT_FALSE(scanner.Next());  // (the last word counts as the end, as in the original)
+    EXPECT_EQ("y", scanner.Token());
 }
 
-TEST(Credits_Entities) {
-    CHECK_EQUAL('\xfc', DecodeEntity("&uuml;"));
-    CHECK_EQUAL('<', DecodeEntity("&lt;"));
-    CHECK_EQUAL(' ', DecodeEntity("&nbsp;"));
+TEST(Credits, Entities) {
+    EXPECT_EQ('\xfc', DecodeEntity("&uuml;"));
+    EXPECT_EQ('<', DecodeEntity("&lt;"));
+    EXPECT_EQ(' ', DecodeEntity("&nbsp;"));
 }
 
-TEST(Credits_NothingBeforeTheBody) {
+TEST(Credits, NothingBeforeTheBody) {
     const auto layout = LaidOut("before<BODY>after</BODY>behind ");
-    CHECK_EQUAL(1u, layout->Pieces().size());
-    CHECK_EQUAL("after", layout->Pieces()[0].text);
+    EXPECT_EQ(1u, layout->Pieces().size());
+    EXPECT_EQ("after", layout->Pieces()[0].text);
 }
 
-TEST(Credits_WordsOfOneStyleAreJoined) {
+TEST(Credits, WordsOfOneStyleAreJoined) {
     const auto layout = LaidOut("<BODY>one two<B>three</B> ");
-    CHECK_EQUAL(2u, layout->Pieces().size());
-    CHECK_EQUAL("one two", layout->Pieces()[0].text);
-    CHECK_EQUAL(7 * 12, layout->Pieces()[0].width);
-    CHECK_EQUAL(3 * 24, layout->Pieces()[0].height);  // (the heights are added, as in the original)
-    CHECK_EQUAL("three", layout->Pieces()[1].text);
-    CHECK_EQUAL(7 * 12, layout->Pieces()[1].x);
-    CHECK_EQUAL(kBold, layout->Pieces()[1].style.flags);
+    EXPECT_EQ(2u, layout->Pieces().size());
+    EXPECT_EQ("one two", layout->Pieces()[0].text);
+    EXPECT_EQ(7 * 12, layout->Pieces()[0].width);
+    EXPECT_EQ(3 * 24, layout->Pieces()[0].height);  // (the heights are added, as in the original)
+    EXPECT_EQ("three", layout->Pieces()[1].text);
+    EXPECT_EQ(7 * 12, layout->Pieces()[1].x);
+    EXPECT_EQ(kBold, layout->Pieces()[1].style.flags);
 }
 
-TEST(Credits_LinesShareABaseline) {
+TEST(Credits, LinesShareABaseline) {
     const auto layout = LaidOut("<BODY>big<SUB>small</SUB><BR>next<BR> ");
-    CHECK_EQUAL(3u, layout->Pieces().size());
-    CHECK_EQUAL(480, layout->Pieces()[0].y);
-    CHECK_EQUAL(480 + 18 - 9, layout->Pieces()[1].y);
-    CHECK_EQUAL(480 + 24, layout->Pieces()[2].y);
-    CHECK_EQUAL(0, layout->Pieces()[2].x);
+    EXPECT_EQ(3u, layout->Pieces().size());
+    EXPECT_EQ(480, layout->Pieces()[0].y);
+    EXPECT_EQ(480 + 18 - 9, layout->Pieces()[1].y);
+    EXPECT_EQ(480 + 24, layout->Pieces()[2].y);
+    EXPECT_EQ(0, layout->Pieces()[2].x);
 }
 
-TEST(Credits_CenteredAndIndented) {
+TEST(Credits, CenteredAndIndented) {
     const auto layout = LaidOut("<BODY><CENTER>four</CENTER><LEFT=30>x<BR>y<BR> ");
-    CHECK_EQUAL((kScreenWidth - 4 * 12) / 2, layout->Pieces()[0].x);
-    CHECK_EQUAL(30, layout->Pieces()[1].x);
-    CHECK_EQUAL(30, layout->Pieces()[2].x);
+    EXPECT_EQ((kScreenWidth - 4 * 12) / 2, layout->Pieces()[0].x);
+    EXPECT_EQ(30, layout->Pieces()[1].x);
+    EXPECT_EQ(30, layout->Pieces()[2].x);
 }
 
-TEST(Credits_FrameTime) {
-    CHECK_EQUAL(25, LaidOut("<BODY> ")->FrameTime());
-    CHECK_EQUAL(50, LaidOut("<BODY><MAX-20-FRAMES> ")->FrameTime());
+TEST(Credits, FrameTime) {
+    EXPECT_EQ(25, LaidOut("<BODY> ")->FrameTime());
+    EXPECT_EQ(50, LaidOut("<BODY><MAX-20-FRAMES> ")->FrameTime());
 }
 
-TEST(Credits_ScrollsAPixelPerTickAndStartsAgain) {
+TEST(Credits, ScrollsAPixelPerTickAndStartsAgain) {
     Scroller scroller(LaidOut("<BODY>x<BR> "), 1000);  // (its last line ends at 480 + 24)
     scroller.Update(1024);
-    CHECK_EQUAL(0.0, scroller.Offset());
+    EXPECT_EQ(0.0, scroller.Offset());
     scroller.Update(1025);
-    CHECK_EQUAL(-1.0, scroller.Offset());
+    EXPECT_EQ(-1.0, scroller.Offset());
     scroller.Update(9000);  // (one tick, however late)
-    CHECK_EQUAL(-2.0, scroller.Offset());
+    EXPECT_EQ(-2.0, scroller.Offset());
     for (int tick = 1; tick <= 503; ++tick) {
         scroller.Update(9000 + 25 * tick);
     }
-    CHECK_EQUAL(-505.0, scroller.Offset());
+    EXPECT_EQ(-505.0, scroller.Offset());
     scroller.Update(9000 + 25 * 504);
-    CHECK_EQUAL(0.0, scroller.Offset());
+    EXPECT_EQ(0.0, scroller.Offset());
 }
