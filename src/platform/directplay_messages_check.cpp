@@ -39,7 +39,9 @@ void* operator new(std::size_t size) {
         std::printf("WRONG: %zu bytes asked for at once\n", size);
         std::exit(1);
     }
-    if (void* const memory = std::malloc(size != 0 ? size : 1)) return memory;
+    if (void* const memory = std::malloc(size != 0 ? size : 1)) {
+        return memory;
+    }
     throw std::bad_alloc();
 }
 void operator delete(void* memory) noexcept { std::free(memory); }
@@ -52,8 +54,12 @@ long long g_checks = 0;
 
 void Check(bool good, const std::string& what) {
     ++g_checks;
-    if (good) return;
-    if (++g_faults <= 20) std::printf("WRONG: %s\n", what.c_str());
+    if (good) {
+        return;
+    }
+    if (++g_faults <= 20) {
+        std::printf("WRONG: %s\n", what.c_str());
+    }
 }
 
 std::string Hex(const Bytes& bytes) {
@@ -94,11 +100,15 @@ public:
     Layout& U16(std::size_t at, unsigned value) { return U8(at, value & 255).U8(at + 1, value >> 8); }
     Layout& U32(std::size_t at, std::uint32_t value) { return U16(at, value & 65535).U16(at + 2, value >> 16); }
     Layout& Raw(std::size_t at, const Bytes& raw) {
-        for (std::size_t k = 0; k < raw.size(); ++k) U8(at + k, raw[k]);
+        for (std::size_t k = 0; k < raw.size(); ++k) {
+            U8(at + k, raw[k]);
+        }
         return *this;
     }
     Layout& Letters(std::size_t at, const char* text) {  // the closing zero is there already
-        for (; *text != 0; ++text, at += 2) U16(at, static_cast<unsigned char>(*text));
+        for (; *text != 0; ++text, at += 2) {
+            U16(at, static_cast<unsigned char>(*text));
+        }
         return *this;
     }
     // Size and token, address family, port 2300 with its high byte first, the rest 0.
@@ -110,7 +120,9 @@ public:
     // CS 2.2.5: flags 0x44, 8 players at most, 3 there.
     Layout& PutSession(std::size_t at) {
         U32(at, 80).U32(at + 4, 0x44);
-        for (unsigned k = 0; k < 16; ++k) U8(at + 8 + k, 0x10 + k).U8(at + 24 + k, 0x30 + k);
+        for (unsigned k = 0; k < 16; ++k) {
+            U8(at + 8 + k, 0x10 + k).U8(at + 24 + k, 0x30 + k);
+        }
         U32(at + 40, 8).U32(at + 44, 3).U32(at + 48, 0xdead0001).U32(at + 52, 0xdead0002);
         U32(at + 56, 0x1234abcd).U32(at + 60, 0x99);
         return U32(at + 64, 101).U32(at + 68, 102).U32(at + 72, 103).U32(at + 76, 104);
@@ -227,7 +239,9 @@ void CheckLayouts() {
                 MessageOf(SessionFound{SampleSession(), {}}));
     Layout search(54);
     search.Head(2).U32(44, 32).U32(48, 0x41);
-    for (unsigned k = 0; k < 16; ++k) search.U8(28 + k, 0x30 + k);
+    for (unsigned k = 0; k < 16; ++k) {
+        search.U8(28 + k, 0x30 + k);
+    }
     CheckPacket("[2] with an empty password", search.bytes,
                 MessageOf(FindSessions{SampleSession().application, kFindAvailable | kFindPasswordRequired, u""}));
     CheckPacket("[4]", Layout(28).Head(4).bytes, MessageOf(ListPlayers{}));
@@ -384,23 +398,33 @@ public:
     template <std::size_t Size>
     std::array<std::uint8_t, Size> Array() {
         std::array<std::uint8_t, Size> bytes;
-        for (std::uint8_t& byte : bytes) byte = static_cast<std::uint8_t>(U32());
+        for (std::uint8_t& byte : bytes) {
+            byte = static_cast<std::uint8_t>(U32());
+        }
         return bytes;
     }
     Bytes SomeBytes(std::uint32_t limit) {
         Bytes bytes(OneIn(3) ? 0 : Below(limit));
-        for (std::uint8_t& byte : bytes) byte = static_cast<std::uint8_t>(U32());
+        for (std::uint8_t& byte : bytes) {
+            byte = static_cast<std::uint8_t>(U32());
+        }
         return bytes;
     }
     std::vector<std::uint32_t> Numbers(std::uint32_t limit) {
         std::vector<std::uint32_t> numbers(OneIn(2) ? 0 : Below(limit));
-        for (std::uint32_t& number : numbers) number = U32();
+        for (std::uint32_t& number : numbers) {
+            number = U32();
+        }
         return numbers;
     }
     Text SomeText() {
-        if (OneIn(4)) return std::nullopt;
+        if (OneIn(4)) {
+            return std::nullopt;
+        }
         std::u16string text(OneIn(4) ? 0 : Below(20), u'\0');
-        for (char16_t& letter : text) letter = static_cast<char16_t>(1 + Below(OneIn(4) ? 0xffff : 0x7f));
+        for (char16_t& letter : text) {
+            letter = static_cast<char16_t>(1 + Below(OneIn(4) ? 0xffff : 0x7f));
+        }
         return text;
     }
     SocketAddress Address() {
@@ -432,12 +456,16 @@ public:
                                  {},
                                  Numbers(4),
                                  0};
-        if (OneIn(2)) player.parent = U32();
+        if (OneIn(2)) {
+            player.parent = U32();
+        }
         return player;
     }
     std::vector<SuperPackedPlayer> SuperPlayers() {
         std::vector<SuperPackedPlayer> players(Below(5));
-        for (SuperPackedPlayer& player : players) player = SuperPlayer();
+        for (SuperPackedPlayer& player : players) {
+            player = SuperPlayer();
+        }
         return players;
     }
 
@@ -448,7 +476,9 @@ public:
     void Fill(IdAnswer& x) { x = {U32(), Array<24>(), SomeText(), SomeText(), U32()}; }
     void Fill(PlayerCreated& x) {
         x = {U32(), U32(), U32(), U32(), Player(), {}};
-        if (!OneIn(4)) x.ignored_end = Array<6>();
+        if (!OneIn(4)) {
+            x.ignored_end = Array<6>();
+        }
     }
     void Fill(PlayerVerified& x) { Fill(x.created); }
     void Fill(PlayerDeleted& x) { x = {U32(), U32(), U32(), U32(), U32()}; }
@@ -473,7 +503,9 @@ private:
 template <std::size_t Index = 0>
 Body BodyOfKind(std::size_t kind) {
     if constexpr (Index + 1 < std::variant_size_v<Body>) {
-        if (kind != Index) return BodyOfKind<Index + 1>(kind);
+        if (kind != Index) {
+            return BodyOfKind<Index + 1>(kind);
+        }
     }
     return Body(std::in_place_index<Index>);
 }
@@ -522,17 +554,22 @@ bool ReadAnything(const Bytes& packet, const char* what) {
 }
 
 void SetU32(Bytes& packet, std::size_t at, std::uint32_t value) {
-    for (std::size_t k = 0; k < 4 && at + k < packet.size(); ++k)
+    for (std::size_t k = 0; k < 4 && at + k < packet.size(); ++k) {
         packet[at + k] = static_cast<std::uint8_t>(value >> (8 * k));
+    }
 }
 void SetSize(Bytes& packet) {
-    if (packet.size() >= 4) SetU32(packet, 0, 0xfab00000u | static_cast<std::uint32_t>(packet.size()));
+    if (packet.size() >= 4) {
+        SetU32(packet, 0, 0xfab00000u | static_cast<std::uint32_t>(packet.size()));
+    }
 }
 
 void DamagePacket(Random& random, const Message& message, const Bytes& packet) {
     // Cut at every length: as it is, and with the size in the header made right.
     const auto* created = std::get_if<PlayerCreated>(&message.body);
-    if (const auto* const verified = std::get_if<PlayerVerified>(&message.body)) created = &verified->created;
+    if (const auto* const verified = std::get_if<PlayerVerified>(&message.body)) {
+        created = &verified->created;
+    }
     for (std::size_t size = 0; size < packet.size(); ++size) {
         Bytes cut(packet.begin(), packet.begin() + static_cast<std::ptrdiff_t>(size));
         Check(!ReadAnything(cut, "cut"), "a cut packet was accepted");
@@ -567,7 +604,9 @@ void DamagePacket(Random& random, const Message& message, const Bytes& packet) {
     // Several at once, and other lengths.
     for (int k = 0; k < 200; ++k) {
         Bytes changed = packet;
-        if (random.OneIn(4)) changed.resize(28 + random.Below(size + 40));
+        if (random.OneIn(4)) {
+            changed.resize(28 + random.Below(size + 40));
+        }
         for (std::uint32_t count = 1 + random.Below(6); count > 0; --count) {
             const std::size_t at = 28 + random.Below(static_cast<std::uint32_t>(changed.size()));
             SetU32(changed, at, random.OneIn(2) ? extremes[random.Below(18)] : random.Below(size + 8));
@@ -602,7 +641,9 @@ void Greedy() {
         .U32(36, 116)
         .U32(44, 36);
     std::copy(head.bytes.begin(), head.bytes.end(), packet.begin());
-    for (std::size_t at = 136; at + 20 <= packet.size(); at += 20) packet[at] = 16;
+    for (std::size_t at = 136; at + 20 <= packet.size(); at += 20) {
+        packet[at] = 16;
+    }
     SetSize(packet);
     Check(ReadAnything(packet, "many small players"), "many small players refused");
     SetU32(packet, 28, 0xffffffff);

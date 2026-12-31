@@ -805,7 +805,9 @@ void PatchSoundVtable(void* object, const int* slots, void* const* functions, in
     EnterCriticalSection(&g_soundLock);
     SoundPatch* patch = nullptr;
     for (int i = 0; i < g_soundPatchCount; ++i) {
-        if (g_soundPatches[i].vtable == vtable) patch = &g_soundPatches[i];
+        if (g_soundPatches[i].vtable == vtable) {
+            patch = &g_soundPatches[i];
+        }
     }
     if (patch == nullptr && g_soundPatchCount < kMaxSoundPatches) {
         patch = &g_soundPatches[g_soundPatchCount++];
@@ -837,9 +839,13 @@ bool BufferFailOnceIfLost(void* buffer, const char* what) {
     EnterCriticalSection(&g_soundLock);
     DWORD& restored = (*g_bufferRestored)[buffer];
     const bool lost = restored < generation;
-    if (lost) restored = generation;
+    if (lost) {
+        restored = generation;
+    }
     LeaveCriticalSection(&g_soundLock);
-    if (lost) LogLostEvent(what, buffer);
+    if (lost) {
+        LogLostEvent(what, buffer);
+    }
     return lost;
 }
 
@@ -985,7 +991,9 @@ void FocusLossIfDue() {
     g_focusStarted = true;
     S3RE_LOG("focus-loss: tick %lu", static_cast<unsigned long>(game::g_gameTick));
     HANDLE thread = CreateThread(nullptr, 0, &FocusLossThread, nullptr, 0, nullptr);
-    if (thread != nullptr) CloseHandle(thread);
+    if (thread != nullptr) {
+        CloseHandle(thread);
+    }
 }
 
 void PatchDirectDraw(void* directDraw) {

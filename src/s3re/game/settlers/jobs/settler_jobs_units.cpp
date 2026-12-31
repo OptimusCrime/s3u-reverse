@@ -86,12 +86,24 @@ void StartUnitWalk(Settler& settler) {
 // The first neighbour (in the original's order) with a settler on it, as a
 // direction; -1 if none.
 std::int32_t CrowdedSide(CGameData* world, std::uint32_t offset) {
-    if (Near(world, offset, -1, 0).settler != 0) return 0;
-    if (Near(world, offset, -1, -1).settler != 0) return 1;
-    if (Near(world, offset, 0, -1).settler != 0) return 2;
-    if (Near(world, offset, 1, 0).settler != 0) return 3;
-    if (Near(world, offset, 1, 1).settler != 0) return 4;
-    if (Near(world, offset, 0, 1).settler != 0) return 5;
+    if (Near(world, offset, -1, 0).settler != 0) {
+        return 0;
+    }
+    if (Near(world, offset, -1, -1).settler != 0) {
+        return 1;
+    }
+    if (Near(world, offset, 0, -1).settler != 0) {
+        return 2;
+    }
+    if (Near(world, offset, 1, 0).settler != 0) {
+        return 3;
+    }
+    if (Near(world, offset, 1, 1).settler != 0) {
+        return 4;
+    }
+    if (Near(world, offset, 0, 1).settler != 0) {
+        return 5;
+    }
     return -1;
 }
 

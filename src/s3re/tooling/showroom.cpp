@@ -89,14 +89,18 @@ void BuildUp(game::layout::Building& building, U stage) {
 U BuildingAtPlace(const game::CGameData* world, U player, U type, U x, U y) {
     for (U n = 1; n < std::size(world->buildings); ++n) {
         const game::layout::Building& b = world->buildings[n];
-        if (b.owner == player && Value(b.art) == type && b.x == x && b.y == y) return n;
+        if (b.owner == player && Value(b.art) == type && b.x == x && b.y == y) {
+            return n;
+        }
     }
     return 0;
 }
 
 bool FreeFor(const game::CGameData* world, std::int32_t x, std::int32_t y, bool ship) {
     const auto size = static_cast<std::int32_t>(world->map_size);
-    if (x < 1 || y < 1 || x >= size - 1 || y >= size - 1) return false;
+    if (x < 1 || y < 1 || x >= size - 1 || y >= size - 1) {
+        return false;
+    }
     const game::layout::Tile& tile = world->tiles[x][y];
     const bool water = (tile.terrain & game::kTerrainClassMask) == game::kTerrainClassWater;
     return tile.settler == 0 && water == ship && (ship || (tile.object == 0 && (tile.flags & kTileFlagsTaken) == 0));
@@ -118,7 +122,9 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     U x = 0;
     U y = 0;
     for (const game::layout::MapOffset& offset : world->offsets) {
-        if (offset.distance > kBuildingSearchDistance || (found && !farthest)) break;
+        if (offset.distance > kBuildingSearchDistance || (found && !farthest)) {
+            break;
+        }
         const std::int32_t tx = static_cast<std::int32_t>(homeX) + offset.dx;
         const std::int32_t ty = static_cast<std::int32_t>(homeY) + offset.dy;
         if (tx < kMargin || ty < kMargin || tx >= size - kMargin || ty >= size - kMargin ||
@@ -130,18 +136,28 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         x = static_cast<U>(tx);
         y = static_cast<U>(ty);
     }
-    if (!found) return 0;
+    if (!found) {
+        return 0;
+    }
     if (stage != 0) {
-        if (world->CheckBuildingSite(x, y, type, player, kPlaceSite) == 0) return 0;
+        if (world->CheckBuildingSite(x, y, type, player, kPlaceSite) == 0) {
+            return 0;
+        }
         const U number = BuildingAtPlace(world, player, type, x, y);
-        if (number != 0) BuildUp(world->buildings[number], stage);
+        if (number != 0) {
+            BuildUp(world->buildings[number], stage);
+        }
         return number;
     }
     const U number = world->AddBuildingSite(x, y, player, type);
-    if (number == 0) return 0;
+    if (number == 0) {
+        return 0;
+    }
     world->buildings[number].buildup = 0;
     world->BuildingDone(number);
-    if (IsMilitary(type)) Garrison(world, number, player);
+    if (IsMilitary(type)) {
+        Garrison(world, number, player);
+    }
     return number;
 }
 
@@ -152,14 +168,18 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
     const bool sevenTiles = ship || type == Value(SettlerType::Catapult);
     U made = 0;
     for (const game::layout::MapOffset& offset : world->offsets) {
-        if (made == count || (!ship && offset.distance > kUnitSearchDistance)) break;
+        if (made == count || (!ship && offset.distance > kUnitSearchDistance)) {
+            break;
+        }
         const std::int32_t tx = static_cast<std::int32_t>(x) + offset.dx;
         const std::int32_t ty = static_cast<std::int32_t>(y) + offset.dy;
         bool free = true;
         for (const auto& part : kSevenTiles) {
             free = free && FreeFor(world, tx + part[0], ty + part[1], ship);
         }
-        if (!free) continue;
+        if (!free) {
+            continue;
+        }
         if (sevenTiles) {
             world->CreateSevenTileUnit(type, player, static_cast<U>(tx), static_cast<U>(ty));
         } else {

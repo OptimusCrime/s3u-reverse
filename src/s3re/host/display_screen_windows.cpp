@@ -59,7 +59,9 @@ std::vector<Size> Sizes() {
         const bool known = std::any_of(sizes.begin(), sizes.end(), [&](const Size& other) {
             return other.width == size.width && other.height == size.height;
         });
-        if (!known) sizes.push_back(size);
+        if (!known) {
+            sizes.push_back(size);
+        }
     }
     return sizes;
 }
@@ -67,7 +69,9 @@ std::vector<Size> Sizes() {
 namespace {
 
 void CoverScreen() {
-    if (g_screen.window == nullptr) return;
+    if (g_screen.window == nullptr) {
+        return;
+    }
     const Size size = DesktopSize();
     // (not waited for when another thread owns the window: that one may be waiting for this one)
     const bool own = GetWindowThreadProcessId(g_screen.window, nullptr) == GetCurrentThreadId();
@@ -92,7 +96,9 @@ void SetMode() {
 }
 
 void RestoreMode() {
-    if (g_screen.modeChanged) ChangeDisplaySettingsExA(nullptr, nullptr, nullptr, 0, nullptr);
+    if (g_screen.modeChanged) {
+        ChangeDisplaySettingsExA(nullptr, nullptr, nullptr, 0, nullptr);
+    }
     g_screen.modeChanged = false;
 }
 
@@ -147,15 +153,21 @@ void LeaveMode() {
 
 // As large as fits into the window, in the middle.
 void Show(const std::uint8_t* pixels, Size size) {
-    if (g_screen.window == nullptr || !g_screen.active) return;
+    if (g_screen.window == nullptr || !g_screen.active) {
+        return;
+    }
     RECT client;
-    if (!GetClientRect(g_screen.window, &client) || client.right <= 0 || client.bottom <= 0) return;
+    if (!GetClientRect(g_screen.window, &client) || client.right <= 0 || client.bottom <= 0) {
+        return;
+    }
     const double scale =
         (std::min)(static_cast<double>(client.right) / size.width, static_cast<double>(client.bottom) / size.height);
     const int width = static_cast<int>(size.width * scale + 0.5);
     const int height = static_cast<int>(size.height * scale + 0.5);
     const HDC dc = GetDC(g_screen.window);
-    if (dc == nullptr) return;
+    if (dc == nullptr) {
+        return;
+    }
     struct {
         BITMAPINFOHEADER header;
         std::uint32_t masks[3];

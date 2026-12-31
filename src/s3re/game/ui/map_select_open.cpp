@@ -162,11 +162,21 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
             }
         }
     }
-    if (players != nullptr) Release(self, kChunkSavePlayers);
-    if (setup != nullptr) Release(self, kChunkSaveTime);
-    if (amazons != nullptr) Release(self, kChunkSaveAmazons);
-    if (header != nullptr) Release(self, kChunkSaveMapName);
-    if (general != nullptr) Release(self, kChunkSavePlayerNames);
+    if (players != nullptr) {
+        Release(self, kChunkSavePlayers);
+    }
+    if (setup != nullptr) {
+        Release(self, kChunkSaveTime);
+    }
+    if (amazons != nullptr) {
+        Release(self, kChunkSaveAmazons);
+    }
+    if (header != nullptr) {
+        Release(self, kChunkSaveMapName);
+    }
+    if (general != nullptr) {
+        Release(self, kChunkSavePlayerNames);
+    }
     return result;
 }
 
@@ -201,9 +211,15 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     } else {
         result = kResultUnreadable;
     }
-    if (info != nullptr) Release(self, kChunkMapInfo);
-    if (players != nullptr) Release(self, kChunkPlayers);
-    if (extra != nullptr) Release(self, kChunkMapExtra);
+    if (info != nullptr) {
+        Release(self, kChunkMapInfo);
+    }
+    if (players != nullptr) {
+        Release(self, kChunkPlayers);
+    }
+    if (extra != nullptr) {
+        Release(self, kChunkMapExtra);
+    }
     return result;
 }
 
