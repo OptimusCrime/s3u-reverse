@@ -14,14 +14,13 @@
 //   S3RE_GLOBAL_PART(g_part, 0x7dfd4c, g_whole, std::uint16_t);  a name for a part of one
 //   S3RE_GLOBAL_MEMBER(g_part, 0x7dfd4c, g_whole, offsetof(Whole, part), std::uint16_t);  a member of a struct with pointers
 //   S3RE_CONSTANT(g_table, 0x6586ac, const std::int32_t[6][4]);  a constant (`T[]`: length unknown)
-//   S3RE_IMPORT(g_importSleep, 0x6550dc, SleepImport);           a Windows function
 //   S3RE_TEXT(kNewline, 0x699000, "\n");                         a string (game/texts.h)
 //
 // They are used like variables: `g_gameTick & 0x3f`, `g_gameTick = 0`,
 // `g_settlerTypeClass[type]`, `g_aiWorld->tiles`, `&g_playerInfo`.
 //
 // Each has storage of its own in our program, defined in the generated files
-// host/game_variables.cpp, game_constants.cpp, game_imports.cpp (`python
+// host/game_variables.cpp, game_constants.cpp (`python
 // tools/game_variables.py gen` after a change) and game_texts.cpp (`python
 // tools/game_texts.py gen`), which do not compile if two objects overlap.
 // Variables and constants are filled from the user's own game at startup
@@ -312,11 +311,6 @@ public:
 #define S3RE_CONSTANT(name, address, ...) \
     extern std::uint8_t name##_storage[]; \
     inline constexpr GameConstant<__VA_ARGS__, name##_storage, address> name {}
-// A Windows function the game calls through S3.EXE's import table, named
-// g_import + its name: here a variable with the address of the function our
-// own program imports (host/game_imports.cpp, generated), so that the host
-// and the tooling can still put another function there.
-#define S3RE_IMPORT(name, address, ...) extern const GameVariable<__VA_ARGS__> name
 #define S3RE_GLOBAL_PART(name, address, whole, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name {}
 #define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
