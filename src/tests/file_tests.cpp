@@ -2,7 +2,8 @@
 
 #include "game/fileformats/map_file.h"
 #include "host/films/avi_file.h"
-#include "tests/unit_test.h"
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -15,7 +16,7 @@ namespace {
 
 namespace fileformats = game::fileformats;
 
-TEST(MapFile_DecodingUndoesEncoding) {
+TEST(MapFile, DecodingUndoesEncoding) {
     // The chunk's header stays readable. After about 10.9 million bytes the counter has its highest bit set, and
     // the key changes in another way.
     constexpr std::uint32_t kHeader = sizeof(fileformats::ChunkHeader);
@@ -28,19 +29,19 @@ TEST(MapFile_DecodingUndoesEncoding) {
         for (const std::uint8_t type : {std::uint8_t{1}, std::uint8_t{6}, std::uint8_t{0xff}}) {
             auto data = plain;
             fileformats::EncodeChunkData(data.data(), kHeader, size, type, kCounterAtHeader);
-            CHECK(data != plain);
-            CHECK(std::equal(data.begin(), data.begin() + kHeader, plain.begin()));
+            EXPECT_NE(data, plain);
+            EXPECT_TRUE(std::equal(data.begin(), data.begin() + kHeader, plain.begin()));
             fileformats::DecodeChunkData(data.data(), size, type);
-            CHECK(data == plain);
+            EXPECT_EQ(plain, data);
         }
     }
 }
 
-TEST(MapFile_ChecksumRotatesAndMixes) {
-    CHECK_EQUAL(5u, fileformats::ChecksumStep(0, 5));
-    CHECK_EQUAL(3u, fileformats::ChecksumStep(0x80000001, 0));
-    CHECK_EQUAL(1u, fileformats::ChecksumStep(0x80000000, 1));  // the carried bit is or-ed in after the word
-    CHECK_EQUAL(0x00020001u, fileformats::ChunkKey(0x50001, 0x70002));
+TEST(MapFile, ChecksumRotatesAndMixes) {
+    EXPECT_EQ(5u, fileformats::ChecksumStep(0, 5));
+    EXPECT_EQ(3u, fileformats::ChecksumStep(0x80000001, 0));
+    EXPECT_EQ(1u, fileformats::ChecksumStep(0x80000000, 1));  // the carried bit is or-ed in after the word
+    EXPECT_EQ(0x00020001u, fileformats::ChunkKey(0x50001, 0x70002));
 }
 
 void Append(std::vector<std::uint8_t>* file, std::string_view text) {
@@ -73,26 +74,26 @@ std::vector<std::uint8_t> WaveFile(std::uint32_t channels, std::initializer_list
     return file;
 }
 
-TEST(Wave_MonoIsDoubled) {
+TEST(Wave, MonoIsDoubled) {
     const auto sound = films::ReadWave(WaveFile(1, {100, -200, 32767}));
-    CHECK(sound.has_value());
+    EXPECT_TRUE(sound.has_value());
     if (sound) {
-        CHECK_EQUAL(22050u, sound->rate);
-        CHECK((sound->samples == std::vector<std::int16_t>{100, 100, -200, -200, 32767, 32767}));
+        EXPECT_EQ(22050u, sound->rate);
+        EXPECT_TRUE((sound->samples == std::vector<std::int16_t>{100, 100, -200, -200, 32767, 32767}));
     }
 }
 
-TEST(Wave_StereoAsItIs) {
+TEST(Wave, StereoAsItIs) {
     const auto sound = films::ReadWave(WaveFile(2, {1, 2, 3, 4}));
-    CHECK(sound && (sound->samples == std::vector<std::int16_t>{1, 2, 3, 4}));
+    EXPECT_TRUE(sound && (sound->samples == std::vector<std::int16_t>{1, 2, 3, 4}));
 }
 
-TEST(Wave_OtherFilesAreRefused) {
-    CHECK(!films::ReadWave({}));
+TEST(Wave, OtherFilesAreRefused) {
+    EXPECT_FALSE(films::ReadWave({}));
     auto file = WaveFile(2, {1, 2});
     file[8] = 'X';
-    CHECK(!films::ReadWave(file));
-    CHECK(!films::ReadFilm(WaveFile(2, {1, 2})));
+    EXPECT_FALSE(films::ReadWave(file));
+    EXPECT_FALSE(films::ReadFilm(WaveFile(2, {1, 2})));
 }
 
 }  // namespace

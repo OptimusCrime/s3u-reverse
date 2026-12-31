@@ -22,7 +22,7 @@ Usage: python tools/check_replay.py [--ticks N] [--seed N] [--map PATH]
 the recording is made; the replays then have no input at all. --input-script
 FILE instead sends scripted window messages to the game's own window
 procedure at fixed ticks in every run (s3re_launcher --input-script,
-docs/tools/runtime_checks.md "Real input"), so the input handlers run in the
+docs/history/runtime_checks_until_2026-12.md "Real input"), so the input handlers run in the
 compared replays too (their live commands are dropped; the recorded ones run).
 
 With --recording FILE (e.g. a game a human played with --record-commands;

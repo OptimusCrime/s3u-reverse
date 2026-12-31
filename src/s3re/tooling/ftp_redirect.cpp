@@ -1,6 +1,6 @@
 // --ftp-dir DIR (S3RE_FTP_DIR): keeps the lobby's FTP downloads out of the
 // game folder, for the FTP checks (tools/check_lobby.py --banner / --patch,
-// docs/tools/runtime_checks.md "FTP runs").
+// docs/history/runtime_checks_until_2026-12.md "FTP runs").
 //
 // Tooling, not a reimplementation; installed when the DLL loads, also in
 // original mode, and it changes only S3.EXE's import address table, so the
